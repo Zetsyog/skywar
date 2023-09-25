@@ -1,18 +1,19 @@
-import { ConstructionOrder, DataConstruct } from "Skywar/Data";
-import { IslandInfo } from "Skywar/models/IslandInfo"
+import { ConstructionOrder, IslandInfo, DataConstruct, ShipType, BuildingType, Construction } from "Common/Data";
 import ConstructionOrderBtn from "./ConstructionOrderBtn";
 
 import React from "react"
 
 
 
-function Shipyard({ availableShips }: { availableShips: ConstructionOrder[] }) {
+function Shipyard({ availableShips, onSelect }: { availableShips: ConstructionOrder[], onSelect: (type: ShipType) => void }) {
     function handleClick(order: ConstructionOrder) {
-        console.log("ordered", order.type);
+        onSelect(order.type as ShipType);
     }
+    let baseImg = window.location.origin + "/assets/ship/square/";
+
     let ships = availableShips.map((shipInfo, idx) =>
         <React.Fragment key={idx} >
-            <ConstructionOrderBtn order={shipInfo} onSelect={handleClick} />
+            <ConstructionOrderBtn img={baseImg + shipInfo.type + ".png"} order={shipInfo} onSelect={handleClick} />
         </React.Fragment>
     );
 
@@ -21,10 +22,38 @@ function Shipyard({ availableShips }: { availableShips: ConstructionOrder[] }) {
     </div>
 }
 
+function BuildingYard({ availableBuildings, onSelect }: { availableBuildings: ConstructionOrder[], onSelect: (type: BuildingType) => void }) {
+    function handleClick(order: ConstructionOrder) {
+        onSelect(order.type as BuildingType);
+    }
+    let baseImg = window.location.origin + "/assets/building/";
+    let buildings = availableBuildings.map((info, idx) =>
+        <React.Fragment key={idx} >
+            <ConstructionOrderBtn img={baseImg + info.type + ".png"} order={info} onSelect={handleClick} />
+        </React.Fragment>
+    );
+
+    return <div className="buildingyard">
+        {buildings}
+    </div>
+}
+
 function QueuedConstruct({ construct }: { construct: DataConstruct }) {
+    let diff = construct.counter.end - Date.now();
+
+    if (construct.counter.start === -1) {
+        diff = construct.counter.end - construct.counter.start;
+    }
+
+    let hours = Math.floor(diff / 3600000);
+    let minutes = Math.floor((diff - hours * 3600000) / 60000);
+    let seconds = Math.floor((diff - hours * 3600000 - minutes * 60000) / 1000);
+
+    let timeStr = hours + "h " + minutes + "m " + seconds + "s";
+
     return <div className="construct">
         <img className="bg" src="../assets/ui/race0/panel/cadre_chantier.png"></img>
-        <span className="time-left">0h 35m 20s</span>
+        <span className="time-left">{timeStr}</span>
         <div className="progress-bar"></div>
     </div>
 }
@@ -40,8 +69,46 @@ function Yard({ yard }: { yard: DataConstruct[] }) {
     </div>
 }
 
-export default function IslandInfoPanel({ islandInfo }: { islandInfo: IslandInfo }) {
-    let [currentYard, setCurrentYard] = React.useState("queue");
+export default function IslandInfoPanel({
+    islandInfo, showBuildingSelector,
+    onBuildingSelected
+}: {
+    islandInfo: IslandInfo,
+    showBuildingSelector: boolean
+    onBuildingSelected: (type: BuildingType | null) => void
+}) {
+    let [currentPanel, setCurrentPanel] = React.useState("queue");
+
+    function changePanel(panel: string) {
+        if (showBuildingSelector && panel !== "buildings") {
+            onBuildingSelected(null);
+        }
+        setCurrentPanel(panel);
+    }
+
+    let availableShips = islandInfo.availableConstructions.filter(
+        (construct) => Construction.isShip(construct.type)
+    );
+
+    let availableBuildings = islandInfo.availableConstructions.filter(
+        (construct) => Construction.isBuilding(construct.type)
+    );
+
+    let panel;
+    if (showBuildingSelector) {
+        panel = <BuildingYard availableBuildings={availableBuildings} onSelect={onBuildingSelected} />
+    } else {
+        if (currentPanel === "activity") {
+        }
+        else if (currentPanel === "ship") {
+            panel = <Shipyard availableShips={availableShips} onSelect={(type) => console.log(type)} />
+        }
+        else if (currentPanel === "queue") {
+            panel = <Yard yard={islandInfo.yard} />
+        }
+    }
+
+
 
     return <div className="infoPanel" id="island-info-panel">
         <h1 className="isle-title">{islandInfo.name}</h1>
@@ -52,23 +119,21 @@ export default function IslandInfoPanel({ islandInfo }: { islandInfo: IslandInfo
             <li id="defense">{islandInfo.defense}</li>
         </ul>
         <ul className="nav-panel">
-            <li id="activity" className={currentYard === "activity" ? "active" : ""}
-                onClick={() => setCurrentYard("activity")}
-            >
+            <li id="activity" className={currentPanel === "activity" ? "active" : ""}
+                onClick={() => changePanel("activity")}>
                 <img src="../assets/ui/race0/panel/yard_activity.png"></img>
             </li>
-            <li id="ship" className={currentYard === "ship" ? "active" : ""}
-                onClick={() => setCurrentYard("ship")}>
+            <li id="ship" className={currentPanel === "ship" ? "active" : ""}
+                onClick={() => changePanel("ship")}>
                 <img src="../assets/ui/race0/panel/yard_ship.png"></img>
             </li>
-            <li id="yard" className={currentYard === "queue" ? "active" : ""}
-                onClick={() => setCurrentYard("queue")}>
+            <li id="yard" className={currentPanel === "queue" ? "active" : ""}
+                onClick={() => changePanel("queue")}>
                 <img src="../assets/ui/race0/panel/yard_building.png"></img>
             </li>
         </ul>
         <div className="yard-content">
-            {currentYard === "ship" && <Shipyard availableShips={islandInfo.availableShips} />}
-            {currentYard === "queue" && <Yard yard={islandInfo.yard} />}
+            {panel}
         </div>
     </div>
 }

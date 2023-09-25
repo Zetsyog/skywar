@@ -1,7 +1,6 @@
-import { ConstructionOrder } from "Skywar/Data";
+import { ConstructionOrder } from "Common/Data";
 
-export default function ConstructionOrderBtn({ order, onSelect }: { order: ConstructionOrder, onSelect: (order: ConstructionOrder) => void }) {
-    let img = window.location.origin + "/assets/ship/square/" + order.type + ".png";
+export default function ConstructionOrderBtn({ img, order, onSelect }: { img: string, order: ConstructionOrder, onSelect: (order: ConstructionOrder) => void }) {
     let cadre = window.location.origin + "/assets/ui/race0/panel/cadre_construction.png";
 
     function handleClick(e: React.MouseEvent) {
@@ -12,9 +11,9 @@ export default function ConstructionOrderBtn({ order, onSelect }: { order: Const
         <img className="cadre" src={cadre}></img>
         <img className="img" src={img}></img>
         <ul className="cost">
-            {order.materialCost > 0 && <li className="material"><span>{order.materialCost}</span></li>}
-            {order.etherCost > 0 && <li className="ether"><span>{order.etherCost}</span></li>}
-            {order.populationCost > 0 && <li className="population"><span>{order.populationCost}</span></li>}
+            {order.cost.material > 0 && <li className="material"><span>{order.cost.material}</span></li>}
+            {order.cost.ether > 0 && <li className="ether"><span>{order.cost.ether}</span></li>}
+            {order.cost.population > 0 && <li className="population"><span>{order.cost.population}</span></li>}
         </ul>
 
     </div>

@@ -7,8 +7,11 @@
         url("../assets/font/lithograph/lithograph.ttf") format("opentype")
 }
 
-@import url('https://fonts.cdnfonts.com/css/georgia');
-
+@font-face {
+    font-family: "arcade";
+    src:
+        url("../assets/font/arcade_classic/ARCADECLASSIC.TTF") format("opentype")
+}
 
 html,
 body {
@@ -150,7 +153,6 @@ body {
     position: absolute;
     width: 800px;
     height: 500px;
-    z-index: 0;
     background: url("../assets/0_play_bg.jpg") no-repeat center;
 
 }
@@ -186,6 +188,7 @@ body {
     text-align: center;
     padding-top: 12px;
     margin: 0;
+    height: 22px;
 }
 
 /* Isle description */
@@ -228,10 +231,10 @@ body {
 /* Yard content */
 .infoPanel .yard-content {
     margin: 0;
-    padding: 0;
-    width: 226px;
+    width: 236px;
     height: 350px;
-    padding: 0 5px 2px 10px;
+    overflow: auto;
+    padding: 0 0 2px 8px;
 }
 
 .infoPanel .shipyard {

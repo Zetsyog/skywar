@@ -1,0 +1,318 @@
+export enum BuildingType {
+    // RACE0
+    TOWNHALL = "townhall",
+    QUARRY = "quarry",
+    FIELD = "field",
+    WEAVER = "weaver",
+    WORKSHOP = "workshop",
+    PUMP = "pump",
+    BARRACKS = "barracks",
+    WATCH_TOWER = "watch_tower",
+    SCHOOL = "school",
+    UNIVERSITY = "university",
+    LABORATORY = "laboratory",
+    FARM = "farm",
+    WINDMILL = "windmill",
+    CANON = "canon",
+    FIRE_STATION = "fire_station",
+    FACTORY = "factory",
+    YELLER = "yeller",
+    ARCHIMORTAR = "archimortar",
+    FOUNDRY = "foundry",
+    BUNKER = "bunker",
+    ARCHITECT = "architect",
+    FORT = "fort",
+    // RACE1
+    TEMPLE = "temple",
+    FOUNTAIN = "fountain",
+    CORN = "corn",
+    MENHIR = "menhir",
+    HUT = "hut",
+    SCULPTOR = "sculptor",
+    GARDENER = "gardener",
+    HOT_SPRING = "hot_spring",
+    DOJO = "dojo",
+    GOLEM = "golem",
+    FOREST = "forest",
+    MINE = "mine",
+    CAULDRON = "cauldron",
+    STONE_FORGE = "stone_forge",
+    SHRINE = "shrine",
+    FLOWERS = "flowers",
+    PURIFICATION_TANK = "purification_tank",
+    ORB = "orb",
+    SPRAYER = "sprayer",
+    SOURCE = "source",
+    MAGIC_TREE = "magic_tree",
+    GOLEM_LAUNCHER = "golem_launcher",
+};
+
+export enum BuildingCategory {
+    RESOURCE,
+    FOOD,
+    CONSTRUCTION,
+    TECHNO,
+    DEFENSE,
+    POPULATION,
+    MAIN,
+    SPECIAL,
+}
+
+
+export enum ShipType {
+    // RACE0
+    APICOPTER = "apicopter",
+    DRAKKAR = "drakkar",
+    BALLOON = "balloon",
+    BOMBER = "bomber",
+    HARPIE = "harpie",
+    MIRE = "mire",
+    CONDOR = "condor",
+    ATLAS = "atlas",
+    GHOST = "ghost",
+    GAIA = "gaia",
+    // RACE1
+    TURTLE = "turtle",
+    FISH = "fish",
+    HOPLITE = "hoplite",
+    HIPPOCAMP = "hippocamp",
+    SNAIL = "snail",
+    GIANT_TURTLE = "giant_turtle",
+    SQUID = "squid",
+    DRAGON = "dragon",
+    GOLIATH = "goliath",
+    SKYWALKER = "skywalker",
+}
+
+export namespace Construction {
+    export function isBuilding(value: string): value is BuildingType {
+        return Object.values(BuildingType).includes(value as BuildingType);
+    }
+
+    export function isShip(value: string): value is ShipType {
+        return Object.values(ShipType).includes(value as ShipType);
+    }
+
+    export function isBig(value: BuildingType): boolean {
+        switch (value) {
+            case BuildingType.TOWNHALL:
+            case BuildingType.QUARRY:
+            case BuildingType.FIELD:
+            case BuildingType.UNIVERSITY:
+            case BuildingType.LABORATORY:
+            case BuildingType.FACTORY:
+            case BuildingType.ARCHIMORTAR:
+            case BuildingType.FORT:
+                return true;
+            // TODO race1
+        }
+        return false;
+    }
+}
+
+export enum Tile {
+    EMPTY = 0,
+    DIRT = 1
+}
+
+export interface Counter {
+    start: number;
+    end: number;
+}
+
+export interface ConstructionOrder {
+    type: ShipType | BuildingType;
+    cost: Cost;
+    timeCost: number;
+    inQueue: number;
+}
+
+export interface DataConstruct {
+    type: ShipType | BuildingType;
+    counter: Counter;
+    x?: number;
+    y?: number;
+}
+
+export interface PlacedBuilding {
+    type: BuildingType;
+    x: number;
+    y: number;
+    id: number;
+    life: number;
+    maxLife: number;
+    progress: number;
+}
+
+export const ISLAND_GRID_MAX = 40;
+
+export enum Race {
+    RACE0 = "race0", // skatch
+    RACE1 = "race1" // dangren
+}
+
+export interface Cost {
+    material: number;
+    ether: number;
+    population: number;
+}
+
+export interface IsleModificator {
+    food: number;
+    attack: number;
+    defense: number;
+    view: number;
+}
+
+/**
+ * Status of a player
+ */
+export enum PlayerStatus {
+    ALIVE,
+    DEAD,
+    ABANDON
+}
+
+/**
+ * Status of a game
+ */
+export enum GameStatus {
+    INSTALL,
+    WAIT, // wait for players to choose their first island
+    PLAY, // game is running
+    END // game is finished
+}
+
+export interface PlayerInfo {
+    id: number;
+    name: string;
+    status: PlayerStatus;
+}
+
+export interface GameInfo {
+    status: GameStatus;
+    players: PlayerInfo[];
+    islands: IslandInfo[];
+    mapWidth: number;
+    mapHeight: number;
+    playerResources: {
+        material: number;
+        ether: number;
+    }
+}
+
+export interface IslandGeneratorOptions {
+    seed: number;
+    centerMin: number;
+    centerMax: number;
+}
+
+export class IslandInfo {
+    id: number;
+    x: number;
+    y: number;
+    owner: PlayerInfo | null = null;
+    name: string;
+    population: number = 0;
+    food: number = 0;
+    attack: number = 0;
+    defense: number = 0;
+
+    grid: number[][];
+    placedBuildings: PlacedBuilding[] = [];
+
+    events: string[] = [];
+    availableConstructions: ConstructionOrder[] = [];
+    yard: DataConstruct[] = []; /* Construction queue */
+
+    constructor(id: number, name: string, x: number, y: number) {
+        this.id = id;
+        this.x = x;
+        this.y = y;
+        this.name = name;
+        this.grid = [];
+        for (let i = 0; i < ISLAND_GRID_MAX; i++) {
+            this.grid[i] = [];
+            for (let j = 0; j < ISLAND_GRID_MAX; j++) {
+                this.grid[i][j] = 0;
+            }
+        }
+    }
+
+}
+
+export enum ShipCapacity {
+    Init,
+    Raid,
+    Bomb,
+    Multi,
+    Colonization,
+    Stealth,	// Ne prend pas les degats des batiments ( canon etc. )
+    Sentinelle,		// Si un vaisseau d�fenseur poss�de la capacit� sentinelle au debut ed la phase de bombardement celle-ci est annul�e.
+    Scout,		// TODO: �claireur ?
+    Regeneration,		// Regagne 1 pt de vie par cycle
+    Corrosive,		// Perte d'un point de vie par cycle jusqu'� 1pt (par de mort)
+    Repartition,		// Fight.hx si plus de d�g�ts que n�cessaire � la destruction d'une cible, choisir nouvelle cible
+    Pack,	// Capacit� meute ?
+    Aura,	// Donne meute
+    FleetTarget,// Nouvelle cible possible pour la flotte
+}
+
+export interface Raid {
+    kind: ShipCapacity.Raid;
+    n: number;
+}
+export interface Bomb {
+    kind: ShipCapacity.Bomb;
+    n: number;
+}
+export interface Multi {
+    kind: ShipCapacity.Multi;
+    n: number;
+}
+
+export interface Aura {
+    kind: ShipCapacity.Aura;
+    sc: ShipCapacity;
+}
+
+export interface FleetTarget {
+    kind: ShipCapacity.FleetTarget;
+    n: number;
+}
+
+export function getMinMaxGrid(grid: number[][]): { min: { x: number, y: number }, max: { x: number, y: number } } {
+    let min = { x: ISLAND_GRID_MAX, y: ISLAND_GRID_MAX, dist: 3200 };
+    let max = { x: 0, y: 0, dist: 0 };
+    for (let x = 0; x < ISLAND_GRID_MAX; x++) {
+        for (let y = 0; y < ISLAND_GRID_MAX; y++) {
+            if (grid[x][y] !== Tile.EMPTY) {
+                // let dist = Math.pow(x, 2) + Math.pow(y, 2);
+                // if (dist < min.dist) {
+                //     min = { x: x, y: y, dist: dist };
+                // }
+                // if (dist > max.dist) {
+                //     max = { x: x, y: y, dist: dist };
+                // }
+                if (x < min.x) {
+                    min.x = x;
+                }
+                if (x > max.x) {
+                    max.x = x;
+                }
+                if (y < min.y) {
+                    min.y = y;
+                }
+                if (y > max.y) {
+                    max.y = y;
+                }
+            }
+        }
+    }
+    return { min: min, max: max };
+}
+
+export function getGridCenterTile(grid: number[][]): { x: number, y: number } {
+    let { min, max } = getMinMaxGrid(grid);
+    return { x: Math.floor((min.x + max.x) / 2), y: Math.floor((min.y + max.y) / 2) };
+}

@@ -9,9 +9,12 @@
         "jsx": "react-jsx",
         "baseUrl": "./",
         "paths": {
-            "Skywar/*": [
-                "src/*"
-            ]
+            "Common/*": [
+                "../common/src/*"
+            ],
+            "Client/*": [
+                "./src/*"
+            ],
         },
     },
     "files": [
@@ -19,6 +22,7 @@
     ],
     "include": [
         "src/**/*",
-        "src/*"
+        "src/*",
+        "../common/Data.ts"
     ]
 }

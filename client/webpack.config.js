@@ -55,7 +55,8 @@ const config = {
     resolve: {
         extensions: ['.tsx', '.ts', '.jsx', '.js'],
         alias: {
-            "Skywar": path.resolve(__dirname, 'src/'),
+            "Common": path.resolve(__dirname, '../common/src/'),
+            "Client": path.resolve(__dirname, 'src/'),
         }
     },
 };

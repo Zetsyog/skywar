@@ -1,4 +1,5 @@
-import { GlobalContext } from '../App';
+import { GlobalContext } from 'Client/App';
+import { GameInfo } from 'Common/Data';
 import React from 'react';
 
 function TopBar() {
@@ -76,29 +77,24 @@ function ResourceIndicator({ amount, id }: { amount: number, id: string }) {
     </div>
 }
 
-function EtherIndicator() {
 
-    return <div id="ether-indicator"></div>
-}
 
-function BottomBar() {
-    const { resources } = React.useContext(GlobalContext);
-
+function BottomBar({ materials, ether }: { materials: number, ether: number }) {
     return <div id="bottombar">
         <img src="assets/ui/race0/border/bot.png" />
         <NavigationBar />
-        <ResourceIndicator amount={resources.materials} id="materials-indicator" />
-        <ResourceIndicator amount={resources.ether} id="ether-indicator" />
+        <ResourceIndicator amount={materials} id="materials-indicator" />
+        <ResourceIndicator amount={ether} id="ether-indicator" />
     </div>
 }
 
 
 
-export default function Overlay() {
+export default function Overlay({ gameInfo }: { gameInfo: GameInfo }) {
     return <div id="overlay">
         <TopBar />
         <SideBarLeft />
         <SideBarRight />
-        <BottomBar />
+        <BottomBar materials={gameInfo.playerResources.material} ether={gameInfo.playerResources.ether} />
     </div>
 }

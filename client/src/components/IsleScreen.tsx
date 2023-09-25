@@ -1,35 +1,24 @@
 import { Stage, Container, Sprite, Text, Graphics } from '@pixi/react';
 import { TextStyle } from 'pixi.js';
-import { useCallback, ComponentProps } from 'react';
+
 import React from 'react';
-import { PlacedBuilding, Building, ISLAND_GRID_MAX, generateIslandGrid, Tile } from 'Skywar/Data';
+import { useCallback, ComponentProps } from 'react';
+
+import { PlacedBuilding, BuildingType, ISLAND_GRID_MAX, Tile, ShipType, IslandInfo, Construction, ConstructionOrder, DataConstruct } from 'Common/Data';
+
+import IslandInfoPanel from './IslandInfoPanel';
+import { remote } from 'Client/Remote';
+import { CLIENT_UPDATE_INTERVAL } from 'Client/App';
+import { Utils } from './Utils';
 
 type Draw = ComponentProps<typeof Graphics>['draw'];
 
 const stageProps = {
     width: 800,
     height: 500,
-    options: {
-        backgroundAlpha: 0,
-        antialias: true,
-    },
 };
 
-function tileToPixelCoord(x: number, y: number): { x: number, y: number } {
-    return {
-        x: 30 * (x - y),
-        y: 15 * (x + y)
-    }
-}
-
-function pixelToTileCoord(x: number, y: number): { x: number, y: number } {
-    return {
-        x: Math.floor((x * 8 + 15 * y) / 480),
-        y: Math.floor((-8 * x + 15 * y) / 480)
-    }
-}
-
-function getBuildlingSprite(building: Building): string {
+function getBuildlingSprite(building: string): string {
     return window.location.origin + "/assets/island/buildings/" + building + ".png";
 }
 
@@ -50,74 +39,63 @@ let textStyle = new TextStyle({
     fill: ['#ffffff'],
 })
 
+function Rectangle({ x, y, width, height, color, alpha }: { alpha: number, x: number, y: number, width: number, height: number, color: number }) {
+    const draw = useCallback<Draw>(
+        (g) => {
+            g.clear();
+            g.beginFill(color);
+            g.drawRect(x, y, width, height);
+            g.endFill();
+        },
+        [x, y, width, height, color],
+    );
 
-/*
-let isle: isle = {
-    grid: [
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    ]
-}
-*/
-
-let isle: isle = {
-    grid: generateIslandGrid()
+    return <Graphics alpha={alpha} draw={draw} />;
 }
 
-let buildings: PlacedBuilding[] = [
-    {
-        type: Building.TOWNHALL,
-        x: 12,
-        y: 13
-    },
+function Building({ x, y, type, progress = 1 }: { x: number, y: number, type: BuildingType, progress: number }) {
+    let spriteName = "";
+    if (progress != 1) {
+        if (progress == 0) {
+            spriteName = "planned_";
+        } else {
+            spriteName = "progress_";
+        }
+        if (Construction.isBig(type)) {
+            spriteName += "2x2";
+        } else {
+            spriteName += "1x1";
+        }
+    } else {
+        spriteName = type;
+    }
+    let offsetX = 60 / 2;
+    if (Construction.isBig(type)) {
+        offsetX *= 2;
+    }
+    offsetX += -25 / 2
+    return <>
+        <Sprite x={x} y={y - 100 + 30} image={getBuildlingSprite(spriteName)} />
+        {progress != 0 /* && progress != 1*/ && <Rectangle alpha={0.8} x={x + offsetX} y={y} width={25} height={5} color={0x555555} />}
+        {progress != 0 /* && progress != 1*/ && <Rectangle alpha={1} x={x + offsetX} y={y} width={25 * progress} height={5} color={0x00ff00} />}
+    </>
+}
 
+function IslandRenderer(
+    { grid, placedBuildings, onTileClick, yard = [] }: {
+        grid: number[][],
+        placedBuildings: PlacedBuilding[],
+        onTileClick: (x: number, y: number) => void,
+        yard: DataConstruct[]
+    }
+) {
+    let tiles = [];
+    let debugPos = [];
+    let debugLine = [];
+    let masks = [];
+    let [selectedTile, setSelectedTile] = React.useState(null);
+    let [hoveredTile, setHoveredTile] = React.useState(null);
 
-];
-
-buildings.sort((a, b) => {
-    return a.x == b.x ? a.y - b.y : a.x - b.x;
-})
-
-
-export default function IsleScreen() {
     const draw = useCallback<Draw>((g) => {
         g.clear();
         g.lineStyle(1, 0xff0000, 1);
@@ -127,7 +105,8 @@ export default function IsleScreen() {
         g.lineTo(0, 15);
         g.lineTo(30, 0);
     }, []);
-    const mask = useCallback<Draw>((g) => {
+
+    const whiteTile = useCallback<Draw>((g) => {
         g.clear();
         g.beginFill(0xffffff, 1);
         g.moveTo(30, 0);
@@ -137,25 +116,41 @@ export default function IsleScreen() {
         g.lineTo(30, 0);
         g.endFill();
     }, []);
-    let tiles = [];
-    let debugPos = [];
-    let debugLine = [];
-    let masks = [];
 
-    for (let y = 0; y < ISLAND_GRID_MAX; y++) {
-        for (let x = 0; x < ISLAND_GRID_MAX; x++) {
-            if (isle.grid[y][x] !== 0) {
-                let pixelCoord = tileToPixelCoord(x, y);
+
+    for (let x = 0; x < ISLAND_GRID_MAX; x++) {
+        for (let y = 0; y < ISLAND_GRID_MAX; y++) {
+            if (grid[x][y] !== 0) {
+                let pixelCoord = Utils.tileToPixelCoord(x, y);
                 tiles.push(
                     <React.Fragment key={"t" + x + "x" + y} >
                         <Sprite x={pixelCoord.x} y={pixelCoord.y} image={tile} />
                     </React.Fragment>
                 )
+
                 masks.push(<React.Fragment key={"m" + x + "x" + y} >
-                    <Graphics x={pixelCoord.x} y={pixelCoord.y} alpha={0} draw={mask} interactive={true} pointerdown={(e) => {
-                        console.log("click on ", x, ";", y);
-                    }
-                    } />
+                    <Graphics
+                        x={pixelCoord.x}
+                        y={pixelCoord.y}
+                        alpha={0}
+                        draw={whiteTile}
+                        eventMode={"static"}
+                        pointerdown={
+                            (e) => {
+                                setSelectedTile({ x: x, y: y });
+                                onTileClick(x, y);
+                            }
+                        }
+                        pointerover={
+                            (e) => {
+                                setHoveredTile({ x: pixelCoord.x, y: pixelCoord.y });
+                            }
+                        }
+                        pointerout={
+                            (e) => {
+                                setHoveredTile(null);
+                            }
+                        } />
                 </React.Fragment>
                 );
                 debugLine.push(
@@ -170,14 +165,14 @@ export default function IsleScreen() {
                 )
             } else {
                 if (x === 0 || y === 0 || x === ISLAND_GRID_MAX - 1 || y === ISLAND_GRID_MAX - 1) continue;
-                let top = isle.grid[y - 1][x] !== 0;
-                let bottom = isle.grid[y + 1][x] !== 0;
-                let left = isle.grid[y][x - 1] !== 0;
-                let right = isle.grid[y][x + 1] !== 0;
+                let top = grid[x][y - 1] !== 0;
+                let bottom = grid[x][y + 1] !== 0;
+                let left = grid[x - 1][y] !== 0;
+                let right = grid[x + 1][y] !== 0;
 
                 let borderSprite = null;
                 let borderSpriteName = null;
-                let pixelCoord = tileToPixelCoord(x, y);
+                let pixelCoord = Utils.tileToPixelCoord(x, y);
 
 
                 // Simple bottom border
@@ -187,9 +182,23 @@ export default function IsleScreen() {
                     borderSpriteName = "1005.png";
                 }
 
+
                 // Simple right border
                 if (!top && !bottom && left && !right) {
                     borderSpriteName = "994.png";
+                }
+
+                // Simple top border
+                if (!top && bottom && !left && !right) {
+                    pixelCoord.y += 11;
+                    borderSpriteName = "1021.png";
+                }
+
+                // Simple left border
+                if (!top && !bottom && !left && right) {
+                    pixelCoord.x += 22;
+                    pixelCoord.y += 18
+                    borderSpriteName = "1010.png";
                 }
 
                 // Bottom right border
@@ -205,19 +214,6 @@ export default function IsleScreen() {
                 // enclave
                 if (top && bottom && left && right) {
                     borderSpriteName = "1035.png";
-                }
-
-                // Simple top border
-                if (!top && bottom && !left && !right) {
-                    pixelCoord.y += 11;
-                    borderSpriteName = "1021.png";
-                }
-
-                // Simple left border
-                if (!top && !bottom && !left && right) {
-                    pixelCoord.x += 22;
-                    pixelCoord.y += 18
-                    borderSpriteName = "1010.png";
                 }
 
                 // Top and bottom
@@ -244,7 +240,6 @@ export default function IsleScreen() {
                 }
 
                 if (top && !bottom && left && right) {
-
                     borderSpriteName = "1019.png";
                 }
 
@@ -265,16 +260,36 @@ export default function IsleScreen() {
             }
         }
     }
-    let buildingTiles = buildings.map((building, index) =>
-        <React.Fragment key={index} >
-            <Sprite x={tileToPixelCoord(building.x, building.y).x} y={tileToPixelCoord(building.x, building.y).y - 100 + 30} image={getBuildlingSprite(building.type)} />
-        </React.Fragment>
+    let buildings = placedBuildings.sort((a, b) => {
+        return a.y == b.y ? a.x - b.x : a.y - b.y;
+    })
+    let buildingTiles = buildings.map(
+        (building, index) => {
+            let pixelCoord = Utils.tileToPixelCoord(building.x, building.y);
+            return <Building x={pixelCoord.x} y={pixelCoord.y} type={building.type} progress={building.progress} key={"building" + index} />
+        }
     );
+    yard.forEach((construct, idx) => {
+        if (!construct.x || !construct.y) {
+            return;
+        }
+        let pixelCoord = Utils.tileToPixelCoord(construct.x, construct.y);
+        buildingTiles.push(
+            <Building x={pixelCoord.x} y={pixelCoord.y} type={construct.type as BuildingType} progress={0} key={"yard" + idx} />
+        )
+
+    });
+    buildingTiles.sort((a, b) => {
+        return a.props.y == b.props.y ? a.props.x - b.props.x : a.props.y - b.props.y;
+    });
+
+
+
     let min = { x: 40, y: 40, dist: 3200 };
     let max = { x: 0, y: 0, dist: 0 };
     for (let y = 0; y < ISLAND_GRID_MAX; y++) {
         for (let x = 0; x < ISLAND_GRID_MAX; x++) {
-            if (isle.grid[y][x] !== Tile.EMPTY) {
+            if (grid[y][x] !== Tile.EMPTY) {
                 let dist = Math.pow(x, 2) + Math.pow(y, 2);
                 if (dist < min.dist) {
                     min = { x: x, y: y, dist: dist };
@@ -285,11 +300,8 @@ export default function IsleScreen() {
             }
         }
     }
-    console.log("min", min);
-    console.log("max", max);
-    let center = tileToPixelCoord((min.x + max.x) / 2, (min.y + max.y) / 2);
-    console.log("center", center);
-    return <div className="screen" id="isle-screen">        <Stage {...stageProps}>
+    let center = Utils.tileToPixelCoord((min.x + max.x) / 2, (min.y + max.y) / 2);
+    return <Stage {...stageProps}>
         <Sprite image={background} />
         <Container x={250} y={-150}>
             {tiles}
@@ -297,7 +309,64 @@ export default function IsleScreen() {
             {/* {debugLine} */}
             {/* {debugPos} */}
             {masks}
+            {hoveredTile != null ? <Graphics
+                x={hoveredTile.x}
+                y={hoveredTile.y}
+                alpha={0.2}
+                draw={whiteTile}></Graphics> : null}
         </Container>
     </Stage>
+}
+
+export default function IsleScreen({ islandId }: { islandId: number }) {
+    let [islandInfo, setIslandInfo] = React.useState(new IslandInfo(0, "", 0, 0));
+    let [showBuldingSelector, setShowBuldingSelector] = React.useState<boolean>(false);
+    let lastSelectedTile = React.useRef({ x: 0, y: 0 });
+    let buildingYard = islandInfo.yard.filter((construct) => {
+        return construct.counter.start == -1 && Construction.isBuilding(construct.type);
+    });
+
+    React.useEffect(() => {
+        function onIslandInfoReceived(islandInfo: IslandInfo) {
+            setIslandInfo(islandInfo);
+        }
+
+        remote.sendIslandInfoRequest(islandId);
+
+        remote.socket.on("islandStatus", onIslandInfoReceived);
+        const interval = setInterval(() => { remote.sendIslandInfoRequest(islandId) }, CLIENT_UPDATE_INTERVAL * 1000);
+
+
+        return () => {
+            clearInterval(interval);
+            remote.socket.off("islandStatus", onIslandInfoReceived);
+        }
+    }, [islandId]);
+    console.log("rendering", islandInfo);
+    return <div className="screen" id="isle-screen">
+        <IslandRenderer grid={islandInfo.grid} placedBuildings={islandInfo.placedBuildings} yard={buildingYard}
+            onTileClick={
+                (x, y) => {
+                    console.log("selected", x, y);
+                    lastSelectedTile.current = { x: x, y: y };
+                    setShowBuldingSelector(true);
+                }
+            } />
+        <IslandInfoPanel
+            islandInfo={islandInfo}
+            showBuildingSelector={showBuldingSelector}
+            onBuildingSelected={(type) => {
+                setShowBuldingSelector(false);
+
+                if (!type) {
+                    return;
+                }
+                console.log("ordered", type, "on", lastSelectedTile.current.x, lastSelectedTile.current.y, "(", islandId, ")");
+                remote.sendBuildBuilding(
+                    islandId,
+                    lastSelectedTile.current.x,
+                    lastSelectedTile.current.y,
+                    type);
+            }} />
     </div>
 }
