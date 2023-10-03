@@ -11,6 +11,8 @@ import { GlobalContext } from 'Client/App';
 type Draw = React.ComponentProps<typeof Graphics>['draw'];
 
 const MARGIN = 60;
+const SHIP_NCOLS = 6;
+const SHIP_ICON_LEN = 22;
 
 
 const stageProps = {
@@ -56,6 +58,19 @@ function Island({ island, onClick }: { island: IslandInfo, onClick?: (island: Is
         g.drawRect(tileCenter.x, tileCenter.y, 1, 1);
         g.endFill();
     }, [hovered]);
+    let ships = null;
+    let shipHeight = 0;
+    let shipWidth = 0;
+    if (island.fleet) {
+        ships = island.fleet.ships.map((ship, idx) => {
+            let colY = Math.floor(idx / SHIP_NCOLS);
+            let y = colY * SHIP_ICON_LEN;
+            let x = (idx - colY * SHIP_NCOLS) * SHIP_ICON_LEN;
+            return <Sprite key={idx} image={window.location.origin + "/assets/ship/icon/ic_" + ship.type + ".png"} x={x} y={y} />
+        });
+        shipHeight = Math.floor(island.fleet.ships.length / SHIP_NCOLS) * SHIP_ICON_LEN;
+        shipWidth = island.fleet.ships.length < SHIP_ICON_LEN ? ((island.fleet.ships.length - 1) % SHIP_NCOLS) * SHIP_ICON_LEN : (SHIP_NCOLS) * SHIP_ICON_LEN;
+    }
     return <Container x={x} y={y}>
         <Graphics
             draw={draw}
@@ -70,6 +85,9 @@ function Island({ island, onClick }: { island: IslandInfo, onClick?: (island: Is
                 if (onClick) onClick(island);
             }}
         />
+        <Container x={-shipWidth / 2} y={-shipHeight - SHIP_ICON_LEN} >
+            {ships}
+        </Container>
         <Text text={island.name} x={0} y={((max.y + 1) * TILE_SIZE) / 2} style={textStyle} anchor={0.5} />
         {island.owner && <Text text={island.owner.name} x={0} y={((max.y + 1) * TILE_SIZE) / 2 + 14} style={textStyle} anchor={0.5} />}
     </Container>

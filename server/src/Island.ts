@@ -1,12 +1,11 @@
-import { ShipType, BuildingType, ISLAND_GRID_MAX, Tile, IslandInfo, ConstructionOrder, Construction, PlacedBuilding, Cost } from "Common/Data";
+import { ShipType, BuildingType, ISLAND_GRID_MAX, Tile, IslandInfo, ConstructionOrder, Construction, PlacedBuilding, Cost, DataConstruct, Fleet } from "Common/Data";
 import seedrandom, { PRNG } from "seedrandom"
 
-import Fleet from "./Fleet";
 import Player from "./Player";
 import { BuildingLogic } from "./BuildingLogic";
 import { ShipLogic } from "./ShipLogic";
 import { Game } from "./Game";
-import { BuildingProduction, Production } from "./Production";
+import { BuildingProduction, Production, ShipProduction } from "./Production";
 import { stat } from "fs";
 import { Utils } from "./Utils";
 import Lang from "Common/Lang";
@@ -142,6 +141,7 @@ class Island {
 
     yard: Production[] = [];
     isProducing: boolean = false;
+    isDirty: boolean = false;
 
     availableShips: ShipType[] = [];
     availableBuildings: BuildingType[] = [];
@@ -242,8 +242,15 @@ class Island {
         islandInfo.placedBuildings = this.placedBuildings;
         let now = Date.now();
         islandInfo.yard = this.yard.map((p, idx) => {
+            let construct: DataConstruct = {
+                type: BuildingType.ARCHIMORTAR,
+                counter: {
+                    start: p.start,
+                    end: p.start + p.duration
+                }
+            }
             if (p instanceof BuildingProduction) {
-                return {
+                construct = {
                     type: p.type,
                     counter: {
                         start: p.start,
@@ -253,17 +260,18 @@ class Island {
                     y: p.y
                 }
             }
-            else {
-                return {
-                    type: ShipType.APICOPTER,
-                    progress: 0,
+            if (p instanceof ShipProduction) {
+                construct = {
+                    type: p.type,
                     counter: {
-                        start: 0,
-                        end: 0
+                        start: p.start,
+                        end: p.start + p.duration
                     }
                 };
             }
+            return construct;
         });
+        islandInfo.fleet = this.fleet;
 
         return islandInfo;
     }

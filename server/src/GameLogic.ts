@@ -1,9 +1,9 @@
-import { BuildingCategory, BuildingType, Cost, Race, ShipType, Tile } from "Common/Data";
-import { BuildingLogic, BuildingLogicBuilder, IslandModificator } from "./BuildingLogic";
+import { BattleShip, BuildingCategory, BuildingType, Cost, Fleet, Race, ShipType, Tile } from "Common/Data";
+import { BuildingLogic, BuildingLogicBuilder, IslandModifier } from "./BuildingLogic";
 import { ShipLogic, ShipLogicBuilder } from "./ShipLogic";
 import Player from "./Player";
 import Island from "./Island";
-import { BuildingProduction, Production } from "./Production";
+import { BuildingProduction, ShipProduction } from "./Production";
 
 export class GameConfig {
     TICK_DURATION: number = 60; // in seconds
@@ -13,7 +13,7 @@ export class GameConfig {
     SHIP_BTIME_RATIO = 1.0;
     TRAVEL_TIME_RATIO = 1.0;
     SEARCH_TIME_RATIO = 1.0;
-    POPULATION_GROW_TIME_RATIO = 0.1;
+    POPULATION_GROW_TIME_RATIO = 1.0;
 
     START_MATERIAL = 100;
     START_ETHER = 30;
@@ -39,156 +39,21 @@ export class GameLogic {
 
     constructor(config: GameConfig = new GameConfig()) {
         this.config = config;
-
-        this.defaultBuildings();
-        this.defaultShips();
-        this.defaultTechnologies();
     }
 
-    defaultBuildings() {
-        let builder = new BuildingLogicBuilder();
-        /***************************************************** 
-         * RACE0 Buildings
-         ***************************************************** */
-        // TODO: add all buildings
-        // Townhall
-        this.registerBuilding(
-            builder.new(Race.RACE0, BuildingType.TOWNHALL, BuildingCategory.MAIN)
-                .unique(true)
-                .size(2)
-                .power(0)
-                .armor(0)
-                .life(300)
-                .baseBuildTime(300)
-                .cost({ material: 250, ether: 0, population: 0 })
-                .tickResources({ material: 7, ether: 0, population: 0 })
-                .addIslandModificator({ food: 5, attack: 0, defense: 0, view: 0 })
-                .build());
-
-        // Quarry
-        this.registerBuilding(
-            builder.new(Race.RACE0, BuildingType.QUARRY, BuildingCategory.RESOURCE)
-                .size(2)
-                .cost({ material: 100, ether: 0, population: 0 })
-                .tickResources({ material: 4, ether: 0, population: 0 })
-                .uniquePerIsland()
-                .life(200)
-                .baseBuildTime(300)
-                .build());
-
-        // Field
-        this.registerBuilding(
-            builder.new(Race.RACE0, BuildingType.FIELD, BuildingCategory.FOOD)
-                .life(50)
-                .baseBuildTime(40)
-                .cost({ material: 50, ether: 0, population: 0 })
-                .addIslandModificator({ food: 2, attack: 0, defense: 0, view: 0 })
-                .size(2)
-                .build());
-
-        // Weaver
-        this.registerBuilding(
-            builder.new(Race.RACE0, BuildingType.WEAVER, BuildingCategory.CONSTRUCTION)
-                .life(100)
-                .baseBuildTime(150)
-                .cost({ material: 120, ether: 0, population: 0 })
-                .build());
-
-        // Workshop
-        this.registerBuilding(
-            builder.new(Race.RACE0, BuildingType.WORKSHOP, BuildingCategory.CONSTRUCTION)
-                .life(100)
-                .baseBuildTime(150)
-                .cost({ material: 150, ether: 0, population: 0 })
-                .build());
-
-        // Pump
-        this.registerBuilding(
-            builder.new(Race.RACE0, BuildingType.PUMP, BuildingCategory.RESOURCE)
-                .life(50)
-                .baseBuildTime(100)
-                .cost({ material: 60, ether: 0, population: 0 })
-                .tickResources({ material: 0, ether: 1, population: 0 })
-                .build());
-
-
-        // Watch Tower
-        this.registerBuilding(
-            builder.new(Race.RACE0, BuildingType.WATCH_TOWER, BuildingCategory.SPECIAL)
-                .life(50)
-                .baseBuildTime(50)
-                .cost({ material: 75, ether: 0, population: 0 })
-                .uniquePerIsland()
-                .build());
-
-
-        // School
-        this.registerBuilding(
-            builder.new(Race.RACE0, BuildingType.SCHOOL, BuildingCategory.TECHNO)
-                .life(100)
-                .baseBuildTime(100)
-                .uniquePerIsland()
-                .cost({ material: 100, ether: 0, population: 0 })
-                // uniqueSearchBonus(0.25)
-                .build());
-
-        // University
-        this.registerBuilding(
-            builder.new(Race.RACE0, BuildingType.UNIVERSITY, BuildingCategory.TECHNO)
-                .life(200)
-                .baseBuildTime(200)
-                .cost({ material: 200, ether: 80, population: 0 })
-                .addBuildingRequirement(BuildingType.SCHOOL)
-                .addBuildingRequirement(BuildingType.WORKSHOP)
-                .size(2)
-                .uniquePerIsland()
-                // uniqueSearchBonus(0.40)
-                .build());
-
-
-
-    }
-
-    defaultShips() {
-        let builder = new ShipLogicBuilder();
-        /***************************************************** 
-         * RACE0 Ships
-         ***************************************************** */
-        // TODO: add all buildings
-        this.registerShip(
-            builder.new(Race.RACE0, ShipType.APICOPTER)
-                .power(5)
-                .life(20)
-                .armor(0)
-                .speed(200)
-                .range(300)
-                .baseBuildTime(50)
-                .cost({ material: 30, ether: 0, population: 1 })
-                .addBuildingRequirement(BuildingType.WORKSHOP)
-                .build());
-
-        this.registerShip(
-            builder.new(Race.RACE0, ShipType.DRAKKAR)
-                .power(15)
-                .life(60)
-                .armor(1)
-                .speed(100)
-                .range(400)
-                .baseBuildTime(160)
-                .cost({ material: 90, ether: 0, population: 2 })
-                .addBuildingRequirement(BuildingType.WORKSHOP)
-                .addBuildingRequirement(BuildingType.WEAVER)
-                .build());
-
-    }
-
-    defaultTechnologies() {
-    }
 
     buildingRequirementsMet(island: Island, logic: BuildingLogic): boolean {
         for (let req of logic.buildingRequirements) {
             if (!island.hasBuilding(req)) {
-                console.log("Missing building ", req, " to construct ", logic.type);
+                return false;
+            }
+        }
+        return true;
+    }
+
+    shipRequirementsMet(island: Island, logic: ShipLogic): boolean {
+        for (let building of logic.buildingRequirements) {
+            if (!island.hasBuilding(building)) {
                 return false;
             }
         }
@@ -240,6 +105,7 @@ export class GameLogic {
 
         // check building requirements
         if (!this.buildingRequirementsMet(island, logic)) {
+            console.log("Missing buildings to construct ", logic.type);
             return false;
         }
 
@@ -261,7 +127,31 @@ export class GameLogic {
         return true;
     }
 
+    canConstructShip(player: Player, island: Island, type: ShipType): boolean {
+        let logic = this.getShip(type);
+        if (!logic) {
+            console.log("ship type", type, "does not exist");
+            return false;
+        }
+        // check building requirements
+        if (!this.shipRequirementsMet(island, logic)) {
+            console.log("Missing building to construct ", logic.type);
+            return false;
+        }
+
+        // check techno rbuildingRequirementsMetequirements
+        // TODO
+
+        // check resources
+        if (player.material < logic.cost.material || player.ether < logic.cost.ether || island.population < logic.cost.population) {
+            console.log("Not enough resources to construct ship");
+            return false;
+        }
+        return true;
+    }
+
     getIslandTickResources(player: Player, island: Island): Cost {
+        // TODO: compute tick resources with player modificators
         let cost: Cost = { material: 0, ether: 0, population: 0 };
         for (let building of island.placedBuildings) {
             if (building.progress < 1) {
@@ -271,22 +161,21 @@ export class GameLogic {
             if (logic) {
                 cost.material += logic.tickResources.material;
                 cost.ether += logic.tickResources.ether;
-                cost.population += logic.tickResources.population;
             }
-        }
-
-
-        let populationGrowTime = this.getPopulationGrowTime(island.food, island.population);
-        console.log("population grow time", populationGrowTime / 1000, "seconds");
-        if (Date.now() - island.lastPopulationGain > populationGrowTime) {
-            island.population += 1;
-            island.lastPopulationGain = Date.now();
-            console.log("population grow, next in", populationGrowTime / 1000, "seconds");
         }
 
         return cost;
     }
 
+    /**
+     * Add a building to the production queue on the island
+     * TODO: return a boolean to indicate if the building was added to the queue
+     * @param island 
+     * @param type 
+     * @param x 
+     * @param y 
+     * @returns 
+     */
     addBuildingToProductionQueue(island: Island, type: BuildingType, x: number, y: number) {
         let logic = this.getBuilding(type);
         if (!logic) {
@@ -297,9 +186,29 @@ export class GameLogic {
         console.log("add building to production queue", type, x, y);
 
         let cost = logic.cost;
-        let timeCost = this.getIslandBuildTime(island, type);
+        let timeCost = this.getBuildingBuildTime(island, type);
         let production = new BuildingProduction(type, x, y, timeCost, cost);
         island.yard.push(production);
+    }
+
+    /**
+     * Add a ship to the production queue on the island
+     * TODO return a boolean to indicate if the ship was added to the queue
+     * @param island 
+     * @param type 
+     * @returns 
+     */
+    addShipToProductionQueue(island: Island, type: ShipType) {
+        let logic = this.getShip(type);
+        if (!logic) {
+            console.log("ship type", type, "does not exist");
+            return;
+        }
+        let cost = logic.cost;
+        let timeCost = this.getShipBuildTime(island, type);
+        let production = new ShipProduction(type, timeCost, cost);
+        island.yard.push(production);
+        console.log("add ship to production queue", type, "(duration: ", timeCost, "ms)");
     }
 
     startNextProduction(island: Island) {
@@ -336,13 +245,28 @@ export class GameLogic {
                 life: 0,
                 progress: 0.01
             });
-
-            island.isProducing = true;
         }
+        if (production instanceof ShipProduction) {
+            if (!this.canConstructShip(player, island, production.type)) {
+                island.isProducing = false
+                return;
+            }
+        }
+        island.isProducing = true;
         island.population -= production.cost.population;
         player.pay(production.cost);
     }
 
+    /**
+     * This function computes the production queue of an island
+     * If the island is producing something, it updates the progress
+     * If the production is finished, it removes it from the queue and starts the next one
+     * If the queue is empty, it sets the island as not producing
+     * 
+     * @param delta 
+     * @param island 
+     * @returns 
+     */
     updateProductionQueue(delta: number, island: Island) {
         let player = island.owner;
         if (!player) {
@@ -371,28 +295,37 @@ export class GameLogic {
                     building.life = Math.floor(building.maxLife * progress);
                 }
             }
+            // if production done
             if (progress >= 1) {
+                if (production instanceof ShipProduction) {
+                    this.addShipToIsland(island, production.type);
+                }
                 queue.shift();
                 island.isProducing = false;
-                this.startNextProduction(island);
-                this.computeAvailableBuildings(island);
+                island.isDirty = true;
             }
         }
 
     }
 
     computeModificators(island: Island) {
-        let total: IslandModificator = { food: 0, attack: 0, defense: 0, view: 0 };
+        let total = {
+            food: 0, attack: 0, defense: 0, view: 0
+        };
         for (let building of island.placedBuildings) {
             if (building.progress < 1) {
                 continue;
             }
             let logic = this.getBuilding(building.type);
             for (let mod of logic.islandModificators) {
-                total.food += mod.food;
-                total.attack += mod.attack;
-                total.defense += mod.defense;
-                total.view += mod.view;
+                if (mod.food)
+                    total.food += mod.food;
+                if (mod.attack)
+                    total.attack += mod.attack;
+                if (mod.defense)
+                    total.defense += mod.defense;
+                if (mod.view)
+                    total.view += mod.view;
             }
         }
         island.food = total.food;
@@ -402,26 +335,65 @@ export class GameLogic {
     }
 
     produceResources(player: Player, island: Island) {
+        // material and ether production
         let tickResources = this.getIslandTickResources(player, island);
         player.material = Math.min(player.material + tickResources.material, this.config.MAX_RESOURCE);
         player.ether = Math.min(player.ether + tickResources.ether, this.config.MAX_RESOURCE);
+
+        // population growth
+        let populationGrowTime = this.getPopulationGrowTime(island.food, island.population);
+        console.log("population grow time", populationGrowTime / 1000, "seconds");
+        if (Date.now() - island.lastPopulationGain > populationGrowTime) {
+            island.population += 1;
+            island.lastPopulationGain = Date.now();
+            console.log("population grow, next in", populationGrowTime / 1000, "seconds");
+        }
     }
 
-    getIslandBuildTime(island: Island, type: BuildingType): number {
+    /**
+     * Compute the build time of a building on an island
+     * @param island 
+     * @param type 
+     * @returns the build time in ???
+     */
+    getBuildingBuildTime(island: Island, type: BuildingType): number {
         let logic = this.getBuilding(type);
         if (!logic) {
             console.log("building type", type, "does not exist");
             return 0;
         }
-        let baseTime = logic.baseBuildTime;
+        let baseTime = logic.baseBuildTime * this.config.TIME_FACTOR * this.config.BUILDING_BTIME_RATIO;
+        let bonus = 1.0;
         if (logic.race == Race.RACE0) {
-            let bonus = 1.0;
             if (island.hasBuilding(BuildingType.ARCHITECT)) {
                 bonus *= 0.7;
             }
-            baseTime *= bonus;
         }
-        return Math.floor(baseTime * this.config.TIME_FACTOR * this.config.BUILDING_BTIME_RATIO);
+        return Math.floor(baseTime * bonus);
+    }
+
+    /**
+     * Compute the build time of a ship on an island
+     * @param island 
+     * @param type 
+     * @returns the build time in ???
+     */
+    getShipBuildTime(island: Island, type: ShipType): number {
+        let logic = this.getShip(type);
+        if (!logic) {
+            console.log("ship type", type, "does not exist");
+            return 0;
+        }
+        let baseTime = logic.baseBuildTime * this.config.TIME_FACTOR * this.config.SHIP_BTIME_RATIO;
+        let bonus = 1.0;
+        if (logic.race == Race.RACE0) {
+            if (island.hasBuilding(BuildingType.ARCHITECT)) {
+                bonus *= 0.8;
+            }
+            // TODO count number of factories
+        }
+
+        return Math.floor(baseTime * bonus);
     }
 
     getPopulationGrowTime(food: number, people: number): number {
@@ -456,23 +428,79 @@ export class GameLogic {
         }
     }
 
+    computeAvailableShips(island: Island) {
+        island.availableShips = [];
+        for (const [key, logic] of Object.entries(this.ships)) {
+            if (this.shipRequirementsMet(island, logic)) {
+                island.availableShips.push(logic.type);
+            }
+        }
+    }
 
+    buildShip(logic: ShipLogic): BattleShip {
+        let ship = new BattleShip(logic.type);
+        ship.life = logic.life;
+        ship.maxLife = logic.life;
+        ship.armor = logic.armor
+        ship.power = logic.power;
+        ship.speed = logic.speed;
+        ship.range = logic.range;
+        // TODO: capacities ?
+        return ship;
+    }
+
+    /**
+     * Add a ship to a given island
+     * @param island 
+     * @param type 
+     */
+    addShipToIsland(island: Island, type: ShipType) {
+        let logic = this.getShip(type);
+        if (!logic) {
+            console.log("ship type", type, "does not exist");
+            return;
+        }
+        if (!island.fleet) {
+            island.fleet = new Fleet(island.id);
+        }
+        island.fleet.ships.push(this.buildShip(logic));
+    }
+
+
+    /**
+     * @param type 
+     * @returns bulding logic for a given type
+     */
     getBuilding(type: BuildingType): BuildingLogic {
         return this.buildings[type];
     }
 
+    /**
+     * register a building logic
+     * @param building 
+     */
     registerBuilding(building: BuildingLogic) {
         this.buildings[building.type] = building;
     }
 
 
+    /**
+     * @param type 
+     * @returns ship logic for a given type
+     */
     getShip(type: ShipType): ShipLogic {
         return this.ships[type];
     }
 
+    /**
+     * Register a ship logic
+     * @param ship 
+     */
     registerShip(ship: ShipLogic) {
         this.ships[ship.type] = ship;
     }
+
+
 
 
 

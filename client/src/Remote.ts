@@ -32,6 +32,10 @@ class RemoteServer {
         this.socket.emit("buildBuilding", id, x, y, type);
     }
 
+    sendBuildShip(id: number, type: string): void {
+        this.socket.emit("buildShip", id, type);
+    }
+
     sendGameStatusRequest() {
         this.socket.emit("gameStatus");
     }

@@ -25,3 +25,12 @@ export class BuildingProduction extends Production {
         this.y = y;
     }
 }
+
+export class ShipProduction extends Production {
+    type: ShipType;
+
+    constructor(type: ShipType, duration: number, cost: Cost) {
+        super(duration, cost);
+        this.type = type;
+    }
+}

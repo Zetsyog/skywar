@@ -3,7 +3,7 @@ import { PlayerProfile, Player } from "./Player";
 import Lang from "Common/Lang"
 import seedrandom from "seedrandom"
 import { randomBytes } from "crypto";
-import { BuildingType, Construction, GameInfo, GameStatus, PlayerStatus, Race } from "Common/Data";
+import { BuildingType, Construction, GameInfo, GameStatus, PlayerStatus, Race, ShipType } from "Common/Data";
 import { ClientToServerEvents, ServerToClientEvents, InterServerEvents } from "Common/Socket";
 import { Socket } from "socket.io";
 import { IslandInfo } from "Common/Data";
@@ -27,6 +27,8 @@ export class Game {
     status: GameStatus = GameStatus.INSTALL;
     /* Last update timestamp */
     lastUpdate: number = 0;
+    /* Last tick timestamp */
+    lastTick: number = 0;
 
     /* Map size */
     mapWidth: number = 0;
@@ -145,6 +147,7 @@ export class Game {
         for (let pl of list) {
             let island = builder.generate(this, pl.x, pl.y);
             this.logic.computeAvailableBuildings(island);
+            this.logic.computeAvailableShips(island);
 
             this.islands.push(island);
             console.log("Created island " + island.name + " at " + island.x + "," + island.y);
@@ -155,6 +158,8 @@ export class Game {
 
         // TODO remove this part
         this.attachIslandToPlayer(0, 0);
+        for (let i = 0; i < 30; i++)
+            this.logic.addShipToIsland(this.islands[0], ShipType.APICOPTER);
     }
 
     /**
@@ -187,6 +192,10 @@ export class Game {
             this.eventBuildBuilding(socket, id, x, y, type);
         });
 
+        socket.on("buildShip", (id: number, type: string) => {
+            this.eventBuildShip(socket, id, type);
+        });
+
         socket.on("gameStatus", () => {
             this.eventGameStatus(socket);
         });
@@ -210,15 +219,28 @@ export class Game {
      * Update game state
      */
     update() {
-        let delta = Date.now() - this.lastUpdate;
+        let now = Date.now();
+        let delta = now - this.lastUpdate;
         for (let island of this.islands) {
             if (island.owner && island.owner.status == PlayerStatus.ALIVE) {
-                this.logic.computeModificators(island);
-                this.logic.produceResources(island.owner, island);
                 this.logic.updateProductionQueue(delta, island);
+                if (!island.isProducing && island.yard.length > 0) {
+                    this.logic.startNextProduction(island);
+                }
+                if (island.isDirty) {
+                    this.logic.computeAvailableBuildings(island);
+                    this.logic.computeAvailableShips(island);
+                    this.logic.computeModificators(island);
+                    island.isDirty = false;
+                }
+                if (now - this.lastTick >= this.logic.config.TICK_DURATION * 1000) {
+                    this.logic.produceResources(island.owner, island);
+
+                    this.lastTick = now;
+                }
             }
         }
-        this.lastUpdate = Date.now();
+        this.lastUpdate = now;
     }
 
     /**
@@ -260,15 +282,6 @@ export class Game {
 
         return true;
 
-    }
-
-    /**
-     * Start game loop
-     */
-    startGameLoop() {
-        this.lastUpdate = Date.now();
-        this.update();
-        setInterval(this.update.bind(this), this.logic.config.TICK_DURATION * 1000);
     }
 
     /* 
@@ -351,5 +364,37 @@ export class Game {
         };
 
         socket.emit("gameStatus", info);
+    }
+
+    eventBuildShip(socket: Socket<ClientToServerEvents, ServerToClientEvents, InterServerEvents, ServerSocketData>, island_id: number, type: string) {
+        // TODO
+        let island = this.getIsland(island_id);
+        let player = socket.data.player;
+
+        if (!player) {
+            console.log("Received buildBuilding from anonymous socket");
+            return;
+        }
+
+        if (!island) {
+            console.log("player", player.profile.name, "tried to build on island", island_id, "but it does not exist");
+            return;
+        }
+
+        if (!island.owner || island.owner.id != player.id) {
+            console.log("player", player.profile.name, "tried to build on island", island.name, "but he is not the owner");
+            return;
+        }
+
+        if (!Construction.isShip(type)) {
+            console.log("[eventBuildShip]: ", type, " is not a ship type");
+            return;
+        }
+
+        if (this.logic.canConstructShip(player, island, type as ShipType)) {
+            this.logic.addShipToProductionQueue(island, type as ShipType);
+            this.logic.updateProductionQueue(0, island);
+            socket.emit("islandStatus", island.getIslandInfo());
+        }
     }
 }

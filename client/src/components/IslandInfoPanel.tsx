@@ -71,11 +71,13 @@ function Yard({ yard }: { yard: DataConstruct[] }) {
 
 export default function IslandInfoPanel({
     islandInfo, showBuildingSelector,
-    onBuildingSelected
+    onBuildingSelected,
+    onShipSelected
 }: {
     islandInfo: IslandInfo,
     showBuildingSelector: boolean
-    onBuildingSelected: (type: BuildingType | null) => void
+    onBuildingSelected: (type: BuildingType | null) => void,
+    onShipSelected: (type: ShipType | null) => void
 }) {
     let [currentPanel, setCurrentPanel] = React.useState("queue");
 
@@ -101,7 +103,7 @@ export default function IslandInfoPanel({
         if (currentPanel === "activity") {
         }
         else if (currentPanel === "ship") {
-            panel = <Shipyard availableShips={availableShips} onSelect={(type) => console.log(type)} />
+            panel = <Shipyard availableShips={availableShips} onSelect={onShipSelected} />
         }
         else if (currentPanel === "queue") {
             panel = <Yard yard={islandInfo.yard} />

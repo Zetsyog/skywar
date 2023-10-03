@@ -26,6 +26,9 @@ export interface ClientToServerEvents {
     buildBuilding: (islandId: number, x: number, y: number, type: string) => void;
     destroyBuilding: (islandId: number, x: number, y: number) => void;
 
+    // Ship events
+    buildShip: (islandId: number, type: string) => void;
+
     // Island events
     islandStatus: (islandId: number) => void;
 }

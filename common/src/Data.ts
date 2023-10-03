@@ -225,6 +225,8 @@ export class IslandInfo {
     availableConstructions: ConstructionOrder[] = [];
     yard: DataConstruct[] = []; /* Construction queue */
 
+    fleet: Fleet | null = null;
+
     constructor(id: number, name: string, x: number, y: number) {
         this.id = id;
         this.x = x;
@@ -241,7 +243,7 @@ export class IslandInfo {
 
 }
 
-export enum ShipCapacity {
+export enum ShipCapacityType {
     Init,
     Raid,
     Bomb,
@@ -249,7 +251,7 @@ export enum ShipCapacity {
     Colonization,
     Stealth,	// Ne prend pas les degats des batiments ( canon etc. )
     Sentinelle,		// Si un vaisseau d�fenseur poss�de la capacit� sentinelle au debut ed la phase de bombardement celle-ci est annul�e.
-    Scout,		// TODO: �claireur ?
+    Scout,		// TODO: éclaireur ?
     Regeneration,		// Regagne 1 pt de vie par cycle
     Corrosive,		// Perte d'un point de vie par cycle jusqu'� 1pt (par de mort)
     Repartition,		// Fight.hx si plus de d�g�ts que n�cessaire � la destruction d'une cible, choisir nouvelle cible
@@ -258,28 +260,69 @@ export enum ShipCapacity {
     FleetTarget,// Nouvelle cible possible pour la flotte
 }
 
-export interface Raid {
-    kind: ShipCapacity.Raid;
+export interface ShipCapacity {
+    kind: ShipCapacityType;
     n: number;
 }
-export interface Bomb {
-    kind: ShipCapacity.Bomb;
-    n: number;
-}
-export interface Multi {
-    kind: ShipCapacity.Multi;
-    n: number;
+// export namespace ShipCapacity {
+//     export interface Raid {
+//         kind: ShipCapacity.Raid;
+//         n: number;
+//     }
+//     export interface Bomb {
+//         kind: ShipCapacity.Bomb;
+//         n: number;
+//     }
+//     export interface Multi {
+//         kind: ShipCapacity.Multi;
+//         n: number;
+//     }
+
+//     export interface Aura {
+//         kind: ShipCapacity.Aura;
+//         sc: ShipCapacity;
+//     }
+
+//     export interface FleetTarget {
+//         kind: ShipCapacity.FleetTarget;
+//         n: number;
+//     }
+// }
+/**
+ * Represents a ship that has been built
+ * TODO: update built ships when logic is updated (new techno, new building, etc.)
+ */
+export class BattleShip {
+    type: ShipType;
+    life: number = 0;
+    maxLife: number = 0;
+    power: number = 0;
+    armor: number = 0;
+    speed: number = 0;
+    range: number = 0;
+
+    constructor(type: ShipType) {
+        this.type = type;
+    }
 }
 
-export interface Aura {
-    kind: ShipCapacity.Aura;
-    sc: ShipCapacity;
+/**
+ * Represents a group of BattleShips
+ * They are owned by a player
+ * They can be moved around
+ * A fleet is either on an island or traveling
+ * from an island to another
+ */
+export class Fleet {
+    owner_id: number;
+    ships: BattleShip[];
+
+    constructor(owner_id: number) {
+        this.owner_id = owner_id;
+        this.ships = [];
+    }
 }
 
-export interface FleetTarget {
-    kind: ShipCapacity.FleetTarget;
-    n: number;
-}
 
 export function getMinMaxGrid(grid: number[][]): { min: { x: number, y: number }, max: { x: number, y: number } } {
     let min = { x: ISLAND_GRID_MAX, y: ISLAND_GRID_MAX, dist: 3200 };

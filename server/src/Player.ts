@@ -6,7 +6,7 @@ import { Socket } from "socket.io";
  * Player profile contains non game related information about the player
  * like name, avatar, etc.
  */
-class PlayerProfile {
+export class PlayerProfile {
     name: string;
 
     constructor(name: string) {
@@ -14,7 +14,13 @@ class PlayerProfile {
     }
 }
 
-class Player {
+export interface PlayerModifier {
+    uniqueResearchBonus?: number;
+    researchBonus?: number;
+    maxUnit?: number;
+}
+
+export class Player {
     /* Unique identifier for this game */
     id: number;
     profile: PlayerProfile;
@@ -24,6 +30,9 @@ class Player {
     race: Race;
     material: number = 300;
     ether: number = 50;
+
+    maxUnit: number = 0;
+    researchBonus: number = 0;
 
     ownedIslands: Island[] = [];
 
@@ -48,5 +57,4 @@ class Player {
 
 }
 
-export { PlayerProfile, Player };
 export default Player;

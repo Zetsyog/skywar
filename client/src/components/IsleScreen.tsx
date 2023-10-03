@@ -367,6 +367,13 @@ export default function IsleScreen({ islandId }: { islandId: number }) {
                     lastSelectedTile.current.x,
                     lastSelectedTile.current.y,
                     type);
+            }}
+            onShipSelected={(type) => {
+                console.log("ordered", type, "on", islandId);
+                remote.sendBuildShip(
+                    islandId,
+                    type);
+
             }} />
     </div>
 }
