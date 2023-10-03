@@ -27,6 +27,7 @@ All code is written in typescript. The web client is using React. The web server
 - [ ] Technologies
 - [ ] Handle multiple user
 - [ ] Max unit mechanic
+- [ ] (Low prio) Dockerfile for prod deployment
 - [ ] (Low prio) Login
 - [ ] (Low prio) Implement Race1
 - [x] Add Race0 ship and buildings
