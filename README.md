@@ -3,6 +3,7 @@
 Open source re-implementation of the game SkyWar by MotionTwin.
 All credits go to Motion Twin and SkyWar game.
 The goal is to reimplement the original skywar game. But only the assets were taken as is. All of the code is original content.
+
 All code is written in typescript. The web client is using React. The web server is using express.js
 
 ## Project organisation
@@ -25,6 +26,7 @@ All code is written in typescript. The web client is using React. The web server
 - [ ] Fleet movement mechanic
 - [ ] Technologies
 - [ ] Handle multiple user
+- [ ] Max unit mechanic
 - [ ] (Low prio) Login
 - [ ] (Low prio) Implement Race1
 - [x] Add Race0 ship and buildings
