@@ -6,9 +6,11 @@ The goal is to reimplement the original skywar game. But only the assets were ta
 All code is written in typescript. The web client is using React. The web server is using express.js
 
 ## Project organisation
-`server/`: contains the server code
-`client/`: contains the client code
-`common/`: contains common interface code used by client and server
+`server/` contains the server code
+
+`client/` contains the client code
+
+`common/` contains common interface code used by client and server
 
 ## Todo
 
