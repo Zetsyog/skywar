@@ -18,6 +18,7 @@
     "ts-json-api": "^1.2.0"
   },
   "devDependencies": {
+    "@types/cors": "^2.8.14",
     "@types/express": "^4.17.17",
     "@types/node": "^20.6.0",
     "@types/seedrandom": "^3.0.5",

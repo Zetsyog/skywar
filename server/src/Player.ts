@@ -1,6 +1,5 @@
 import { BuildingType, Cost, PlayerStatus, Race } from "Common/Data";
 import Island from "./Island";
-import { Socket } from "socket.io";
 
 /**
  * Player profile contains non game related information about the player

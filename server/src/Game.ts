@@ -4,12 +4,7 @@ import Lang from "Common/Lang"
 import seedrandom from "seedrandom"
 import { randomBytes } from "crypto";
 import { BuildingType, Construction, GameInfo, GameStatus, PlayerStatus, Race, ShipType } from "Common/Data";
-import { ClientToServerEvents, ServerToClientEvents, InterServerEvents } from "Common/Socket";
-import { Socket } from "socket.io";
-import { IslandInfo } from "Common/Data";
 import { GameLogic } from "./GameLogic";
-import { ServerSocketData } from "./Socket";
-import { BuildingProduction } from "./Production";
 import { Utils } from "./Utils";
 
 export class Game {

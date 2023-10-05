@@ -15,7 +15,6 @@ All code is written in typescript. The web client is using React. The web server
 
 ## Todo
 
-- [ ] Replace socket.io code with REST API
 - [ ] Add building placement constraints
 - [ ] Add ether tiles at generation
 - [ ] Better documentation
@@ -30,6 +29,7 @@ All code is written in typescript. The web client is using React. The web server
 - [ ] (Low prio) Dockerfile for prod deployment
 - [ ] (Low prio) Login
 - [ ] (Low prio) Implement Race1
+- [x] Replace socket.io code with REST API
 - [x] Add Race0 ship and buildings
 - [x] Build mechanic
 
