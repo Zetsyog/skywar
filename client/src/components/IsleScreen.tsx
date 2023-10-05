@@ -118,8 +118,8 @@ function IslandRenderer(
     }, []);
 
 
-    for (let x = 0; x < ISLAND_GRID_MAX; x++) {
-        for (let y = 0; y < ISLAND_GRID_MAX; y++) {
+    for (let x = 0; x < grid.length; x++) {
+        for (let y = 0; y < grid[x].length; y++) {
             if (grid[x][y] !== 0) {
                 let pixelCoord = Utils.tileToPixelCoord(x, y);
                 tiles.push(
@@ -287,9 +287,9 @@ function IslandRenderer(
 
     let min = { x: 40, y: 40, dist: 3200 };
     let max = { x: 0, y: 0, dist: 0 };
-    for (let y = 0; y < ISLAND_GRID_MAX; y++) {
-        for (let x = 0; x < ISLAND_GRID_MAX; x++) {
-            if (grid[y][x] !== Tile.EMPTY) {
+    for (let x = 0; x < grid.length; x++) {
+        for (let y = 0; y < grid[x].length; y++) {
+            if (grid[x][y] !== Tile.EMPTY) {
                 let dist = Math.pow(x, 2) + Math.pow(y, 2);
                 if (dist < min.dist) {
                     min = { x: x, y: y, dist: dist };
@@ -319,32 +319,60 @@ function IslandRenderer(
 }
 
 export default function IsleScreen({ islandId }: { islandId: number }) {
-    let [islandInfo, setIslandInfo] = React.useState(new IslandInfo(0, "", 0, 0));
+    let [islandInfo, setIslandInfo] = React.useState<IslandInfo>({
+        type: "islands",
+        id: islandId.toString(),
+        attributes: {
+            name: "Loading",
+            x: 0,
+            y: 0,
+            population: 0,
+            food: 0,
+            attack: 0,
+            defense: 0,
+            grid: [],
+            availableConstructions: [],
+            placedBuildings: [],
+            fleet: null,
+            owner: null,
+            events: [],
+            yard: []
+        }
+    });
     let [showBuldingSelector, setShowBuldingSelector] = React.useState<boolean>(false);
     let lastSelectedTile = React.useRef({ x: 0, y: 0 });
-    let buildingYard = islandInfo.yard.filter((construct) => {
+    let buildingYard = islandInfo.attributes.yard.filter((construct) => {
         return construct.counter.start == -1 && Construction.isBuilding(construct.type);
     });
 
+    function updateInfo() {
+        remote.getIslandInfo(islandId).then((res) => {
+            if (res) {
+                setIslandInfo(res.data);
+                if (res.data.attributes.yard.length != 0) {
+                    let diff = res.data.attributes.yard[0].counter.end - Date.now();
+
+                    console.log("setting timeout", diff);
+                    setTimeout(updateInfo, Math.max(500, diff));
+
+                }
+            }
+        });
+
+    }
+
     React.useEffect(() => {
-        function onIslandInfoReceived(islandInfo: IslandInfo) {
-            setIslandInfo(islandInfo);
-        }
-
-        remote.sendIslandInfoRequest(islandId);
-
-        remote.socket.on("islandStatus", onIslandInfoReceived);
-        const interval = setInterval(() => { remote.sendIslandInfoRequest(islandId) }, CLIENT_UPDATE_INTERVAL * 1000);
+        updateInfo();
+        // remote.sendIslandInfoRequest(islandId);
 
 
         return () => {
-            clearInterval(interval);
-            remote.socket.off("islandStatus", onIslandInfoReceived);
+
         }
     }, [islandId]);
     console.log("rendering", islandInfo);
     return <div className="screen" id="isle-screen">
-        <IslandRenderer grid={islandInfo.grid} placedBuildings={islandInfo.placedBuildings} yard={buildingYard}
+        <IslandRenderer grid={islandInfo.attributes.grid} placedBuildings={islandInfo.attributes.placedBuildings} yard={buildingYard}
             onTileClick={
                 (x, y) => {
                     console.log("selected", x, y);
@@ -366,13 +394,18 @@ export default function IsleScreen({ islandId }: { islandId: number }) {
                     islandId,
                     lastSelectedTile.current.x,
                     lastSelectedTile.current.y,
-                    type);
+                    type).then((res) => {
+                        updateInfo();
+                    });
             }}
             onShipSelected={(type) => {
                 console.log("ordered", type, "on", islandId);
                 remote.sendBuildShip(
                     islandId,
-                    type);
+                    type)
+                    .then((res) => {
+                        updateInfo();
+                    });
 
             }} />
     </div>

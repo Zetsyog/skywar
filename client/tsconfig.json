@@ -15,6 +15,9 @@
             "Client/*": [
                 "./src/*"
             ],
+            "*": [
+                "node_modules/*"
+            ]
         },
     },
     "files": [
@@ -23,6 +26,6 @@
     "include": [
         "src/**/*",
         "src/*",
-        "../common/Data.ts"
+        "../common/*"
     ]
 }

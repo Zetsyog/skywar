@@ -35,41 +35,53 @@ export default function App() {
     });
     const [islandId, setIslandId] = React.useState(0);
     const [gameInfo, setGameInfo] = React.useState<GameInfo>({
-        status: GameStatus.INSTALL,
-        players: [],
-        islands: [],
-        playerResources: {
-            material: 0,
-            ether: 0,
-        },
-        mapWidth: 800,
-        mapHeight: 500,
+        type: "games",
+        id: "0",
+        attributes: {
+            status: GameStatus.INSTALL,
+            players: [],
+            islands: [],
+            playerResources: {
+                material: 0,
+                ether: 0,
+            },
+            mapWidth: 800,
+            mapHeight: 500,
+        }
     });
     const [race, setRace] = React.useState(0);
 
 
     React.useEffect(() => {
-        remote.connect();
         setResources({
             material: 0,
             ether: 0,
         });
 
-        remote.socket.on("gameStatus", (gameStatus) => {
-            setResources({ material: gameStatus.playerResources.material, ether: gameStatus.playerResources.ether });
-            setGameInfo(gameStatus);
-            if (currentScreen == null) {
-                setCurrentScreen("map");
+        remote.getGameInfo().then((gameInfo) => {
+            console.log(gameInfo);
+            if (gameInfo.data) {
+                setGameInfo(gameInfo.data);
+                if (currentScreen == null)
+                    setCurrentScreen("map");
             }
+        }).catch((err) => {
+            console.error(err);
         });
 
-        const interval = setInterval(() => { remote.sendGameStatusRequest() }, CLIENT_UPDATE_INTERVAL * 1000);
-        remote.sendGameStatusRequest();
+        // remote.socket.on("gameStatus", (gameStatus) => {
+        //     setResources({ material: gameStatus.playerResources.material, ether: gameStatus.playerResources.ether });
+        //     setGameInfo(gameStatus);
+        //     if (currentScreen == null) {
+        //         setCurrentScreen("map");
+        //     }
+        // });
+
+        // const interval = setInterval(() => { remote.sendGameStatusRequest() }, CLIENT_UPDATE_INTERVAL * 1000);
+        // remote.sendGameStatusRequest();
 
         return () => {
-            clearInterval(interval);
-            remote.socket.off("gameStatus");
-            remote.disconnect();
+            // clearInterval(interval);
         }
     }, [currentScreen]);
 

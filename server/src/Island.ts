@@ -1,4 +1,4 @@
-import { ShipType, BuildingType, ISLAND_GRID_MAX, Tile, IslandInfo, ConstructionOrder, Construction, PlacedBuilding, Cost, DataConstruct, Fleet } from "Common/Data";
+import { ShipType, BuildingType, ISLAND_GRID_MAX, Tile, IslandInfo, ConstructionOrder, Construction, PlacedBuilding, Cost, DataConstruct, Fleet, PlayerInfo } from "Common/Data";
 import seedrandom, { PRNG } from "seedrandom"
 
 import Player from "./Player";
@@ -222,26 +222,16 @@ class Island {
     }
 
     getIslandInfo(): IslandInfo {
-        let islandInfo = new IslandInfo(this.id, this.name, this.x, this.y);
-
-        islandInfo.attack = this.attack;
-        islandInfo.defense = this.defense;
-        islandInfo.food = this.food;
-        islandInfo.population = this.population;
-        islandInfo.grid = this.grid;
+        let owner: PlayerInfo | null = null;
         if (this.owner) {
-            islandInfo.owner = {
+            owner = {
                 id: this.owner.id,
                 name: this.owner.profile.name,
                 status: this.owner.status
             };
         }
 
-        // TODO: copy other fields
-        islandInfo.availableConstructions = this.getAvailableConstructionOrder();
-        islandInfo.placedBuildings = this.placedBuildings;
-        let now = Date.now();
-        islandInfo.yard = this.yard.map((p, idx) => {
+        let yard = this.yard.map((p, idx) => {
             let construct: DataConstruct = {
                 type: BuildingType.ARCHIMORTAR,
                 counter: {
@@ -271,20 +261,56 @@ class Island {
             }
             return construct;
         });
-        islandInfo.fleet = this.fleet;
+
+        let islandInfo: IslandInfo = {
+            type: "islands",
+            id: this.id.toString(),
+            attributes: {
+                name: this.name,
+                x: this.x,
+                y: this.y,
+                population: this.population,
+                food: this.food,
+                attack: this.attack,
+                defense: this.defense,
+                grid: this.grid,
+                availableConstructions: this.getAvailableConstructionOrder(),
+                placedBuildings: this.placedBuildings,
+                fleet: this.fleet,
+                owner: owner,
+                events: [],
+                yard: yard
+            }
+        }
+
+
+        // TODO: copy other fields
 
         return islandInfo;
     }
 
     getPublicIslandInfo(): IslandInfo {
-        let islandInfo = new IslandInfo(this.id, this.name, this.x, this.y);
-        islandInfo.attack = 0;
-        islandInfo.defense = 0;
-        islandInfo.food = 0;
-        islandInfo.population = 0;
-        islandInfo.grid = this.grid;
-        islandInfo.availableConstructions = [];
-        islandInfo.placedBuildings = this.placedBuildings;
+
+        let islandInfo: IslandInfo = {
+            type: "islands",
+            id: this.id.toString(),
+            attributes: {
+                name: this.name,
+                x: this.x,
+                y: this.y,
+                population: 0,
+                food: 0,
+                attack: 0,
+                defense: 0,
+                grid: this.grid,
+                availableConstructions: [],
+                placedBuildings: this.placedBuildings,
+                fleet: this.fleet,
+                owner: null,
+                events: [],
+                yard: []
+            }
+        }
 
         return islandInfo;
     }

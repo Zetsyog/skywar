@@ -1,0 +1,182 @@
+import { Construction } from "Common/Data";
+import { Game } from "./Game";
+import { GameLogic } from "./GameLogic";
+import { Request, Router } from "express";
+import { BuildRequest, Network } from "./Network";
+import { ResponseWithErrors, ResourceObject, Response } from 'ts-json-api';
+import { StatusCodes } from "http-status-codes";
+
+
+export default class GameManager {
+    defaultConfig: GameLogic;
+    poolSize: number;
+    runningGames: number = 0;
+    games: Game[] = [];
+    router: Router = Router();
+
+    constructor(gameConfig: GameLogic, poolSize: number) {
+        this.defaultConfig = gameConfig;
+        this.poolSize = poolSize;
+        this.initRouter();
+    }
+
+    initRouter() {
+        function getPlayerIdFromReq(req: any): number {
+            // TODO
+            return 0;
+        }
+        // island info
+        this.router.get("/:gid/island/:id", (req, res) => {
+            const gid = Number(req.params.gid)
+            if (isNaN(gid)) {
+                Network.sendErrorResponseWithPointer(res, StatusCodes.BAD_REQUEST, "Invalid game id", "Game id must be a valid number", req.url);
+                return;
+            }
+
+            const game = this.getGame(gid);
+            if (!game) {
+                Network.sendErrorResponseWithPointer(res, StatusCodes.BAD_REQUEST, "Game not found", "Cannot find any game with the given id", req.url);
+                return
+            }
+
+            let playerId = getPlayerIdFromReq(req);
+            if (playerId == -1) {
+                Network.sendErrorResponseWithPointer(res, StatusCodes.BAD_REQUEST, "Not logged in", "Cannot find any player with the given id", req.url);
+                return;
+            }
+
+            const id = Number(req.params.id);
+            if (isNaN(id)) {
+                Network.sendErrorResponseWithPointer(res, StatusCodes.BAD_REQUEST, "Invalid island id", "Island id must be a valid number", req.url);
+                return;
+            }
+
+            const island = game.getIsland(id);
+            if (!island) {
+                Network.sendErrorResponseWithPointer(res, StatusCodes.BAD_REQUEST, "Island not found", "Cannot find any island with the given id", req.url);
+                return;
+            }
+            // TODO: hide some info if player is the not owner
+            Network.sendOkResponseWithData(res, island.getIslandInfo());
+        });
+
+        // game info
+        this.router.get("/:gid", (req, res) => {
+            const gid = Number(req.params.gid)
+            if (isNaN(gid)) {
+                Network.sendErrorResponseWithPointer(res, StatusCodes.BAD_REQUEST, "Invalid game id", "Game id must be a valid number", req.url);
+                return;
+            }
+
+            const game = this.getGame(gid);
+            if (!game) {
+                Network.sendErrorResponseWithPointer(res, StatusCodes.BAD_REQUEST, "Game not found", "Cannot find any game with the given id", req.url);
+                return
+            }
+
+            let playerId = getPlayerIdFromReq(req);
+            if (playerId == -1) {
+                Network.sendErrorResponseWithPointer(res, StatusCodes.BAD_REQUEST, "Not logged in", "Cannot find any player with the given id", req.url);
+                return;
+            }
+
+            Network.sendOkResponseWithData(res, game.getGameInfo(playerId));
+        });
+
+        // start a construction
+        this.router.post("/:gid/build", (req: Request, res) => {
+            const gid = Number(req.params.gid)
+            if (isNaN(gid)) {
+                Network.sendErrorResponseWithPointer(res, StatusCodes.BAD_REQUEST, "Invalid game id", "Game id must be a valid number", req.url);
+                return;
+            }
+
+            const game = this.getGame(gid);
+            if (!game) {
+                Network.sendErrorResponseWithPointer(res, StatusCodes.BAD_REQUEST, "Game not found", "Cannot find any game with the given id", req.url);
+                return
+            }
+
+            let playerId = getPlayerIdFromReq(req);
+            if (playerId == -1) {
+                Network.sendErrorResponseWithPointer(res, StatusCodes.BAD_REQUEST, "Not logged in", "Cannot find any player with the given id", req.url);
+                return;
+            }
+
+            console.log(req.body);
+            let buildRequest = new BuildRequest(req.body);
+            console.log(buildRequest);
+            try {
+                buildRequest.validate();
+            } catch (e) {
+                let message = "Error validating request: ";
+                if (e instanceof Error) {
+                    message += e.message;
+                }
+                Network.sendErrorResponseWithPointer(res, StatusCodes.BAD_REQUEST, "Invalid request body", message, req.url);
+                return;
+            }
+            if (Construction.isBuilding(buildRequest.type)) {
+                if (!buildRequest.x || !buildRequest.y) {
+
+                    Network.sendErrorResponseWithPointer(res, StatusCodes.BAD_REQUEST, "Invalid request body", "Request body must be a valid BuildRequest", req.url);
+                    return;
+                }
+                try {
+                    game.buildBuilding(playerId, buildRequest.islandId, buildRequest.type, buildRequest.x, buildRequest.y);
+                    Network.sendEmptyOkResponse(res);
+                } catch (e) {
+                    let message = "Error building building: ";
+                    if (e instanceof Error) {
+                        message += e.message;
+                    }
+                    Network.sendErrorResponseWithPointer(res, StatusCodes.BAD_REQUEST, "Invalid request body", message, req.url);
+                }
+            }
+            if (Construction.isShip(buildRequest.type)) {
+                try {
+                    game.buildShip(playerId, buildRequest.islandId, buildRequest.type);
+                    Network.sendEmptyOkResponse(res);
+                } catch (e) {
+                    let message = "Error building ship: ";
+                    if (e instanceof Error) {
+                        message += e.message;
+                    }
+                    Network.sendErrorResponseWithPointer(res, StatusCodes.BAD_REQUEST, "Invalid request body", message, req.url);
+                }
+            }
+
+        });
+
+
+    }
+
+    update() {
+        for (let game of this.games) {
+            game.update();
+        }
+    }
+
+    startGame(seed: string) {
+        if (this.runningGames >= this.poolSize)
+            throw new Error("Game pool is full");
+
+        let game = new Game(this.defaultConfig, seed);
+        game.generateWorld();
+        game.lastUpdate = Date.now();
+        game.update();
+
+        this.games.push(game);
+        this.runningGames++;
+
+    }
+
+    getGame(id: number) {
+        return this.games[id];
+    }
+
+
+
+
+
+}

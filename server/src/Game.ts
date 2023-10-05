@@ -163,46 +163,6 @@ export class Game {
     }
 
     /**
-     * Register a socket.io socket as a player of this game
-     * This will subscribe to socket events
-     * @param socket 
-     */
-    registerPlayer(socket: Socket<ClientToServerEvents, ServerToClientEvents, InterServerEvents, ServerSocketData>): void {
-        console.log("registering player", socket.id);
-        // TODO do not hardcode player id
-        // TODO check if player is already registered
-        // link socket to first player
-        let player = this.players[0];
-        socket.data.player = player;
-
-        // register socket events
-        socket.on("disconnect", () => {
-            console.log("player", player.profile.name, "disconnected");
-        });
-
-        socket.on("islandStatus", (id: number) => {
-            this.eventIslandStatus(socket, id);
-        });
-
-        socket.on("startThere", (id: number) => {
-            // TODO
-        });
-
-        socket.on("buildBuilding", (id: number, x: number, y: number, type: string) => {
-            this.eventBuildBuilding(socket, id, x, y, type);
-        });
-
-        socket.on("buildShip", (id: number, type: string) => {
-            this.eventBuildShip(socket, id, type);
-        });
-
-        socket.on("gameStatus", () => {
-            this.eventGameStatus(socket);
-        });
-    }
-
-
-    /**
      * Get island by id
      * @param id 
      * @returns 
@@ -284,117 +244,96 @@ export class Game {
 
     }
 
-    /* 
-        Network events
-    */
-    eventBuildBuilding(
-        socket: Socket<ClientToServerEvents, ServerToClientEvents, InterServerEvents, ServerSocketData>,
-        id: number,
-        x: number,
-        y: number,
-        type: string
-    ): void {
-        let island = this.getIsland(id);
-        let player = socket.data.player;
-
+    getGameInfo(playerId: number): GameInfo | null {
+        let player = this.getPlayer(playerId);
         if (!player) {
-            console.log("Received buildBuilding from anonymous socket");
-            return;
+            return null
         }
-
-        if (!island) {
-            console.log("player", player.profile.name, "tried to build on island", id, "but it does not exist");
-            return;
-        }
-        if (!island.owner || island.owner.id != player.id) {
-            console.log("player", player.profile.name, "tried to build on island", island.name, "but he is not the owner");
-            return;
-        }
-
-        if (!Construction.isBuilding(type)) {
-            console.log("[eventBuildBuilding]: ", type, " is not a building type");
-            return;
-        }
-
-        if (this.logic.canConstructBuilding(player, island, type as BuildingType, x, y)) {
-            this.logic.addBuildingToProductionQueue(island, type as BuildingType, x, y);
-            this.logic.updateProductionQueue(0, island);
-            socket.emit("islandStatus", island.getIslandInfo());
-        }
-    }
-
-    eventIslandStatus(
-        socket: Socket<ClientToServerEvents, ServerToClientEvents, InterServerEvents, ServerSocketData>,
-        island_id: number
-    ) {
-        let island = this.getIsland(island_id);
-        let player = socket.data.player;
-        if (!player) {
-            console.log("Received islandStatus from anonymous socket");
-            return;
-        }
-
-        if (!island) {
-            console.log("player", player.profile.name, "tried to get status of island", island_id, "but it does not exist");
-            return;
-        }
-
-        socket.emit("islandStatus", island.getIslandInfo());
-    }
-
-    eventGameStatus(socket: Socket<ClientToServerEvents, ServerToClientEvents, InterServerEvents, ServerSocketData>) {
-        let player = socket.data.player;
-        if (!player) {
-            console.log("Received gameStatus from anonymous socket");
-            return;
-        }
-
-        let info: GameInfo = {
-            status: this.status,
-            players: [], // TODO
-            islands: this.islands.map((i) => {
-                return i.getIslandInfo();
-            }),
-            playerResources: {
-                material: player.material,
-                ether: player.ether
-            },
-            mapWidth: this.mapWidth,
-            mapHeight: this.mapHeight
+        return {
+            type: "games",
+            // TODO
+            id: "0",
+            attributes: {
+                status: this.status,
+                players: [], // TODO
+                islands: this.islands.map((i) => {
+                    let info = i.getPublicIslandInfo();
+                    info.attributes.placedBuildings = [];
+                    return info;
+                }),
+                playerResources: {
+                    material: player.material,
+                    ether: player.ether
+                },
+                mapWidth: this.mapWidth,
+                mapHeight: this.mapHeight
+            }
         };
-
-        socket.emit("gameStatus", info);
     }
 
-    eventBuildShip(socket: Socket<ClientToServerEvents, ServerToClientEvents, InterServerEvents, ServerSocketData>, island_id: number, type: string) {
-        // TODO
-        let island = this.getIsland(island_id);
-        let player = socket.data.player;
-
+    /**
+     * Try to build a building on an island at given coordinates
+     * Raise an error if building cannot be built with information about the reason
+     * @param playerId 
+     * @param islandId 
+     * @param type 
+     * @param x 
+     * @param y 
+     */
+    buildBuilding(playerId: number, islandId: number, type: BuildingType, x: number, y: number) {
+        let player = this.getPlayer(playerId);
+        let island = this.getIsland(islandId);
         if (!player) {
-            console.log("Received buildBuilding from anonymous socket");
-            return;
+            throw new Error("Player not found");
+        }
+        if (!island) {
+            throw new Error("Island not found");
         }
 
+        if (island.owner != player) {
+            throw new Error("You must own the island to start construction on it");
+        }
+
+        // TODO better error handling
+        if (!this.logic.canConstructBuilding(player, island, type, x, y))
+            throw new Error("Cannot build this building");
+
+        this.logic.addBuildingToProductionQueue(island, type, x, y);
+        this.logic.updateProductionQueue(0, island);
+
+    }
+
+    /**
+     * Try to build a ship on an island
+     * Raise an error if ship cannot be built with information about the reason
+     * @param playerId 
+     * @param islandId 
+     * @param type 
+     */
+    buildShip(playerId: number, islandId: number, type: ShipType) {
+        let player = this.getPlayer(playerId);
+        let island = this.getIsland(islandId);
+        if (!player) {
+            throw new Error("Player not found");
+        }
         if (!island) {
-            console.log("player", player.profile.name, "tried to build on island", island_id, "but it does not exist");
-            return;
+            throw new Error("Island not found");
         }
 
         if (!island.owner || island.owner.id != player.id) {
-            console.log("player", player.profile.name, "tried to build on island", island.name, "but he is not the owner");
-            return;
+            throw new Error("You must own the island to start construction on it");
         }
 
         if (!Construction.isShip(type)) {
-            console.log("[eventBuildShip]: ", type, " is not a ship type");
-            return;
+            throw new Error("Invalid ship type");
         }
 
-        if (this.logic.canConstructShip(player, island, type as ShipType)) {
-            this.logic.addShipToProductionQueue(island, type as ShipType);
-            this.logic.updateProductionQueue(0, island);
-            socket.emit("islandStatus", island.getIslandInfo());
-        }
+        if (!this.logic.canConstructShip(player, island, type as ShipType))
+            throw new Error("Cannot build this ship");
+
+        this.logic.addShipToProductionQueue(island, type as ShipType);
+        this.logic.updateProductionQueue(0, island);
     }
+
+
 }

@@ -38,22 +38,40 @@ function BuildingYard({ availableBuildings, onSelect }: { availableBuildings: Co
     </div>
 }
 
-function QueuedConstruct({ construct }: { construct: DataConstruct }) {
+function QueuedConstruct({ construct, first = false }: { construct: DataConstruct, first: boolean }) {
     let diff = construct.counter.end - Date.now();
 
     if (construct.counter.start === -1) {
         diff = construct.counter.end - construct.counter.start;
     }
-
     let hours = Math.floor(diff / 3600000);
     let minutes = Math.floor((diff - hours * 3600000) / 60000);
     let seconds = Math.floor((diff - hours * 3600000 - minutes * 60000) / 1000);
 
-    let timeStr = hours + "h " + minutes + "m " + seconds + "s";
+    let [time, setTime] = React.useState<string>("");
+
+    if (first) {
+        React.useEffect(() => {
+            let timer = setInterval(() => {
+                let diff = construct.counter.end - Date.now();
+                let hours = Math.floor(diff / 3600000);
+                let minutes = Math.floor((diff - hours * 3600000) / 60000);
+                let seconds = Math.floor((diff - hours * 3600000 - minutes * 60000) / 1000);
+                setTime(hours + "h " + minutes + "m " + seconds + "s");
+            }, 1000);
+            return () => {
+                clearInterval(timer);
+            }
+        }, [time]);
+    }
+    if (diff < 0) {
+        return <></>
+    }
+
 
     return <div className="construct">
         <img className="bg" src="../assets/ui/race0/panel/cadre_chantier.png"></img>
-        <span className="time-left">{timeStr}</span>
+        <span className="time-left">{time}</span>
         <div className="progress-bar"></div>
     </div>
 }
@@ -61,7 +79,7 @@ function QueuedConstruct({ construct }: { construct: DataConstruct }) {
 function Yard({ yard }: { yard: DataConstruct[] }) {
     let constructs = yard.map((construct, index) =>
         <React.Fragment key={index} >
-            <QueuedConstruct construct={construct} />
+            <QueuedConstruct construct={construct} first={index == 0} />
         </React.Fragment>
     );
     return <div className="yard">
@@ -72,7 +90,7 @@ function Yard({ yard }: { yard: DataConstruct[] }) {
 export default function IslandInfoPanel({
     islandInfo, showBuildingSelector,
     onBuildingSelected,
-    onShipSelected
+    onShipSelected,
 }: {
     islandInfo: IslandInfo,
     showBuildingSelector: boolean
@@ -88,11 +106,11 @@ export default function IslandInfoPanel({
         setCurrentPanel(panel);
     }
 
-    let availableShips = islandInfo.availableConstructions.filter(
+    let availableShips = islandInfo.attributes.availableConstructions.filter(
         (construct) => Construction.isShip(construct.type)
     );
 
-    let availableBuildings = islandInfo.availableConstructions.filter(
+    let availableBuildings = islandInfo.attributes.availableConstructions.filter(
         (construct) => Construction.isBuilding(construct.type)
     );
 
@@ -106,19 +124,17 @@ export default function IslandInfoPanel({
             panel = <Shipyard availableShips={availableShips} onSelect={onShipSelected} />
         }
         else if (currentPanel === "queue") {
-            panel = <Yard yard={islandInfo.yard} />
+            panel = <Yard yard={islandInfo.attributes.yard} />
         }
     }
 
-
-
     return <div className="infoPanel" id="island-info-panel">
-        <h1 className="isle-title">{islandInfo.name}</h1>
+        <h1 className="isle-title">{islandInfo.attributes.name}</h1>
         <ul className="resources">
-            <li id="population">{islandInfo.population}</li>
-            <li id="food">{islandInfo.food}</li>
-            <li id="attack">{islandInfo.attack}</li>
-            <li id="defense">{islandInfo.defense}</li>
+            <li id="population">{islandInfo.attributes.population}</li>
+            <li id="food">{islandInfo.attributes.food}</li>
+            <li id="attack">{islandInfo.attributes.attack}</li>
+            <li id="defense">{islandInfo.attributes.defense}</li>
         </ul>
         <ul className="nav-panel">
             <li id="activity" className={currentPanel === "activity" ? "active" : ""}

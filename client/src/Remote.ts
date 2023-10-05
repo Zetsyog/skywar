@@ -1,47 +1,117 @@
-import { io, Socket } from "socket.io-client"
-import { ClientToServerEvents, ServerToClientEvents } from "Common/Socket";
+import { BuildingType, GameInfo, IslandInfo, Request, ShipType } from "Common/Data";
+import { Response } from "ts-json-api";
 
+type IslandItemResponse = Response<IslandInfo>;
+type GameItemResponse = Response<GameInfo>;
 class RemoteServer {
 
     url: string;
-    socket: Socket<ServerToClientEvents, ClientToServerEvents>;
 
     constructor(url: string) {
         this.url = url;
-        this.socket = io(url, {
-            autoConnect: false
-        });
     }
 
-    connect(): void {
-        this.socket.connect();
+    async getIslandInfo(id: number): Promise<IslandItemResponse> {
+        return fetch(this.url + "/island/" + id, {
+            method: "GET",
+            headers: {
+                "Content-Type": "application/json"
+            }
+        })
+            .then((response) => response.json())
+            .then((data) => {
+                return data;
+            })
+            .catch((error) => {
+                console.error("Error:", error);
+                return null;
+            });
     }
 
-    disconnect(): void {
-        this.socket.disconnect();
-    }
-
-    sendIslandInfoRequest(id: number): void {
-        this.socket.emit("islandStatus", id);
+    async getGameInfo(): Promise<GameItemResponse> {
+        return fetch(this.url, {
+            method: "GET",
+            headers: {
+                "Content-Type": "application/json"
+            }
+        })
+            .then((response) => response.json())
+            .then((data) => {
+                let res = data as GameItemResponse;
+                return res;
+            })
+            .catch((error) => {
+                console.error("Error:", error);
+                return null;
+            });
     }
 
     sendStartThere(id: number): void {
     }
 
-    sendBuildBuilding(id: number, x: number, y: number, type: string): void {
-        this.socket.emit("buildBuilding", id, x, y, type);
+    /**
+     * Send a request to build a building at the given coordinate
+     * @param id Island id
+     * @param x 
+     * @param y 
+     * @param type 
+     * @returns 
+     */
+    async sendBuildBuilding(id: number, x: number, y: number, type: BuildingType): Promise<void> {
+        let req: Request.BuildRequest = {
+            islandId: id,
+            type: type,
+            x: x,
+            y: y
+        }
+        return fetch(this.url + "/build", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                islandId: id,
+                x: x,
+                y: y,
+                type: type
+            })
+        }).then((response) => {
+            // TODO: handle errors
+        }).catch((error) => {
+            console.error("Error:", error);
+        });
     }
 
-    sendBuildShip(id: number, type: string): void {
-        this.socket.emit("buildShip", id, type);
+    /**
+     * Send a request to build a ship
+     * @param id Island id
+     * @param type 
+     * @returns 
+     */
+    async sendBuildShip(id: number, type: ShipType): Promise<void> {
+        let req: Request.BuildRequest = {
+            islandId: id,
+            type: type
+        }
+        return fetch(this.url + "/build", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                islandId: id,
+                type: type
+            })
+        }).then((response) => {
+            // TODO: handle errors
+        }).catch((error) => {
+            console.error("Error:", error);
+        });
     }
 
-    sendGameStatusRequest() {
-        this.socket.emit("gameStatus");
-    }
 }
 
-const REMOTE_SERVER_URL = "http://127.0.0.1:3000";
+const REMOTE_SERVER_URL = "http://127.0.0.1:3000/game/0";
 
 
 export const remote = new RemoteServer(REMOTE_SERVER_URL);

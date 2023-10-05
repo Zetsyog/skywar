@@ -1,3 +1,5 @@
+import { Attributes, ResourceObject } from "ts-json-api";
+
 export enum BuildingType {
     // RACE0
     TOWNHALL = "townhall",
@@ -189,15 +191,19 @@ export interface PlayerInfo {
     status: PlayerStatus;
 }
 
-export interface GameInfo {
-    status: GameStatus;
-    players: PlayerInfo[];
-    islands: IslandInfo[];
-    mapWidth: number;
-    mapHeight: number;
-    playerResources: {
-        material: number;
-        ether: number;
+export interface GameInfo extends ResourceObject {
+    type: "games";
+    id: string;
+    attributes: {
+        status: GameStatus;
+        players: PlayerInfo[];
+        islands: IslandInfo[];
+        mapWidth: number;
+        mapHeight: number;
+        playerResources: {
+            material: number;
+            ether: number;
+        }
     }
 }
 
@@ -207,39 +213,31 @@ export interface IslandGeneratorOptions {
     centerMax: number;
 }
 
-export class IslandInfo {
-    id: number;
-    x: number;
-    y: number;
-    owner: PlayerInfo | null = null;
-    name: string;
-    population: number = 0;
-    food: number = 0;
-    attack: number = 0;
-    defense: number = 0;
+export interface IslandInfo extends ResourceObject {
+    type: "islands";
+    id: string;
+    attributes: {
+        x: number;
+        y: number;
+        owner: PlayerInfo | null;
+        name: string;
+        population: number;
+        food: number;
+        attack: number;
+        defense: number;
 
-    grid: number[][];
-    placedBuildings: PlacedBuilding[] = [];
+        grid: number[][];
+        placedBuildings: PlacedBuilding[];
 
-    events: string[] = [];
-    availableConstructions: ConstructionOrder[] = [];
-    yard: DataConstruct[] = []; /* Construction queue */
+        events: string[];
+        availableConstructions: ConstructionOrder[];
+        yard: DataConstruct[]; /* Construction queue */
 
-    fleet: Fleet | null = null;
-
-    constructor(id: number, name: string, x: number, y: number) {
-        this.id = id;
-        this.x = x;
-        this.y = y;
-        this.name = name;
-        this.grid = [];
-        for (let i = 0; i < ISLAND_GRID_MAX; i++) {
-            this.grid[i] = [];
-            for (let j = 0; j < ISLAND_GRID_MAX; j++) {
-                this.grid[i][j] = 0;
-            }
-        }
+        fleet: Fleet | null;
     }
+
+
+
 
 }
 
@@ -323,6 +321,12 @@ export class Fleet {
     }
 }
 
+export enum MissionType {
+    ONE_WAY, // go to destination and go back if occupied
+    ROUND, // go to destination till death or destination no longer occupied
+    AUTO_DROP // if a ship can colonize, try to colonize
+}
+
 
 export function getMinMaxGrid(grid: number[][]): { min: { x: number, y: number }, max: { x: number, y: number } } {
     let min = { x: ISLAND_GRID_MAX, y: ISLAND_GRID_MAX, dist: 3200 };
@@ -358,4 +362,14 @@ export function getMinMaxGrid(grid: number[][]): { min: { x: number, y: number }
 export function getGridCenterTile(grid: number[][]): { x: number, y: number } {
     let { min, max } = getMinMaxGrid(grid);
     return { x: Math.floor((min.x + max.x) / 2), y: Math.floor((min.y + max.y) / 2) };
+}
+
+
+export namespace Request {
+    export interface BuildRequest {
+        islandId: number;
+        type: ShipType | BuildingType;
+        x?: number,
+        y?: number,
+    }
 }

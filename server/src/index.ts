@@ -1,7 +1,6 @@
 import express, { Express, Request, Response } from "express";
 import cors from "cors";
 import { createServer } from "http";
-import { Server } from "socket.io"
 
 import { ClientToServerEvents, ServerToClientEvents, InterServerEvents } from "Common/Socket";
 import path from "path";
@@ -12,6 +11,7 @@ import { ServerSocketData } from "./Socket";
 import { GameStatus } from "Common/Data";
 import { registerOriginalBuildings } from "./BuildingLogic";
 import { registerOriginalShips } from "./ShipLogic";
+import GameManager from "./GameManager";
 
 // Check if running prod or dev
 const ENV = process.env.NODE_ENV || "dev";
@@ -26,17 +26,10 @@ const port = process.env.PORT || 3000;
 
 const app: Express = express();
 const server = createServer(app);
-const io = new Server<
-    ClientToServerEvents,
-    ServerToClientEvents,
-    InterServerEvents,
-    ServerSocketData
->(server, {
-    cors: {
-        origin: "*",
-        methods: ["GET", "POST"]
-    }
-});
+app.use(express.json());
+app.use(cors({
+    origin: "*"
+}));
 
 app.get('/', (req: Request, res: Response) => {
     res.send('Express + TypeScript Server');
@@ -57,23 +50,15 @@ gameLogic.config.START_ETHER = 9999;
 registerOriginalBuildings(gameLogic);
 registerOriginalShips(gameLogic);
 
-const currentGame = new Game(gameLogic, seed);
+const manager = new GameManager(gameLogic, 10);
+app.use("/game", manager.router);
+manager.startGame(seed);
 
+manager.games[0].setStatus(GameStatus.PLAY);
 
-currentGame.generateWorld();
-currentGame.lastUpdate = Date.now();
-currentGame.update();
-
-currentGame.setStatus(GameStatus.PLAY)
 
 function gameLoop() {
-    currentGame.update();
+    manager.update();
 }
 // TODO config update time
 setInterval(gameLoop, 1000);
-
-io.on('connection', (socket) => {
-    console.log('a user connected');
-    currentGame.registerPlayer(socket);
-
-});

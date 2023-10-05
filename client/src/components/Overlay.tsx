@@ -95,6 +95,6 @@ export default function Overlay({ gameInfo }: { gameInfo: GameInfo }) {
         <TopBar />
         <SideBarLeft />
         <SideBarRight />
-        <BottomBar materials={gameInfo.playerResources.material} ether={gameInfo.playerResources.ether} />
+        <BottomBar materials={gameInfo.attributes.playerResources.material} ether={gameInfo.attributes.playerResources.ether} />
     </div>
 }

@@ -53,6 +53,7 @@ const config = {
         ],
     },
     resolve: {
+        modules: [path.resolve(__dirname, 'src'), 'node_modules'],
         extensions: ['.tsx', '.ts', '.jsx', '.js'],
         alias: {
             "Common": path.resolve(__dirname, '../common/src/'),

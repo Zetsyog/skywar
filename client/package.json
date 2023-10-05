@@ -19,7 +19,7 @@
     "pixi-viewport": "^5.0.2",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "socket.io-client": "^4.7.2"
+    "ts-json-api": "^1.2.0"
   },
   "devDependencies": {
     "@pixi/react": "^7.1.1",

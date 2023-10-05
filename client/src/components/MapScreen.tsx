@@ -1,4 +1,4 @@
-import { GameInfo, ISLAND_GRID_MAX, IslandInfo, getGridCenterTile, getMinMaxGrid } from "Common/Data";
+import { Fleet, GameInfo, ISLAND_GRID_MAX, IslandInfo, getGridCenterTile, getMinMaxGrid } from "Common/Data";
 
 import { Stage, Container, Sprite, Text, Graphics } from '@pixi/react';
 import * as PIXI from "pixi.js";
@@ -6,6 +6,7 @@ import React from 'react';
 import Viewport from "./PixiViewport";
 import { Utils } from "./Utils";
 import { GlobalContext } from 'Client/App';
+import FleetInfoPanel from "./FleetInfoPanel";
 
 
 type Draw = React.ComponentProps<typeof Graphics>['draw'];
@@ -29,15 +30,15 @@ const textStyle = new PIXI.TextStyle({
 
 const backgroundUrl = window.location.origin + "/assets/background/map.png";
 
-function Island({ island, onClick }: { island: IslandInfo, onClick?: (island: IslandInfo) => void }) {
+function Island({ island, onClick, onFleetSelected }: { island: IslandInfo, onClick?: (island: IslandInfo) => void, onFleetSelected: (island: IslandInfo) => void }) {
     let [hovered, setHovered] = React.useState(false);
 
     let bgColor = hovered ? 0xaaaaaa : 0x000000;
-    let tileCenter = getGridCenterTile(island.grid);
-    let { min, max } = getMinMaxGrid(island.grid);
+    let tileCenter = getGridCenterTile(island.attributes.grid);
+    let { min, max } = getMinMaxGrid(island.attributes.grid);
 
-    let x = island.x + MARGIN;
-    let y = island.y + MARGIN;
+    let x = island.attributes.x + MARGIN;
+    let y = island.attributes.y + MARGIN;
     const draw = React.useCallback<Draw>((g) => {
         g.clear();
         let matrix = new PIXI.Matrix();
@@ -48,7 +49,7 @@ function Island({ island, onClick }: { island: IslandInfo, onClick?: (island: Is
 
         for (let x = 0; x < ISLAND_GRID_MAX; x++) {
             for (let y = 0; y < ISLAND_GRID_MAX; y++) {
-                if (island.grid[x][y] == 0) continue;
+                if (island.attributes.grid[x][y] == 0) continue;
                 g.beginFill(bgColor);
                 g.drawRect(x, y, 1, 1);
                 g.endFill();
@@ -61,15 +62,15 @@ function Island({ island, onClick }: { island: IslandInfo, onClick?: (island: Is
     let ships = null;
     let shipHeight = 0;
     let shipWidth = 0;
-    if (island.fleet) {
-        ships = island.fleet.ships.map((ship, idx) => {
+    if (island.attributes.fleet) {
+        ships = island.attributes.fleet.ships.map((ship, idx) => {
             let colY = Math.floor(idx / SHIP_NCOLS);
             let y = colY * SHIP_ICON_LEN;
             let x = (idx - colY * SHIP_NCOLS) * SHIP_ICON_LEN;
             return <Sprite key={idx} image={window.location.origin + "/assets/ship/icon/ic_" + ship.type + ".png"} x={x} y={y} />
         });
-        shipHeight = Math.floor(island.fleet.ships.length / SHIP_NCOLS) * SHIP_ICON_LEN;
-        shipWidth = island.fleet.ships.length < SHIP_ICON_LEN ? ((island.fleet.ships.length - 1) % SHIP_NCOLS) * SHIP_ICON_LEN : (SHIP_NCOLS) * SHIP_ICON_LEN;
+        shipHeight = Math.floor(island.attributes.fleet.ships.length / SHIP_NCOLS) * SHIP_ICON_LEN;
+        shipWidth = island.attributes.fleet.ships.length < SHIP_ICON_LEN ? ((island.attributes.fleet.ships.length - 1) % SHIP_NCOLS) * SHIP_ICON_LEN : (SHIP_NCOLS) * SHIP_ICON_LEN;
     }
     return <Container x={x} y={y}>
         <Graphics
@@ -85,16 +86,19 @@ function Island({ island, onClick }: { island: IslandInfo, onClick?: (island: Is
                 if (onClick) onClick(island);
             }}
         />
-        <Container x={-shipWidth / 2} y={-shipHeight - SHIP_ICON_LEN} >
+        {ships && <Container x={-shipWidth / 2} y={-shipHeight - SHIP_ICON_LEN} eventMode="static" onpointerdown={(e) => {
+            onFleetSelected(island);
+        }}>
             {ships}
         </Container>
-        <Text text={island.name} x={0} y={((max.y + 1) * TILE_SIZE) / 2} style={textStyle} anchor={0.5} />
-        {island.owner && <Text text={island.owner.name} x={0} y={((max.y + 1) * TILE_SIZE) / 2 + 14} style={textStyle} anchor={0.5} />}
+        }
+        <Text text={island.attributes.name} x={0} y={((max.y + 1) * TILE_SIZE) / 2} style={textStyle} anchor={0.5} />
+        {island.attributes.owner && <Text text={island.attributes.owner.name} x={0} y={((max.y + 1) * TILE_SIZE) / 2 + 14} style={textStyle} anchor={0.5} />}
     </Container>
 }
 
 function WorldBackground({ width = 800, height = 500 }: { width?: number, height?: number }) {
-    let maxRays = 80;
+    let maxRays = 40;
     let maxCircle = 10;
     let dist = Math.sqrt(width * width + height * height) / 2;
     let ray = 100;
@@ -104,7 +108,7 @@ function WorldBackground({ width = 800, height = 500 }: { width?: number, height
 
     const draw = React.useCallback<Draw>((g) => {
         g.clear();
-        g.lineStyle(1, 0x000000, 1);
+        g.lineStyle(1, 0xCC8601, 1);
         for (let i = 0; i < maxRays; i++) {
             let a = angle * i;
             let startX = 50 * Math.cos(a);
@@ -131,19 +135,16 @@ function WorldBackground({ width = 800, height = 500 }: { width?: number, height
 
 }
 
-function WorldRenderer({ gameInfo }: { gameInfo: GameInfo }) {
-    const ctx = React.useContext(GlobalContext);
-    let islands = gameInfo.islands;
+function WorldRenderer({ gameInfo, onFleetSelected, onIslandSelected }: { gameInfo: GameInfo, onFleetSelected: (island: IslandInfo) => void, onIslandSelected: (island: IslandInfo) => void }) {
+    let islands = gameInfo.attributes.islands;
     let islandComponents = islands.map((island, i) => {
-        return <Island island={island} key={i} onClick={(island) => {
-            ctx.setIslandId(island.id);
-            ctx.setCurrentScreen("isle");
-        }} />
+        return <Island island={island} key={i} onClick={onIslandSelected}
+            onFleetSelected={onFleetSelected} />
     });
     console.log(gameInfo);
     return <Stage {...stageProps}>
-        <Viewport width={800} height={500} worldWidth={gameInfo.mapWidth + 2 * MARGIN} worldHeight={gameInfo.mapHeight + 2 * MARGIN}>
-            <WorldBackground width={gameInfo.mapWidth + 2 * MARGIN} height={gameInfo.mapHeight + 2 * MARGIN} />
+        <Viewport width={800} height={500} worldWidth={gameInfo.attributes.mapWidth + 2 * MARGIN} worldHeight={gameInfo.attributes.mapHeight + 2 * MARGIN}>
+            <WorldBackground width={gameInfo.attributes.mapWidth + 2 * MARGIN} height={gameInfo.attributes.mapHeight + 2 * MARGIN} />
             {islandComponents}
         </Viewport>
         {/* Background*/}
@@ -153,9 +154,23 @@ function WorldRenderer({ gameInfo }: { gameInfo: GameInfo }) {
 }
 
 export default function MapScreen({ gameInfo }: { gameInfo: GameInfo }) {
+    const ctx = React.useContext(GlobalContext);
 
-
+    let [selectedFleet, setSelectedFleet] = React.useState<Fleet | null>(null);
     return <div className="screen" id="map-screen">
-        <WorldRenderer gameInfo={gameInfo} />
+        <WorldRenderer gameInfo={gameInfo}
+            onIslandSelected={(island) => {
+                if (selectedFleet == null) {
+                    ctx.setIslandId(Number(island.id));
+                    ctx.setCurrentScreen("isle");
+                }
+            }}
+            onFleetSelected={(island) => {
+                if (selectedFleet == null)
+                    setSelectedFleet(island.attributes.fleet);
+                else
+                    setSelectedFleet(null);
+            }} />
+        {selectedFleet && <FleetInfoPanel fleet={selectedFleet}></FleetInfoPanel>}
     </div>
 }
