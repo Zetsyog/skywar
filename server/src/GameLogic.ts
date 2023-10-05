@@ -4,6 +4,9 @@ import { ShipLogic, ShipLogicBuilder } from "./ShipLogic";
 import Player from "./Player";
 import Island from "./Island";
 import { BuildingProduction, ShipProduction } from "./Production";
+import winston from "winston";
+
+const logger = winston.loggers.get("skywar").child({ moduleName: "GameLogic" });
 
 export class GameConfig {
     TICK_DURATION: number = 60; // in seconds
@@ -27,8 +30,6 @@ export class GameConfig {
     WORLD_WIDTH = 800;
     WORLD_HEIGHT = 500;
     INTER_BH = 50;
-
-
 }
 
 export class GameLogic {
@@ -63,13 +64,13 @@ export class GameLogic {
     canConstructBuilding(player: Player, island: Island, type: BuildingType, x: number, y: number): boolean {
         let logic = this.getBuilding(type as BuildingType);
         if (!logic) {
-            console.log("building type", type, "does not exist");
+            logger.warn("building type", type, "does not exist");
             return false;
         }
 
         // Check if placed on void
         if (island.grid[x][y] == Tile.EMPTY) {
-            console.log("cannot build", type, "on void");
+            logger.warn("cannot build", type, "on void");
             return false;
         }
         // more check if big building
@@ -78,34 +79,34 @@ export class GameLogic {
                 || island.grid[x][y - 1] == Tile.EMPTY
                 || island.grid[x + 1][y] == Tile.EMPTY) {
 
-                console.log("cannot build", type, "on void");
+                logger.warn("cannot build", type, "on void");
                 return false;
             }
         }
 
         // Check resources
         if (player.material < logic.cost.material || player.ether < logic.cost.ether || island.population < logic.cost.population) {
-            console.log("Not enough resources to construct building");
+            logger.debug("Not enough resources to construct building");
             return false;
         }
 
         // check if a building does not already exists at this location
         if (island.getBuildingAt(x, y) != null) {
-            console.log("there is already a building at", x, y);
+            logger.debug("there is already a building at", x, y);
             return false;
         }
         if (logic.size == 2) {
             if (island.getBuildingAt(x + 1, y - 1) != null
                 || island.getBuildingAt(x, y - 1) != null
                 || island.getBuildingAt(x + 1, y) != null) {
-                console.log("there is already a building at", x, y);
+                logger.debug("there is already a building at", x, y);
                 return false;
             }
         }
 
         // check building requirements
         if (!this.buildingRequirementsMet(island, logic)) {
-            console.log("Missing buildings to construct ", logic.type);
+            logger.debug("Missing buildings to construct ", logic.type);
             return false;
         }
 
@@ -114,13 +115,13 @@ export class GameLogic {
 
         // check unicity
         if (logic.isUnique && player.hasBuilding(type)) {
-            console.log("Building", type, "is unique and player already has one");
+            logger.debug("Building", type, "is unique and player already has one");
             return false;
         }
 
         // check island unicity
         if (logic.isUniquePerIsland && island.hasBuilding(type)) {
-            console.log("Building", type, "is unique per island and island already has one");
+            logger.debug("Building", type, "is unique per island and island already has one");
             return false;
         }
 
@@ -130,12 +131,12 @@ export class GameLogic {
     canConstructShip(player: Player, island: Island, type: ShipType): boolean {
         let logic = this.getShip(type);
         if (!logic) {
-            console.log("ship type", type, "does not exist");
+            logger.debug("ship type", type, "does not exist");
             return false;
         }
         // check building requirements
         if (!this.shipRequirementsMet(island, logic)) {
-            console.log("Missing building to construct ", logic.type);
+            logger.debug("Missing building to construct ", logic.type);
             return false;
         }
 
@@ -144,7 +145,7 @@ export class GameLogic {
 
         // check resources
         if (player.material < logic.cost.material || player.ether < logic.cost.ether || island.population < logic.cost.population) {
-            console.log("Not enough resources to construct ship");
+            logger.debug("Not enough resources to construct ship");
             return false;
         }
         return true;
@@ -179,11 +180,11 @@ export class GameLogic {
     addBuildingToProductionQueue(island: Island, type: BuildingType, x: number, y: number) {
         let logic = this.getBuilding(type);
         if (!logic) {
-            console.log("building type", type, "does not exist");
+            logger.warn("building type", type, "does not exist");
             return;
         }
 
-        console.log("add building to production queue", type, x, y);
+        logger.debug("add building to production queue", type, x, y);
 
         let cost = logic.cost;
         let timeCost = this.getBuildingBuildTime(island, type);
@@ -201,14 +202,14 @@ export class GameLogic {
     addShipToProductionQueue(island: Island, type: ShipType) {
         let logic = this.getShip(type);
         if (!logic) {
-            console.log("ship type", type, "does not exist");
+            logger.warn("ship type", type, "does not exist");
             return;
         }
         let cost = logic.cost;
         let timeCost = this.getShipBuildTime(island, type);
         let production = new ShipProduction(type, timeCost, cost);
         island.yard.push(production);
-        console.log("add ship to production queue", type, "(duration: ", timeCost, "ms)");
+        logger.debug("add ship to production queue", type, "(duration: ", timeCost, "ms)");
     }
 
     startNextProduction(island: Island) {
@@ -224,7 +225,7 @@ export class GameLogic {
 
         // current production is the first element of the queue
         let production = queue[0];
-        console.log("start production of");
+        logger.debug("start production of");
         production.start = Date.now();
         if (production instanceof BuildingProduction) {
             if (!this.canConstructBuilding(player, island, production.type, production.x, production.y)) {
@@ -342,11 +343,11 @@ export class GameLogic {
 
         // population growth
         let populationGrowTime = this.getPopulationGrowTime(island.food, island.population);
-        console.log("population grow time", populationGrowTime / 1000, "seconds");
+        logger.debug("population grow time", populationGrowTime / 1000, "seconds");
         if (Date.now() - island.lastPopulationGain > populationGrowTime) {
             island.population += 1;
             island.lastPopulationGain = Date.now();
-            console.log("population grow, next in", populationGrowTime / 1000, "seconds");
+            logger.debug("population grow, next in", populationGrowTime / 1000, "seconds");
         }
     }
 
@@ -359,7 +360,7 @@ export class GameLogic {
     getBuildingBuildTime(island: Island, type: BuildingType): number {
         let logic = this.getBuilding(type);
         if (!logic) {
-            console.log("building type", type, "does not exist");
+            logger.warn("building type", type, "does not exist");
             return 0;
         }
         let baseTime = logic.baseBuildTime * this.config.TIME_FACTOR * this.config.BUILDING_BTIME_RATIO;
@@ -381,7 +382,7 @@ export class GameLogic {
     getShipBuildTime(island: Island, type: ShipType): number {
         let logic = this.getShip(type);
         if (!logic) {
-            console.log("ship type", type, "does not exist");
+            logger.warn("ship type", type, "does not exist");
             return 0;
         }
         let baseTime = logic.baseBuildTime * this.config.TIME_FACTOR * this.config.SHIP_BTIME_RATIO;

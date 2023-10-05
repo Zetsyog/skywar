@@ -1,14 +1,6 @@
-import express, { Express, Request, Response } from "express";
-import cors from "cors";
-import { createServer } from "http";
-
 import path from "path";
 import dotenv from "dotenv";
-import { GameLogic } from "./GameLogic";
-import { GameStatus } from "Common/Data";
-import { registerOriginalBuildings } from "./BuildingLogic";
-import { registerOriginalShips } from "./ShipLogic";
-import GameManager from "./GameManager";
+import winston from "winston";
 
 // Check if running prod or dev
 const ENV = process.env.NODE_ENV || "dev";
@@ -20,6 +12,39 @@ dotenv.config({ path: envPath });
 
 // Retrieve config env vars
 const port = process.env.PORT || 3000;
+
+// Configure logger
+winston.loggers.add("skywar", {
+    level: ENV == "dev" ? "debug" : "info",
+    format: winston.format.combine(
+        winston.format.colorize({ all: true }),
+        winston.format.timestamp(),
+        winston.format.splat(),
+        winston.format.printf(({ level, message, timestamp, moduleName }) => {
+            return `${timestamp} - ${moduleName} - ${level} - ${message}`;
+        })
+    ),
+    transports: [
+        new winston.transports.Console(),
+        new winston.transports.File({
+            dirname: "logs/",
+            filename: "skywar.log",
+            format: winston.format.combine(winston.format.uncolorize())
+        })
+    ]
+});
+
+import express, { Express, Request, Response } from "express";
+import cors from "cors";
+import { createServer } from "http";
+
+import { GameLogic } from "./GameLogic";
+import { GameStatus } from "Common/Data";
+import { registerOriginalBuildings } from "./BuildingLogic";
+import { registerOriginalShips } from "./ShipLogic";
+import GameManager from "./GameManager";
+
+const logger = winston.loggers.get("skywar").child({ moduleName: "server" });
 
 const app: Express = express();
 const server = createServer(app);
@@ -33,7 +58,7 @@ app.get('/', (req: Request, res: Response) => {
 });
 
 server.listen(port, () => {
-    console.log(`[server]: Server is running at http://localhost:${port}`);
+    logger.info("Server started on port %d", port);
 });
 
 const seed = "skywardabest"

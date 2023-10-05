@@ -5,7 +5,9 @@ import { Request, Router } from "express";
 import { BuildRequest, Network } from "./Network";
 import { ResponseWithErrors, ResourceObject, Response } from 'ts-json-api';
 import { StatusCodes } from "http-status-codes";
+import winston from "winston";
 
+const logger = winston.loggers.get("skywar").child({ moduleName: "GameManager" });
 
 export default class GameManager {
     defaultConfig: GameLogic;
@@ -103,9 +105,7 @@ export default class GameManager {
                 return;
             }
 
-            console.log(req.body);
             let buildRequest = new BuildRequest(req.body);
-            console.log(buildRequest);
             try {
                 buildRequest.validate();
             } catch (e) {
@@ -118,7 +118,6 @@ export default class GameManager {
             }
             if (Construction.isBuilding(buildRequest.type)) {
                 if (!buildRequest.x || !buildRequest.y) {
-
                     Network.sendErrorResponseWithPointer(res, StatusCodes.BAD_REQUEST, "Invalid request body", "Request body must be a valid BuildRequest", req.url);
                     return;
                 }

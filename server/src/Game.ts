@@ -6,6 +6,9 @@ import { randomBytes } from "crypto";
 import { BuildingType, Construction, GameInfo, GameStatus, PlayerStatus, Race, ShipType } from "Common/Data";
 import { GameLogic } from "./GameLogic";
 import { Utils } from "./Utils";
+import winston from "winston";
+
+const logger = winston.loggers.get("skywar").child({ moduleName: "Game" });
 
 export class Game {
     /* Rng seed for this game */
@@ -54,7 +57,7 @@ export class Game {
      * TODO: move this to separate class
      */
     generateWorld() {
-        console.log("generating world");
+        logger.info("generating world");
         // TODO remove this part
         // generate players
         for (let i = 0; i < 5; i++) {
@@ -62,7 +65,7 @@ export class Game {
             player.material = this.logic.config.START_MATERIAL;
             player.ether = this.logic.config.START_ETHER;
             this.players.push(player);
-            console.log("Created player " + player.profile.name);
+            logger.debug("Created player " + player.profile.name);
         }
 
         let availableNames = [...Lang.ISLANDS];
@@ -99,8 +102,6 @@ export class Game {
                 }
                 if (flInsert) {
                     list.push({ x: x, y: y, seed: Utils.randSeed(this.rng), range: base.range + 1 });
-                    console.log("x", x, "y", y);
-
                     to = 0;
                 }
             }
@@ -135,8 +136,8 @@ export class Game {
 
         this.mapWidth = ww;
         this.mapHeight = hh;
-        console.log("xMin", xMin, "xMax", xMax, "yMin", yMin, "yMax", yMax, "ww", ww, "hh", hh, "dw", dw, "dh", dh);
-        console.log("Generated ", list.length, " islands");
+        logger.debug("xMin", xMin, "xMax", xMax, "yMin", yMin, "yMax", yMax, "ww", ww, "hh", hh, "dw", dw, "dh", dh);
+        logger.debug("Generated ", list.length, " islands");
 
         let builder = new IslandBuilder(Utils.randSeed(this.rng));
         for (let pl of list) {
@@ -145,7 +146,7 @@ export class Game {
             this.logic.computeAvailableShips(island);
 
             this.islands.push(island);
-            console.log("Created island " + island.name + " at " + island.x + "," + island.y);
+            logger.debug("Created island " + island.name + " at " + island.x + "," + island.y);
         }
 
 
@@ -221,13 +222,13 @@ export class Game {
         let player = this.getPlayer(player_id);
         let island = this.getIsland(island_id);
         if (!player || !island) {
-            console.log("cannot attach island", island_id, "to player", player_id);
+            logger.warn("cannot attach island", island_id, "to player", player_id);
             return false;
         }
 
         // check if island alreaty has an owner
         if (island.owner != null) {
-            console.log("island", island_id, "already has an owner");
+            logger.warn("island", island_id, "already has an owner");
             return false;
         }
 
