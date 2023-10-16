@@ -19,6 +19,7 @@ export interface GlobalContextType {
     }) => void;
     islandId: number;
     setIslandId: (islandId: number) => void;
+    gameInfo: GameInfo;
 }
 
 
@@ -47,6 +48,9 @@ export default function App() {
             },
             mapWidth: 800,
             mapHeight: 500,
+            tickDuration: 60,
+            currentTime: 0,
+            startTime: 0,
         }
     });
     const [race, setRace] = React.useState(0);
@@ -68,26 +72,11 @@ export default function App() {
         }).catch((err) => {
             console.error(err);
         });
-
-        // remote.socket.on("gameStatus", (gameStatus) => {
-        //     setResources({ material: gameStatus.playerResources.material, ether: gameStatus.playerResources.ether });
-        //     setGameInfo(gameStatus);
-        //     if (currentScreen == null) {
-        //         setCurrentScreen("map");
-        //     }
-        // });
-
-        // const interval = setInterval(() => { remote.sendGameStatusRequest() }, CLIENT_UPDATE_INTERVAL * 1000);
-        // remote.sendGameStatusRequest();
-
-        return () => {
-            // clearInterval(interval);
-        }
     }, [currentScreen]);
 
 
-    return <div id="App">
-        <GlobalContext.Provider value={{ currentScreen, setCurrentScreen, resources, setResources, islandId, setIslandId }}>
+    return <div className="race0" id="App">
+        <GlobalContext.Provider value={{ currentScreen, setCurrentScreen, resources, setResources, islandId, setIslandId, gameInfo }}>
             {currentScreen === "map" && <MapScreen gameInfo={gameInfo} />}
             {currentScreen === "isle" && <IsleScreen islandId={islandId} />}
             <Overlay gameInfo={gameInfo} />

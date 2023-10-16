@@ -2,6 +2,8 @@ import { ConstructionOrder, IslandInfo, DataConstruct, ShipType, BuildingType, C
 import ConstructionOrderBtn from "./ConstructionOrderBtn";
 
 import React from "react"
+import { GlobalContext } from "Client/App";
+import { Utils } from "./Utils";
 
 
 
@@ -38,35 +40,30 @@ function BuildingYard({ availableBuildings, onSelect }: { availableBuildings: Co
     </div>
 }
 
-function QueuedConstruct({ construct, first = false }: { construct: DataConstruct, first: boolean }) {
-    let diff = construct.counter.end - Date.now();
+function QueuedConstruct({ construct }: { construct: DataConstruct, first: boolean }) {
+    let [time, setTime] = React.useState("");
+    const ctx = React.useContext(GlobalContext);
 
-    if (construct.counter.start === -1) {
-        diff = construct.counter.end - construct.counter.start;
+    function computeProgress() {
+        if (construct.counter.start === -1) {
+            let diff = construct.counter.end - construct.counter.start;
+            diff *= ctx.gameInfo.attributes.tickDuration * 1000;
+            setTime(Utils.toHHMMSS(diff));
+        }
+        else {
+            setTime(Utils.toHHMMSS(Utils.constructionTimeLeft(ctx.gameInfo, construct)));
+        }
     }
-    let hours = Math.floor(diff / 3600000);
-    let minutes = Math.floor((diff - hours * 3600000) / 60000);
-    let seconds = Math.floor((diff - hours * 3600000 - minutes * 60000) / 1000);
 
-    let [time, setTime] = React.useState<string>("");
-
-    if (first) {
-        React.useEffect(() => {
-            let timer = setInterval(() => {
-                let diff = construct.counter.end - Date.now();
-                let hours = Math.floor(diff / 3600000);
-                let minutes = Math.floor((diff - hours * 3600000) / 60000);
-                let seconds = Math.floor((diff - hours * 3600000 - minutes * 60000) / 1000);
-                setTime(hours + "h " + minutes + "m " + seconds + "s");
-            }, 1000);
-            return () => {
-                clearInterval(timer);
-            }
-        }, [time]);
-    }
-    if (diff < 0) {
-        return <></>
-    }
+    React.useEffect(() => {
+        computeProgress();
+        let timer = setInterval(() => {
+            computeProgress();
+        }, 1000);
+        return () => {
+            clearInterval(timer);
+        }
+    }, [time]);
 
 
     return <div className="construct">

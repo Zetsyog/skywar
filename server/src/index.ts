@@ -63,10 +63,11 @@ server.listen(port, () => {
 
 const seed = "skywardabest"
 const gameLogic = new GameLogic();
-gameLogic.config.TICK_DURATION = 15;
-gameLogic.config.BUILDING_BTIME_RATIO = 0.001;
-gameLogic.config.SHIP_BTIME_RATIO = 0.001;
-gameLogic.config.POPULATION_GROW_TIME_RATIO = 0.001;
+gameLogic.config.TICK_DURATION = 5;
+// gameLogic.config.BUILDING_BTIME_RATIO = 0.001;
+// gameLogic.config.SHIP_BTIME_RATIO = 0.001;
+// gameLogic.config.POPULATION_GROW_TIME_RATIO = 0.001;
+gameLogic.config.TIME_FACTOR = 0.01;
 gameLogic.config.START_MATERIAL = 9999;
 gameLogic.config.START_ETHER = 9999;
 registerOriginalBuildings(gameLogic);
@@ -78,9 +79,4 @@ manager.startGame(seed);
 
 manager.games[0].setStatus(GameStatus.PLAY);
 
-
-function gameLoop() {
-    manager.update();
-}
-// TODO config update time
-setInterval(gameLoop, 1000);
+manager.idle();

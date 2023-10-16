@@ -112,9 +112,9 @@ class IslandBuilder {
         return name;
     }
 
-    generate(game: Game, x: number, y: number): Island {
+    generate(x: number, y: number): Island {
         let seed = Utils.randSeed(this.rng);
-        let island = new Island(this.nextId++, seed, x, y, game);
+        let island = new Island(this.nextId++, seed, x, y);
         island.name = this.generateName();
         island.grid = this.generateIslandGrid();
 
@@ -127,8 +127,6 @@ class IslandBuilder {
 class Island {
     seed: string;
     rng: PRNG;
-    // TODO remove
-    game: Game;
     id: number;
     name: string = "Unamed island";
     x: number;
@@ -141,10 +139,9 @@ class Island {
 
     yard: Production[] = [];
     isProducing: boolean = false;
-    isDirty: boolean = false;
+    dirty: boolean = false;
 
-    availableShips: ShipType[] = [];
-    availableBuildings: BuildingType[] = [];
+    availableConstructions: ConstructionOrder[] = [];
 
     placedBuildings: PlacedBuilding[] = [];
 
@@ -155,18 +152,16 @@ class Island {
     defense: number;
     view: number;
 
-    lastPopulationGain: number = Date.now();
+    lastPopulationGain: number = 0;
 
     constructor(
         id: number,
         seed: string,
         x: number,
         y: number,
-        game: Game
     ) {
         this.seed = seed;
         this.rng = seedrandom(seed);
-        this.game = game;
         this.id = id;
 
         this.x = x;
@@ -187,38 +182,6 @@ class Island {
                 this.grid[i][j] = 0;
             }
         }
-
-        // init available ships
-        this.availableShips.push(ShipType.APICOPTER);
-        this.availableShips.push(ShipType.DRAKKAR);
-    }
-
-    // TODO move to game logic
-    getAvailableConstructionOrder(): ConstructionOrder[] {
-        let constructions: ConstructionOrder[] = [];
-
-        this.availableBuildings.forEach((building) => {
-            let logic = this.game.logic.getBuilding(building);
-            constructions.push({
-                type: building,
-                cost: logic.cost,
-                // TODO: real time cost computation
-                timeCost: logic.baseBuildTime,
-                inQueue: 0
-            })
-        });
-
-        this.availableShips.forEach((ship) => {
-            let logic = this.game.logic.getShip(ship);
-            constructions.push({
-                type: ship,
-                cost: logic.cost,
-                timeCost: logic.baseBuildTime,
-                inQueue: 0
-            })
-        });
-
-        return constructions;
     }
 
     getIslandInfo(): IslandInfo {
@@ -274,7 +237,7 @@ class Island {
                 attack: this.attack,
                 defense: this.defense,
                 grid: this.grid,
-                availableConstructions: this.getAvailableConstructionOrder(),
+                availableConstructions: this.availableConstructions,
                 placedBuildings: this.placedBuildings,
                 fleet: this.fleet,
                 owner: owner,
@@ -329,8 +292,8 @@ class Island {
             if (building.x == x && building.y == y) {
                 return building;
             }
-            let logic = this.game.logic.getBuilding(building.type);
-            if (logic.size == 2) {
+
+            if (building.size == 2) {
                 if (building.x + 1 == x && building.y - 1 == y) {
                     return building;
                 }

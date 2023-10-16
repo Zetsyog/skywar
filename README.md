@@ -18,7 +18,7 @@ All code is written in typescript. The web client is using React. The web server
 - [ ] Add building placement constraints
 - [ ] Add ether tiles at generation
 - [ ] Better documentation
-- [ ] Colinisation mechanic
+- [ ] Colinisation mechanic (requires fleet)
 - [ ] Fight mechanic
 - [ ] Fleet selection UI
 - [ ] Fleet movement mechanic

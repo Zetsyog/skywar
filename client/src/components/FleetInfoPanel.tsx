@@ -1,10 +1,10 @@
-import { Fleet, BattleShip } from "Common/Data";
+import { Fleet, Unit } from "Common/Data";
 
 import React from "react"
 
 
 
-function ShipIcon({ ship }: { ship: BattleShip }) {
+function ShipIcon({ ship }: { ship: Unit }) {
     let lifeProgress = ship.life / ship.maxLife;
     return <div className="ship-icon">
         <img className="icon" src={window.location.origin + "/assets/ship/square/" + ship.type + ".png"} />
@@ -19,6 +19,12 @@ function ShipIcon({ ship }: { ship: BattleShip }) {
 
 function ObjectiveSelector() {
     return <div className="objective-selector">
+        <button className="send-fleet-btn">
+            Continuer
+        </button>
+        <div className="objective" id="oneway">
+
+        </div>
     </div>
 }
 

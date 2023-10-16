@@ -1,4 +1,4 @@
-import { Construction } from "Common/Data";
+import { Construction, Race, ShipType } from "Common/Data";
 import { Game } from "./Game";
 import { GameLogic } from "./GameLogic";
 import { Request, Router } from "express";
@@ -6,19 +6,23 @@ import { BuildRequest, Network } from "./Network";
 import { ResponseWithErrors, ResourceObject, Response } from 'ts-json-api';
 import { StatusCodes } from "http-status-codes";
 import winston from "winston";
+import Player, { PlayerProfile } from "./Player";
+import WorldGenerator from "./WorldGenerator";
 
 const logger = winston.loggers.get("skywar").child({ moduleName: "GameManager" });
 
 export default class GameManager {
-    defaultConfig: GameLogic;
+    logic: GameLogic;
     poolSize: number;
     runningGames: number = 0;
     games: Game[] = [];
     router: Router = Router();
+    worldGenerator: WorldGenerator;
 
     constructor(gameConfig: GameLogic, poolSize: number) {
-        this.defaultConfig = gameConfig;
+        this.logic = gameConfig;
         this.poolSize = poolSize;
+        this.worldGenerator = new WorldGenerator();
         this.initRouter();
     }
 
@@ -122,7 +126,7 @@ export default class GameManager {
                     return;
                 }
                 try {
-                    game.buildBuilding(playerId, buildRequest.islandId, buildRequest.type, buildRequest.x, buildRequest.y);
+                    this.logic.enqueueBuildingConstructionOrder(game, playerId, buildRequest.islandId, buildRequest.type, buildRequest.x, buildRequest.y);
                     Network.sendEmptyOkResponse(res);
                 } catch (e) {
                     let message = "Error building building: ";
@@ -134,7 +138,7 @@ export default class GameManager {
             }
             if (Construction.isShip(buildRequest.type)) {
                 try {
-                    game.buildShip(playerId, buildRequest.islandId, buildRequest.type);
+                    this.logic.enqueueShipConstructionOrder(game, playerId, buildRequest.islandId, buildRequest.type);
                     Network.sendEmptyOkResponse(res);
                 } catch (e) {
                     let message = "Error building ship: ";
@@ -151,19 +155,48 @@ export default class GameManager {
     }
 
     update() {
+        logger.debug("Update !");
         for (let game of this.games) {
-            game.update();
+            this.logic.update(game);
         }
     }
 
+    idle() {
+        this.update();
+        setInterval(() => {
+            this.update();
+        }, this.logic.config.TICK_DURATION * 1000);
+    }
+
     startGame(seed: string) {
+
         if (this.runningGames >= this.poolSize)
             throw new Error("Game pool is full");
 
-        let game = new Game(this.defaultConfig, seed);
-        game.generateWorld();
+
+        let game = new Game(seed, this.logic.config.TICK_DURATION);
+        let { islands, mapHeight, mapWidth } = this.worldGenerator.generate(game.rng, this.logic.config);
+        game.islands = islands;
+        game.mapHeight = mapHeight;
+        game.mapWidth = mapWidth;
+
+        // TODO remove this part
+        // generate players
+        for (let i = 0; i < 5; i++) {
+            let player = new Player(i, Race.RACE0, new PlayerProfile("Player " + i));
+            player.material = this.logic.config.START_MATERIAL;
+            player.ether = this.logic.config.START_ETHER;
+            game.players.push(player);
+            logger.debug("Created player " + player.profile.name);
+        }
+
+        // TODO remove this part
+        // DEV MODE ONLY
+        game.attachIslandToPlayer(0, 0);
+        for (let i = 0; i < 30; i++)
+            this.logic.addShipToIsland(game.islands[0], ShipType.APICOPTER);
+
         game.lastUpdate = Date.now();
-        game.update();
 
         this.games.push(game);
         this.runningGames++;

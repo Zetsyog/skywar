@@ -8,7 +8,7 @@ import { PlacedBuilding, BuildingType, ISLAND_GRID_MAX, Tile, ShipType, IslandIn
 
 import IslandInfoPanel from './IslandInfoPanel';
 import { remote } from 'Client/Remote';
-import { CLIENT_UPDATE_INTERVAL } from 'Client/App';
+import { CLIENT_UPDATE_INTERVAL, GlobalContext } from 'Client/App';
 import { Utils } from './Utils';
 
 type Draw = ComponentProps<typeof Graphics>['draw'];
@@ -344,16 +344,19 @@ export default function IsleScreen({ islandId }: { islandId: number }) {
     let buildingYard = islandInfo.attributes.yard.filter((construct) => {
         return construct.counter.start == -1 && Construction.isBuilding(construct.type);
     });
+    const ctx = React.useContext(GlobalContext);
 
     function updateInfo() {
         remote.getIslandInfo(islandId).then((res) => {
             if (res) {
                 setIslandInfo(res.data);
                 if (res.data.attributes.yard.length != 0) {
-                    let diff = res.data.attributes.yard[0].counter.end - Date.now();
-
+                    let diff = (res.data.attributes.yard[0].counter.end - ctx.gameInfo.attributes.currentTime);
+                    console.log("diff ", diff, " ticks");
+                    diff *= ctx.gameInfo.attributes.tickDuration * 1000
+                    diff = Math.max(500, diff);
                     console.log("setting timeout", diff);
-                    setTimeout(updateInfo, Math.max(500, diff));
+                    setTimeout(updateInfo, diff);
 
                 }
             }
@@ -395,6 +398,7 @@ export default function IsleScreen({ islandId }: { islandId: number }) {
                     lastSelectedTile.current.x,
                     lastSelectedTile.current.y,
                     type).then((res) => {
+                        // TODO: check if the building was placed
                         updateInfo();
                     });
             }}
@@ -404,6 +408,7 @@ export default function IsleScreen({ islandId }: { islandId: number }) {
                     islandId,
                     type)
                     .then((res) => {
+                        // TODO: check if the building was placed
                         updateInfo();
                     });
 

@@ -1,5 +1,8 @@
 import { Attributes, ResourceObject } from "ts-json-api";
 
+/**
+ * Unique identifier for buildings
+ */
 export enum BuildingType {
     // RACE0
     TOWNHALL = "townhall",
@@ -49,6 +52,7 @@ export enum BuildingType {
     GOLEM_LAUNCHER = "golem_launcher",
 };
 
+
 export enum BuildingCategory {
     RESOURCE,
     FOOD,
@@ -60,7 +64,9 @@ export enum BuildingCategory {
     SPECIAL,
 }
 
-
+/**
+ * Unique identifier for ships
+ */
 export enum ShipType {
     // RACE0
     APICOPTER = "apicopter",
@@ -86,15 +92,34 @@ export enum ShipType {
     SKYWALKER = "skywalker",
 }
 
+/**
+ * A construction is an object that can be produced by an island
+ * Either a ship or a building
+ */
 export namespace Construction {
+    /**
+     * @param value 
+     * @returns whether the value is a valid building type
+     */
     export function isBuilding(value: string): value is BuildingType {
         return Object.values(BuildingType).includes(value as BuildingType);
     }
 
+    /**
+     * 
+     * @param value 
+     * @returns whether the value is a valid ship type
+     */
     export function isShip(value: string): value is ShipType {
         return Object.values(ShipType).includes(value as ShipType);
     }
 
+    /**
+     * A big building is a building that takes 2 tiles on the island
+     * when placed
+     * @param value 
+     * @returns whether the value is a big building
+     */
     export function isBig(value: BuildingType): boolean {
         switch (value) {
             case BuildingType.TOWNHALL:
@@ -112,6 +137,9 @@ export namespace Construction {
     }
 }
 
+/**
+ * Tile types
+ */
 export enum Tile {
     EMPTY = 0,
     DIRT = 1
@@ -122,6 +150,12 @@ export interface Counter {
     end: number;
 }
 
+/**
+ * A construction order is an object that holds information about
+ * a construction.
+ * It can be sent to the server to add a construction to the queue
+ * It is not a construction itself or a construction in progress (or inqueue)
+ */
 export interface ConstructionOrder {
     type: ShipType | BuildingType;
     cost: Cost;
@@ -129,6 +163,10 @@ export interface ConstructionOrder {
     inQueue: number;
 }
 
+/**
+ * Holds information about a construction in progress
+ * TODO: better name
+ */
 export interface DataConstruct {
     type: ShipType | BuildingType;
     counter: Counter;
@@ -136,8 +174,13 @@ export interface DataConstruct {
     y?: number;
 }
 
+/**
+ * A placed building is a building that has been placed on an island
+ * It can be a building in construction or a building already built
+ */
 export interface PlacedBuilding {
     type: BuildingType;
+    size: number;
     x: number;
     y: number;
     id: number;
@@ -153,17 +196,14 @@ export enum Race {
     RACE1 = "race1" // dangren
 }
 
+/**
+ * Cost of a construction
+ * This is required to start a construction
+ */
 export interface Cost {
     material: number;
     ether: number;
     population: number;
-}
-
-export interface IsleModificator {
-    food: number;
-    attack: number;
-    defense: number;
-    view: number;
 }
 
 /**
@@ -191,6 +231,10 @@ export interface PlayerInfo {
     status: PlayerStatus;
 }
 
+/**
+ * Information about a game
+ * Can be queried from the server
+ */
 export interface GameInfo extends ResourceObject {
     type: "games";
     id: string;
@@ -204,15 +248,19 @@ export interface GameInfo extends ResourceObject {
             material: number;
             ether: number;
         }
+        /** Tick duration in seconds */
+        tickDuration: number;
+        /** Current time in tick */
+        currentTime: number;
+        /** Start datetime (in ms) */
+        startTime: number;
     }
 }
 
-export interface IslandGeneratorOptions {
-    seed: number;
-    centerMin: number;
-    centerMax: number;
-}
-
+/**
+ * Information about an island
+ * Can be queried from the server
+ */
 export interface IslandInfo extends ResourceObject {
     type: "islands";
     id: string;
@@ -235,12 +283,11 @@ export interface IslandInfo extends ResourceObject {
 
         fleet: Fleet | null;
     }
-
-
-
-
 }
 
+/**
+ * List of capacities unique id that a ship can have
+ */
 export enum ShipCapacityType {
     Init,
     Raid,
@@ -258,6 +305,10 @@ export enum ShipCapacityType {
     FleetTarget,// Nouvelle cible possible pour la flotte
 }
 
+/**
+ * Ship capacity holds the capacity type 
+ * and an optional number (for multi, raid, bomb)
+ */
 export interface ShipCapacity {
     kind: ShipCapacityType;
     n: number;
@@ -290,7 +341,7 @@ export interface ShipCapacity {
  * Represents a ship that has been built
  * TODO: update built ships when logic is updated (new techno, new building, etc.)
  */
-export class BattleShip {
+export class Unit {
     type: ShipType;
     life: number = 0;
     maxLife: number = 0;
@@ -305,7 +356,7 @@ export class BattleShip {
 }
 
 /**
- * Represents a group of BattleShips
+ * Represents a group of Unit
  * They are owned by a player
  * They can be moved around
  * A fleet is either on an island or traveling
@@ -313,7 +364,7 @@ export class BattleShip {
  */
 export class Fleet {
     owner_id: number;
-    ships: BattleShip[];
+    ships: Unit[];
 
     constructor(owner_id: number) {
         this.owner_id = owner_id;
@@ -325,6 +376,18 @@ export enum MissionType {
     ONE_WAY, // go to destination and go back if occupied
     ROUND, // go to destination till death or destination no longer occupied
     AUTO_DROP // if a ship can colonize, try to colonize
+}
+
+/**
+ * A mission is a fleet that is moving to a destination
+ */
+export interface Mission {
+    id: string;
+    fleet: Fleet;
+    target: IslandInfo;
+    type: MissionType;
+    startTick: number;
+    endTick: number;
 }
 
 
