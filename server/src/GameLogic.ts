@@ -34,6 +34,7 @@ export class GameConfig {
 }
 
 export class GameLogic {
+    nextUnitId = 0;
     config: GameConfig;
     buildings: { [key: string]: BuildingLogic } = {};
     ships: { [key: string]: ShipLogic } = {};
@@ -549,7 +550,7 @@ export class GameLogic {
      * @returns 
      */
     createUnit(logic: ShipLogic): Unit {
-        let ship = new Unit(logic.type);
+        let ship = new Unit(this.nextUnitId++, logic.type);
         ship.life = logic.life;
         ship.maxLife = logic.life;
         ship.armor = logic.armor
@@ -574,7 +575,7 @@ export class GameLogic {
         if (!island.fleet) {
             island.fleet = new Fleet(island.id);
         }
-        island.fleet.ships.push(this.createUnit(logic));
+        island.fleet.units.push(this.createUnit(logic));
     }
 
 

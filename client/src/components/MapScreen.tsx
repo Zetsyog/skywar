@@ -70,7 +70,7 @@ function Island({ island, onClick, onHover, onFleetSelected, isFleetGlowing }: {
     let shipHeight = 0;
     let shipWidth = 0;
     if (island.attributes.fleet) {
-        ships = island.attributes.fleet.ships.map((ship, idx) => {
+        ships = island.attributes.fleet.units.map((ship, idx) => {
             let colY = Math.floor(idx / SHIP_NCOLS);
             let y = colY * SHIP_ICON_LEN;
             let x = (idx - colY * SHIP_NCOLS) * SHIP_ICON_LEN;
@@ -78,8 +78,8 @@ function Island({ island, onClick, onHover, onFleetSelected, isFleetGlowing }: {
             if (isFleetGlowing) filters.push(new GlowFilter({ distance: 15, outerStrength: 2, color: 0xCC8601 }));
             return <Sprite key={idx} image={window.location.origin + "/assets/ship/icon/ic_" + ship.type + ".png"} x={x} y={y} filters={filters} />
         });
-        shipHeight = Math.floor(island.attributes.fleet.ships.length / SHIP_NCOLS) * SHIP_ICON_LEN;
-        shipWidth = island.attributes.fleet.ships.length < SHIP_ICON_LEN ? ((island.attributes.fleet.ships.length - 1) % SHIP_NCOLS) * SHIP_ICON_LEN : (SHIP_NCOLS) * SHIP_ICON_LEN;
+        shipHeight = Math.floor(island.attributes.fleet.units.length / SHIP_NCOLS) * SHIP_ICON_LEN;
+        shipWidth = island.attributes.fleet.units.length < SHIP_ICON_LEN ? ((island.attributes.fleet.units.length - 1) % SHIP_NCOLS) * SHIP_ICON_LEN : (SHIP_NCOLS) * SHIP_ICON_LEN;
     }
     return <Container x={x} y={y}>
         <Graphics

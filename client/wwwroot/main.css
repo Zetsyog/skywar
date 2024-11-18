@@ -353,6 +353,11 @@ body {
     width: 67px;
     height: 82px;
     background: url("../assets/ui/race0/panel/fleet/bg_ship_icon.png") no-repeat;
+    opacity: 0.5;
+}
+
+.ship-icon.selected {
+    opacity: 1;
 }
 
 .ship-icon .icon {

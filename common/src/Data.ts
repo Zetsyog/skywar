@@ -342,6 +342,7 @@ export interface ShipCapacity {
  * TODO: update built ships when logic is updated (new techno, new building, etc.)
  */
 export class Unit {
+    id: number;
     type: ShipType;
     life: number = 0;
     maxLife: number = 0;
@@ -350,7 +351,8 @@ export class Unit {
     speed: number = 0;
     range: number = 0;
 
-    constructor(type: ShipType) {
+    constructor(id: number, type: ShipType) {
+        this.id = id;
         this.type = type;
     }
 }
@@ -364,11 +366,11 @@ export class Unit {
  */
 export class Fleet {
     owner_id: number;
-    ships: Unit[];
+    units: Unit[];
 
     constructor(owner_id: number) {
         this.owner_id = owner_id;
-        this.ships = [];
+        this.units = [];
     }
 }
 

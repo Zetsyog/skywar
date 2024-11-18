@@ -3,15 +3,31 @@ import { Fleet, Unit } from "Common/Data";
 import React from "react"
 
 
+class ClientUnitWrapper {
+    unit: Unit;
+    selected: boolean;
 
-function ShipIcon({ ship }: { ship: Unit }) {
-    let lifeProgress = ship.life / ship.maxLife;
-    return <div className="ship-icon">
-        <img className="icon" src={window.location.origin + "/assets/ship/square/" + ship.type + ".png"} />
+    constructor(unit: Unit, selected: boolean) {
+        this.unit = unit;
+        this.selected = selected;
+
+    }
+
+}
+
+function ShipIcon({ wrapper, onClick }: { wrapper: ClientUnitWrapper, onClick?: (wrapper: ClientUnitWrapper) => void }) {
+    let unit = wrapper.unit;
+    let lifeProgress = unit.life / unit.maxLife;
+    return <div className={"ship-icon " + (wrapper.selected ? "selected" : "")} onClick={(e) => {
+        if (onClick) {
+            onClick(wrapper);
+        }
+    }}>
+        <img className="icon" src={window.location.origin + "/assets/ship/square/" + unit.type + ".png"} />
         {/* TODO: Add life bar */}
         <div className="life-bar" >
             <div className="progress" style={{ width: lifeProgress * 100 + "%" }}></div>
-            <span className="life-bar-text">{ship.life + " / " + ship.maxLife}</span>
+            <span className="life-bar-text">{unit.life + " / " + unit.maxLife}</span>
         </div>
 
     </div>
@@ -33,14 +49,22 @@ function TargetSelector() {
     </div>
 }
 
+
 export default function FleetInfoPanel({
     fleet
 }: {
     fleet: Fleet
 }) {
+    let [units, setUnits] = React.useState(fleet.units.map((unit, i) => {
+        return new ClientUnitWrapper(unit, true);
+    }));
 
-    let ships = fleet.ships.map((ship, i) => {
-        return <li key={i}><ShipIcon ship={ship} /></li>
+    let ships = units.map((unit, i) => {
+        return <li key={i}><ShipIcon wrapper={unit} onClick={(wrapper) => {
+            let newUnits = [...units];
+            newUnits.find((u) => u.unit.id === wrapper.unit.id)!.selected = !wrapper.selected;
+            setUnits(newUnits);
+        }} /></li>
     });
 
 

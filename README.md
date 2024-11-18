@@ -15,7 +15,7 @@ All code is written in typescript. The web client is using React. The web server
 
 ## Todo
 
-- [ ] Add building placement constraints
+- [ ] Add building placement constraints (partial)
 - [ ] Add ether tiles at generation
 - [ ] Better documentation
 - [ ] Colinisation mechanic (requires fleet)
