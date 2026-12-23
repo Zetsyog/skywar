@@ -15,12 +15,8 @@ export const MISSILE_BONUS = 5;
 export const DIVINE_HARPOON_BONUS = 3;
 export const ETHERAL_FIST_BONUS = 10;
 export const GRANIT_SKIN_BONUS = 3;
-/**
- * Extra life given by VARNISH. `GamePlay.TEC_VARNISH_BONUS` is used by ShipLogic but
- * not defined in the archive.
- * TODO(phase-5): choose the VARNISH bonus
- */
-export const VARNISH_LIFE = 0;
+/** Extra life given by VARNISH (archive/com/GamePlay.hx TEC_VARNISH_BONUS) */
+export const VARNISH_LIFE = 10;
 /** Speed and range a Golem launcher gives to Hoplites and Goliaths (archive/com/Tools.hx getShipCaracs) */
 export const LAUNCHED_SPEED = 100;
 export const LAUNCHED_RANGE = 200;

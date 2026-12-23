@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -6,7 +6,11 @@ import {
     BuildingType,
     Race,
     SHIPS,
+    TECHNOLOGIES,
+    TECHNOLOGY_TEXTS,
     Technology,
+    TechnologyPrice,
+    canBeDisabled,
     buildingSize,
     getBuildingDef,
     getShipDef,
@@ -210,5 +214,46 @@ describe("archive parity: ships", () => {
 
     it.each(SHIPS.map((d) => d.type))("matches the archive for %s", (type) => {
         expect(archiveShipOf(getShipDef(type)!)).toEqual(withShipDefaults(ARCHIVE_SHIPS[type]!));
+    });
+});
+
+describe("technology table", () => {
+    const gamePlay = resolve(import.meta.dirname, "../../archive/com/GamePlay.hx");
+
+    it("has one entry per technology", () => {
+        expect(TECHNOLOGIES.map((t) => t.type).sort()).toEqual(Object.values(Technology).sort());
+    });
+
+    it("has a name, a description and a story for each technology", () => {
+        for (const type of Object.values(Technology)) {
+            const text = TECHNOLOGY_TEXTS[type];
+            expect(text.name.length * text.description.length * text.story.length).toBeGreaterThan(0);
+        }
+    });
+
+    it("only lets ESCORT be switched off", () => {
+        expect(Object.values(Technology).filter(canBeDisabled)).toEqual([Technology.ESCORT]);
+    });
+
+    it.runIf(existsSync(gamePlay))("matches GamePlay.getTechno", () => {
+        const source = readFileSync(gamePlay, "utf8");
+        const tiers: Record<string, TechnologyPrice> = {
+            FREE: TechnologyPrice.FREE,
+            TP_1: TechnologyPrice.TIER_1,
+            TP_2: TechnologyPrice.TIER_2,
+            TP_3: TechnologyPrice.TIER_3,
+            TP_4: TechnologyPrice.TIER_4,
+        };
+        const entries = [...source.matchAll(/case (\w+):\s*\{ race:(\d), time:\s*(\d+),\s*price:(\w+) \}/g)];
+        expect(entries).toHaveLength(Object.values(Technology).length);
+        for (const [, name, race, time, price] of entries) {
+            const def = TECHNOLOGIES.find((d) => d.type.toUpperCase() === name);
+            expect(def, name).toEqual({
+                type: name!.toLowerCase(),
+                race: race === "0" ? Race.RACE0 : Race.RACE1,
+                time: Number(time),
+                price: tiers[price!],
+            });
+        }
     });
 });

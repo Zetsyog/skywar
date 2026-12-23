@@ -73,7 +73,7 @@ describe("effectiveShipStats", () => {
         [T.LENS, S.MIRE, { power: 20, added: [{ kind: Cap.REPARTITION, n: 0 }] }],
         [T.MARTIAL_LAW, S.GAIA, { power: 2 }],
         [T.ACIETHER, S.GHOST, { armor: 3 }],
-        [T.VARNISH, S.GAIA, {}],
+        [T.VARNISH, S.GAIA, { maxLife: 10 }],
         [T.NAPALMIEL, S.ATLAS, { added: [{ kind: Cap.BOMB, n: 50 }] }],
         [T.ASTRONOMY, S.HARPIE, { range: 100 }],
         [T.CUBIC_FUSION, S.MIRE, { speed: 100 }],
