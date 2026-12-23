@@ -70,7 +70,7 @@ function projectGrid(px: number, py: number, center: { x: number; y: number }): 
 }
 
 /** @returns the player's own units on the island */
-function ownFleet(island: IslandInfo | undefined, playerId: number): FleetInfo | undefined {
+function ownFleet(island: IslandInfo | undefined, playerId: number | null): FleetInfo | undefined {
     return island?.attributes.fleets.find((fleet) => fleet.ownerId === playerId);
 }
 
@@ -155,7 +155,7 @@ function Island({
     isFleetGlowing,
 }: {
     island: IslandInfo;
-    playerId: number;
+    playerId: number | null;
     onClick: (island: IslandInfo) => void;
     onHover: (island: IslandInfo, hovered: boolean) => void;
     onFleetSelected: (island: IslandInfo) => void;

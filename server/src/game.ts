@@ -12,7 +12,7 @@ const logger = getLogger("Game");
 export function createGame(id: number, seed: string, config: GameConfig): Game {
     const rng = seedrandom(seed, { state: true });
     const { islands, mapWidth, mapHeight } = generateWorld(rng, config);
-    return {
+    const game: Game = {
         id,
         seed,
         config,
@@ -32,6 +32,9 @@ export function createGame(id: number, seed: string, config: GameConfig): Game {
         fights: [],
         events: [],
     };
+    // The world is installed: the game waits for its players
+    setStatus(game, GameStatus.WAIT);
+    return game;
 }
 
 /**
@@ -68,9 +71,28 @@ export function addGameEvent(game: Game, event: GameEvent) {
     game.events.push(event);
 }
 
+/** The status a game may move to from each status (`_GameMode`: INSTALL → WAIT → PLAY → END) */
+const NEXT_STATUS: Readonly<Record<GameStatus, readonly GameStatus[]>> = {
+    [GameStatus.INSTALL]: [GameStatus.WAIT],
+    [GameStatus.WAIT]: [GameStatus.PLAY, GameStatus.END],
+    [GameStatus.PLAY]: [GameStatus.END],
+    [GameStatus.END]: [],
+};
+
+/**
+ * Move the game on: INSTALL → WAIT → PLAY → END, or WAIT → END for a game that never started.
+ * Setting the current status again does nothing.
+ * @throws Error for any other change: the rules never ask for one
+ */
 export function setStatus(game: Game, status: GameStatus) {
-    // TODO(phase-4): check allowed transitions
+    if (status === game.status) return;
+    if (!NEXT_STATUS[game.status].includes(status)) {
+        throw new Error(
+            `game ${game.id.toString()} cannot go from status ${GameStatus[game.status]} to ${GameStatus[status]}`,
+        );
+    }
     game.status = status;
+    logger.info("game %d: %s", game.id, GameStatus[status]);
 }
 
 export function getIsland(game: Game, id: number): Island | undefined {

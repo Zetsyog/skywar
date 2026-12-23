@@ -353,9 +353,15 @@ export interface GameInfo extends ResourceObject {
     id: string;
     attributes: {
         status: GameStatus;
-        /** The player this view was made for */
-        playerId: number;
+        /** The player this view was made for; null for someone who has not joined */
+        playerId: number | null;
+        /** Players the game waits for before it starts */
+        playersMax: number;
         players: PlayerInfo[];
+        /** Player ids from first to last, once the game has ended */
+        ranking: number[] | null;
+        /** What happened in the game, oldest first: research only for the viewer */
+        events: GameEvent[];
         islands: IslandInfo[];
         mapWidth: number;
         mapHeight: number;

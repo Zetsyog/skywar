@@ -23,7 +23,7 @@ const comparable = (game: Game) => ({ ...game, startTime: 0 });
 describe("game state", () => {
     it("survives a JSON round trip mid-game and keeps evolving the same way", () => {
         const game = devGame();
-        enqueueBuildingOrder(game, 0, 0, BuildingType.TOWNHALL, 12, 12);
+        enqueueBuildingOrder(game, 0, 0, BuildingType.WEAVER, 12, 12);
         enqueueBuildingOrder(game, 0, 0, BuildingType.WORKSHOP, 15, 15);
         for (let i = 0; i < 4; i++) tick(game);
 

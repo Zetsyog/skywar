@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BuildingCategory, BuildingType, ISLAND_GRID_MAX, ShipType } from "./data.ts";
+import { BuildingCategory, BuildingType, ISLAND_GRID_MAX, Race, ShipType } from "./data.ts";
 
 /** Most units a player may have (the original's MAX_UNITS) */
 export const MAX_UNITS = 99;
@@ -122,3 +122,27 @@ export const DestroyUnitsRequestSchema = z.object({
 });
 
 export type DestroyUnitsRequest = z.infer<typeof DestroyUnitsRequestSchema>;
+
+/** Longest player name (server/src/rules/lifecycle.ts) */
+export const MAX_PLAYER_NAME = 20;
+
+/**
+ * Body of POST /game/:gid/join
+ */
+export const JoinRequestSchema = z.object({
+    name: z.string().trim().min(1).max(MAX_PLAYER_NAME),
+    race: z.enum(Race),
+});
+
+export type JoinRequest = z.infer<typeof JoinRequestSchema>;
+
+/**
+ * Body of POST /game/:gid/settle: the start island and the townhall's tile (`StartThere`)
+ */
+export const SettleRequestSchema = z.object({
+    islandId,
+    x: coordinate,
+    y: coordinate,
+});
+
+export type SettleRequest = z.infer<typeof SettleRequestSchema>;

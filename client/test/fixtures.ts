@@ -54,7 +54,10 @@ export function gameInfo(attributes: Partial<GameInfo["attributes"]> = {}): Game
         attributes: {
             status: GameStatus.PLAY,
             playerId: PLAYER.id,
+            playersMax: 1,
             players: [PLAYER],
+            ranking: null,
+            events: [],
             islands: [islandInfo()],
             mapWidth: 800,
             mapHeight: 500,

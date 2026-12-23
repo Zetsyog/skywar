@@ -4,6 +4,8 @@ import { failOnPageErrors, getIsland, openBuildingPanel, openBuildMenu } from ".
 // Playwright loads @skywar/common without the "source" condition: import only types from it, not enums
 const WEAVER = "weaver";
 const FIELD = "field";
+/** Tile.DIRT */
+const DIRT = 1;
 
 // Every island's 3×3 centre, tiles 11 to 13, is land (server/src/worldGenerator.ts)
 
@@ -63,27 +65,33 @@ test("demolishes a finished building from its details", async ({ page }) => {
 });
 
 test("cancels a queued construction from the yard", async ({ page }) => {
-    // Several Weavers, so the last one is still queued when the page is ready
-    for (const [x, y] of [
-        [11, 11],
-        [11, 12],
-        [11, 13],
-        [12, 11],
-    ]) {
-        const res = await page.request.post("/api/game/0/build", {
-            data: { kind: "building", islandId: 0, type: WEAVER, x, y },
-        });
-        expect(res.ok()).toBe(true);
+    // Many Weavers, one tick each at least, so the last one is still queued when the page is ready.
+    // The townhall feeds a growing population, which builds fast.
+    const island = await getIsland(page, 0);
+    let last: [number, number] | undefined;
+    let queued = 0;
+    for (let x = 0; x < island.attributes.grid.length && queued < 12; x++) {
+        for (let y = 0; y < (island.attributes.grid[x]?.length ?? 0) && queued < 12; y++) {
+            if (Number(island.attributes.grid[x]?.[y]) !== DIRT) continue;
+            const res = await page.request.post("/api/game/0/build", {
+                data: { kind: "building", islandId: 0, type: WEAVER, x, y },
+            });
+            if (!res.ok()) continue;
+            last = [x, y];
+            queued++;
+        }
     }
+    if (!last) throw new Error("no tile left for a Weaver");
+    const [lastX, lastY] = last;
 
     await page.goto("/?screen=isle&island=0");
     await page.getByRole("button", { name: "Cancel Weaver" }).last().click();
 
     await expect
         .poll(async () => {
-            const island = await getIsland(page, 0);
-            return [...island.attributes.yard, ...island.attributes.placedBuildings].some(
-                (b) => b.x === 12 && b.y === 11,
+            const after = await getIsland(page, 0);
+            return [...after.attributes.yard, ...after.attributes.placedBuildings].some(
+                (b) => b.x === lastX && b.y === lastY,
             );
         })
         .toBe(false);

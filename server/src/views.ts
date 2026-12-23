@@ -3,7 +3,10 @@
  * documents sent to clients (types from @skywar/common). Fog of war belongs here.
  */
 import {
+    GameEventKind,
+    GameStatus,
     IslandNewsKind,
+    type GameEvent,
     type DataConstruct,
     type FightInfo,
     type IslandNews,
@@ -26,6 +29,7 @@ import {
     maxUnits,
     playerUnits,
     productionDuration,
+    ranking,
     targetPercents,
     travelTicksPerUnit,
     unitStats,
@@ -150,8 +154,8 @@ function concerns(news: IslandNews, playerId: number): boolean {
  * there and the news that names the viewer.
  * TODO(phase-6): reveal buildings and fleets according to fog of war
  */
-export function publicIslandView(game: Game, island: Island, viewer: Player): IslandInfo {
-    const own = fleetOf(island, viewer.id);
+export function publicIslandView(game: Game, island: Island, viewer: Player | undefined): IslandInfo {
+    const own = viewer && fleetOf(island, viewer.id);
     return {
         type: "islands",
         id: island.id.toString(),
@@ -169,20 +173,32 @@ export function publicIslandView(game: Game, island: Island, viewer: Player): Is
             ruins: [],
             fleets: own ? [fleetView(game, own)] : [],
             owner: ownerInfo(game, island),
-            events: island.news.filter((n) => concerns(n, viewer.id)).map((n) => ({ ...n })),
+            events: viewer ? island.news.filter((n) => concerns(n, viewer.id)).map((n) => ({ ...n })) : [],
             yard: [],
         },
     };
 }
 
 /**
- * The island as seen by a player: full view for the owner, public view for everyone else.
+ * The island as seen by a player: full view for the owner, public view for everyone else
+ * (and for someone who has not joined).
  */
-export function islandView(game: Game, island: Island, viewer: Player): IslandInfo {
-    return island.ownerId === viewer.id ? fullIslandView(game, island) : publicIslandView(game, island, viewer);
+export function islandView(game: Game, island: Island, viewer: Player | undefined): IslandInfo {
+    return island.ownerId === viewer?.id ? fullIslandView(game, island) : publicIslandView(game, island, viewer);
 }
 
-export function gameView(game: Game, viewer: Player): GameInfo {
+function playerResources(game: Game, viewer: Player | undefined): GameInfo["attributes"]["playerResources"] {
+    if (!viewer) {
+        return {
+            material: 0,
+            ether: 0,
+            units: 0,
+            maxUnits: 0,
+            income: { material: 0, ether: 0 },
+            technologies: [],
+            targetPercents: [],
+        };
+    }
     const income = { material: 0, ether: 0 };
     for (const island of ownedIslands(game, viewer.id)) {
         const islandResources = islandIncome(viewer, island);
@@ -190,24 +206,45 @@ export function gameView(game: Game, viewer: Player): GameInfo {
         income.ether += islandResources.ether;
     }
     return {
+        material: viewer.material,
+        ether: viewer.ether,
+        units: playerUnits(game, viewer),
+        maxUnits: maxUnits(game, viewer),
+        income,
+        technologies: [...viewer.technologies],
+        targetPercents: targetPercents(viewer),
+    };
+}
+
+/**
+ * @returns whether the viewer may see a game event: everything but the others' research
+ */
+function isPublic(event: GameEvent, viewer: Player | undefined): boolean {
+    return event.kind !== GameEventKind.SEARCH_DONE || event.playerId === viewer?.id;
+}
+
+/**
+ * The game as seen by a player, or by someone who has not joined (a lobby view: the map,
+ * the players and nothing of anyone's resources)
+ */
+export function gameView(game: Game, viewer: Player | undefined): GameInfo {
+    const players = game.players.map(playerInfo);
+    return {
         type: "games",
         id: game.id.toString(),
         attributes: {
             status: game.status,
-            playerId: viewer.id,
-            players: game.players.map(playerInfo),
+            playerId: viewer?.id ?? null,
+            playersMax: game.config.PLAYERS_MAX,
+            players,
+            ranking: game.status === GameStatus.END ? ranking(players).map((p) => p.id) : null,
+            events: game.events.filter((e) => isPublic(e, viewer)).map((e) => ({ ...e })),
             islands: game.islands.map((island) => islandView(game, island, viewer)),
-            playerResources: {
-                material: viewer.material,
-                ether: viewer.ether,
-                units: playerUnits(game, viewer),
-                maxUnits: maxUnits(game, viewer),
-                income,
-                technologies: [...viewer.technologies],
-                targetPercents: targetPercents(viewer),
-            },
+            playerResources: playerResources(game, viewer),
             // TODO(phase-6): enemy travels inside the view range of the viewer's islands
-            travels: game.travels.filter((t) => t.ownerId === viewer.id).map((t) => travelView(viewer, t)),
+            travels: viewer
+                ? game.travels.filter((t) => t.ownerId === viewer.id).map((t) => travelView(viewer, t))
+                : [],
             travelTicksPerUnit: travelTicksPerUnit(game.config),
             mapWidth: game.mapWidth,
             mapHeight: game.mapHeight,

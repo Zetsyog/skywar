@@ -44,6 +44,8 @@ export interface GameConfig {
 
     START_MATERIAL: number;
     START_ETHER: number;
+    /** Players a game waits for before it starts (the original's `_plMax`) */
+    PLAYERS_MAX: number;
 
     MAX_UNITS: number;
     MAX_RESOURCE: number;
@@ -68,6 +70,7 @@ export function createConfig(overrides: Partial<GameConfig> = {}): GameConfig {
         POPULATION_GROW_TIME_RATIO: 1.0,
         START_MATERIAL: 100,
         START_ETHER: 30,
+        PLAYERS_MAX: 5,
         MAX_UNITS: 99,
         MAX_RESOURCE: 9999,
         FOOD_STARVATION_LIMIT: 2,

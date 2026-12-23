@@ -1,7 +1,7 @@
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { BuildingType, GameStatus, ShipType } from "@skywar/common";
+import { BuildingType, GameStatus, Race, ShipType, Tile } from "@skywar/common";
 import { createApp, type AppOptions } from "../src/app.ts";
 import { getIsland, setStatus } from "../src/game.ts";
 import { GameManager } from "../src/gameManager.ts";
@@ -350,5 +350,52 @@ describe("HTTP API: fights", () => {
         expect(outsider.status).toBe(404);
         expect((await fetch(started.base + "/game/0/fight/9")).status).toBe(404);
         started.server.close();
+    });
+});
+
+describe("HTTP API: joining a game", () => {
+    async function startLobby() {
+        const manager = new GameManager({ ...createTestConfig(), PLAYERS_MAX: 2 }, 1);
+        const game = manager.startGame("lobby");
+        for (const island of game.islands) island.grid = island.grid.map((col) => col.map(() => Tile.DIRT));
+        const lobby: Server = createApp(manager).listen(0);
+        await new Promise((resolve) => lobby.once("listening", resolve));
+        return { game, lobby, at: `http://127.0.0.1:${(lobby.address() as AddressInfo).port}` };
+    }
+
+    async function send(at: string, path: string, body: unknown, playerId?: number) {
+        const res = await fetch(at + path, {
+            method: "POST",
+            headers: {
+                "content-type": "application/json",
+                ...(playerId === undefined ? {} : { "x-player-id": playerId.toString() }),
+            },
+            body: JSON.stringify(body),
+        });
+        return { status: res.status, json: (await res.json()) as { data: { attributes: { playerId: number } } } };
+    }
+
+    it("shows a lobby to someone who has not joined, then joins, settles and gives up", async () => {
+        const { game, lobby, at } = await startLobby();
+        const view = (await (await fetch(at + "/game/0")).json()) as {
+            data: { attributes: { playerId: number | null; playersMax: number; status: GameStatus } };
+        };
+        expect(view.data.attributes).toMatchObject({ playerId: null, playersMax: 2, status: GameStatus.WAIT });
+        expect((await send(at, "/game/0/build", {})).status).toBe(401);
+
+        const ada = await send(at, "/game/0/join", { name: "Ada", race: Race.RACE0 });
+        expect(ada.status).toBe(200);
+        expect(ada.json.data.attributes.playerId).toBe(0);
+        expect((await send(at, "/game/0/join", { name: "Ada", race: Race.RACE0 })).status).toBe(400);
+        expect((await send(at, "/game/0/join", { name: "", race: Race.RACE0 })).status).toBe(400);
+        const bob = await send(at, "/game/0/join", { name: "Bob", race: Race.RACE0 });
+
+        expect((await send(at, "/game/0/settle", { islandId: 0, x: 12, y: 12 }, 0)).status).toBe(200);
+        expect((await send(at, "/game/0/settle", { islandId: 1, x: 12, y: 12 }, 1)).status).toBe(200);
+        expect(game.status).toBe(GameStatus.PLAY);
+
+        expect((await send(at, "/game/0/giveup", {}, bob.json.data.attributes.playerId)).status).toBe(200);
+        expect(game.status).toBe(GameStatus.END);
+        lobby.close();
     });
 });

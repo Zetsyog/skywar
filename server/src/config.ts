@@ -28,5 +28,7 @@ export const serverConfig = {
     tickDuration: envNumber("TICK_DURATION", isProduction ? 60 : 5),
     timeFactor: envNumber("TIME_FACTOR", isProduction ? 1 : 0.01),
     seed: process.env.GAME_SEED ?? "skywardabest",
+    /** Players a game waits for before it starts */
+    playersMax: envNumber("PLAYERS_MAX", 5),
     logDir: process.env.LOG_DIR ?? "logs",
 } as const;
