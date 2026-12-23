@@ -90,7 +90,7 @@ declare its props in the `PixiElements` interface there, as is done for `Viewpor
 | `server/test/` | Rules (production, placement, economy), views, tick loop, config, world, state, HTTP API | Vitest                             |
 | `common/test/` | Data tables (invariants, sprites, parity with the archive), grid helpers, schemas        | Vitest                             |
 | `client/test/` | Hooks, `remote.ts`, DOM panels, isometric and time helpers                               | Vitest, Testing Library, happy-dom |
-| `e2e/`         | The whole game in Chromium: map, island screen, build orders, refusals                   | Playwright                         |
+| `e2e/`         | The whole game in Chromium: map, island screen, build orders, refusals, demolish, cancel | Playwright                         |
 
 ```sh
 npm test                      # every workspace, with coverage for server and common

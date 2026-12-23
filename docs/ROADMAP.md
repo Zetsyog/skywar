@@ -3,8 +3,9 @@
 This document lists what the original SkyWar had and OpenSkyWar does not have yet, in the order it should be built.
 Each item names the file in [`archive/`](../archive) that defines the rule and the modern files it will touch.
 
-Today the game has world generation, island grids, building placement, a production queue, resource income per
-cycle, population growth and starvation, for Race0 (Skatch) only. The Race0 tables match the archive.
+Today the game has world generation with ether geysers, island grids, building placement, a production queue with
+cancel and reorder, demolition, building effects, the unit limit, resource income per cycle, population growth and
+starvation, for Race0 (Skatch) only. The Race0 tables match the archive.
 
 ## Sources and gaps in the archive
 
@@ -40,43 +41,25 @@ built, and stops when the island has nobody. A ship's population is taken when i
 people and adds a `Starvation` news item. Left for later phases: the effects of these fields (unit limit and
 geysers in Phase 1, Archimortar in Phase 3, technologies in Phase 5).
 
-## Phase 1: economy and yard
+## Phase 1: economy and yard (done)
 
-- **Ether geysers.** At the end of `Tools.buildIsle` ([`Tools.hx`](../archive/com/Tools.hx)), `1 + type` land tiles
-  outside the 3×3 centre become geysers. Buildings with `requiresEtherSource` must stand on a geyser; other buildings
-  cannot (`SLOT_NOT_ETHER`, `Lang.LACK_GEYSER`). Files: `common/src/data.ts` (new `Tile.ETHER`),
-  `server/src/worldGenerator.ts`, `server/src/rules/placement.ts`, the client terrain layer (sprite
-  `client/public/assets/island/buildings/ether.png` exists).
-- **Building effects as hooks.** Add optional rule functions per building in a new `server/src/rules/effects.ts`
-  instead of more `if` chains:
-    - `extraIncome(game, island)`: Quarry + GEOLOGY (+1 material), Pump + ETHERODUC (+1 ether), Mine (+1 material
-      per Golem), Purification tank (+1 ether per Fountain and Source), Source + ETHERUPTION (+4 ether), Forest +
-      DRYAD (+1 ether), Temple + HORN_OF_PLENTY (+8 / +8).
-    - `onCycle(game, island)`: Workshop + RESTORE (repairs a ship by 5), Fire station (repairs buildings by 1),
-      Archimortar (Phase 3), Stone forge, Magic tree, Fountain + STERILIZING_BATH.
-- **Windmill**: +2 food per Field on its island. Derive it in `islandModifiers` instead of copying the original's
-  `built` / `destroyed` bookkeeping.
-- **Unit limit** (`ShipLogic.canBuild`): `units + max(1, population cost) ≤ maxUnits`, where `maxUnits` is the sum
-  of the player's buildings plus COMMUNICATION, capped at `MAX_UNITS` (99). Units are counted when a production
-  starts and given back if it is cancelled. Refusal text `Lang.POP_LIMIT`.
-- **Yard actions** ([`Protocol.hx`](../archive/com/Protocol.hx), [`Yard.hx`](../archive/web/src/Yard.hx)):
-    - `BuildShip(n)`: queue n ships in one order.
-    - `BuildCancel(index, group)`: cancel one item or its whole group. A started item refunds its cost and units; a
-      building under construction is removed from the island.
-    - `YardSwap(index, dest)`: reorder the queue. A started item keeps its progress. At most 3 items may be started
-      at once (`MAX_STARTED_PROD_LIMIT_REACHED`).
-    - Pause and resume: production already pauses while the population is 0, and the duration already follows the
-      population and the buildings (Phase 0). Still to do: pause a started item whose required building is lost
-      (`canStillBuildCurrentProduction`).
-- **Demolish** (`DestroyBuilding(x, y)`): remove one of your buildings. The townhall cannot be demolished
-  (`CANNOT_DESTROY_TOWNHALL`). RECYCLE (Race1) refunds 100% of the cost.
-- **Ruins**: a destroyed building leaves a ruin (`isle.addRuin`, `DataPlanet._ruins`) that the island screen draws.
-- **Island news** (`_NewsType` in [`Datas.hx`](../archive/com/Datas.hx)): `NewBuilding`, `NewShip`, then the combat
-  entries from Phase 3, next to the `Starvation` entry of Phase 0 (`island.news`, sent as `IslandInfo.events`).
-- **Player power** (`GamePlay.costToPower`, `addPower`): a score that grows with everything built; used for rankings.
-  Race0: `material + 2.5 × ether`.
-- **API**: `POST /:gid/yard/cancel`, `POST /:gid/yard/swap`, `POST /:gid/destroy`; a `count` field in
-  `BuildRequestSchema`.
+- **Ether geysers**: `1 + type` land tiles outside the 3×3 centre become geysers (`Tile.ETHER`, port of
+  `Tools.buildIsle`). Buildings with `requiresEtherSource` stand on one, and no other building may cover one. The
+  island `type` is now drawn from 0 to 2, as `seed.random(3)` in the original (it was 0 to 3).
+- **Building effects** as hooks per building type in `server/src/rules/effects.ts`: extra income (Quarry + GEOLOGY,
+  Pump + ETHERODUC) and per-cycle effects (Workshop + RESTORE, Fire station). The Windmill's food per Field is derived
+  in `islandModifiers`.
+- **Unit limit**, derived and never stored (`server/src/rules/units.ts`): ships count `max(1, population)` from the
+  moment they start, against the limit of the player's buildings plus COMMUNICATION, capped at `MAX_UNITS`.
+- **Yard actions**: several ships in one order (`count`), cancel one item or a stack of queued ships (refunded once
+  started), reorder with at most 3 items started, and pause while a required building or technology is missing.
+- **Demolish** (`POST /:gid/destroy`): not the townhall; RECYCLE refunds the cost; no ruin is left.
+- **Ruins**: `island.ruins`, drawn on the island, cleared by a new building; `addRuin` is ready for Phase 3.
+- **Island news** `NEW_BUILDING` and `NEW_SHIP`, and **player power** (`costToPower`), sent as `PlayerInfo.power`.
+
+Left for later phases: the Race1 hooks (Mine, Purification tank, Source, Forest, Temple, Stone forge, Magic tree,
+Fountain) wait for the Race1 tables (Phase 7), and the Archimortar's `onCycle` hook for combat (Phase 3). The
+technology hooks work as soon as Phase 5 grants technologies.
 
 ## Phase 2: fleets and travel
 
@@ -228,14 +211,9 @@ Data: `GamePlay.getTechno` (race, time, price) and `_Tec` in [`Datas.hx`](../arc
 
 The Flash panels in [`archive/client/jeu/src/inter/`](../archive/client/jeu/src/inter) show the original layout.
 
-- **Island**:
-    - Geysers and ruins on the grid.
-    - Yard panel: progress, total time, cancel, drag to reorder
-      ([`pan/Yard.hx`](../archive/client/jeu/src/inter/pan/Yard.hx)).
-    - Demolish, and building details ([`pan/Building.hx`](../archive/client/jeu/src/inter/pan/Building.hx)).
-    - Build menus that grey out what cannot be built and say why (`_Lack`: missing building, technology, resources,
-      already built, unit limit; [`pan/ConstructBuilding.hx`](../archive/client/jeu/src/inter/pan/ConstructBuilding.hx),
-      [`pan/ConstructShip.hx`](../archive/client/jeu/src/inter/pan/ConstructShip.hx)).
+- **Island** (done with Phase 1): geysers and ruins on the grid; a yard panel with progress, cancel (shift-click for
+  a stack of ships) and drag to reorder; building details with demolish; build menus that grey out what cannot be
+  built and say why; island news in the Activity tab. Still to do: the total time of the yard.
 - **Map** ([`pan/Fleet.hx`](../archive/client/jeu/src/inter/pan/Fleet.hx),
   [`Map.hx`](../archive/client/jeu/src/inter/Map.hx)):
     - Send a fleet: unit selection, range, travel time when hovering an island, one-way / continuous / auto-colonise
@@ -245,7 +223,7 @@ The Flash panels in [`archive/client/jeu/src/inter/`](../archive/client/jeu/src/
 - **News**: the attacks panel per island ([`pan/War.hx`](../archive/client/jeu/src/inter/pan/War.hx)) and the fight
   replay ([`Fight.hx`](../archive/client/jeu/src/inter/Fight.hx), [`Fight2.hx`](../archive/client/jeu/src/inter/Fight2.hx);
   background `client/public/assets/background/fight.png`).
-- **Status bar**: units / unit limit, income per cycle, current research.
+- **Status bar**: units / unit limit and income per cycle are shown (Phase 1); current research is still to do.
 - **Lobby**: choose a race and a start island.
 - **Settings** (`_ParamFlag`, [`Param.hx`](../archive/client/jeu/src/Param.hx)): in-game help, unit life display,
   chat display options; stored in the browser.

@@ -62,17 +62,31 @@ One island: an `IslandInfo` resource. You get the full view of your own islands 
 | `owner`                                   | yes                                              | yes         |
 | `population`, `food`, `attack`, `defense` | yes                                              | 0           |
 | `placedBuildings`                         | built buildings and buildings under construction | `[]`        |
+| `ruins`                                   | what is left of destroyed buildings              | `[]`        |
 | `yard`                                    | build queue                                      | `[]`        |
-| `availableConstructions`                  | what can be ordered now, with costs              | `[]`        |
+| `availableConstructions`                  | every construction of your race, with its lacks  | `[]`        |
 | `fleet`                                   | ships on the island                              | `null`      |
-| `events`                                  | island news, oldest first: `{ tick, kind }`      | `[]`        |
+| `events`                                  | island news, oldest first                        | `[]`        |
 
-`grid` is a 40×40 array indexed `grid[x][y]`: 0 is void, 1 is land.
+`grid` is a 40×40 array indexed `grid[x][y]`: 0 is void, 1 is land, 2 is land with an ether geyser. Buildings that
+need an ether source (Pump, Foundry) stand on a geyser, and no other building may cover one.
 
 Each `yard` entry has a `counter` in ticks. `counter.start` is `-1` while the item waits in the queue; otherwise the
 item is expected to end at tick `counter.end`. The end is an estimate at the current duration, which changes with the
-population: it moves when the population changes, and is very far away while the island has nobody. Building entries
-also carry `x` and `y`. `kind` in `events` is `starvation` for now.
+population: it moves when the population changes, and is very far away while the island has nobody. Each entry also
+has `started`, `paused` (started, but the island has nobody or lost a required building or technology) and
+`progress` (0 to 1). Building entries also carry `x` and `y`.
+
+Each `availableConstructions` entry has `lacks`, the reasons it cannot be ordered now; it can be ordered when the
+list is empty. A lack is one of `{ kind: "building", building }`, `{ kind: "technology", technology }`,
+`{ kind: "resources", missing }` (a `Cost`), `{ kind: "unique" }`, `{ kind: "unitLimit" }` and
+`{ kind: "population" }`. Conditions that depend on the tile (void, taken, geyser) are not listed.
+
+`events` entries are `{ tick, kind }`, with `kind` one of `starvation`, `new_building` (with `building`) and
+`new_ship` (with `ship`).
+
+`GameInfo.playerResources` also gives `units`, `maxUnits` and `income` (`{ material, ether }` per cycle for all your
+islands). Each `players` entry has `power`, a score that grows with everything the player finishes.
 
 ### `POST /game/:gid/build`
 
@@ -83,14 +97,44 @@ Queue a building or a ship on one of your islands. The body is a `BuildRequest`:
 ```
 
 ```json
-{ "kind": "ship", "islandId": 0, "type": "apicopter" }
+{ "kind": "ship", "islandId": 0, "type": "apicopter", "count": 5 }
 ```
 
 - `type` is a `BuildingType` or `ShipType` value (lowercase, for example `watch_tower`).
 - `x` and `y` are integers from 0 to 39, required for buildings and not allowed for ships.
+- `count` (ships only, 1 to 99, default 1) queues several ships in one order. The order is checked once; each ship
+  is checked and charged when it starts.
 
 On success the response is `{"data": []}`. The order is charged when it starts, which happens right away if the
 queue was empty.
+
+### `POST /game/:gid/yard/cancel`
+
+Cancel the yard item at `index` on one of your islands. With `group: true`, also cancel the queued (not started)
+ships of the same type right before and after it, the stack the yard panel draws. A started item refunds its full
+cost; a building under construction is removed from the island.
+
+```json
+{ "islandId": 0, "index": 2, "group": true }
+```
+
+### `POST /game/:gid/yard/swap`
+
+Move the yard item at `index` to `dest` (clamped to the end of the yard). Started items keep their progress; the new
+head starts at once. At most 3 items may be started at once.
+
+```json
+{ "islandId": 0, "index": 2, "dest": 0 }
+```
+
+### `POST /game/:gid/destroy`
+
+Demolish the finished building covering tile `(x, y)` on one of your islands. Nothing is refunded, except the full
+cost with the RECYCLE technology. The townhall cannot be demolished.
+
+```json
+{ "islandId": 0, "x": 12, "y": 12 }
+```
 
 ## Errors
 
@@ -118,9 +162,15 @@ queue was empty.
 
 Reasons given with `Order refused`:
 
-- `You must own the island to start construction on it`
+- `You must own the island to do this`
 - `Cannot build on void`: a tile under the building is void or outside the grid
+- `This building must stand on an ether geyser` / `Cannot build on an ether geyser`
 - `There is already a building here` / `A building is already planned here`
 - `Missing required buildings` / `Missing required technologies`
 - `This building is unique and you already have one` / `This building is unique per island and this island already has one`
 - `Not enough resources` / `Not enough population`
+- `You have reached the maximum number of units`
+- `There is no construction at this place in the yard`
+- `At most 3 constructions can be in progress at once`
+- `There is no building here` / `You cannot demolish your townhall: you would lose the game` /
+  `This building is under construction: cancel it in the yard`

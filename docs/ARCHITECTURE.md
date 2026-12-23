@@ -49,7 +49,7 @@ the condition and uses `common/dist`, which `npm run build` creates first.
 | `gameManager.ts`                    | Holds the running games, defines the `/game` routes, runs the tick loop.                          |
 | `state.ts`                          | The game state types (`Game`, `Island`, `Player`, `Production`) and `GameConfig`.                 |
 | `game.ts`, `island.ts`, `player.ts` | Small helpers over the state: lookups, id counters, `withRng`, island queries, payments.          |
-| `rules/`                            | The rules, one module per system: `placement`, `production`, `economy`; `tick()` in `index.ts`.   |
+| `rules/`                            | The rules, one module per system (see below); `tick()` in `index.ts`.                             |
 | `views.ts`                          | What each player may see: turns the state into the `GameInfo` / `IslandInfo` documents.           |
 | `worldGenerator.ts`                 | Island layout and island shapes, ported from the original game. Deterministic for a given seed.   |
 | `random.ts`                         | `randInt` and `randSeed` over a seeded generator.                                                 |
@@ -62,8 +62,9 @@ other by id (`island.ownerId`), the build queue is a union tagged by `kind`, and
 `GameConfig`. A game can be saved with `JSON.stringify` and restored with `JSON.parse`; `server/test/state.test.ts`
 checks that a restored game keeps evolving exactly like the original. To keep it that way:
 
-- Do not store values that can be computed. Island food, attack, defense and view (`islandModifiers`) and the
-  constructions an island can order (`availableConstructions`) are derived when needed.
+- Do not store values that can be computed. Island food, attack, defense and view (`islandModifiers`), income
+  (`islandIncome`), a player's units and unit limit (`playerUnits`, `maxUnits`) and what an island can order
+  (`constructionOrders`) are derived when needed. Player power is stored, because it never goes down.
 - Do not keep a live random generator. Use `withRng(game, rng => ...)`, which restores the generator from
   `game.rngState` and saves it back.
 - Building and ship stats come from the tables in `@skywar/common`, never from the state.
@@ -71,6 +72,15 @@ checks that a restored game keeps evolving exactly like the original. To keep it
 The rules (`server/src/rules/`) are functions that take the game and change it. They hold no state of their own.
 Each system has its own module; new systems (fleet movement, combat) go in new modules and get called from
 `tick()`.
+
+| Module          | Rules                                                                                                |
+| --------------- | ---------------------------------------------------------------------------------------------------- |
+| `placement.ts`  | Where a building may stand: land, geysers, overlap, uniqueness.                                      |
+| `production.ts` | The yard: orders, start, progress, pause, cancel, reorder, lacks for the build menus.                |
+| `economy.ts`    | Cycles, island modifiers (Windmill included), income, population growth and starvation.              |
+| `effects.ts`    | Hooks per building type: extra income (Quarry, Pump) and per-cycle effects (Workshop, Fire station). |
+| `units.ts`      | The unit limit: units owned and being built, against the limit of the player's buildings.            |
+| `buildings.ts`  | Demolition and ruins.                                                                                |
 
 ### Time
 
@@ -90,7 +100,8 @@ The client turns ticks into real time with `startTime + tick * tickDuration * 10
 For every island with a living owner, `tick(game)` (in `rules/index.ts`):
 
 1. advances the production queue (`updateProductionQueue`);
-2. on the first tick of a cycle, adds the island's resource income to its owner (`produceIncome`);
+2. on the first tick of a cycle, adds the island's resource income to its owner (`produceIncome`), then runs the
+   per-cycle building effects (`runCycleEffects`);
 3. grows the population when its grow time has passed, or removes one person when its starve time has passed, with
    a `STARVATION` island news item (`updatePopulation`).
 
@@ -113,12 +124,16 @@ Each island has a queue (`island.yard`) of `BuildingProduction` and `ShipProduct
   and is retried next tick. It is never skipped.
 - **Every tick**, the head item gains `1 / productionDuration` of `progress`. The duration is computed again each
   time from the island's build time (Architect, Factories) and the population build bonus, so it follows the
-  population. Nothing progresses while the island has nobody. When an item is done, the next one starts at once.
+  population. Nothing progresses while the island has nobody, or while the head lacks a required building or
+  technology (`isPaused`). When an item is done, the next one starts at once, and the island gets a news item.
+- **Ships** also need room under the unit limit: a ship counts from the moment it starts.
+- **Cancel** (`cancelProduction`) refunds a started item and removes its building from the island. **Reorder**
+  (`swapProduction`) keeps the progress of started items, but at most 3 may be started at once.
 - A building is placed on the island as soon as it starts, and its `progress` and life follow the production. A
   finished ship takes its population cost and joins the island's fleet. Without enough people, it waits at the head
   of the queue.
 - The view sends each item a counter (`start`, `end` in ticks), worked out from the current duration: `start` is
-  -1 while the item is queued.
+  -1 while the item is queued. It also sends `started`, `paused` and `progress`.
 
 ### Visibility
 
@@ -129,8 +144,8 @@ the island's view range is still to do, and belongs in `views.ts`.
 ### Players
 
 There is no authentication yet. `resolvePlayer` in `gameManager.ts` reads the `X-Player-Id` header and defaults to
-player 0. With `DEV_SEED`, the server creates five players, gives player 0 the first island and 30 apicopters, and
-sets the starting resources to 9999.
+player 0. With `DEV_SEED`, the server creates five players, gives player 0 the first island and 10 apicopters (below
+a townhall's unit limit of 20, so more ships can be built once it stands), and sets the starting resources to 9999.
 
 ## client
 
@@ -144,8 +159,9 @@ sets the starting resources to 9999.
 | `hooks/usePolling.ts`       | Runs a task now, then again after each completion; aborts on unmount.                |
 | `assets.ts`                 | `asset(path)` URL helper and the `useTexture(url)` hook.                             |
 | `components/MapScreen.tsx`  | World map: islands, fleets, fleet target selection.                                  |
-| `components/IsleScreen.tsx` | Isometric island view, tile selection, build orders.                                 |
-| `components/*Panel.tsx`     | DOM side panels (island info, build menus, fleet).                                   |
+| `components/IsleScreen.tsx` | Isometric island view (geysers, ruins), tile and building selection, orders.         |
+| `components/*Panel.tsx`     | DOM side panels: island info (yard, build menus, news), building details, fleet.     |
+| `lacks.ts`                  | Texts for why a construction cannot be ordered, and the geyser check of a tile.      |
 | `components/iso.ts`         | Isometric conversions (`tileToPixelCoord`, `pixelToTileCoord`).                      |
 | `time.ts`                   | Ticks to time left (`constructionTimeLeft`) and `formatDuration`.                    |
 | `env.d.ts`                  | Types of the `VITE_*` environment variables.                                         |
