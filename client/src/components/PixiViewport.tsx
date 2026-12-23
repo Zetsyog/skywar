@@ -13,7 +13,16 @@ export interface ViewportProps {
 /**
  * Pannable / zoomable container (pixi-viewport) sharing the app ticker and events.
  */
-export default function Viewport({ width, height, worldWidth, worldHeight, children }: ViewportProps) {
+export default function Viewport(props: ViewportProps) {
+    const { app, isInitialised } = useApplication();
+    // <Application> initialises asynchronously, and it can render its children
+    // before the renderer exists (when it re-renders during init). The context
+    // changes once init is done, so this renders again then.
+    if (!isInitialised || !app.renderer) return null;
+    return <ReadyViewport {...props} />;
+}
+
+function ReadyViewport({ width, height, worldWidth, worldHeight, children }: ViewportProps) {
     const { app } = useApplication();
     const ref = useRef<PixiViewport>(null);
 
