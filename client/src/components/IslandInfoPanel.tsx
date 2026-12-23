@@ -1,15 +1,21 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactElement } from "react";
 import {
+    constructionName,
     isBuildingType,
     isShipType,
+    IslandNewsKind,
+    MAX_SHIP_ORDER,
     type BuildingType,
     type ConstructionOrder,
     type DataConstruct,
     type IslandInfo,
+    type IslandNews,
     type ShipType,
+    type Tile,
 } from "@skywar/common";
 import { asset } from "../assets.ts";
 import { useGame } from "../gameContext.ts";
+import { geyserLacks } from "../lacks.ts";
 import { constructionTimeLeft, formatDuration } from "../time.ts";
 import { ConstructionOrderBtn } from "./ConstructionOrderBtn.tsx";
 
@@ -21,28 +27,33 @@ function OrderList<T extends ShipType | BuildingType>({
     orders,
     imageDir,
     isType,
+    extraReasons,
     onSelect,
 }: {
     className: string;
     orders: ConstructionOrder[];
     imageDir: string;
     isType: (type: string) => type is T;
+    extraReasons?: (type: T) => string[];
     onSelect: (type: T) => void;
 }) {
     return (
         <div className={className}>
-            {orders
-                .filter((order) => isType(order.type))
-                .map((order) => (
+            {orders.map((order) => {
+                const { type } = order;
+                if (!isType(type)) return null;
+                return (
                     <ConstructionOrderBtn
-                        key={order.type}
-                        img={asset(`${imageDir}/${order.type}.png`)}
+                        key={type}
+                        img={asset(`${imageDir}/${type}.png`)}
                         order={order}
-                        onSelect={(o) => {
-                            if (isType(o.type)) onSelect(o.type);
+                        extraReasons={extraReasons?.(type)}
+                        onSelect={() => {
+                            onSelect(type);
                         }}
                     />
-                ))}
+                );
+            })}
         </div>
     );
 }
@@ -52,9 +63,51 @@ function constructionIcon(type: ShipType | BuildingType): string {
     return asset(isShipType(type) ? `ship/square/${type}.png` : `building/${type}.png`);
 }
 
-function QueuedConstruct({ construct }: { construct: DataConstruct }) {
+/** A line of the yard panel: one item, or a stack of queued ships of the same type */
+interface YardEntry {
+    construct: DataConstruct;
+    /** Index of the first item in the yard */
+    index: number;
+    count: number;
+}
+
+/**
+ * Stack consecutive queued ships of the same type, as the original yard panel
+ * does (archive/client/jeu/src/inter/pan/Yard.hx)
+ */
+export function stackYard(yard: DataConstruct[]): YardEntry[] {
+    const entries: YardEntry[] = [];
+    yard.forEach((construct, index) => {
+        const last = entries.at(-1);
+        const stacks =
+            isShipType(construct.type) &&
+            !construct.started &&
+            last !== undefined &&
+            !last.construct.started &&
+            last.construct.type === construct.type;
+        if (stacks) {
+            last.count++;
+        } else {
+            entries.push({ construct, index, count: 1 });
+        }
+    });
+    return entries;
+}
+
+function YardItem({
+    entry,
+    onCancel,
+    onDragStart,
+    onDrop,
+}: {
+    entry: YardEntry;
+    onCancel: (group: boolean) => void;
+    onDragStart: () => void;
+    onDrop: () => void;
+}) {
     const { gameInfo } = useGame();
     const [now, setNow] = useState(() => Date.now());
+    const { construct, count } = entry;
 
     useEffect(() => {
         const timer = setInterval(() => {
@@ -65,70 +118,199 @@ function QueuedConstruct({ construct }: { construct: DataConstruct }) {
         };
     }, []);
 
-    const waiting = construct.counter.start === -1;
+    const waiting = !construct.started;
     const ms = waiting
         ? (construct.counter.end - construct.counter.start) * gameInfo.attributes.tickDuration * 1000
         : constructionTimeLeft(gameInfo, construct, now);
+    const name = constructionName(construct.type);
+
+    const classNames = ["construct"];
+    if (waiting) classNames.push("waiting");
+    if (construct.paused) classNames.push("paused");
 
     return (
-        <div className={"construct" + (waiting ? " waiting" : "")}>
+        <div
+            className={classNames.join(" ")}
+            draggable
+            onDragStart={(e) => {
+                e.dataTransfer.effectAllowed = "move";
+                // Firefox only starts a drag with some data
+                e.dataTransfer.setData("text/plain", entry.index.toString());
+                onDragStart();
+            }}
+            onDragOver={(e) => {
+                e.preventDefault();
+            }}
+            onDrop={(e) => {
+                e.preventDefault();
+                onDrop();
+            }}
+        >
             <img className="bg" alt="" src={asset("ui/race0/panel/cadre_chantier.png")} />
             <img className="icon" alt={construct.type} src={constructionIcon(construct.type)} />
-            <span className="time-left">{formatDuration(ms)}</span>
-            <div className="progress-bar"></div>
+            <span className="name">
+                {name}
+                {count > 1 && <span className="count"> ×{count}</span>}
+            </span>
+            <span className="time-left">{construct.paused ? "Paused" : formatDuration(ms)}</span>
+            <div className="progress-bar" role="progressbar" aria-valuenow={Math.round(construct.progress * 100)}>
+                <div className="progress" style={{ width: `${(construct.progress * 100).toString()}%` }} />
+            </div>
+            <button
+                className="cancel"
+                aria-label={`Cancel ${name}`}
+                title={count > 1 ? "Cancel one (shift-click: cancel all)" : "Cancel"}
+                onClick={(e) => {
+                    onCancel(e.shiftKey);
+                }}
+            />
         </div>
+    );
+}
+
+/** The yard: drag an item onto another to move it there */
+function YardList({
+    yard,
+    onCancel,
+    onSwap,
+}: {
+    yard: DataConstruct[];
+    onCancel: (index: number, group: boolean) => void;
+    onSwap: (index: number, dest: number) => void;
+}) {
+    const [dragged, setDragged] = useState<number | null>(null);
+    return (
+        <div className="yard">
+            {stackYard(yard).map((entry) => (
+                <YardItem
+                    key={entry.index}
+                    entry={entry}
+                    onCancel={(group) => {
+                        onCancel(entry.index, group);
+                    }}
+                    onDragStart={() => {
+                        setDragged(entry.index);
+                    }}
+                    onDrop={() => {
+                        if (dragged !== null && dragged !== entry.index) onSwap(dragged, entry.index);
+                        setDragged(null);
+                    }}
+                />
+            ))}
+        </div>
+    );
+}
+
+function newsText(news: IslandNews): string {
+    switch (news.kind) {
+        case IslandNewsKind.STARVATION:
+            return "An inhabitant starved";
+        case IslandNewsKind.NEW_BUILDING:
+            return `${constructionName(news.building)} built`;
+        case IslandNewsKind.NEW_SHIP:
+            return `${constructionName(news.ship)} built`;
+    }
+}
+
+/** What happened on the island, newest first */
+function NewsList({ events }: { events: IslandNews[] }) {
+    const { gameInfo } = useGame();
+    const { startTime, tickDuration } = gameInfo.attributes;
+    if (events.length === 0) return <p className="news-empty">Nothing happened yet</p>;
+    return (
+        <ul className="news">
+            {events
+                .map((news, i) => ({ news, key: i }))
+                .reverse()
+                .map(({ news, key }) => (
+                    <li key={key}>
+                        <time>{new Date(startTime + news.tick * tickDuration * 1000).toLocaleTimeString()}</time>{" "}
+                        {newsText(news)}
+                    </li>
+                ))}
+        </ul>
     );
 }
 
 export function IslandInfoPanel({
     islandInfo,
     showBuildingSelector,
+    selectedTile,
+    buildingDetail = null,
     onBuildingSelected,
     onShipSelected,
+    onCancel,
+    onSwap,
+    onDetailClosed,
 }: {
     islandInfo: IslandInfo;
     showBuildingSelector: boolean;
+    /** Tile chosen for the building selector, to show which buildings fit there */
+    selectedTile?: Tile;
+    /** Shown in place of the tabs' content, e.g. the details of the building clicked */
+    buildingDetail?: ReactElement | null;
     onBuildingSelected: (type: BuildingType | null) => void;
-    onShipSelected: (type: ShipType) => void;
+    onShipSelected: (type: ShipType, count: number) => void;
+    onCancel: (index: number, group: boolean) => void;
+    onSwap: (index: number, dest: number) => void;
+    onDetailClosed: () => void;
 }) {
     const [currentPanel, setCurrentPanel] = useState<Panel>("queue");
+    const [shipCount, setShipCount] = useState(1);
 
     function changePanel(panel: Panel) {
         if (showBuildingSelector) onBuildingSelected(null);
+        if (buildingDetail) onDetailClosed();
         setCurrentPanel(panel);
     }
 
     const available = islandInfo.attributes.availableConstructions;
 
-    let panel = null;
-    if (showBuildingSelector) {
+    let panel: ReactElement;
+    if (buildingDetail) {
+        panel = buildingDetail;
+    } else if (showBuildingSelector) {
         panel = (
             <OrderList
                 className="buildingyard"
                 orders={available}
                 isType={isBuildingType}
                 imageDir="building"
+                extraReasons={(type) => (selectedTile === undefined ? [] : geyserLacks(type, selectedTile))}
                 onSelect={onBuildingSelected}
             />
         );
     } else if (currentPanel === "ship") {
         panel = (
-            <OrderList
-                className="shipyard"
-                orders={available}
-                isType={isShipType}
-                imageDir="ship/square"
-                onSelect={onShipSelected}
-            />
+            <>
+                <label className="ship-count">
+                    Ships per order{" "}
+                    <input
+                        type="number"
+                        min={1}
+                        max={MAX_SHIP_ORDER}
+                        value={shipCount}
+                        onChange={(e) => {
+                            const value = Math.round(Number(e.target.value));
+                            setShipCount(Math.min(MAX_SHIP_ORDER, Math.max(1, value || 1)));
+                        }}
+                    />
+                </label>
+                <OrderList
+                    className="shipyard"
+                    orders={available}
+                    isType={isShipType}
+                    imageDir="ship/square"
+                    onSelect={(type) => {
+                        onShipSelected(type, shipCount);
+                    }}
+                />
+            </>
         );
     } else if (currentPanel === "queue") {
-        panel = (
-            <div className="yard">
-                {islandInfo.attributes.yard.map((construct, index) => (
-                    <QueuedConstruct key={index} construct={construct} />
-                ))}
-            </div>
-        );
+        panel = <YardList yard={islandInfo.attributes.yard} onCancel={onCancel} onSwap={onSwap} />;
+    } else {
+        panel = <NewsList events={islandInfo.attributes.events} />;
     }
 
     const tab = (id: string, value: Panel, image: string, label: string) => (

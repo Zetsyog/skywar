@@ -136,6 +136,28 @@ body {
     top: 32px;
 }
 
+/* in the top bar, left of the panel */
+#status-indicator {
+    position: absolute;
+    top: 4px;
+    left: 80px;
+    font-family: Verdana, sans-serif;
+    font-size: 10px;
+    line-height: 13px;
+    color: #e8dcb5;
+    text-shadow: 0 0 2px #000;
+    white-space: nowrap;
+}
+
+#status-indicator span {
+    margin-right: 12px;
+}
+
+#units-indicator.full {
+    color: #ff7b5c;
+    font-weight: bold;
+}
+
 .resource-indicator .resource-col {
     display: inline-block;
     text-align: center;
@@ -242,6 +264,13 @@ body {
     position: relative;
     width: 113px;
     height: 92px;
+    cursor: pointer;
+}
+
+/* as the original build menus: _alpha = 25 */
+.construction-order.unavailable {
+    opacity: 0.25;
+    cursor: not-allowed;
 }
 
 .construction-order.cadre {
@@ -304,6 +333,123 @@ body {
     display: inline-block;
     width: 223px;
     height: 55px;
+    cursor: grab;
+}
+
+.infoPanel .yard .construct.paused .time-left {
+    color: #ffb347;
+}
+
+.infoPanel .yard .construct .name {
+    position: absolute;
+    top: 10px;
+    left: 60px;
+    color: white;
+    font-family: Verdana, sans-serif;
+    font-size: 11px;
+}
+
+.infoPanel .yard .construct .progress-bar {
+    position: absolute;
+    top: 46px;
+    left: 60px;
+    width: 140px;
+    height: 3px;
+    background: rgba(0, 0, 0, 0.5);
+}
+
+.infoPanel .yard .construct .progress {
+    height: 100%;
+    background: #3fd13f;
+}
+
+.infoPanel .yard .construct .cancel {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 14px;
+    height: 14px;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    background: url("../assets/ui/race0/panel/bt_close_up.png") no-repeat center / contain;
+}
+
+.infoPanel .yard .construct .cancel:hover {
+    background-image: url("../assets/ui/race0/panel/bt_close_over.png");
+}
+
+/* Ship count, news */
+.infoPanel .ship-count {
+    display: block;
+    margin: 4px 0;
+    font-family: Verdana, sans-serif;
+    font-size: 11px;
+    color: #e8dcb5;
+}
+
+.infoPanel .ship-count input {
+    width: 40px;
+}
+
+.infoPanel .news,
+.infoPanel .news-empty {
+    margin: 4px 0;
+    padding: 0 8px 0 0;
+    list-style-type: none;
+    font-family: Verdana, sans-serif;
+    font-size: 11px;
+    color: #e8dcb5;
+}
+
+.infoPanel .news li {
+    margin-bottom: 4px;
+}
+
+.infoPanel .news time {
+    color: #c9a25b;
+}
+
+/* Building details */
+.building-panel {
+    position: relative;
+    padding: 4px 10px 0 0;
+    font-family: Verdana, sans-serif;
+    font-size: 11px;
+    color: #e8dcb5;
+}
+
+.building-panel .icon {
+    display: block;
+    width: 60px;
+    height: 60px;
+    margin: 0 auto;
+}
+
+.building-panel h2 {
+    margin: 4px 0;
+    font-family: Georgia, serif;
+    font-size: 16px;
+    text-align: center;
+}
+
+.building-panel .close {
+    position: absolute;
+    top: 4px;
+    right: 10px;
+    width: 16px;
+    height: 16px;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    background: url("../assets/ui/race0/panel/bt_close_up.png") no-repeat center / contain;
+}
+
+.building-panel .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
 }
 
 .infoPanel .yard .construct .bg {

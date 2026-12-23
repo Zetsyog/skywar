@@ -44,6 +44,25 @@ function ResourceIndicator({ amount, id }: { amount: number; id: string }) {
     );
 }
 
+/** Units against the unit limit, and what the player's islands earn each cycle */
+function StatusIndicator() {
+    const { gameInfo } = useGame();
+    const { units, maxUnits, income } = gameInfo.attributes.playerResources;
+    return (
+        <div id="status-indicator">
+            <span id="units-indicator" className={units >= maxUnits ? "full" : ""} title="Units / unit limit">
+                Units {units}/{maxUnits}
+            </span>
+            <span
+                id="income-indicator"
+                title={`Income per cycle: ${income.material.toString()} material, ${income.ether.toString()} ether`}
+            >
+                Income +{income.material} / +{income.ether}
+            </span>
+        </div>
+    );
+}
+
 export function Overlay() {
     const { gameInfo } = useGame();
     const resources = gameInfo.attributes.playerResources;
@@ -51,6 +70,7 @@ export function Overlay() {
         <div id="overlay">
             <div id="topbar">
                 <img alt="" src={asset("ui/race0/border/top.png")} />
+                <StatusIndicator />
             </div>
             <div id="sidebar-left">
                 <img alt="" src={asset("ui/race0/border/left.png")} />

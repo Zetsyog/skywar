@@ -2,6 +2,7 @@ import { Application } from "@pixi/react";
 import { Rectangle, type FederatedPointerEvent, type Graphics } from "pixi.js";
 import { useCallback, useMemo, useState } from "react";
 import {
+    buildingFootprint,
     buildingSize,
     isBuildingType,
     ISLAND_GRID_MAX,
@@ -11,11 +12,13 @@ import {
     type DataConstruct,
     type IslandInfo,
     type PlacedBuilding,
+    type Ruin,
 } from "@skywar/common";
 import { asset, useTexture } from "../assets.ts";
 import { tickInterval, useGame } from "../gameContext.ts";
 import { usePolling } from "../hooks/usePolling.ts";
 import { ApiError, remote } from "../remote.ts";
+import { BuildingPanel } from "./BuildingPanel.tsx";
 import { IslandInfoPanel } from "./IslandInfoPanel.tsx";
 import { TILE_H, TILE_W, pixelToTileCoord, tileToPixelCoord } from "./iso.ts";
 
@@ -37,9 +40,27 @@ function drawDiamond(g: Graphics) {
     g.poly([TILE_W / 2, 0, TILE_W, TILE_H / 2, TILE_W / 2, TILE_H, 0, TILE_H / 2]);
 }
 
-function TextureSprite({ url, x, y }: { url: string; x: number; y: number }) {
+/** Ruins are their building's sprite, darkened (there is no ruin sprite in the assets) */
+const RUIN_TINT = 0x3a3a3a;
+const RUIN_ALPHA = 0.7;
+/** ether.png is a whole tile with its plume above: 16 px taller than a dirt tile */
+const GEYSER_DY = -16;
+
+function TextureSprite({
+    url,
+    x,
+    y,
+    tint,
+    alpha,
+}: {
+    url: string;
+    x: number;
+    y: number;
+    tint?: number;
+    alpha?: number;
+}) {
     const texture = useTexture(url);
-    return <pixiSprite texture={texture} x={x} y={y} />;
+    return <pixiSprite texture={texture} x={x} y={y} tint={tint ?? 0xffffff} alpha={alpha ?? 1} />;
 }
 
 function Bar({ x, y, width, color, alpha }: { x: number; y: number; width: number; color: number; alpha: number }) {
@@ -106,7 +127,7 @@ function borderSprite(grid: Tile[][], x: number, y: number): { name: string; dx:
 }
 
 /**
- * Static layer: land tiles and borders. Only recomputed when the grid changes.
+ * Static layer: land tiles, ether geysers and borders. Only recomputed when the grid changes.
  */
 function TerrainLayer({ grid }: { grid: Tile[][] }) {
     const elements = useMemo(() => {
@@ -114,7 +135,17 @@ function TerrainLayer({ grid }: { grid: Tile[][] }) {
         for (let x = 0; x < ISLAND_GRID_MAX; x++) {
             for (let y = 0; y < ISLAND_GRID_MAX; y++) {
                 const p = tileToPixelCoord(x, y);
-                if (tileAt(grid, x, y) !== Tile.EMPTY) {
+                const tile = tileAt(grid, x, y);
+                if (tile === Tile.ETHER) {
+                    out.push(
+                        <TextureSprite
+                            key={`t${x}x${y}`}
+                            url={asset("island/buildings/ether.png")}
+                            x={p.x}
+                            y={p.y + GEYSER_DY}
+                        />,
+                    );
+                } else if (tile !== Tile.EMPTY) {
                     out.push(
                         <TextureSprite key={`t${x}x${y}`} url={asset("island/buildings/dirt_0.png")} x={p.x} y={p.y} />,
                     );
@@ -164,14 +195,36 @@ function DebugLayer({ grid }: { grid: Tile[][] }) {
     return <pixiGraphics draw={draw} />;
 }
 
+function RuinLayer({ ruins }: { ruins: Ruin[] }) {
+    return (
+        <>
+            {ruins.map((ruin) => {
+                const p = tileToPixelCoord(ruin.x, ruin.y);
+                return (
+                    <TextureSprite
+                        key={`r${ruin.x}x${ruin.y}`}
+                        url={asset(`island/buildings/${ruin.type}.png`)}
+                        x={p.x}
+                        y={p.y - 70}
+                        tint={RUIN_TINT}
+                        alpha={RUIN_ALPHA}
+                    />
+                );
+            })}
+        </>
+    );
+}
+
 function IslandRenderer({
     grid,
     placedBuildings,
+    ruins,
     yard,
     onTileClick,
 }: {
     grid: Tile[][];
     placedBuildings: PlacedBuilding[];
+    ruins: Ruin[];
     yard: DataConstruct[];
     onTileClick: (x: number, y: number) => void;
 }) {
@@ -228,6 +281,7 @@ function IslandRenderer({
                 }}
             >
                 <TerrainLayer grid={grid} />
+                <RuinLayer ruins={ruins} />
                 {buildings.map((b) => {
                     const p = tileToPixelCoord(b.x, b.y);
                     return <Building key={b.key} x={p.x} y={p.y} type={b.type} progress={b.progress} />;
@@ -239,11 +293,39 @@ function IslandRenderer({
     );
 }
 
+/** A building of the island, finished, under construction or only queued */
+interface IslandBuilding {
+    type: BuildingType;
+    x: number;
+    y: number;
+    progress: number;
+    life: number;
+    maxLife: number;
+}
+
+/**
+ * @returns the building covering a tile, if any: placed (finished or under construction) or queued in the yard
+ */
+function buildingOnTile(island: IslandInfo, x: number, y: number): IslandBuilding | null {
+    const covers = (b: { type: BuildingType; x: number; y: number }) =>
+        buildingFootprint(b.x, b.y, buildingSize(b.type)).some((t) => t.x === x && t.y === y);
+    const placed = island.attributes.placedBuildings.find(covers);
+    if (placed) return placed;
+    for (const c of island.attributes.yard) {
+        if (c.x === undefined || c.y === undefined || !isBuildingType(c.type) || c.started) continue;
+        const queued = { type: c.type, x: c.x, y: c.y };
+        if (covers(queued)) return { ...queued, progress: 0, life: 0, maxLife: 0 };
+    }
+    return null;
+}
+
+/** What the player clicked on the island: an empty tile to build on, or a building */
+type Selection = { kind: "tile"; x: number; y: number } | { kind: "building"; x: number; y: number };
+
 export function IsleScreen({ islandId }: { islandId: number }) {
     const { gameInfo, refreshGame, notify } = useGame();
     const [islandInfo, setIslandInfo] = useState<IslandInfo | null>(null);
-    const [showBuildingSelector, setShowBuildingSelector] = useState(false);
-    const [selectedTile, setSelectedTile] = useState<Tilepos>({ x: 0, y: 0 });
+    const [selection, setSelection] = useState<Selection | null>(null);
 
     const refreshIsland = usePolling(
         async (signal) => {
@@ -253,9 +335,9 @@ export function IsleScreen({ islandId }: { islandId: number }) {
         [islandId],
     );
 
-    async function order(build: () => Promise<void>) {
+    async function order(send: () => Promise<void>) {
         try {
-            await build();
+            await send();
         } catch (err) {
             notify(err instanceof ApiError ? err.message : "Cannot reach the server");
         }
@@ -267,29 +349,68 @@ export function IsleScreen({ islandId }: { islandId: number }) {
         return <div className="screen" id="isle-screen" />;
     }
 
+    const { grid, yard } = islandInfo.attributes;
+    const selectedBuilding =
+        selection?.kind === "building" ? buildingOnTile(islandInfo, selection.x, selection.y) : null;
+    const closeSelection = () => {
+        setSelection(null);
+    };
+
     return (
         <div className="screen" id="isle-screen">
             <IslandRenderer
-                grid={islandInfo.attributes.grid}
+                grid={grid}
                 placedBuildings={islandInfo.attributes.placedBuildings}
-                yard={islandInfo.attributes.yard.filter((c) => c.counter.start === -1)}
+                ruins={islandInfo.attributes.ruins}
+                yard={yard.filter((c) => !c.started)}
                 onTileClick={(x, y) => {
-                    setSelectedTile({ x, y });
-                    setShowBuildingSelector(true);
+                    const building = buildingOnTile(islandInfo, x, y);
+                    setSelection(
+                        building ? { kind: "building", x: building.x, y: building.y } : { kind: "tile", x, y },
+                    );
                 }}
             />
             <IslandInfoPanel
                 islandInfo={islandInfo}
-                showBuildingSelector={showBuildingSelector}
+                showBuildingSelector={selection?.kind === "tile"}
+                selectedTile={selection ? tileAt(grid, selection.x, selection.y) : undefined}
+                buildingDetail={
+                    selectedBuilding && (
+                        <BuildingPanel
+                            {...selectedBuilding}
+                            onClose={closeSelection}
+                            onDemolish={() => {
+                                closeSelection();
+                                void order(() =>
+                                    remote.demolish({ islandId, x: selectedBuilding.x, y: selectedBuilding.y }),
+                                );
+                            }}
+                            onCancel={() => {
+                                closeSelection();
+                                const index = yard.findIndex(
+                                    (c) => c.x === selectedBuilding.x && c.y === selectedBuilding.y,
+                                );
+                                if (index >= 0) void order(() => remote.cancelProduction({ islandId, index }));
+                            }}
+                        />
+                    )
+                }
+                onDetailClosed={closeSelection}
                 onBuildingSelected={(type) => {
-                    setShowBuildingSelector(false);
+                    if (selection?.kind !== "tile") return;
+                    closeSelection();
                     if (!type) return;
-                    void order(() =>
-                        remote.sendBuild({ kind: "building", islandId, type, x: selectedTile.x, y: selectedTile.y }),
-                    );
+                    const { x, y } = selection;
+                    void order(() => remote.sendBuild({ kind: "building", islandId, type, x, y }));
                 }}
-                onShipSelected={(type) => {
-                    void order(() => remote.sendBuild({ kind: "ship", islandId, type }));
+                onShipSelected={(type, count) => {
+                    void order(() => remote.sendBuild({ kind: "ship", islandId, type, count }));
+                }}
+                onCancel={(index, group) => {
+                    void order(() => remote.cancelProduction({ islandId, index, group }));
+                }}
+                onSwap={(index, dest) => {
+                    void order(() => remote.swapProduction({ islandId, index, dest }));
                 }}
             />
         </div>

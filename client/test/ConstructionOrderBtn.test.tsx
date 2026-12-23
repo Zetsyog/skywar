@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { BuildingType, type ConstructionOrder } from "@skywar/common";
+import { BuildingType, Technology, type ConstructionOrder } from "@skywar/common";
 import { ConstructionOrderBtn } from "../src/components/ConstructionOrderBtn.tsx";
 
 const order: ConstructionOrder = {
@@ -24,5 +24,43 @@ describe("ConstructionOrderBtn", () => {
         render(<ConstructionOrderBtn img="university.png" order={order} onSelect={onSelect} />);
         await userEvent.click(screen.getByRole("img", { name: "university" }));
         expect(onSelect).toHaveBeenCalledWith(order);
+    });
+});
+
+describe("ConstructionOrderBtn when it cannot be ordered", () => {
+    const locked: ConstructionOrder = {
+        ...order,
+        lacks: [
+            { kind: "building", building: BuildingType.SCHOOL },
+            { kind: "technology", technology: Technology.CANON_POWDER },
+            { kind: "resources", missing: { material: 20, ether: 5, population: 0 } },
+        ],
+    };
+
+    it("is greyed out and says why", () => {
+        const { container } = render(
+            <ConstructionOrderBtn img="university.png" order={locked} extraReasons={["Too far"]} onSelect={vi.fn()} />,
+        );
+        const button = container.querySelector(".construction-order")!;
+        expect(button).toHaveClass("unavailable");
+        expect(button).toHaveAttribute("aria-disabled", "true");
+        expect(button).toHaveAttribute(
+            "title",
+            "Needs a School\nNeeds the canon powder technology\nMissing 20 material and 5 ether\nToo far",
+        );
+    });
+
+    it("does nothing when clicked", async () => {
+        const onSelect = vi.fn();
+        render(<ConstructionOrderBtn img="university.png" order={locked} onSelect={onSelect} />);
+        await userEvent.click(screen.getByRole("img", { name: "university" }));
+        expect(onSelect).not.toHaveBeenCalled();
+    });
+
+    it("is unavailable for a reason known only to the client", () => {
+        const { container } = render(
+            <ConstructionOrderBtn img="university.png" order={order} extraReasons={["Too far"]} onSelect={vi.fn()} />,
+        );
+        expect(container.querySelector(".construction-order")).toHaveClass("unavailable");
     });
 });

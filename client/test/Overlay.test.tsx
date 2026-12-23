@@ -24,6 +24,23 @@ describe("Overlay", () => {
         expect(digits("materials-indicator")).toBe("2345");
     });
 
+    it("shows units against the unit limit, and the income per cycle", () => {
+        renderWithGame(<Overlay />);
+        expect(document.getElementById("units-indicator")).toHaveTextContent("Units 3/20");
+        expect(document.getElementById("units-indicator")).not.toHaveClass("full");
+        expect(document.getElementById("income-indicator")).toHaveTextContent("Income +7 / +1");
+        expect(document.getElementById("income-indicator")).toHaveAttribute(
+            "title",
+            "Income per cycle: 7 material, 1 ether",
+        );
+    });
+
+    it("marks the unit limit when it is reached", () => {
+        const full = { ...gameInfo().attributes.playerResources, units: 20, maxUnits: 20 };
+        renderWithGame(<Overlay />, { gameInfo: gameInfo({ playerResources: full }) });
+        expect(document.getElementById("units-indicator")).toHaveClass("full");
+    });
+
     it("highlights the current screen", () => {
         renderWithGame(<Overlay />, { currentScreen: "isle" });
         expect(screen.getByRole("button", { name: "isle" })).toHaveClass("active");

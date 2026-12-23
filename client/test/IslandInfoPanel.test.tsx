@@ -1,8 +1,8 @@
-import { act, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BuildingType, ShipType, type ConstructionOrder } from "@skywar/common";
-import { IslandInfoPanel } from "../src/components/IslandInfoPanel.tsx";
+import { BuildingType, IslandNewsKind, ShipType, Tile, type ConstructionOrder } from "@skywar/common";
+import { IslandInfoPanel, stackYard } from "../src/components/IslandInfoPanel.tsx";
 import { construct, gameInfo, islandInfo } from "./fixtures.ts";
 import { renderWithGame } from "./renderWithGame.tsx";
 
@@ -20,13 +20,24 @@ const island = islandInfo({
     food: 9,
     attack: 2,
     defense: 3,
-    availableConstructions: [order(BuildingType.WEAVER, 120), order(ShipType.APICOPTER, 30)],
+    availableConstructions: [
+        order(BuildingType.WEAVER, 120),
+        order(BuildingType.PUMP, 60),
+        order(ShipType.APICOPTER, 30),
+    ],
 });
 
-function renderPanel(props: Partial<Parameters<typeof IslandInfoPanel>[0]> = {}) {
-    const callbacks = { onBuildingSelected: vi.fn(), onShipSelected: vi.fn() };
+function renderPanel(props: Partial<Parameters<typeof IslandInfoPanel>[0]> = {}, game = gameInfo()) {
+    const callbacks = {
+        onBuildingSelected: vi.fn(),
+        onShipSelected: vi.fn(),
+        onCancel: vi.fn(),
+        onSwap: vi.fn(),
+        onDetailClosed: vi.fn(),
+    };
     const view = renderWithGame(
         <IslandInfoPanel islandInfo={island} showBuildingSelector={false} {...callbacks} {...props} />,
+        { gameInfo: game },
     );
     return { ...view, ...callbacks };
 }
@@ -51,7 +62,21 @@ describe("IslandInfoPanel", () => {
         expect(screen.queryByRole("img", { name: BuildingType.WEAVER })).not.toBeInTheDocument();
 
         await userEvent.click(screen.getByRole("img", { name: ShipType.APICOPTER }));
-        expect(onShipSelected).toHaveBeenCalledWith(ShipType.APICOPTER);
+        expect(onShipSelected).toHaveBeenCalledWith(ShipType.APICOPTER, 1);
+    });
+
+    it("orders several ships at once, between 1 and 99", async () => {
+        const { onShipSelected } = renderPanel();
+        await userEvent.click(screen.getByRole("img", { name: "Ships" }));
+        const count = screen.getByRole("spinbutton", { name: "Ships per order" });
+        fireEvent.change(count, { target: { value: "5" } });
+        await userEvent.click(screen.getByRole("img", { name: ShipType.APICOPTER }));
+        expect(onShipSelected).toHaveBeenLastCalledWith(ShipType.APICOPTER, 5);
+
+        fireEvent.change(count, { target: { value: "500" } });
+        expect(count).toHaveValue(99);
+        fireEvent.change(count, { target: { value: "" } });
+        expect(count).toHaveValue(1);
     });
 
     it("offers only buildings while a tile is selected, and orders the one clicked", async () => {
@@ -62,27 +87,31 @@ describe("IslandInfoPanel", () => {
         expect(onBuildingSelected).toHaveBeenCalledWith(BuildingType.WEAVER);
     });
 
+    it("greys out the buildings that cannot stand on the selected tile", () => {
+        renderPanel({ showBuildingSelector: true, selectedTile: Tile.ETHER });
+        const button = (type: string) => screen.getByRole("img", { name: type }).closest(".construction-order");
+        expect(button(BuildingType.WEAVER)).toHaveClass("unavailable");
+        expect(button(BuildingType.PUMP)).not.toHaveClass("unavailable");
+    });
+
     it("closes the building selector when another tab is chosen", async () => {
         const { onBuildingSelected } = renderPanel({ showBuildingSelector: true });
         await userEvent.click(screen.getByRole("img", { name: "Ships" }));
         expect(onBuildingSelected).toHaveBeenCalledWith(null);
     });
 
+    it("shows a building's details in place of the tabs, and closes them on a tab change", async () => {
+        const { onDetailClosed } = renderPanel({ buildingDetail: <p>Details here</p> });
+        expect(screen.getByText("Details here")).toBeInTheDocument();
+        await userEvent.click(screen.getByRole("img", { name: "Activity" }));
+        expect(onDetailClosed).toHaveBeenCalled();
+    });
+
     it("counts down the time left of a started construction", () => {
         vi.useFakeTimers({ now: 1_000_000 });
         const game = gameInfo({ startTime: 1_000_000, tickDuration: 5 });
-        const started = islandInfo({
-            yard: [construct(BuildingType.WEAVER, { started: true })], // 30 ticks of 5 s
-        });
-        renderWithGame(
-            <IslandInfoPanel
-                islandInfo={started}
-                showBuildingSelector={false}
-                onBuildingSelected={vi.fn()}
-                onShipSelected={vi.fn()}
-            />,
-            { gameInfo: game },
-        );
+        const started = islandInfo({ yard: [construct(BuildingType.WEAVER, { started: true })] }); // 30 ticks of 5 s
+        renderPanel({ islandInfo: started }, game);
         expect(screen.getByText("0h 2m 30s")).toBeInTheDocument();
 
         act(() => {
@@ -91,12 +120,9 @@ describe("IslandInfoPanel", () => {
         expect(screen.getByText("0h 2m 25s")).toBeInTheDocument();
     });
 
-    it("shows the build menu icon of each queued building and ship", () => {
+    it("shows the build menu icon, name and progress of each queued building and ship", () => {
         const queued = islandInfo({
-            yard: [
-                construct(BuildingType.WEAVER, { started: true }),
-                construct(ShipType.APICOPTER, { counter: { start: -1, end: 9 } }),
-            ],
+            yard: [construct(BuildingType.WEAVER, { started: true, progress: 0.4 }), construct(ShipType.APICOPTER)],
         });
         renderPanel({ islandInfo: queued });
         expect(screen.getByRole("img", { name: BuildingType.WEAVER })).toHaveAttribute(
@@ -107,11 +133,102 @@ describe("IslandInfoPanel", () => {
             "src",
             expect.stringMatching(/assets\/ship\/square\/apicopter\.png$/),
         );
+        expect(screen.getByText("Weaver")).toBeInTheDocument();
+        expect(screen.getAllByRole("progressbar")[0]).toHaveAttribute("aria-valuenow", "40");
     });
 
     it("shows the full duration of a construction that has not started", () => {
         const waiting = islandInfo({ yard: [construct(BuildingType.WEAVER, { counter: { start: -1, end: 59 } })] });
         renderPanel({ islandInfo: waiting });
         expect(screen.getByText("0h 5m 0s").closest(".construct")).toHaveClass("waiting");
+    });
+
+    it("says when a construction is paused", () => {
+        const paused = islandInfo({ yard: [construct(BuildingType.WEAVER, { started: true, paused: true })] });
+        renderPanel({ islandInfo: paused });
+        expect(screen.getByText("Paused").closest(".construct")).toHaveClass("paused");
+    });
+
+    it("stacks queued ships of the same type, and cancels one or, with shift, the whole stack", async () => {
+        const yard = islandInfo({
+            yard: [
+                construct(ShipType.APICOPTER, { started: true }),
+                construct(ShipType.APICOPTER),
+                construct(ShipType.APICOPTER),
+                construct(ShipType.BALLOON),
+            ],
+        });
+        const { onCancel } = renderPanel({ islandInfo: yard });
+        expect(screen.getByText("×2")).toBeInTheDocument();
+
+        const cancels = screen.getAllByRole("button", { name: "Cancel Apicopter" });
+        expect(cancels).toHaveLength(2);
+        await userEvent.click(cancels[1]!);
+        expect(onCancel).toHaveBeenLastCalledWith(1, false);
+
+        const user = userEvent.setup();
+        await user.keyboard("{Shift>}");
+        await user.click(cancels[1]!);
+        expect(onCancel).toHaveBeenLastCalledWith(1, true);
+    });
+
+    it("moves an item where it is dropped", () => {
+        const yard = islandInfo({
+            yard: [construct(BuildingType.WEAVER, { started: true }), construct(ShipType.APICOPTER)],
+        });
+        const { onSwap } = renderPanel({ islandInfo: yard });
+        const [first, second] = document.querySelectorAll(".construct");
+        const dataTransfer = { setData: vi.fn(), effectAllowed: "" };
+
+        fireEvent.dragStart(second!, { dataTransfer });
+        fireEvent.dragOver(first!, { dataTransfer });
+        fireEvent.drop(first!, { dataTransfer });
+        expect(onSwap).toHaveBeenCalledWith(1, 0);
+        expect(dataTransfer.setData).toHaveBeenCalledWith("text/plain", "1");
+
+        // dropping an item on itself does nothing
+        fireEvent.dragStart(first!, { dataTransfer });
+        fireEvent.drop(first!, { dataTransfer });
+        expect(onSwap).toHaveBeenCalledTimes(1);
+    });
+
+    it("lists the island news, newest first", async () => {
+        const news = islandInfo({
+            events: [
+                { tick: 1, kind: IslandNewsKind.STARVATION },
+                { tick: 2, kind: IslandNewsKind.NEW_BUILDING, building: BuildingType.FARM },
+                { tick: 3, kind: IslandNewsKind.NEW_SHIP, ship: ShipType.ATLAS },
+            ],
+        });
+        renderPanel({ islandInfo: news });
+        await userEvent.click(screen.getByRole("img", { name: "Activity" }));
+        const items = document.querySelectorAll(".news li");
+        expect(items).toHaveLength(3);
+        expect(items[0]).toHaveTextContent(/Atlas built$/);
+        expect(items[1]).toHaveTextContent(/Farm built$/);
+        expect(items[2]).toHaveTextContent(/An inhabitant starved$/);
+    });
+
+    it("says when nothing happened yet", async () => {
+        renderPanel();
+        await userEvent.click(screen.getByRole("img", { name: "Activity" }));
+        expect(screen.getByText("Nothing happened yet")).toBeInTheDocument();
+    });
+});
+
+describe("stackYard", () => {
+    it("never stacks buildings or started ships", () => {
+        const entries = stackYard([
+            construct(ShipType.APICOPTER, { started: true }),
+            construct(ShipType.APICOPTER),
+            construct(BuildingType.FARM),
+            construct(BuildingType.FARM),
+        ]);
+        expect(entries.map((e) => [e.index, e.count])).toEqual([
+            [0, 1],
+            [1, 1],
+            [2, 1],
+            [3, 1],
+        ]);
     });
 });

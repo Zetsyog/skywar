@@ -36,6 +36,16 @@ export async function openBuildMenu(page: Page, x: number, y: number) {
     }).toPass();
 }
 
+/**
+ * Click the building on tile (x, y) and wait for its details, retried as openBuildMenu
+ */
+export async function openBuildingPanel(page: Page, x: number, y: number) {
+    await expect(async () => {
+        await clickTile(page, x, y);
+        await expect(page.locator(".building-panel")).toBeVisible({ timeout: 1000 });
+    }).toPass();
+}
+
 /** Click the centre of tile (x, y) on the island screen's canvas */
 export async function clickTile(page: Page, x: number, y: number) {
     const canvas = page.locator("#isle-screen canvas");

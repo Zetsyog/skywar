@@ -29,6 +29,31 @@ afterEach(() => {
 });
 
 describe("remote", () => {
+    function expectPost(path: string, body: unknown) {
+        const { url, init } = lastRequest();
+        expect(url).toBe(`/api/game/0${path}`);
+        expect(init.method).toBe("POST");
+        expect(JSON.parse(init.body as string)).toEqual(body);
+    }
+
+    it("posts yard cancels, yard swaps and demolitions as JSON", async () => {
+        const cancel = { islandId: 0, index: 2, group: true };
+        reply(200, { data: [] });
+        await remote.cancelProduction(cancel);
+        expectPost("/yard/cancel", cancel);
+
+        const swap = { islandId: 0, index: 2, dest: 0 };
+        reply(200, { data: [] });
+        await remote.swapProduction(swap);
+        expectPost("/yard/swap", swap);
+
+        const demolish = { islandId: 0, x: 4, y: 5 };
+        reply(200, { data: [] });
+        await remote.demolish(demolish);
+        expectPost("/destroy", demolish);
+        expect(fetchMock).toHaveBeenCalledTimes(3);
+    });
+
     it("reads the game from the default API base", async () => {
         const game = gameInfo();
         reply(200, { data: game });

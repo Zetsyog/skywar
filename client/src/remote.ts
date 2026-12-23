@@ -1,4 +1,11 @@
-import type { BuildRequest, GameInfo, IslandInfo } from "@skywar/common";
+import type {
+    BuildRequest,
+    DemolishRequest,
+    GameInfo,
+    IslandInfo,
+    YardCancelRequest,
+    YardSwapRequest,
+} from "@skywar/common";
 
 const API_BASE = import.meta.env.VITE_API_URL ?? "/api/game/0";
 
@@ -51,5 +58,26 @@ export const remote = {
      */
     async sendBuild(order: BuildRequest): Promise<void> {
         await request<unknown>("/build", { method: "POST", body: JSON.stringify(order) });
+    },
+
+    /**
+     * Cancel a yard item, or with `group` its stack of queued ships. Rejects with an ApiError if refused.
+     */
+    async cancelProduction(order: YardCancelRequest): Promise<void> {
+        await request<unknown>("/yard/cancel", { method: "POST", body: JSON.stringify(order) });
+    },
+
+    /**
+     * Move a yard item to another place. Rejects with an ApiError if refused.
+     */
+    async swapProduction(order: YardSwapRequest): Promise<void> {
+        await request<unknown>("/yard/swap", { method: "POST", body: JSON.stringify(order) });
+    },
+
+    /**
+     * Demolish the building on a tile. Rejects with an ApiError if refused.
+     */
+    async demolish(order: DemolishRequest): Promise<void> {
+        await request<unknown>("/destroy", { method: "POST", body: JSON.stringify(order) });
     },
 };
