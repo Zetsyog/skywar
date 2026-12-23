@@ -8,7 +8,7 @@ import {
     getGridCenterTile,
     getMinMaxGrid,
     tileAt,
-    type Fleet,
+    type FleetInfo,
     type GameInfo,
     type IslandInfo,
 } from "@skywar/common";
@@ -238,7 +238,7 @@ export function MapScreen() {
     const [state, setState] = useState<MapState>(MapState.IDLE);
 
     // Read the fleet from the latest game info so the panel stays up to date
-    const selectedFleet: Fleet | null =
+    const selectedFleet: FleetInfo | null =
         gameInfo.attributes.islands.find((i) => Number(i.id) === selectedFleetIslandId)?.attributes.fleet ?? null;
 
     return (

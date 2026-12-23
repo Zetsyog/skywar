@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BuildingType, ShipType, Technology, getBuildingDef } from "@skywar/common";
+import { BuildingType, ShipType, Technology, getBuildingDef, getShipDef } from "@skywar/common";
 import {
     FIRE_STATION_REPAIR,
     RESTORE_REPAIR,
@@ -49,16 +49,17 @@ describe("per-cycle effects", () => {
         addShipToIsland(game, island, ShipType.APICOPTER);
         addShipToIsland(game, island, ShipType.APICOPTER);
         const [first, second] = island.fleet!.units;
-        first!.life = first!.maxLife - 2;
+        const maxLife = getShipDef(ShipType.APICOPTER)!.life;
+        first!.life = maxLife - 2;
         second!.life = 1;
         placeFinished(island, BuildingType.WORKSHOP, 12, 12);
 
         runCycleEffects(game, player, island);
-        expect(first!.life).toBe(first!.maxLife - 2); // no RESTORE yet
+        expect(first!.life).toBe(maxLife - 2); // no RESTORE yet
 
         player.technologies.push(Technology.RESTORE);
         runCycleEffects(game, player, island);
-        expect(first!.life).toBe(first!.maxLife); // capped at its maximum
+        expect(first!.life).toBe(maxLife); // capped at its maximum
         expect(second!.life).toBe(1);
         runCycleEffects(game, player, island);
         expect(second!.life).toBe(1 + RESTORE_REPAIR);

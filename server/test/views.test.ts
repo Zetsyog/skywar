@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BuildingType, IslandNewsKind, Race, ShipType, Technology } from "@skywar/common";
+import { BuildingType, IslandNewsKind, Race, ShipCapacityType, ShipType, Technology } from "@skywar/common";
 import { addPlayer } from "../src/game.ts";
 import { addShipToIsland, enqueueBuildingOrder, productionDuration, tick } from "../src/rules/index.ts";
 import { gameView, islandView } from "../src/views.ts";
@@ -29,6 +29,15 @@ describe("island view", () => {
         expect(view.fleet?.units).toHaveLength(1);
         expect(view.availableConstructions.length).toBeGreaterThan(0);
         expect(view.owner).toEqual({ id: owner.id, name: owner.name, status: owner.status, power: 0 });
+    });
+
+    it("shows unit stats as the owner's technologies make them", () => {
+        const { game, owner, island } = setup();
+        owner.technologies.push(Technology.HELICE, Technology.PARACHUTE);
+        const [unit] = islandView(game, island, owner).attributes.fleet!.units;
+        expect(unit).toMatchObject({ type: ShipType.APICOPTER, life: 20, maxLife: 20, speed: 300, range: 300 });
+        expect(unit!.capacities).toEqual([{ kind: ShipCapacityType.COLONIZATION, n: 0 }]);
+        expect(unit!.status).toEqual([]);
     });
 
     it("lists every construction of the player's race with what it lacks", () => {

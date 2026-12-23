@@ -2,8 +2,8 @@
  * What each player is allowed to see. Turns the game state into the
  * documents sent to clients (types from @skywar/common). Fog of war belongs here.
  */
-import type { DataConstruct, Fleet, GameInfo, IslandInfo, PlayerInfo } from "@skywar/common";
-import { ownedIslands, ownerOf } from "./game.ts";
+import type { DataConstruct, FleetInfo, GameInfo, IslandInfo, PlayerInfo, UnitInfo } from "@skywar/common";
+import { getPlayer, ownedIslands, ownerOf } from "./game.ts";
 import {
     constructionOrders,
     isPaused,
@@ -12,8 +12,9 @@ import {
     maxUnits,
     playerUnits,
     productionDuration,
+    unitStats,
 } from "./rules/index.ts";
-import type { Game, Island, Player } from "./state.ts";
+import type { Fleet, Game, Island, Player, Unit } from "./state.ts";
 
 function playerInfo(player: Player): PlayerInfo {
     return { id: player.id, name: player.name, status: player.status, power: player.power };
@@ -24,9 +25,16 @@ function ownerInfo(game: Game, island: Island): PlayerInfo | null {
     return owner ? playerInfo(owner) : null;
 }
 
-function fleetView(island: Island): Fleet | null {
-    if (!island.fleet) return null;
-    return { owner_id: island.fleet.ownerId, units: island.fleet.units.map((u) => ({ ...u })) };
+function unitView(owner: Player, unit: Unit): UnitInfo {
+    const stats = unitStats(owner, unit);
+    return { id: unit.id, type: unit.type, life: unit.life, status: [...unit.status], ...stats };
+}
+
+function fleetView(game: Game, fleet: Fleet | null): FleetInfo | null {
+    if (!fleet) return null;
+    const owner = getPlayer(game, fleet.ownerId);
+    if (!owner) throw new Error(`fleet owner ${fleet.ownerId.toString()} is not a player`);
+    return { ownerId: owner.id, units: fleet.units.map((u) => unitView(owner, u)) };
 }
 
 /**
@@ -78,7 +86,7 @@ export function fullIslandView(game: Game, island: Island): IslandInfo {
             availableConstructions: owner ? constructionOrders(game, owner, island) : [],
             placedBuildings: island.placedBuildings.map((b) => ({ ...b })),
             ruins: island.ruins.map((r) => ({ ...r })),
-            fleet: fleetView(island),
+            fleet: fleetView(game, island.fleet),
             owner: owner ? playerInfo(owner) : null,
             events: island.news.map((n) => ({ ...n })),
             yard: yardView(game, island),

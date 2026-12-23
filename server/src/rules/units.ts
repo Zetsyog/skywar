@@ -3,9 +3,35 @@
  * original kept a counter (`GameUser.units`) and had to give units back by
  * hand on every cancel and loss.
  */
-import { getBuildingDef, getShipDef, Technology, type ShipType } from "@skywar/common";
+import {
+    effectiveShipStats,
+    getBuildingDef,
+    getShipDef,
+    Technology,
+    type FleetAttribute,
+    type ShipDef,
+    type ShipStats,
+    type ShipType,
+} from "@skywar/common";
 import { ownedIslands } from "../game.ts";
-import type { Game, Player } from "../state.ts";
+import type { Game, Player, Unit } from "../state.ts";
+
+/**
+ * @returns the table entry of a unit's type
+ * @throws Error if the type has none: units are only made from table entries
+ */
+export function unitDef(unit: Unit): ShipDef {
+    const def = getShipDef(unit.type);
+    if (!def) throw new Error(`unit ${unit.id.toString()} has type ${unit.type}, which has no table entry`);
+    return def;
+}
+
+/**
+ * @returns the stats of a unit for its owner, in a fleet with these attributes
+ */
+export function unitStats(owner: Player, unit: Unit, attributes: readonly FleetAttribute[] = []): ShipStats {
+    return effectiveShipStats(unitDef(unit), owner.technologies, attributes);
+}
 
 /** Unit limit added by COMMUNICATION (docs/ROADMAP.md, Phase 1) */
 export const COMMUNICATION_MAX_UNITS = 30;

@@ -1,5 +1,7 @@
 import {
+    effectiveShipStats,
     GameStatus,
+    getShipDef,
     ISLAND_GRID_MAX,
     PlayerStatus,
     Tile,
@@ -7,6 +9,8 @@ import {
     type GameInfo,
     type IslandInfo,
     type PlayerInfo,
+    type ShipType,
+    type UnitInfo,
 } from "@skywar/common";
 
 export const PLAYER: PlayerInfo = { id: 0, name: "Tester", status: PlayerStatus.ALIVE, power: 0 };
@@ -79,4 +83,12 @@ export function construct(type: DataConstruct["type"], attributes: Partial<DataC
         progress: 0,
         ...attributes,
     };
+}
+
+/** A unit with the table stats of its type and no technology */
+export function unitInfo(id: number, type: ShipType, attributes: Partial<UnitInfo> = {}): UnitInfo {
+    const def = getShipDef(type);
+    if (!def) throw new Error(`no table entry for ${type}`);
+    const stats = effectiveShipStats(def, []);
+    return { id, type, life: stats.maxLife, status: [], ...stats, ...attributes };
 }

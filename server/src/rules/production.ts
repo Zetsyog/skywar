@@ -9,19 +9,19 @@ import {
     BUILDINGS,
     getBuildingDef,
     getShipDef,
+    effectiveShipStats,
     type BuildingDef,
     type ConstructionOrder,
     type Cost,
     type Lack,
     type ShipDef,
     type ShipType,
-    type Unit,
 } from "@skywar/common";
 import { getIsland, getPlayer, newBuildingId, newUnitId, ownerOf } from "../game.ts";
 import { hasBuilding } from "../island.ts";
 import { getLogger } from "../logger.ts";
 import { addPower, canAfford, pay, refund } from "../player.ts";
-import type { Game, GameConfig, Island, Player, Production } from "../state.ts";
+import type { Game, GameConfig, Island, Player, Production, Unit } from "../state.ts";
 import { NEVER, populationBuildBonus } from "./economy.ts";
 import { GameRuleError } from "./errors.ts";
 import { brokenUniqueness, checkBuildingPlacement } from "./placement.ts";
@@ -472,17 +472,15 @@ export function swapProduction(game: Game, playerId: number, islandId: number, i
     startNextProduction(game, island);
 }
 
-export function createUnit(game: Game, def: ShipDef): Unit {
-    // TODO(phase-3): capacities
+/**
+ * @returns a new unit at full life for its owner's technologies
+ */
+export function createUnit(game: Game, owner: Player, def: ShipDef): Unit {
     return {
         id: newUnitId(game),
         type: def.type,
-        life: def.life,
-        maxLife: def.life,
-        power: def.power,
-        armor: def.armor,
-        speed: def.speed,
-        range: def.range,
+        life: effectiveShipStats(def, owner.technologies).maxLife,
+        status: [],
     };
 }
 
@@ -495,10 +493,11 @@ export function addShipToIsland(game: Game, island: Island, type: ShipType) {
         logger.warn("ship type %s does not exist", type);
         return;
     }
-    if (island.ownerId === null) {
+    const owner = ownerOf(game, island);
+    if (!owner) {
         logger.warn("cannot add a ship to unowned island %d", island.id);
         return;
     }
-    island.fleet ??= { ownerId: island.ownerId, units: [] };
-    island.fleet.units.push(createUnit(game, def));
+    island.fleet ??= { ownerId: owner.id, units: [] };
+    island.fleet.units.push(createUnit(game, owner, def));
 }

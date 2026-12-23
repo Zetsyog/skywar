@@ -1,8 +1,8 @@
 import { useState } from "react";
-import type { Fleet, Unit } from "@skywar/common";
+import type { FleetInfo, UnitInfo } from "@skywar/common";
 import { asset } from "../assets.ts";
 
-function ShipIcon({ unit, selected, onClick }: { unit: Unit; selected: boolean; onClick: () => void }) {
+function ShipIcon({ unit, selected, onClick }: { unit: UnitInfo; selected: boolean; onClick: () => void }) {
     const lifeProgress = unit.maxLife > 0 ? unit.life / unit.maxLife : 0;
     return (
         <div className={"ship-icon" + (selected ? " selected" : "")} onClick={onClick}>
@@ -28,7 +28,7 @@ function ObjectiveSelector() {
  * Fleet details and ship selection. Mount it with a key per fleet so the
  * selection resets when another fleet is shown.
  */
-export function FleetInfoPanel({ fleet }: { fleet: Fleet }) {
+export function FleetInfoPanel({ fleet }: { fleet: FleetInfo }) {
     // ids of the ships not selected; every ship starts selected
     const [unselected, setUnselected] = useState<ReadonlySet<number>>(() => new Set());
 

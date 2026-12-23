@@ -1,16 +1,13 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { ShipType, type Fleet } from "@skywar/common";
+import { ShipType, type FleetInfo } from "@skywar/common";
 import { FleetInfoPanel } from "../src/components/FleetInfoPanel.tsx";
+import { unitInfo } from "./fixtures.ts";
 
-const unit = { life: 20, maxLife: 20, power: 5, armor: 0, speed: 200, range: 300 };
-const fleet: Fleet = {
-    owner_id: 0,
-    units: [
-        { ...unit, id: 1, type: ShipType.APICOPTER },
-        { ...unit, id: 2, type: ShipType.DRAKKAR, life: 30, maxLife: 60 },
-    ],
+const fleet: FleetInfo = {
+    ownerId: 0,
+    units: [unitInfo(1, ShipType.APICOPTER), unitInfo(2, ShipType.DRAKKAR, { life: 30 })],
 };
 
 const shipIcon = (name: string) => screen.getByRole("img", { name }).closest(".ship-icon");

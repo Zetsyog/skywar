@@ -16,10 +16,10 @@ import type {
     PlayerStatus,
     Race,
     Ruin,
+    ShipStatus,
     ShipType,
     Technology,
     Tile,
-    Unit,
 } from "@skywar/common";
 
 export interface GameConfig {
@@ -89,6 +89,19 @@ export interface Player {
     researchBonus: number;
     /** Researched technologies */
     technologies: Technology[];
+}
+
+/**
+ * A ship. Its stats are not stored: they come from the tables and its owner's
+ * technologies (`unitStats`), so a technology applies at once to every unit.
+ */
+export interface Unit {
+    /** Unique in its game */
+    id: number;
+    type: ShipType;
+    life: number;
+    /** A list rather than the original's bitmask (`DataShip._status`), to be readable in a save */
+    status: ShipStatus[];
 }
 
 export interface Fleet {

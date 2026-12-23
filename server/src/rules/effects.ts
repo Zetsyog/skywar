@@ -9,6 +9,7 @@
  */
 import { BuildingType, getBuildingDef, Technology, type Income } from "@skywar/common";
 import type { Game, Island, Player } from "../state.ts";
+import { unitStats } from "./units.ts";
 
 /** Life given back to a damaged unit by a Workshop with RESTORE, per cycle */
 export const RESTORE_REPAIR = 5;
@@ -40,8 +41,12 @@ const BUILDING_EFFECTS: Partial<Record<BuildingType, BuildingEffect>> = {
         onCycle: (_game, owner, island) => {
             if (!owner.technologies.includes(Technology.RESTORE)) return;
             if (island.fleet?.ownerId !== owner.id) return;
-            const damaged = island.fleet.units.find((u) => u.life < u.maxLife);
-            if (damaged) damaged.life = Math.min(damaged.maxLife, damaged.life + RESTORE_REPAIR);
+            for (const unit of island.fleet.units) {
+                const { maxLife } = unitStats(owner, unit);
+                if (unit.life >= maxLife) continue;
+                unit.life = Math.min(maxLife, unit.life + RESTORE_REPAIR);
+                return;
+            }
         },
     },
     // archive/com/Race0.hx FireStation.computeTick

@@ -429,7 +429,7 @@ export interface IslandInfo extends ResourceObject {
         availableConstructions: ConstructionOrder[];
         yard: DataConstruct[]; /* Construction queue */
 
-        fleet: Fleet | null;
+        fleet: FleetInfo | null;
     };
 }
 
@@ -476,10 +476,30 @@ export interface ShipCapacity {
 }
 
 /**
- * Represents a ship that has been built
- * TODO(phase-5): update built ships when logic is updated (new techno, new building, etc.)
+ * Lasting effects on a unit (`ShipStatus` in archive/com/Datas.hx)
  */
-export interface Unit {
+export enum ShipStatus {
+    /** -1 life per cycle, never below 1 */
+    POISON = "poison",
+    /** Half speed until cured */
+    PARASITE = "parasite",
+}
+
+/**
+ * Attributes a travelling fleet carries (`_FleetAttribute` in archive/com/Datas.hx)
+ */
+export enum FleetAttribute {
+    /** Hoplites and Goliaths attacking alone do double damage */
+    GOLEMISSARY = "golemissary",
+    /** Sent from an island with a Golem launcher: Hoplites and Goliaths are faster and fly farther, one way */
+    LAUNCHED = "launched",
+}
+
+/**
+ * A ship as a client sees it. Its stats are derived from the tables, its owner's
+ * technologies and its travel (`effectiveShipStats`).
+ */
+export interface UnitInfo {
     id: number;
     type: ShipType;
     life: number;
@@ -488,36 +508,16 @@ export interface Unit {
     armor: number;
     speed: number;
     range: number;
+    capacities: ShipCapacity[];
+    status: ShipStatus[];
 }
 
 /**
- * Represents a group of Unit
- * They are owned by a player
- * They can be moved around
- * A fleet is either on an island or traveling
- * from an island to another
+ * The units of one player on an island
  */
-export interface Fleet {
-    owner_id: number;
-    units: Unit[];
-}
-
-export enum MissionType {
-    ONE_WAY, // go to destination and go back if occupied
-    ROUND, // go to destination till death or destination no longer occupied
-    AUTO_DROP, // if a ship can colonize, try to colonize
-}
-
-/**
- * A mission is a fleet that is moving to a destination
- */
-export interface Mission {
-    id: string;
-    fleet: Fleet;
-    target: IslandInfo;
-    type: MissionType;
-    startTick: number;
-    endTick: number;
+export interface FleetInfo {
+    ownerId: number;
+    units: UnitInfo[];
 }
 
 /**
