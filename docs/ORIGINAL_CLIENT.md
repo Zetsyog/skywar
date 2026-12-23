@@ -1,0 +1,60 @@
+# Running the original Flash client
+
+The original game client (`archive/client/jeu`) can be built and played locally, as a reference to check how
+the original game behaved. Built without the `prod` flag, its `Api.hx` never contacts a server: it makes up a
+world, islands, a production queue and fights, and answers every action itself. That makes it a standalone,
+offline build.
+
+Only the game screen can be run this way. The archive has no code for the original website (`archive/web` holds
+images and some game-rule classes, but no templates, styles or server), so its pages cannot be served.
+
+## Quick start
+
+```sh
+npm run original-client            # build on first run, then open the client in Ruffle
+npm run original-client -- build   # rebuild from scratch
+npm run original-client -- clean   # delete the cache
+```
+
+The script is `tools/originalClient/run.sh`; it can be run directly. Arguments after `play --` go to Ruffle, for
+example `npm run original-client -- play -- --fullscreen`.
+
+Everything is downloaded and built in `~/.cache/openskywar/original-client` (override with
+`OPENSKYWAR_ORIGINAL_CACHE`). Nothing under `archive/` is modified.
+
+The first run takes a few minutes: it downloads Haxe 2.10, the original Motion Twin libraries, and with Nix the
+32-bit libraries and Ruffle. Later runs start immediately.
+
+## Requirements
+
+- x86_64 Linux, with `curl`, `git`, `node`, `patch`, `sha256sum` and `tar` (all in the devshell).
+- With Nix (recommended): nothing else. The script takes 32-bit glibc and zlib, and Ruffle, from the nixpkgs
+  pinned in `flake.lock`.
+- Without Nix: 32-bit glibc and zlib (Debian/Ubuntu: `dpkg --add-architecture i386 && apt install libc6:i386
+zlib1g:i386`) and [Ruffle](https://ruffle.rs) on `PATH`, or `RUFFLE=/path/to/ruffle`.
+
+## What the client shows
+
+The data is random on every launch. You play race 0 (`raceId=0`); the map, island view, building and ship panels,
+research and fight reports all work against the generated data. Actions such as building or sending fleets are
+confirmed after a short fake delay but do not change any server state.
+
+Not available: avatars and chat portraits (they need the separate avatar movie, `archive/client/lecteur avatar`,
+which is not built) and anything that depends on real players.
+
+## How the build works
+
+The original build used Haxe 2 (AS2, Flash 8) and Motion Twin's internal tools. The script reproduces it:
+
+| Original                                              | Here                                                                                                                               |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Haxe 2.x                                              | Haxe 2.10, the last release with the Flash 8 target. It is a 32-bit binary, run through the 32-bit loader.                         |
+| `mt.*` libraries (Motion Twin, not in the archive)    | Eternaltwin's `alphabounce/libs-haxe` at commit `11df69dc`, the original libraries before their port to Pixi.                      |
+| `mt.net.Codec`, `mt.Timer` (missing from those libs)  | Stubs in `tools/originalClient/overlay`: the codec only encrypts server requests, and nothing updates the timer.                   |
+| `swfmake` (unreleased) merging `base.swf` into output | `base.swf` linked as a second `-swf-lib`; the `swf-mark` watermark is dropped.                                                     |
+| Compressed `gfx.swf` / `base.swf`                     | Decompressed first (`unswf.mjs`): Haxe 2.10 rejects them compressed.                                                               |
+| Offline code in `Api.hx`, out of date with `Datas.hx` | `api-dev-mode.patch`, applied to a copy: passes `null` for the missing `onConfirm` argument and adds `_disabledTec` to the status. |
+| Flash Player with flashvars from the page             | Ruffle with `raceId`, `game`, `version` and `k`; the building pictures are copied next to the movie as `../img/`.                  |
+
+The build copies the sources into the cache, so `build` throws away any edit made there. For a lasting change to
+the client, add a patch next to `api-dev-mode.patch` and apply it in `run.sh`.

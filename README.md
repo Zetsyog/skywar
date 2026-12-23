@@ -25,15 +25,16 @@ Tip: `http://localhost:5173/?screen=isle&island=0` opens an island directly.
 
 ### Commands
 
-| Command            | What it does                                                    |
-| ------------------ | --------------------------------------------------------------- |
-| `npm run dev`      | Start the server (watch mode) and the client                    |
-| `npm test`         | Unit, component and API tests with coverage (Vitest)            |
-| `npm run test:e2e` | Browser tests of the whole game (Playwright, Chromium)          |
-| `npm run check`    | Typecheck, lint and test (what CI runs)                         |
-| `npm run format`   | Format with Prettier                                            |
-| `npm run build`    | Build common, server (`server/dist`) and client (`client/dist`) |
-| `npm start`        | Run the built server in production mode                         |
+| Command                   | What it does                                                                         |
+| ------------------------- | ------------------------------------------------------------------------------------ |
+| `npm run dev`             | Start the server (watch mode) and the client                                         |
+| `npm test`                | Unit, component and API tests with coverage (Vitest)                                 |
+| `npm run test:e2e`        | Browser tests of the whole game (Playwright, Chromium)                               |
+| `npm run check`           | Typecheck, lint and test (what CI runs)                                              |
+| `npm run format`          | Format with Prettier                                                                 |
+| `npm run original-client` | Build and open the archived Flash client in Ruffle ([docs](docs/ORIGINAL_CLIENT.md)) |
+| `npm run build`           | Build common, server (`server/dist`) and client (`client/dist`)                      |
+| `npm start`               | Run the built server in production mode                                              |
 
 ### Configuration
 
@@ -50,6 +51,7 @@ The client reads `VITE_API_URL` (default `/api/game/0`) and `VITE_DEBUG_ISLAND=1
 - [Code conventions](docs/CONVENTIONS.md): the rules every change follows, and how they are enforced
 - [Audit](docs/AUDIT.md): code review and infrastructure roadmap
 - [Roadmap](docs/ROADMAP.md): missing gameplay features, compared with the original sources
+- [Original client](docs/ORIGINAL_CLIENT.md): build and play the archived Flash client offline, for reference
 
 ## Project layout
 
@@ -58,6 +60,7 @@ common/   @skywar/common: types, enums, building/ship tables and request schemas
 server/   @skywar/server: game state and rules, world generation, REST API
 client/   @skywar/client: React UI, Pixi rendering; static assets in client/public
 archive/  original Motion Twin sources (reference only)
+tools/    originalClient: builds and runs the archived Flash client (npm run original-client)
 docs/     architecture, HTTP API, development guide, conventions, audit, roadmap
 ```
 

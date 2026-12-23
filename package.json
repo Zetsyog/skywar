@@ -20,7 +20,8 @@
         "format:check": "prettier --check .",
         "test": "npm run test --workspaces --if-present",
         "check": "npm run typecheck && npm run lint && npm test",
-        "test:e2e": "playwright test"
+        "test:e2e": "playwright test",
+        "original-client": "bash tools/originalClient/run.sh"
     },
     "devDependencies": {
         "@commitlint/cli": "^21.3.0",

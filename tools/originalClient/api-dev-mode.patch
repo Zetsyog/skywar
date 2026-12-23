@@ -1,0 +1,46 @@
+--- a/Api.hx
++++ b/Api.hx
+@@ -339,7 +339,7 @@
+ 		#if prod
+ 		request(_ServerRequest.FightGet(id));
+ 		#else
+-		haxe.Timer.delay( callback(receiveFight,devGenFight()), Std.random(FAKE_LAG) );
++		haxe.Timer.delay( callback(receiveFight,devGenFight(),null), Std.random(FAKE_LAG) );
+ 		#end
+ 	}
+ 
+@@ -368,7 +368,7 @@
+ 				{ _id:0, _type:TOWNHALL, _life:100, _x:x, _y:y, _progress:1.0 },
+ 
+ 			];
+-			haxe.Timer.delay( callback(confirmSettle,data,MODE_WAIT), Std.random(FAKE_LAG) );
++			haxe.Timer.delay( callback(confirmSettle,data,MODE_WAIT,null), Std.random(FAKE_LAG) );
+ 		#end
+ 
+ 	}
+@@ -526,7 +526,7 @@
+ 			}
+ 
+ 
+-			haxe.Timer.delay( callback(receiveWorld,world), Std.random(FAKE_LAG) );
++			haxe.Timer.delay( callback(receiveWorld,world,null), Std.random(FAKE_LAG) );
+ 		#end
+ 	}
+ 
+@@ -535,7 +535,7 @@
+ 		#if prod
+ 			request(_ServerRequest.ModifyTravel(travelId, fst));
+ 		#else
+-			haxe.Timer.delay( confirm, Std.random(FAKE_LAG) );
++			haxe.Timer.delay( callback(confirm,null), Std.random(FAKE_LAG) );
+ 		#end
+ 	}
+ 
+@@ -803,6 +803,7 @@
+ 		return {
+ 			_tickMaterial:21,
+ 			_tickEther:5,
++			_disabledTec:[],
+ 			_maj:{_start:oc._end,_end:oc._end+100000},
+ 			_res:res,
+ 			_tec:[_Tec.PARACHUTE,_Tec.CANON_POWDER,_Tec.HELICE],
