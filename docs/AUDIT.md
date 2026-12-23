@@ -48,18 +48,18 @@ these checks cannot become false later.
 
 ## 3. Server architecture
 
-| #    | Problem                                                                                                                                                                  | Status                                                                            |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
-| 3.1  | The same game/player/id validation was copied into every route.                                                                                                          | **fixed**: `router.param("gid")` plus a central JSON:API error handler            |
-| 3.2  | `getBuilding()` / `getShip()` were typed as never undefined, so the `if (!logic)` checks were dead code for the compiler.                                                | **fixed**: they return `T \| undefined`                                           |
-| 3.3  | `nextUnitId` lived on the shared `GameLogic`, and building ids were `placedBuildings.length`.                                                                            | **fixed**: per-game counters on `Game`                                            |
-| 3.4  | Games were indexed by array position, and the game id was hard-coded to `"0"`.                                                                                           | **fixed**: `Map<id, Game>`                                                        |
-| 3.5  | Winston calls like `logger.warn("x", a, "y", b)` silently dropped their arguments. With ESM, the "configure winston before imports" trick in `index.ts` no longer works. | **fixed**: a `logger.ts` module and printf-style calls                            |
-| 3.6  | The tick loop was a bare `setInterval`: it drifted, and one exception stopped everything.                                                                                | **fixed**: wall-clock scheduling with catch-up, errors isolated per game          |
-| 3.7  | The dev bootstrap (5 fake players, 30 apicopters, 9999 resources) always ran.                                                                                            | **fixed**: `DEV_SEED` (on by default outside production)                          |
-| 3.8  | No persistence: a restart wipes every game.                                                                                                                              | open, but the state is now plain JSON (see 3.10), so saving it is straightforward |
-| 3.9  | The client polls every tick; there is no push.                                                                                                                           | open (SSE would fit the current REST design)                                      |
-| 3.10 | State not serializable: `Island` and `Player` pointed at each other, live PRNGs, `instanceof` queue items, cached values.                                                | **fixed**: plain-data state (`state.ts`), rules per system (`rules/`), `views.ts` |
+| #    | Problem                                                                                                                                                                  | Status                                                                                    |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| 3.1  | The same game/player/id validation was copied into every route.                                                                                                          | **fixed**: `router.param("gid")` plus a central JSON:API error handler                    |
+| 3.2  | `getBuilding()` / `getShip()` were typed as never undefined, so the `if (!logic)` checks were dead code for the compiler.                                                | **fixed**: they return `T \| undefined`                                                   |
+| 3.3  | `nextUnitId` lived on the shared `GameLogic`, and building ids were `placedBuildings.length`.                                                                            | **fixed**: per-game counters on `Game`                                                    |
+| 3.4  | Games were indexed by array position, and the game id was hard-coded to `"0"`.                                                                                           | **fixed**: `Map<id, Game>`                                                                |
+| 3.5  | Winston calls like `logger.warn("x", a, "y", b)` silently dropped their arguments. With ESM, the "configure winston before imports" trick in `index.ts` no longer works. | **fixed**: a `logger.ts` module and printf-style calls                                    |
+| 3.6  | The tick loop was a bare `setInterval`: it drifted, and one exception stopped everything.                                                                                | **fixed**: wall-clock scheduling with catch-up, errors isolated per game                  |
+| 3.7  | The dev bootstrap (5 fake players, 30 apicopters, 9999 resources) always ran.                                                                                            | **fixed**: `DEV_SEED` (on by default outside production)                                  |
+| 3.8  | No persistence: a restart wipes every game.                                                                                                                              | open, but the state is now plain JSON (see 3.10), so saving it is straightforward         |
+| 3.9  | The client polls every tick; there is no push.                                                                                                                           | **fixed**: server-sent events (`GET /game/:gid/events`), polling every 30 s as a fallback |
+| 3.10 | State not serializable: `Island` and `Player` pointed at each other, live PRNGs, `instanceof` queue items, cached values.                                                | **fixed**: plain-data state (`state.ts`), rules per system (`rules/`), `views.ts`         |
 
 ## 4. Client
 
@@ -94,5 +94,6 @@ Gameplay features (fleets, combat, technologies, fog of war, Race1, ...) are lis
 
 1. **Authentication**: sessions, then replace the `X-Player-Id` placeholder.
 2. **Persistence**: write the `Game` state (already plain JSON) to SQLite on each tick or on shutdown, and load it on start.
-3. **Push updates** over SSE instead of polling.
-4. `archive/` to Git LFS.
+3. `archive/` to Git LFS.
+
+Push updates over SSE are done (item 3.9).

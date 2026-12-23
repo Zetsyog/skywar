@@ -126,6 +126,15 @@ The history of a fight (`FightInfo`), for its attacker and defender only (`404` 
 200 most recent fights. `units` and `buildings` list who took part; `history` is a list of events (`assault`,
 `flower`, `stakes`, `destroy`) between actors (a unit, a building, the population or the stakes).
 
+### `GET /game/:gid/events`
+
+A [server-sent event](https://html.spec.whatwg.org/multipage/server-sent-events.html) stream that says when the
+game changes: one message when it opens, then one after each tick and each accepted order (`2xx` reply to a
+`POST`, `PUT`, `PATCH` or `DELETE`). Each message is `data: {"tick": <currentTime>, "status": <GameStatus>}`:
+nothing private, so the stream needs no `X-Player-Id` (which `EventSource` cannot send). A client refetches what
+it shows when a message comes. The stream asks browsers to reconnect after 5 s, and sends a comment line every 25 s
+so proxies keep it open.
+
 ### `POST /game/:gid/join`
 
 Join a game that has not started. Returns `{ "type": "players", "id": "1", "attributes": { "playerId": 1 } }`.

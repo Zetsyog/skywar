@@ -6,7 +6,9 @@ Each item names the file in [`archive/`](../archive) that defines the rule and t
 Today the game has world generation with ether geysers, island grids, building placement, a production queue with
 cancel and reorder, demolition, building effects, the unit limit, resource income per cycle, population growth and
 starvation, fleets that travel between islands, colonisation and scrapping, fights with reports, joining, settling,
-giving up and the end of a game, and research, for Race0 (Skatch) only. The Race0 tables match the archive.
+giving up and the end of a game, and research, for Race0 (Skatch) only. The Race0 tables match the archive. The
+client has the screens of the original except race choice and chat, with an animated fight replay, display settings
+and updates pushed by the server.
 
 ## Sources and gaps in the archive
 
@@ -27,7 +29,7 @@ Phases 0 to 3 give a playable Race0 game: build, send fleets, fight, colonise. P
 game. Phase 5 adds technologies, Phase 6 hides information, Phase 7 adds the second race. Client work (Phase 8) is
 listed separately but should ship together with each server phase.
 
-Infrastructure (authentication, persistence, push updates, `archive/` in Git LFS) is tracked in
+Infrastructure (authentication, persistence, `archive/` in Git LFS) is tracked in
 [AUDIT.md](AUDIT.md#roadmap). Persistence matters more from Phase 2 on, because travels and research last hours.
 
 ---
@@ -119,7 +121,7 @@ state and seed give the same fight.
   `ISLE_RAZED`, `FRAG`.
 - **Client**: target priorities in the fleet panel; a "Report" button on attack news opens the fight log as text.
 
-Left for later: the animated fight replay (Phase 8).
+The animated fight replay came with Phase 8.
 
 ## Phase 4: game lifecycle and players (done)
 
@@ -198,30 +200,50 @@ Left for later: the Race1 effects (Phase 7), the price if its meaning is ever fo
 - **Power**: `2 × material + 2 × ether`.
 - Most of the rules depend on Phases 1 to 5. The data tables can be added at any time.
 
-## Phase 8: client screens
+## Phase 8: client screens (done)
 
 The Flash panels in [`archive/client/jeu/src/inter/`](../archive/client/jeu/src/inter) show the original layout.
+Most screens came with the server phase they belong to:
 
-- **Island** (done with Phase 1): geysers and ruins on the grid; a yard panel with progress, cancel (shift-click for
-  a stack of ships) and drag to reorder; building details with demolish; build menus that grey out what cannot be
-  built and say why; island news in the Activity tab. Still to do: the total time of the yard.
-- **Map** ([`pan/Fleet.hx`](../archive/client/jeu/src/inter/pan/Fleet.hx),
-  [`Map.hx`](../archive/client/jeu/src/inter/Map.hx)):
-    - Done with Phase 2: unit selection with range and speed, the range and travel time when hovering an island,
-      one-way / continuous / auto-land buttons, land, scrap; travels drawn on their route with moving ships, call back
-      and change options.
-    - Done with Phase 3: target priorities.
-    - Still to do: a "next island" shortcut, centring the map on the player's island.
-- **Research** screen (done with Phase 5): queue, saved orders, toggles.
-- **News**: attack news with a text fight log are done (Phase 3). Still to do: the attacks panel per island ([`pan/War.hx`](../archive/client/jeu/src/inter/pan/War.hx)) and the fight
-  replay ([`Fight.hx`](../archive/client/jeu/src/inter/Fight.hx), [`Fight2.hx`](../archive/client/jeu/src/inter/Fight2.hx);
-  background `client/public/assets/background/fight.png`).
-- **Status bar**: units / unit limit and income per cycle (Phase 1), current research (Phase 5).
-- **Lobby** (done with Phase 4): name and start island. Still to do: choosing a race.
-- **Settings** (`_ParamFlag`, [`Param.hx`](../archive/client/jeu/src/Param.hx)): in-game help, unit life display,
-  chat display options; stored in the browser.
-- **Next island** shortcut (`_ServerRequest.Next`).
-- Push updates ([AUDIT.md](AUDIT.md) item 3.9) so travels and fights show without waiting for the next poll.
+- **Island** (Phase 1): geysers and ruins on the grid; a yard panel with progress, cancel (shift-click for a stack of
+  ships) and drag to reorder; building details with demolish; build menus that grey out what cannot be built and
+  say why.
+- **Map** (Phases 2 and 3): unit selection with range and speed, the range and travel time when hovering an island,
+  one-way / continuous / auto-land, land, scrap, target priorities; travels drawn on their route with moving ships,
+  call back and change options.
+- **Research** screen (Phase 5): queue, saved orders, the ESCORT switch.
+- **Status bar**: units / unit limit, income per cycle (Phase 1), current research (Phase 5).
+- **Lobby** (Phase 4): name and start island.
+
+Phase 8 added the rest:
+
+- **Yard total time** under the yard (`PAR_DISPLAY_YARD_TOTAL_TIME`, [`pan/Yard.hx`](../archive/client/jeu/src/inter/pan/Yard.hx)):
+  what is left of the item being built, then every other item one after the other.
+- **Map** opens centred on the player's first island; the island screen shows that island when the URL names none.
+- **Next island and next fleet**: the roadmap used to name `_ServerRequest.Next` for this, but `Api.next` is a debug
+  key that runs the engine one step. The original's shortcuts are the **quick links** of the island screen
+  (`Isle.attachLinks`): an arrow at the screen's edge towards each island within 400, in its owner's colour, larger
+  under 300; and the **previous / next fleet** buttons of the fleet panel (`Map.selectNextFleet`), through the
+  player's stationed fleets and travels from left to right. Both are built.
+- **War panel** ([`pan/War.hx`](../archive/client/jeu/src/inter/pan/War.hx)): the Activity tab shows a card per
+  news item, titled in the colour of the player it is about (`Cs.COLORS`, taken from the player id since players
+  have no stored colour), with the time and the text; an attack lists its air phase and ground phase and opens its
+  report.
+- **Fight replay** ([`Fight.hx`](../archive/client/jeu/src/inter/Fight.hx),
+  [`Fight2.hx`](../archive/client/jeu/src/inter/Fight2.hx)), from the report, over
+  `client/public/assets/background/fight.png`: the island's tiles and buildings, defenders on the left, attackers
+  flying in from the right, every volley, Flowers and destruction of the history, then the attackers fly back. It
+  is a pure function of time, so it can be paused, stepped, skipped and sped up; the original's random delays and
+  shakes are replaced by values that stay the same when seeking. The plasma trail effect is a plain trail.
+- **Settings** (`_ParamFlag`, [`Param.hx`](../archive/client/jeu/src/Param.hx)), opened by a button or Esc and kept
+  in the browser, with the original's defaults: in-game help (hints on the navigation, island counters and tabs),
+  quick links (all islands or own only), yard total time, island names and unit life on the map. The technology
+  mask and ship stacking flags are left out (ships are always stacked, unknown technologies are greyed out), and
+  the chat flags wait for the chat (Phase 9).
+- **Push updates** ([AUDIT.md](AUDIT.md) item 3.9): `GET /game/:gid/events` streams a message after each tick and
+  each accepted order; the client refetches then, and polls only every 30 s while the stream is open.
+
+Left for later: choosing a race in the lobby (Phase 7), the chat panel (Phase 9).
 
 ## Phase 9 (late): social and site features
 

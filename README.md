@@ -74,9 +74,10 @@ See [docs/ROADMAP.md](docs/ROADMAP.md) for the detailed list of missing gameplay
 - [x] Phase 5: technologies (research queue and effects)
 - [ ] Phase 6: fog of war
 - [ ] Phase 7: Race1
-- [ ] Phase 8: client screens
+- [x] Phase 8: client screens (settings, war panel, fight replay, quick links, push updates)
 - [ ] Phase 9: chat, bots, game modes, rankings and medals
-- [ ] Authentication, persistence, push updates
+- [x] Push updates (server-sent events)
+- [ ] Authentication, persistence
 - [ ] (Low prio) Dockerfile for prod deployment
 - [x] Building placement constraints
 - [x] Multi-player aware API (per-player views)
