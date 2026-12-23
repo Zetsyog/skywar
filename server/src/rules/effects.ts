@@ -4,12 +4,12 @@
  * building of its type: the original calls them per building (inferred, the
  * server loop that calls them is not in the archive).
  *
- * TODO(phase-3): Archimortar
  * TODO(phase-7): Race1 hooks (Mine, Purification tank, Source, Forest, Temple, Stone forge, Magic tree, Fountain)
  */
 import { BuildingType, getBuildingDef, Technology, type Income } from "@skywar/common";
 import { fleetOf } from "../island.ts";
 import type { Game, Island, Player } from "../state.ts";
+import { fireArchimortar } from "./combat/archimortar.ts";
 import { unitStats } from "./units.ts";
 
 /** Life given back to a damaged unit by a Workshop with RESTORE, per cycle */
@@ -49,6 +49,8 @@ const BUILDING_EFFECTS: Partial<Record<BuildingType, BuildingEffect>> = {
             }
         },
     },
+    // archive/com/Race0.hx Archimortar.computeTick
+    [BuildingType.ARCHIMORTAR]: { onCycle: fireArchimortar },
     // archive/com/Race0.hx FireStation.computeTick
     [BuildingType.FIRE_STATION]: {
         onCycle: (_game, _owner, island) => {

@@ -41,6 +41,15 @@ export function getQueuedBuildingAt(island: Island, x: number, y: number): Build
 }
 
 /**
+ * @returns whether someone other than the player holds the island: an owner, or units
+ */
+export function isOccupied(island: Island, playerId: number): boolean {
+    return (
+        (island.ownerId !== null && island.ownerId !== playerId) || island.fleets.some((f) => f.ownerId !== playerId)
+    );
+}
+
+/**
  * @returns the units of a player on the island, if it has any
  */
 export function fleetOf(island: Island, ownerId: number): Fleet | undefined {

@@ -13,7 +13,7 @@ import {
     type UnitInfo,
 } from "@skywar/common";
 
-export const PLAYER: PlayerInfo = { id: 0, name: "Tester", status: PlayerStatus.ALIVE, power: 0 };
+export const PLAYER: PlayerInfo = { id: 0, name: "Tester", status: PlayerStatus.ALIVE, frags: 0, power: 0 };
 
 /** A grid whose 3×3 centre is land */
 export function smallGrid(): Tile[][] {

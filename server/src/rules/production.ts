@@ -369,7 +369,8 @@ export function updateProductionQueue(game: Game, island: Island) {
         const building = findPlacedBuilding(island, production.x, production.y);
         if (building) {
             building.progress = Math.max(0.01, production.progress);
-            building.life = Math.floor(building.maxLife * building.progress);
+            // archive/web/src/Yard.hx addProductionDamages: damage taken while under construction stays
+            building.life = Math.max(0, Math.floor(building.maxLife * building.progress) - (production.damage ?? 0));
         }
     }
 

@@ -32,7 +32,7 @@ import {
     tick,
 } from "./rules/index.ts";
 import type { Game, GameConfig, Player } from "./state.ts";
-import { gameView, islandView } from "./views.ts";
+import { fightView, gameView, islandView } from "./views.ts";
 
 const logger = getLogger("GameManager");
 
@@ -131,6 +131,22 @@ export class GameManager {
                 );
             }
             sendOk(res, islandView(game, island, player));
+        });
+
+        // the history of a fight
+        this.router.get("/:gid/fight/:id", (req, res) => {
+            const { game, player } = locals(res);
+            const id = parseId(req.params.id, "fight");
+            const fight = game.fights.find((f) => f.id === id);
+            const view = fight && fightView(fight, player);
+            if (!view) {
+                throw new HttpError(
+                    StatusCodes.NOT_FOUND,
+                    "Fight not found",
+                    "Cannot find any fight with the given id",
+                );
+            }
+            sendOk(res, view);
         });
 
         // start a construction

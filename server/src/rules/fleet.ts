@@ -1,8 +1,8 @@
 /**
  * Orders given to units stationed on an island: land colonists, scrap units.
  */
-import { getShipDef, hasCapacity, IslandNewsKind, ShipCapacityType } from "@skywar/common";
-import { getIsland, getPlayer } from "../game.ts";
+import { GameEventKind, getShipDef, hasCapacity, IslandNewsKind, ShipCapacityType } from "@skywar/common";
+import { addGameEvent, getIsland, getPlayer } from "../game.ts";
 import { fleetOf, removeUnits } from "../island.ts";
 import { getLogger } from "../logger.ts";
 import type { Game, Island, Player, Unit } from "../state.ts";
@@ -70,6 +70,12 @@ export function colonize(game: Game, player: Player, island: Island, colonists: 
     island.population += colonists.reduce((total, u) => total + (getShipDef(u.type)?.cost.population ?? 0), 0);
     island.lastPopulationGainTick = game.currentTime;
     island.news.push({ tick: game.currentTime, kind: IslandNewsKind.COLONIZE, playerId: player.id });
+    addGameEvent(game, {
+        tick: game.currentTime,
+        kind: GameEventKind.ISLE_WON,
+        playerId: player.id,
+        islandId: island.id,
+    });
     logger.debug("island %d: colonised by player %d", island.id, player.id);
 }
 

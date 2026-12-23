@@ -1,5 +1,5 @@
 import seedrandom from "seedrandom";
-import { GameStatus, PlayerStatus, type Race } from "@skywar/common";
+import { GameStatus, PlayerStatus, type GameEvent, type Race } from "@skywar/common";
 import { getLogger } from "./logger.ts";
 import type { Game, GameConfig, Island, Player } from "./state.ts";
 import { generateWorld } from "./worldGenerator.ts";
@@ -25,9 +25,12 @@ export function createGame(id: number, seed: string, config: GameConfig): Game {
         nextUnitId: 0,
         nextBuildingId: 0,
         nextTravelId: 0,
+        nextFightId: 0,
         players: [],
         islands,
         travels: [],
+        fights: [],
+        events: [],
     };
 }
 
@@ -52,6 +55,17 @@ export function newBuildingId(game: Game): number {
 
 export function newTravelId(game: Game): number {
     return game.nextTravelId++;
+}
+
+export function newFightId(game: Game): number {
+    return game.nextFightId++;
+}
+
+/**
+ * Record a game event (archive/web/src/GEvent.hx)
+ */
+export function addGameEvent(game: Game, event: GameEvent) {
+    game.events.push(event);
 }
 
 export function setStatus(game: Game, status: GameStatus) {
@@ -87,6 +101,7 @@ export function addPlayer(game: Game, name: string, race: Race): Player {
         material: game.config.START_MATERIAL,
         ether: game.config.START_ETHER,
         power: 0,
+        frags: 0,
         researchBonus: 0,
         technologies: [],
     };

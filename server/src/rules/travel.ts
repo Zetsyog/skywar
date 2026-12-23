@@ -16,9 +16,10 @@ import {
     type TravelOptions,
 } from "@skywar/common";
 import { getIsland, getPlayer, newTravelId } from "../game.ts";
-import { addUnits, hasBuilding, removeUnits } from "../island.ts";
+import { addUnits, fleetOf, hasBuilding, isOccupied, removeUnits } from "../island.ts";
 import { getLogger } from "../logger.ts";
 import type { Game, GameConfig, Island, Player, Travel, Unit } from "../state.ts";
+import { resolveFight } from "./combat/resolver.ts";
 import { GameRuleError } from "./errors.ts";
 import { colonize, isColonist, requireIsland, requirePlayer, stationedUnits } from "./fleet.ts";
 import { unitStats } from "./units.ts";
@@ -158,24 +159,6 @@ export function cancelTravel(game: Game, playerId: number, travelId: number) {
     logger.debug("travel %d: cancelled, back at tick %d", travel.id, travel.endTick);
 }
 
-/**
- * @returns whether someone other than the player holds the island: an owner, or units
- */
-export function isOccupied(island: Island, playerId: number): boolean {
-    return (
-        (island.ownerId !== null && island.ownerId !== playerId) || island.fleets.some((f) => f.ownerId !== playerId)
-    );
-}
-
-/**
- * The fight of a fleet arriving on an occupied island.
- * TODO(phase-3): port archive/web/src/fight/Resolver.hx. Until then no fleet wins.
- * @returns whether the attacker won
- */
-function resolveFight(_game: Game, _travel: Travel, _island: Island): boolean {
-    return false;
-}
-
 function station(game: Game, travel: Travel, island: Island) {
     addUnits(island, travel.ownerId, travel.units);
     game.travels = game.travels.filter((t) => t !== travel);
@@ -192,29 +175,8 @@ function autoColonize(game: Game, travel: Travel, island: Island) {
     if (owner && colonist) colonize(game, owner, island, [colonist]);
 }
 
-/**
- * A fleet reaches its destination:
- * - on its owner's island, it joins the fleet there;
- * - on an occupied island, it fights. If it does not win, it goes back to its origin while
- *   the owner still holds it, and otherwise stays there, so it does not fly back and forth.
- *   A continuous attack (not oneShot) should fight again every cycle: until Phase 3 there is
- *   no fight to win, so both kinds go back;
- * - on a free island, it stays there. With auto-colonise, its first colonist lands.
- */
-function arrive(game: Game, travel: Travel) {
-    const island = getIsland(game, travel.destId);
-    if (!island) throw new Error(`travel ${travel.id.toString()} goes to an island that does not exist`);
-    if (island.ownerId === travel.ownerId || !isOccupied(island, travel.ownerId)) {
-        station(game, travel, island);
-        if (travel.options.autoColonize) autoColonize(game, travel, island);
-        return;
-    }
-    const won = resolveFight(game, travel, island);
-    const canGoBack = !travel.isReturning && getIsland(game, travel.originId)?.ownerId === travel.ownerId;
-    if (won || !canGoBack) {
-        station(game, travel, island);
-        return;
-    }
+/** Send the fleet back to its origin from the island it reached */
+function goBack(game: Game, travel: Travel, island: Island) {
     const owner = getPlayer(game, travel.ownerId);
     const origin = getIsland(game, travel.originId);
     if (!owner || !origin) throw new Error(`travel ${travel.id.toString()} lost its owner or origin`);
@@ -224,7 +186,46 @@ function arrive(game: Game, travel: Travel) {
     travel.startTick = game.currentTime;
     travel.endTick = game.currentTime + travelTime(game, owner, travel.units, travel.attributes, island, origin);
     travel.isReturning = true;
-    logger.debug("travel %d: island %d is occupied, going back", travel.id, island.id);
+    logger.debug("travel %d: island %d is still held, going back", travel.id, island.id);
+}
+
+/**
+ * A fleet reaches its destination:
+ * - on its owner's island or a free island, it joins the units there. With auto-colonise,
+ *   its first colonist lands on a free island;
+ * - on an occupied island, it fights (combat/resolver.ts). If the island is free afterwards,
+ *   the survivors stay. Otherwise a continuous attack stays and fights every cycle
+ *   (combat/siege.ts), and a one-way fleet goes back to its origin while its owner still
+ *   holds it, and otherwise stays there, so it does not fly back and forth.
+ */
+function arrive(game: Game, travel: Travel) {
+    const island = getIsland(game, travel.destId);
+    if (!island) throw new Error(`travel ${travel.id.toString()} goes to an island that does not exist`);
+    if (island.ownerId === travel.ownerId || !isOccupied(island, travel.ownerId)) {
+        station(game, travel, island);
+        if (travel.options.autoColonize) autoColonize(game, travel, island);
+        return;
+    }
+    const { survivors } = resolveFight(game, travel.ownerId, island, travel.units, {
+        priorities: travel.options.priorities,
+        autoColonize: travel.options.autoColonize,
+        attributes: travel.attributes,
+    });
+    travel.units = survivors;
+    if (survivors.length === 0) {
+        game.travels = game.travels.filter((t) => t !== travel);
+        logger.debug("travel %d: no unit left", travel.id);
+        return;
+    }
+    const stillHeld = isOccupied(island, travel.ownerId);
+    const canGoBack = !travel.isReturning && getIsland(game, travel.originId)?.ownerId === travel.ownerId;
+    if (stillHeld && travel.options.oneShot && canGoBack) {
+        goBack(game, travel, island);
+        return;
+    }
+    station(game, travel, island);
+    const fleet = fleetOf(island, travel.ownerId);
+    if (fleet && stillHeld && !travel.options.oneShot) fleet.siege = copyOptions(travel.options);
 }
 
 /**

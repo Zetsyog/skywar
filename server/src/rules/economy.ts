@@ -1,4 +1,11 @@
-import { BuildingType, getBuildingDef, IslandNewsKind, type Income, type IslandModifier } from "@skywar/common";
+import {
+    BuildingType,
+    getBuildingDef,
+    IslandNewsKind,
+    Technology,
+    type Income,
+    type IslandModifier,
+} from "@skywar/common";
 import { hasBuilding } from "../island.ts";
 import { getLogger } from "../logger.ts";
 import type { Game, GameConfig, Island, Player } from "../state.ts";
@@ -47,6 +54,34 @@ export function islandModifiers(island: Island): IslandModifier {
         total.food += fields * WINDMILL_FIELD_FOOD;
     }
     return total;
+}
+
+/**
+ * Attack and defence of an island with no building. `db.Isle` is not in the archive (inferred):
+ * the defence must be at least 1, as inhabitants are killed per `10 × defense` damage.
+ */
+export const ISLAND_BASE_ATTACK = 1;
+export const ISLAND_BASE_DEFENSE = 1;
+/** archive/com/GamePlay.hx doMilitaryService */
+export const MILITARY_SERVICE_BONUS = 1;
+/** Attack added by STAKES (docs/ROADMAP.md, Phase 5, from the research description) */
+export const STAKES_ATTACK_BONUS = 2;
+
+/**
+ * @returns the island's attack (damage done by each inhabitant in a fight) and defence
+ * (inhabitants die per `10 × defense` damage), for its owner
+ */
+export function islandCombatStats(owner: Player | undefined, island: Island): { attack: number; defense: number } {
+    const modifiers = islandModifiers(island);
+    let attack = ISLAND_BASE_ATTACK + modifiers.attack;
+    let defense = ISLAND_BASE_DEFENSE + modifiers.defense;
+    const technologies = owner?.technologies ?? [];
+    if (technologies.includes(Technology.MILITARY_SERVICE)) {
+        attack += MILITARY_SERVICE_BONUS;
+        defense += MILITARY_SERVICE_BONUS;
+    }
+    if (technologies.includes(Technology.STAKES)) attack += STAKES_ATTACK_BONUS;
+    return { attack, defense };
 }
 
 /**

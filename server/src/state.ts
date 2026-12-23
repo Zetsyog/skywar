@@ -10,7 +10,11 @@ import type seedrandom from "seedrandom";
 import type {
     BuildingType,
     Cost,
+    FightBuilding,
+    FightEvent,
+    FightUnit,
     FleetAttribute,
+    GameEvent,
     GameStatus,
     IslandNews,
     PlacedBuilding,
@@ -88,6 +92,8 @@ export interface Player {
      * Stored: it never goes down, even when what was built is destroyed.
      */
     power: number;
+    /** Townhalls of other players destroyed */
+    frags: number;
     researchBonus: number;
     /** Researched technologies */
     technologies: Technology[];
@@ -109,6 +115,11 @@ export interface Unit {
 export interface Fleet {
     ownerId: number;
     units: Unit[];
+    /**
+     * Set when a continuous attack stays on an island it did not take: the fleet fights
+     * again every cycle while someone else holds the island
+     */
+    siege?: TravelOptions;
 }
 
 /**
@@ -147,6 +158,8 @@ export interface BuildingProduction extends ProductionBase {
     type: BuildingType;
     x: number;
     y: number;
+    /** Life lost to attacks while under construction: its life is what the progress gives, minus this */
+    damage?: number;
 }
 
 export interface ShipProduction extends ProductionBase {
@@ -183,6 +196,21 @@ export interface Island {
     news: IslandNews[];
 }
 
+/**
+ * The full history of a fight (`db.Fight`, `DataFight` in archive/com/Datas.hx), kept for the fight report
+ */
+export interface FightRecord {
+    /** Unique in its game */
+    id: number;
+    tick: number;
+    islandId: number;
+    attackerId: number;
+    defenderId: number | null;
+    units: FightUnit[];
+    buildings: FightBuilding[];
+    history: FightEvent[];
+}
+
 export interface Game {
     /** Unique id in the manager */
     id: number;
@@ -200,7 +228,12 @@ export interface Game {
     nextUnitId: number;
     nextBuildingId: number;
     nextTravelId: number;
+    nextFightId: number;
     players: Player[];
     islands: Island[];
     travels: Travel[];
+    /** The most recent fights, oldest first (at most MAX_FIGHT_RECORDS) */
+    fights: FightRecord[];
+    /** What happened in the game, oldest first */
+    events: GameEvent[];
 }

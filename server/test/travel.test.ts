@@ -244,10 +244,21 @@ describe("arriving", () => {
     it("goes back from a free island where another player's units stand", () => {
         const { game, home, near, apicopter } = setup();
         const rival = addPlayer(game, "Rival", Race.RACE0);
-        near.fleets.push({ ownerId: rival.id, units: [{ id: 500, type: ShipType.APICOPTER, life: 20, status: [] }] });
-        const travel = startTravel(game, 0, home.id, [apicopter], near.id, { ...ONE_WAY, oneShot: false });
+        // A Balloon does not shoot, and an Apicopter needs 5 rounds to bring it down
+        near.fleets.push({ ownerId: rival.id, units: [{ id: 500, type: ShipType.BALLOON, life: 25, status: [] }] });
+        const travel = startTravel(game, 0, home.id, [apicopter], near.id, ONE_WAY);
         playUntil(game, 30);
         expect(travel.isReturning).toBe(true);
+    });
+
+    it("stays and besieges the island on a continuous attack", () => {
+        const { game, home, near, apicopter } = setup();
+        const rival = addPlayer(game, "Rival", Race.RACE0);
+        near.fleets.push({ ownerId: rival.id, units: [{ id: 500, type: ShipType.BALLOON, life: 25, status: [] }] });
+        startTravel(game, 0, home.id, [apicopter], near.id, { ...ONE_WAY, oneShot: false });
+        playUntil(game, 30);
+        expect(game.travels).toEqual([]);
+        expect(fleetOf(near, 0)?.siege).toMatchObject({ oneShot: false });
     });
 
     it("stays on the occupied island when the way home is lost", () => {

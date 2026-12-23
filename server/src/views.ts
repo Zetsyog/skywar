@@ -2,21 +2,25 @@
  * What each player is allowed to see. Turns the game state into the
  * documents sent to clients (types from @skywar/common). Fog of war belongs here.
  */
-import type {
-    DataConstruct,
-    FleetAttribute,
-    FleetInfo,
-    GameInfo,
-    IslandInfo,
-    PlayerInfo,
-    TravelInfo,
-    UnitInfo,
+import {
+    IslandNewsKind,
+    type DataConstruct,
+    type FightInfo,
+    type IslandNews,
+    type FleetAttribute,
+    type FleetInfo,
+    type GameInfo,
+    type IslandInfo,
+    type PlayerInfo,
+    type TravelInfo,
+    type UnitInfo,
 } from "@skywar/common";
 import { getPlayer, ownedIslands, ownerOf } from "./game.ts";
 import { fleetOf } from "./island.ts";
 import {
     constructionOrders,
     isPaused,
+    islandCombatStats,
     islandIncome,
     islandModifiers,
     maxUnits,
@@ -25,10 +29,10 @@ import {
     travelTicksPerUnit,
     unitStats,
 } from "./rules/index.ts";
-import type { Fleet, Game, Island, Player, Travel, Unit } from "./state.ts";
+import type { FightRecord, Fleet, Game, Island, Player, Travel, Unit } from "./state.ts";
 
 function playerInfo(player: Player): PlayerInfo {
-    return { id: player.id, name: player.name, status: player.status, power: player.power };
+    return { id: player.id, name: player.name, status: player.status, frags: player.frags, power: player.power };
 }
 
 function ownerInfo(game: Game, island: Island): PlayerInfo | null {
@@ -95,7 +99,8 @@ function yardView(game: Game, island: Island): DataConstruct[] {
  */
 export function fullIslandView(game: Game, island: Island): IslandInfo {
     const owner = ownerOf(game, island);
-    const { food, attack, defense } = islandModifiers(island);
+    const { food } = islandModifiers(island);
+    const { attack, defense } = islandCombatStats(owner, island);
     return {
         type: "islands",
         id: island.id.toString(),
@@ -120,7 +125,28 @@ export function fullIslandView(game: Game, island: Island): IslandInfo {
 }
 
 /**
- * Island state visible to anyone: position, shape and owner, plus the viewer's own units there.
+ * @returns whether the news names the player: attacks, defeats and colonisations are shown to
+ * the players involved, even when they do not own the island
+ */
+function concerns(news: IslandNews, playerId: number): boolean {
+    switch (news.kind) {
+        case IslandNewsKind.ATTACK:
+        case IslandNewsKind.ARCHIMORTAR:
+            return news.attack.attackerId === playerId || news.attack.defenderId === playerId;
+        case IslandNewsKind.DEFEAT:
+            return news.playerId === playerId || news.ownerId === playerId;
+        case IslandNewsKind.COLONIZE:
+            return news.playerId === playerId;
+        case IslandNewsKind.STARVATION:
+        case IslandNewsKind.NEW_BUILDING:
+        case IslandNewsKind.NEW_SHIP:
+            return false;
+    }
+}
+
+/**
+ * Island state visible to anyone: position, shape and owner, plus the viewer's own units
+ * there and the news that names the viewer.
  * TODO(phase-6): reveal buildings and fleets according to fog of war
  */
 export function publicIslandView(game: Game, island: Island, viewer: Player): IslandInfo {
@@ -142,7 +168,7 @@ export function publicIslandView(game: Game, island: Island, viewer: Player): Is
             ruins: [],
             fleets: own ? [fleetView(game, own)] : [],
             owner: ownerInfo(game, island),
-            events: [],
+            events: island.news.filter((n) => concerns(n, viewer.id)).map((n) => ({ ...n })),
             yard: [],
         },
     };
@@ -186,6 +212,26 @@ export function gameView(game: Game, viewer: Player): GameInfo {
             tickDuration: game.config.TICK_DURATION,
             currentTime: game.currentTime,
             startTime: game.startTime,
+        },
+    };
+}
+
+/**
+ * @returns the history of a fight, for its attacker and its defender only
+ */
+export function fightView(fight: FightRecord, viewer: Player): FightInfo | null {
+    if (fight.attackerId !== viewer.id && fight.defenderId !== viewer.id) return null;
+    return {
+        type: "fights",
+        id: fight.id.toString(),
+        attributes: {
+            tick: fight.tick,
+            islandId: fight.islandId,
+            attackerId: fight.attackerId,
+            defenderId: fight.defenderId,
+            units: fight.units.map((u) => ({ ...u })),
+            buildings: fight.buildings.map((b) => ({ ...b })),
+            history: structuredClone(fight.history),
         },
     };
 }

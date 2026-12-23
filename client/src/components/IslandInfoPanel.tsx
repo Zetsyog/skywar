@@ -203,6 +203,7 @@ function YardList({
 }
 
 function newsText(news: IslandNews, players: readonly PlayerInfo[]): string {
+    const nameOf = (id: number | null) => players.find((p) => p.id === id)?.name ?? "A player";
     switch (news.kind) {
         case IslandNewsKind.STARVATION:
             return "An inhabitant starved";
@@ -215,6 +216,12 @@ function newsText(news: IslandNews, players: readonly PlayerInfo[]): string {
             const name = players.find((p) => p.id === news.playerId)?.name ?? "A player";
             return `${name} takes control of the island`;
         }
+        case IslandNewsKind.ATTACK:
+            return `${nameOf(news.attack.attackerId)} attacks the island`;
+        case IslandNewsKind.ARCHIMORTAR:
+            return `An Archimortar of ${nameOf(news.attack.attackerId)} hits the island`;
+        case IslandNewsKind.DEFEAT:
+            return `${nameOf(news.playerId)} razes the island of ${nameOf(news.ownerId)}`;
     }
 }
 

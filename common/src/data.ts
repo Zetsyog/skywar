@@ -338,6 +338,8 @@ export interface PlayerInfo {
     id: number;
     name: string;
     status: PlayerStatus;
+    /** Townhalls destroyed */
+    frags: number;
     /** Score that grows with everything the player builds (`GamePlay.costToPower`) */
     power: number;
 }
@@ -388,6 +390,12 @@ export enum IslandNewsKind {
     NEW_SHIP = "new_ship",
     /** A player landed a colonist and took the island */
     COLONIZE = "colonize",
+    /** A fleet attacked the island */
+    ATTACK = "attack",
+    /** An Archimortar hit a building of the island */
+    ARCHIMORTAR = "archimortar",
+    /** The island was razed: its owner lost it */
+    DEFEAT = "defeat",
 }
 
 interface IslandNewsBase {
@@ -416,9 +424,72 @@ export interface ColonizeNews extends IslandNewsBase {
 }
 
 /**
- * Something that happened on an island, shown to its owner (`_NewsType` in archive/com/Datas.hx)
+ * What an attack did (`DataAttack` in archive/com/Datas.hx), shown to both players
  */
-export type IslandNews = StarvationNews | NewBuildingNews | NewShipNews | ColonizeNews;
+export interface AttackSummary {
+    /** The full history, `GET /fight/:id`; null when none was kept (Archimortar, or nobody defended) */
+    fightId: number | null;
+    attackerId: number;
+    /** The island's owner, or the first defending player on a free island */
+    defenderId: number | null;
+    /** Damage done by the attacker's ships to defending ships */
+    attackerDamage: number;
+    /** Damage done by the defending ships */
+    defenderDamage: number;
+    /** Damage done by defensive buildings, inhabitants and stakes */
+    towerDamage: number;
+    attackerLosses: ShipType[];
+    defenderLosses: ShipType[];
+    /** Damage done to finished buildings */
+    buildingDamage: number;
+    /** Damage done to buildings under construction */
+    yardDamage: number;
+    buildingLosses: BuildingType[];
+    /** Damage aimed at the inhabitants */
+    populationDamage: number;
+    populationLosses: number;
+}
+
+export interface AttackNews extends IslandNewsBase {
+    kind: IslandNewsKind.ATTACK | IslandNewsKind.ARCHIMORTAR;
+    attack: AttackSummary;
+}
+
+export interface DefeatNews extends IslandNewsBase {
+    kind: IslandNewsKind.DEFEAT;
+    /** The player who razed the island */
+    playerId: number;
+    /** The player who lost it */
+    ownerId: number;
+}
+
+/**
+ * Something that happened on an island (`_NewsType` in archive/com/Datas.hx). Its owner sees
+ * all of it; attacks, defeats and colonisations are also shown to the players they name.
+ */
+export type IslandNews = StarvationNews | NewBuildingNews | NewShipNews | ColonizeNews | AttackNews | DefeatNews;
+
+export enum GameEventKind {
+    /** A player took an island */
+    ISLE_WON = "isle_won",
+    /** A player razed an island of another */
+    ISLE_RAZED = "isle_razed",
+    /** A player destroyed the townhall of another */
+    FRAG = "frag",
+    /** A player gave up */
+    GIVE_UP = "give_up",
+    /** A player finished a research */
+    SEARCH_DONE = "search_done",
+}
+
+/**
+ * Something that happened in the game (archive/web/src/GEvent.hx). Research is only shown to its player.
+ */
+export type GameEvent =
+    | { tick: number; kind: GameEventKind.ISLE_WON; playerId: number; islandId: number }
+    | { tick: number; kind: GameEventKind.ISLE_RAZED | GameEventKind.FRAG; playerId: number; victimId: number }
+    | { tick: number; kind: GameEventKind.GIVE_UP; playerId: number }
+    | { tick: number; kind: GameEventKind.SEARCH_DONE; playerId: number; technology: Technology };
 
 /**
  * Information about an island
