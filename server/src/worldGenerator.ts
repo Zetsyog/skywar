@@ -50,11 +50,13 @@ export function isInIslandShape(x: number, y: number): boolean {
     return x + y > 13 && x - y < ec && x - y > -ec && x + y < 34;
 }
 
+/**
+ * Port of archive/com/Cns.hx randomPos: seed.random(GRID_MAX) draws 0 to GRID_MAX - 1
+ */
 function randomPosInShape(rng: PRNG): { x: number; y: number } {
     for (;;) {
-        // isInIslandShape() rejects the upper values
-        const x = randInt(rng, 0, ISLAND_GRID_MAX);
-        const y = randInt(rng, 0, ISLAND_GRID_MAX);
+        const x = randInt(rng, 0, ISLAND_GRID_MAX - 1);
+        const y = randInt(rng, 0, ISLAND_GRID_MAX - 1);
         if (isInIslandShape(x, y)) return { x, y };
     }
 }
@@ -103,12 +105,13 @@ export function generateIslandGrid(rng: PRNG, centerMin = 11, centerMax = 14): T
                     near.push([nx, ny]);
                 }
             }
+        }
 
-            // New growth point ("foyer" in the original)
-            if (randInt(rng, 0, 2) === 0 && (landSize === 30 || landSize === 45 || landSize === 50)) {
-                const pos = randomPosInShape(rng);
-                near.push([pos.x, pos.y]);
-            }
+        // New growth point ("foyer" in the original): a 1 in 2 chance (seed.random(2) == 0), drawn on every
+        // pass, even when the tile picked was already land
+        if (randInt(rng, 0, 1) === 0 && (landSize === 30 || landSize === 45 || landSize === 50)) {
+            const pos = randomPosInShape(rng);
+            near.push([pos.x, pos.y]);
         }
     }
     // Ether sources: 1 + type geysers, never in the centre
