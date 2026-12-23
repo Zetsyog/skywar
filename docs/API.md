@@ -8,8 +8,10 @@ Base URL: `http://localhost:3000` (in the browser, through the dev proxy: `/api`
 
 ## Identifying the player
 
-There is no authentication yet. Every `/game/:gid` route acts on behalf of the player given by the `X-Player-Id`
-header, or player 0 when it is missing. An unknown player id returns `401`.
+There is no authentication yet. `POST /game/:gid/join` returns a player id; every other `/game/:gid` route acts on
+behalf of the player given by the `X-Player-Id` header. Without it, the reads (`GET`) give the lobby view of someone
+who has not joined, and the orders return `401`, as does an unknown player id. In a dev game (`DEV_SEED`) a missing
+header means player 0.
 
 ```sh
 curl -H "X-Player-Id: 1" localhost:3000/game/0
@@ -33,11 +35,15 @@ The game as seen by the player: a `GameInfo` resource.
         "attributes": {
             "status": 2,
             "playerId": 0,
-            "players": [{ "id": 0, "name": "Player 0", "status": 0 }],
+            "playersMax": 5,
+            "players": [{ "id": 0, "name": "Player 0", "race": 0, "status": 0, "frags": 0, "power": 120 }],
+            "ranking": null,
+            "events": [/* GameEvent, oldest first */],
             "islands": [/* IslandInfo: full view for your islands, public view for the others */],
             "playerResources": { "material": 9749, "ether": 9999 },
             "travels": [/* TravelInfo: your fleets in flight */],
             "travelTicksPerUnit": 0.3,
+            "researchTicksPerTime": 0.01,
             "mapWidth": 946,
             "mapHeight": 1073,
             "tickDuration": 5,
@@ -48,13 +54,16 @@ The game as seen by the player: a `GameInfo` resource.
 }
 ```
 
-| Field          | Meaning                                                                         |
-| -------------- | ------------------------------------------------------------------------------- |
-| `status`       | `GameStatus`: 0 install, 1 wait, 2 play, 3 end                                  |
-| `playerId`     | The player the view was made for                                                |
-| `tickDuration` | Seconds per tick                                                                |
-| `currentTime`  | Current tick                                                                    |
-| `startTime`    | Timestamp (ms) of tick 0. Tick `t` happens at `startTime + t·tickDuration·1000` |
+| Field          | Meaning                                                                          |
+| -------------- | -------------------------------------------------------------------------------- |
+| `status`       | `GameStatus`: 0 install, 1 wait, 2 play, 3 end                                   |
+| `playerId`     | The player the view was made for, `null` for someone who has not joined          |
+| `playersMax`   | Players the game waits for before it starts                                      |
+| `ranking`      | Player ids from first to last once the game has ended, otherwise `null`          |
+| `events`       | Game events: `isle_won`, `isle_razed`, `frag`, `give_up`, and your `search_done` |
+| `tickDuration` | Seconds per tick                                                                 |
+| `currentTime`  | Current tick                                                                     |
+| `startTime`    | Timestamp (ms) of tick 0. Tick `t` happens at `startTime + t·tickDuration·1000`  |
 
 ### `GET /game/:gid/island/:id`
 
@@ -87,14 +96,87 @@ list is empty. A lack is one of `{ kind: "building", building }`, `{ kind: "tech
 `{ kind: "population" }`. Conditions that depend on the tile (void, taken, geyser) are not listed.
 
 `events` entries are `{ tick, kind }`, with `kind` one of `starvation`, `new_building` (with `building`),
-`new_ship` (with `ship`) and `colonize` (with `playerId`, the new owner).
+`new_ship` (with `ship`), `colonize` (with `playerId`, the new owner), `attack` and `archimortar` (with an
+`AttackSummary`: `fightId`, the two players, the damage done and the losses on each side) and `defeat` (the island
+was razed: `playerId` who razed it, `ownerId` who lost it). Attack, defeat and colonise news are also shown to the
+other player involved in the public view.
 
 Each `fleets` entry is `{ ownerId, units }`. A unit (`UnitInfo`) has `id`, `type`, `life`, `status` (`poison`,
 `parasite`) and its stats as its owner's technologies make them: `maxLife`, `power`, `armor`, `speed`, `range` and
 `capacities`.
 
 `GameInfo.playerResources` also gives `units` (built, travelling or being built), `maxUnits`, `income`
-(`{ material, ether }` per cycle for all your islands) and `technologies`. Each `players` entry has `power`, a score that grows with everything the player finishes.
+(`{ material, ether }` per cycle for all your islands), `technologies`, `targetPercents` (the chance of each target
+priority of a fleet, by rank), and the research:
+
+| Field                  | Meaning                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------ |
+| `research`             | The queue: `{ technology, progress, counter }`, with a counter as for the yard |
+| `researchRate`         | Research time multiplier, below 1 when faster                                  |
+| `disabledTechnologies` | Researched technologies switched off                                           |
+| `researchModels`       | Saved research orders: `{ name, technologies }`                                |
+
+A technology of research time `t` in the table takes `max(1, round(t × researchTicksPerTime × researchRate))` ticks
+(`researchTicks` in `common`). Each `players` entry has `frags` (townhalls destroyed) and `power`, a score that
+grows with everything the player finishes.
+
+### `GET /game/:gid/fight/:id`
+
+The history of a fight (`FightInfo`), for its attacker and defender only (`404` for anyone else). The game keeps the
+200 most recent fights. `units` and `buildings` list who took part; `history` is a list of events (`assault`,
+`flower`, `stakes`, `destroy`) between actors (a unit, a building, the population or the stakes).
+
+### `POST /game/:gid/join`
+
+Join a game that has not started. Returns `{ "type": "players", "id": "1", "attributes": { "playerId": 1 } }`.
+
+```json
+{ "name": "Ada", "race": 0 }
+```
+
+The name has 1 to 20 characters and must be free (case ignored). Only race 0 can play for now.
+
+### `POST /game/:gid/settle`
+
+Take a free start island, once, with the townhall on tile `(x, y)`. The island gets a finished townhall and one
+inhabitant. The game starts when it has `playersMax` players and they have all settled.
+
+```json
+{ "islandId": 3, "x": 12, "y": 12 }
+```
+
+### `POST /game/:gid/giveup`
+
+Leave the game. Your islands stay as they are, but nothing grows or is built there any more. No body.
+
+### `PUT /game/:gid/research`
+
+Replace the research queue, first researched first. Each technology once, of your race and not yet known; one that
+stays in the queue keeps its progress.
+
+```json
+{ "list": ["shields", "vrille"] }
+```
+
+### `POST /game/:gid/research/swap`
+
+Swap two places of the queue: `{ "a": 0, "b": 1 }`.
+
+### `POST /game/:gid/technology`
+
+Switch a researched technology on or off. Only `escort` can be switched off.
+
+```json
+{ "technology": "escort", "enabled": false }
+```
+
+### `PUT /game/:gid/research/models`
+
+Replace your saved research orders: at most 12, each with a name of 1 to 20 characters and technologies of your race.
+
+```json
+{ "models": [{ "name": "Defence", "technologies": ["shields", "military_service"] }] }
+```
 
 ### `POST /game/:gid/build`
 
@@ -179,13 +261,15 @@ far as its shortest range.
 ```
 
 - `units`: 1 to 99 unit ids, each yours and standing on `islandId`.
-- `options.oneShot`: one way: the fleet comes back if the island is occupied. `false` is a continuous attack.
-  Until fights are ported, a fleet that reaches an island someone else owns or holds always comes back (or stays
-  there if you lost the island it left from).
+- `options.oneShot`: one way: the fleet fights once, then comes back if the island is still held (it stays if it won
+  or if you lost the island it left from). `false` is a continuous attack: the fleet stays and fights again every
+  cycle while someone else holds the island.
 - `options.autoColonize`: on a free island that nobody holds, the first colonist lands.
-- `options.priorities`: `BuildingCategory` numbers to hit first, each once (used by fights, later).
+- `options.priorities`: `BuildingCategory` numbers to hit first, each once, with the chances of
+  `targetPercents`.
 
-On arrival at your own island the units join your fleet there; at a free island they stay.
+On arrival at your own island the units join your fleet there; at a free island they stay; at an island someone
+else owns or holds, they fight, and both players get an `attack` news item.
 
 ### `PATCH /game/:gid/travel/:id`
 
@@ -260,3 +344,10 @@ Reasons given with `Order refused`:
 - `This fleet is already on its way back` / `You no longer own the island this fleet left from`
 - `This island already has an owner` / `Another player's units hold this island` /
   `None of the selected units can colonise`
+- `This game has already started` / `This game is full` / `A name has 1 to 20 characters` /
+  `This name is already taken` / `The Dangren cannot be played yet`
+- `You already have an island` / `The game is not running` / `You are no longer in the game`
+- `A technology is listed twice` / `Your race cannot research T` / `You already know T` /
+  `There is no research at this place in the queue`
+- `You have not researched this technology` / `This technology cannot be switched off`
+- `At most 12 research orders can be saved` / `A research order name has 1 to 20 characters`

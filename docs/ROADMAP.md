@@ -5,7 +5,8 @@ Each item names the file in [`archive/`](../archive) that defines the rule and t
 
 Today the game has world generation with ether geysers, island grids, building placement, a production queue with
 cancel and reorder, demolition, building effects, the unit limit, resource income per cycle, population growth and
-starvation, fleets that travel between islands, colonisation and scrapping, for Race0 (Skatch) only. The Race0 tables match the archive.
+starvation, fleets that travel between islands, colonisation and scrapping, fights with reports, joining, settling,
+giving up and the end of a game, and research, for Race0 (Skatch) only. The Race0 tables match the archive.
 
 ## Sources and gaps in the archive
 
@@ -58,8 +59,7 @@ geysers in Phase 1, Archimortar in Phase 3, technologies in Phase 5).
 - **Island news** `NEW_BUILDING` and `NEW_SHIP`, and **player power** (`costToPower`), sent as `PlayerInfo.power`.
 
 Left for later phases: the Race1 hooks (Mine, Purification tank, Source, Forest, Temple, Stone forge, Magic tree,
-Fountain) wait for the Race1 tables (Phase 7), and the Archimortar's `onCycle` hook for combat (Phase 3). The
-technology hooks work as soon as Phase 5 grants technologies.
+wait for the Race1 tables (Phase 7). The Archimortar (Phase 3) and the Fountain's STERILIZING_BATH (Phase 5) are done.
 
 ## Phase 2: fleets and travel (done)
 
@@ -70,7 +70,7 @@ Sources: [`Protocol.hx`](../archive/com/Protocol.hx), `DataTravel` and `FleetSta
 - **Unit stats are derived**: a unit stores its id, type, life and statuses (`status`: Poison, Parasite).
   `effectiveShipStats(def, technologies, attributes)` in `common/src/rules/fleet.ts` ports
   `ShipLogic.applyUserTechnos` and `Tools.getShipCaracs`; the views, travel and the client use it.
-  `GamePlay.TEC_VARNISH_BONUS` is not in the archive, so VARNISH adds 0 life for now.
+  VARNISH adds 10 life (`GamePlay.TEC_VARNISH_BONUS`).
 - **Several fleets per island** (`Island.fleets`, one per player). The owner sees them all; others see only their own.
 - **Travels** (`game.travels`): owner, units, origin, current leg (start and destination islands, start and end
   ticks), `isReturning`, options `{ oneShot, autoColonize, priorities }` and attributes. Units in flight are in no
@@ -82,101 +82,95 @@ Sources: [`Protocol.hx`](../archive/com/Protocol.hx), `DataTravel` and `FleetSta
 - **Change options** in flight (`PATCH /:gid/travel/:id`) and **call back** (`DELETE /:gid/travel/:id`): refused on
   the way back or if the origin is no longer yours. **(inferred)** The fleet turns around where it is.
 - **Arrival (inferred)**: on your own island the units join its fleet; on a free island they stay, and with
-  auto-colonise the first colonist lands. On an occupied island `resolveFight` is a stub that never wins, so the fleet
-  goes back to its origin, or stays when the origin was lost (so it does not bounce between islands).
+  auto-colonise the first colonist lands. On an occupied island the fleet fights (Phase 3).
 - **Land colonists** (`POST /:gid/drop`): on a free island nobody else holds; every selected colonist lands, the
   island is yours with their population cost as inhabitants, and a `colonize` news item names you.
 - **Scrap units** (`POST /:gid/units/destroy`): stationed units only, nothing refunded.
 - **Client**: the map's fleet panel and send mode (see Phase 8).
 
-Left for later phases: the fight on arrival and the continuous attack every cycle (Phase 3), target priorities in the
-client (Phase 3, where they matter), enemy travels in the game view (Phase 6), the Golem launcher's
+Left for later phases: enemy travels in the game view (Phase 6), the Golem launcher's
 `FleetAttribute.LAUNCHED` and GOLEMISSARY (Phase 7).
 
-## Phase 3: combat
+## Phase 3: combat (done)
 
 A port of [`archive/web/src/fight/`](../archive/web/src/fight) (`Resolver.hx`, `FullUnit.hx`, `BuildingRandom.hx`,
-`Target.hx`, `Logger.hx`) into `server/src/rules/combat/`. Every random draw goes through `withRng`, so a fight can be
-replayed and tested.
+`Target.hx`, `Logger.hx`) in `server/src/rules/combat/`. Each fight runs inside one `withRng` call, so the same
+state and seed give the same fight.
 
-- **Sides**: the arriving fleet, plus the attacker's units already on the island, against the island's other units.
-  Buildings in the yard are included: they can be damaged and destroyed.
-- **Before the fight**: a Giant Turtle gives Pack to its whole side; a Scout cancels the other side's Initiative; a
-  Sprayer cancels the attackers' Stealth and halves their target priorities.
-- **Unit attacks**: units with Initiative first, then the others, in volleys grouped by owner and type.
-    - Damage = `max(0, power + raid − armor) × damageFactor`.
-    - `Multi(n)`: n attacks. `Raid(n)`: extra damage. `Repartition`: damage left over after a kill goes to a new
-      target. Pack: the side keeps one target until it dies. Corrosive: the target gets Poison.
-- **Choosing targets**: enemy ships first. When no defender is left, attackers hit buildings or the population,
-  picked by `BuildingRandom`: weighted by the fleet's priority list (building categories) and the player's priority
-  percentages (`_tprio`; BOMBING_TACTIC adds a 60% target; `FleetTarget(n)` adds n%).
-- **Defence**: each building with `power > 0` (Canon, Yeller, Fort, Dojo, Golem, ...) shoots a random attacker without
-  Stealth. Golems get +15 per Cauldron and the ETHERAL_FIST bonus; Dojos the MARTIAL_ART bonus. Each inhabitant
-  shoots for `island.attack`. With MISSILE_STRAWMAN each Field shoots twice for 10.
-- **After the fight**: STAKES does 5 damage to every attacker; each Flower gives Parasite to an attacker (not with
-  VARNISH); bombers drop their `Bomb(n)` on buildings.
-- **Population**: `killed = floor(damage / (10 × island.defense))`.
-- **Outcomes**:
-    - Townhall or Temple destroyed: the island is razed, the attacker gets a frag, game event `Frag`.
-    - Island neutralised (**inferred**: no townhall and no population left): razed, game event `IsleRaz`.
-    - INVASION: the attacker takes the island with 1 inhabitant and a Fort where the townhall stood.
-    - Auto-colonise: no owner and no defender left, so a colonist lands.
-    - Rewards: PILLAGE gives 25% of a destroyed building's cost; GRAVEYARD gives back 20% of a lost unit's ether.
-- **Unit statuses every cycle**: Regeneration +1 life; Poison −1 life, never below 1; Parasite halves speed until
-  cured (VARNISH, STERILIZING_BATH).
-- **Archimortar** ([`Race0.hx`](../archive/com/Race0.hx)): every cycle, hits a random building on the nearest enemy
-  island within 300 for `30 − armor`. Can destroy the townhall and raze the island. Uses the Phase 1 `onCycle` hook.
-- **Reports**:
-    - A summary (`DataAttack`) as island news for both players: `Attack`, `Archimortar`, `Colonize`, `Defeat`.
-    - The full history (`DataFight`: `Assault`, `Flower`, `Stakes`, `Destroy` events), stored per fight and served by
-      `GET /:gid/fight/:id` for the replay screen.
-- **Player death (inferred)**: a player with no island and no unit is DEAD. Game events (`GEvent.hx`): `IsleWon`,
-  `IsleRaz`, `Frag`, `Giveup`.
+- **Sides**: the arriving fleet, plus the attacker's units already on the island, against the island's other units,
+  buildings (those in the yard too, whose damage is kept on the yard item) and inhabitants.
+- **Order** as in `Resolver.hx`: Giant Turtle, Scout and Sprayer effects; units with Initiative; the other units;
+  towers, MISSILE_STRAWMAN Fields and inhabitants; STAKES, Flowers and bombs. Dead units are cleared between steps.
+  Damage, Multi, Raid, Repartition, Pack, Corrosive and the target table (`BuildingRandom`: the fleet's priorities
+  weighted by the player's percents) follow the original.
+- **Inhabitants**: each shoots for the island's attack; `floor(damage / (10 × defense))` of them die. An island with
+  no building has attack 1 and defence 1 **(inferred)**; MILITARY_SERVICE adds +1/+1 and STAKES +2 attack.
+- **Outcomes**: townhall (or Temple) destroyed → the island is razed and the attacker gets a frag. **Inferred**: an
+  island with no inhabitant and no townhall left is razed too. Razing turns every building into a ruin and clears the
+  owner, yard and population. Then INVASION, auto-colonise, PILLAGE and GRAVEYARD.
+- **Target percents (inferred)**: none by default, one at 60% with BOMBING_TACTIC.
+- **After the fight**: a one-way fleet flies home if the island is still held and its home is still the player's;
+  otherwise it stays. **Inferred**: a continuous attack stays on the island it did not take (`Fleet.siege`) and fights
+  again every cycle (`combat/siege.ts`).
+- **Unit statuses every cycle (inferred)**: Regeneration +1 life; Poison −1 life, never below 1.
+- **Archimortar**: every cycle, hits a random building of the nearest enemy island within 300 for `30 − armor`.
+- **Reports**: `ATTACK`, `ARCHIMORTAR` and `DEFEAT` island news with an `AttackSummary`, for both players; the
+  history of the 200 most recent fights, served by `GET /:gid/fight/:id` to their two players. Game events `ISLE_WON`,
+  `ISLE_RAZED`, `FRAG`.
+- **Client**: target priorities in the fleet panel; a "Report" button on attack news opens the fight log as text.
 
-## Phase 4: game lifecycle and players
+Left for later: the animated fight replay (Phase 8).
 
-- **Game status** `INSTALL → WAIT → PLAY → END` (`_GameMode`). `setStatus` in `server/src/game.ts` has a TODO for
-  the allowed transitions.
-- **Joining**: a player picks a race, then a start island and the townhall's tile (`StartThere(island, x, y)`;
-  errors `ISLE_HAS_OWNER`, `ALREADY_SETTLED`; reply `Settled`). **Inferred**: the game starts when it has `_plMax`
-  players; `Lang.WAITING_PLAYERS` ("waiting for new players: game paused") suggests it can also pause.
-- **Start**: `START_MATERIAL` 100, `START_ETHER` 30, plus the race's free technologies (Phase 5).
-- **Giving up**: status ABANDON, game event `Giveup`. **Inferred**: the player's islands stay as they are.
-- **End (inferred)**: one player (or team) left → END, reply `GameEnded`, final ranking from frags, power and
-  survival.
-- Turn the dev bootstrap `seedDevGame` into a scripted join, so dev and real games use the same code.
-- Real multiplayer needs authentication first ([AUDIT.md](AUDIT.md) item 2.1).
+## Phase 4: game lifecycle and players (done)
 
-## Phase 5: technologies
+- **Game status** `INSTALL → WAIT → PLAY → END`: `setStatus` refuses any other move. A new game waits for players.
+- **Joining** (`POST /:gid/join {name, race}`): only while waiting, up to `PLAYERS_MAX` (default 5), with a unique
+  name of 1 to 20 characters. The Dangren are refused until Phase 7. The reply is the player id, which the client keeps
+  and sends as `X-Player-Id` (no authentication: [AUDIT.md](AUDIT.md) item 2.1).
+- **Settling** (`POST /:gid/settle {islandId, x, y}`, `StartThere`): a free island, once per player, with a finished
+  townhall on a tile where it can stand and 1 inhabitant. **Inferred**: the game starts when it is full and every
+  player has settled.
+- **Start**: `START_MATERIAL` 100, `START_ETHER` 30. No free technologies are granted (see Phase 5).
+- **Giving up** (`POST /:gid/giveup`): status ABANDON and a `GIVE_UP` event. **Inferred**: the islands stay, but
+  nothing grows or is built there any more.
+- **Death (inferred)**: a living player with no island and no unit is DEAD.
+- **End (inferred)**: a game of two or more players ends when at most one of them is alive. The ranking puts the living
+  first, then frags, then power.
+- **Lobby view**: `GET /:gid` without a player gives the map and the players, with `playerId: null`.
+- **Dev game**: `seedDevGame` joins and settles its players through the same rules; in a dev game a request without
+  `X-Player-Id` is player 0.
+- **Client**: a lobby to join and pick a start island and townhall tile, a "Give up" button and an end-of-game banner.
 
-Data: `GamePlay.getTechno` (race, time, price) and `_Tec` in [`Datas.hx`](../archive/com/Datas.hx). Effects:
-`Lang.IGH_RESEARCH` (descriptions), `ShipLogic.applyUserTechnos`, `GamePlay.do*`, the resolver. Screens:
-[`inter/mod/Tec.hx`](../archive/client/jeu/src/inter/mod/Tec.hx),
-[`inter/pan/Research.hx`](../archive/client/jeu/src/inter/pan/Research.hx).
+Left for later: choosing a race (Phase 7), a game paused while waiting for players (`Lang.WAITING_PLAYERS`).
 
-- **Table** in a new `common/src/rules/technologies.ts`: 30 Race0 and 33 Race1 technologies with research time, price
-  tier, description and story text (`Lang.IGH_RESEARCH`, `Lang.FLAVOUR_RESEARCH`, to translate).
-- **Research queue** per player: `SearchOrder(list)` sets the order, `SearchSwap(a, b)` reorders it. The first item
-  progresses over `time × SEARCH_TIME_RATIO × searchRate`; game event `SearchDone` when it completes.
-- **Research rate (inferred)**: `searchRate = 1 / (1 + bonuses)`. School (0.25) and University (0.40) count once per
-  player; each Laboratory (0.10) and Hot spring (0.15) counts; ZORETH_STONE adds 0.25. Derive it from the buildings
-  instead of storing it.
-- **Price**: the meaning of the price tiers (free, 3, 10, 30, 100) is not in the archive. `getFreeTechnos` suggests
-  that only free technologies are available at first. To decide: research points, or no price.
-- **Effects**, in three kinds:
-    1. Derived stats, computed from the player's technologies and never stored: every `applyUserTechnos` change to
-       ships; food (FERTILIZER +2 and TRACTOR +4 per Field, BREEDING +3 per island); attack and defence
-       (MILITARY_SERVICE +1/+1, STAKES +2 attack); building armour (ETHERAL_GATE +1, GRANIT_SKIN on Golems); unit limit
-       (COMMUNICATION +30); build times (`Race0Building.getIsleBuildTime`, `ShipLogic.getIsleBuildTime`: VRILLE
-       Quarry ×0.5, MARTIAL_LAW buildings ×1.25, SEWING_MACHINE Balloon, Bomber, Mire, Atlas and Drakkar ×0.7).
-    2. Once, on completion: DANGREN_HERITAGE +200 material; CONCLAVE_AID +40 material and +40 ether for each later
-       research; existing units gain the extra life of SHIELDS, VARNISH, STEROID_OAT, POROUS_MARBLE (`GamePlay.do*`).
-    3. Every cycle: ROYAL_CHIMNEY (1 ether → 3 material), RESTORE, STERILIZING_BATH, and the extra income from the
-       Phase 1 hooks.
-- **Unlocks**: the `technologyRequirements` added in Phase 0 start working.
-- **Toggles** (`EnableTec(t, on)`): only ESCORT can be switched off (`GamePlay.canBeDisabled`). ESCORT: each
-  non-Apicopter ship also produces an Apicopter, using 1 inhabitant.
-- **Saved research orders** (`SaveTecModels`): up to 12 per race (`Tec.MODEL_MAX`).
+## Phase 5: technologies (done)
+
+- **Table** in `common/src/rules/technologies.ts`: race, research time and price tier of the 63 technologies
+  (`GamePlay.getTechno`), checked against the archive; names, descriptions and stories in `common/src/lang.ts`.
+- **Price**: what the tiers were paid with is not in the archive, so **the price is ignored**: every technology of
+  the player's race can be researched, for its research time only. Free technologies are not granted at the start.
+- **Research queue** (`PUT /:gid/research`, `POST /:gid/research/swap`): technologies of the player's race not yet
+  known, each once. A technology that stays in the queue keeps its progress. The first one advances every tick and
+  takes `max(1, round(time × TIME_FACTOR × SEARCH_TIME_RATIO × rate))` ticks; a `SEARCH_DONE` event follows.
+- **Research rate (inferred)**: `1 / (1 + bonuses)`, derived from the finished buildings: School 0.25 and University
+  0.40 once per player, 0.10 per Laboratory (and 0.15 per Hot spring in Phase 7), 0.25 with ZORETH_STONE.
+- **Once, on completion**: DANGREN_HERITAGE +200 material; with CONCLAVE_AID +40 material and +40 ether per later
+  research; units that exist, stationed or in flight, gain the life of SHIELDS, VARNISH (which also cures Parasite)
+  and STEROID_OAT; POROUS_MARBLE caps life at the new maximum.
+- **Derived**: ship stats, food (FERTILIZER +2 and TRACTOR +4 per Field; BREEDING +3 per island, **inferred**),
+  island attack and defence, building armour, the unit limit, build times (VRILLE, MARTIAL_LAW, SEWING_MACHINE),
+  target percents.
+- **Every cycle**: ROYAL_CHIMNEY turns 1 ether into 3 material at the townhall **(inferred** from the description);
+  STERILIZING_BATH: each Fountain removes Parasite, else Poison, from one of the owner's units on its island
+  (`Race1.hx`; **inferred**: the owner's units only).
+- **ESCORT**: each finished ship that is not an Apicopter comes with an Apicopter, for 1 inhabitant, when the island
+  has more than one and the unit limit allows. It is the only technology that can be switched off
+  (`POST /:gid/technology {technology, enabled}`).
+- **Saved research orders** (`PUT /:gid/research/models`): up to 12, named 1 to 20 characters.
+- **Client**: the research screen (queue with drag and arrows, available and known technologies, the ESCORT switch,
+  saved orders) and the current research in the status bar.
+
+Left for later: the Race1 effects (Phase 7), the price if its meaning is ever found.
 
 ## Phase 6: fog of war
 
@@ -216,14 +210,14 @@ The Flash panels in [`archive/client/jeu/src/inter/`](../archive/client/jeu/src/
     - Done with Phase 2: unit selection with range and speed, the range and travel time when hovering an island,
       one-way / continuous / auto-land buttons, land, scrap; travels drawn on their route with moving ships, call back
       and change options.
-    - Still to do: target priorities (with Phase 3), a "next island" shortcut, centring the map on the player's
-      island.
-- **Research** screen: queue, saved orders, toggles.
-- **News**: the attacks panel per island ([`pan/War.hx`](../archive/client/jeu/src/inter/pan/War.hx)) and the fight
+    - Done with Phase 3: target priorities.
+    - Still to do: a "next island" shortcut, centring the map on the player's island.
+- **Research** screen (done with Phase 5): queue, saved orders, toggles.
+- **News**: attack news with a text fight log are done (Phase 3). Still to do: the attacks panel per island ([`pan/War.hx`](../archive/client/jeu/src/inter/pan/War.hx)) and the fight
   replay ([`Fight.hx`](../archive/client/jeu/src/inter/Fight.hx), [`Fight2.hx`](../archive/client/jeu/src/inter/Fight2.hx);
   background `client/public/assets/background/fight.png`).
-- **Status bar**: units / unit limit and income per cycle are shown (Phase 1); current research is still to do.
-- **Lobby**: choose a race and a start island.
+- **Status bar**: units / unit limit and income per cycle (Phase 1), current research (Phase 5).
+- **Lobby** (done with Phase 4): name and start island. Still to do: choosing a race.
 - **Settings** (`_ParamFlag`, [`Param.hx`](../archive/client/jeu/src/Param.hx)): in-game help, unit life display,
   chat display options; stored in the browser.
 - **Next island** shortcut (`_ServerRequest.Next`).

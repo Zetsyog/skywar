@@ -73,18 +73,21 @@ checks that a restored game keeps evolving exactly like the original. To keep it
 - Building and ship stats come from the tables in `@skywar/common`, never from the state.
 
 The rules (`server/src/rules/`) are functions that take the game and change it. They hold no state of their own.
-Each system has its own module; new systems (combat) go in new modules and get called from `tick()`.
+Each system has its own module; new systems go in new modules and get called from `tick()`.
 
-| Module          | Rules                                                                                                |
-| --------------- | ---------------------------------------------------------------------------------------------------- |
-| `placement.ts`  | Where a building may stand: land, geysers, overlap, uniqueness.                                      |
-| `production.ts` | The yard: orders, start, progress, pause, cancel, reorder, lacks for the build menus.                |
-| `economy.ts`    | Cycles, island modifiers (Windmill included), income, population growth and starvation.              |
-| `effects.ts`    | Hooks per building type: extra income (Quarry, Pump) and per-cycle effects (Workshop, Fire station). |
-| `units.ts`      | Unit stats, and the unit limit: units owned, travelling and being built, against the limit.          |
-| `buildings.ts`  | Demolition and ruins.                                                                                |
-| `travel.ts`     | Fleets in flight: send, range and speed, call back, change orders, arrival.                          |
-| `fleet.ts`      | Orders to stationed units: land colonists (and auto-colonise), scrap.                                |
+| Module          | Rules                                                                                                 |
+| --------------- | ----------------------------------------------------------------------------------------------------- |
+| `placement.ts`  | Where a building may stand: land, geysers, overlap, uniqueness.                                       |
+| `production.ts` | The yard: orders, start, progress, pause, cancel, reorder, lacks for the build menus.                 |
+| `economy.ts`    | Cycles, island modifiers (Windmill included), income, population growth and starvation.               |
+| `effects.ts`    | Hooks per building type: extra income (Quarry, Pump), per-cycle effects (Workshop, Archimortar, ...). |
+| `units.ts`      | Unit stats, and the unit limit: units owned, travelling and being built, against the limit.           |
+| `buildings.ts`  | Demolition and ruins.                                                                                 |
+| `travel.ts`     | Fleets in flight: send, range and speed, call back, change orders, arrival.                           |
+| `fleet.ts`      | Orders to stationed units: land colonists (and auto-colonise), scrap.                                 |
+| `combat/`       | Fights (`resolver.ts`), target tables, razing, sieges, unit statuses, the Archimortar, fight logs.    |
+| `lifecycle.ts`  | Join, settle, give up, player death, end of game and ranking.                                         |
+| `research.ts`   | Research rate, queue, once-only technology effects, switches and saved orders.                        |
 
 ### Fleets and travels
 
@@ -97,8 +100,9 @@ An island holds one fleet per player with units there (`Island.fleets`); a fleet
   the slowest unit (×1.3 towards the player's own island with a Watch tower).
 - `cancelTravel` turns the fleet around where it is: the new leg is set so that the drawn position does not jump.
 - On arrival, a fleet joins the fleet on its owner's island or stays on a free one, where auto-colonise lands its
-  first colonist. An island someone else owns or holds is a fight; until combat is ported the fleet never wins and
-  goes back to its origin (or stays, if the origin was lost).
+  first colonist. An island someone else owns or holds is a fight (`resolveFight`). Then a one-way fleet goes back
+  if the island is still held and its origin is still the player's, otherwise it stays; a continuous attack stays
+  and fights again every cycle (`updateSieges`).
 
 ### Time
 
@@ -115,8 +119,9 @@ The client turns ticks into real time with `startTime + tick * tickDuration * 10
 
 ### One tick
 
-`tick(game)` (in `rules/index.ts`) first lands every fleet whose travel leg ends this tick (`updateTravels`), then,
-for every island with a living owner:
+`tick(game)` (in `rules/index.ts`) first lands every fleet whose travel leg ends this tick, fighting where the
+island is held (`updateTravels`). On the first tick of a cycle, the besieging fleets fight again (`updateSieges`)
+and unit statuses act (`updateUnitStatuses`). Then, for every island with a living owner:
 
 1. advances the production queue (`updateProductionQueue`);
 2. on the first tick of a cycle, adds the island's resource income to its owner (`produceIncome`), then runs the
@@ -124,7 +129,8 @@ for every island with a living owner:
 3. grows the population when its grow time has passed, or removes one person when its starve time has passed, with
    a `STARVATION` island news item (`updatePopulation`).
 
-It then increments `currentTime`.
+Then every living player researches (`updateResearch`), players left with no island and no unit die, the game ends
+when at most one player is alive (`updatePlayerStatuses`), and `currentTime` is incremented.
 
 A time unit lasts `TIME_FACTOR` ticks: build and growth times from the tables are multiplied by it. A cycle is
 `TIME_UNITS_PER_CYCLE` (10) time units, so `max(1, round(10 × TIME_FACTOR))` ticks (`cycleTicks`). With the dev
@@ -169,22 +175,25 @@ and sets the starting resources to 9999.
 
 ## client
 
-| File                        | Role                                                                                 |
-| --------------------------- | ------------------------------------------------------------------------------------ |
-| `index.tsx`                 | Entry point; imports `pixi.ts`, then renders `App`.                                  |
-| `pixi.ts`                   | Registers the Pixi classes usable as JSX (`<pixiSprite>`, `<viewport>`, ...).        |
-| `App.tsx`                   | Polls the game info every tick and provides `GameContext`; switches between screens. |
-| `gameContext.ts`            | Context type and the `useGame()` hook.                                               |
-| `remote.ts`                 | API calls. Errors become `ApiError` with the server's message.                       |
-| `hooks/usePolling.ts`       | Runs a task now, then again after each completion; aborts on unmount.                |
-| `assets.ts`                 | `asset(path)` URL helper and the `useTexture(url)` hook.                             |
-| `components/MapScreen.tsx`  | World map: islands, fleets, travels; picking a destination with range and time.      |
-| `components/IsleScreen.tsx` | Isometric island view (geysers, ruins), tile and building selection, orders.         |
-| `components/*Panel.tsx`     | DOM side panels: island info (yard, build menus, news), building details, fleet.     |
-| `lacks.ts`                  | Texts for why a construction cannot be ordered, and the geyser check of a tile.      |
-| `components/iso.ts`         | Isometric conversions (`tileToPixelCoord`, `pixelToTileCoord`).                      |
-| `time.ts`                   | Ticks to time left (`constructionTimeLeft`) and `formatDuration`.                    |
-| `env.d.ts`                  | Types of the `VITE_*` environment variables.                                         |
+| File                            | Role                                                                                 |
+| ------------------------------- | ------------------------------------------------------------------------------------ |
+| `index.tsx`                     | Entry point; imports `pixi.ts`, then renders `App`.                                  |
+| `pixi.ts`                       | Registers the Pixi classes usable as JSX (`<pixiSprite>`, `<viewport>`, ...).        |
+| `App.tsx`                       | Polls the game info every tick and provides `GameContext`; switches between screens. |
+| `gameContext.ts`                | Context type and the `useGame()` hook.                                               |
+| `remote.ts`                     | API calls. Errors become `ApiError` with the server's message.                       |
+| `hooks/usePolling.ts`           | Runs a task now, then again after each completion; aborts on unmount.                |
+| `assets.ts`                     | `asset(path)` URL helper and the `useTexture(url)` hook.                             |
+| `components/MapScreen.tsx`      | World map: islands, fleets, travels; picking a destination with range and time.      |
+| `components/IsleScreen.tsx`     | Isometric island view (geysers, ruins), tile and building selection, orders.         |
+| `components/*Panel.tsx`         | DOM side panels: island info (yard, build menus, news), building details, fleet.     |
+| `lacks.ts`                      | Texts for why a construction cannot be ordered, and the geyser check of a tile.      |
+| `components/iso.ts`             | Isometric conversions (`tileToPixelCoord`, `pixelToTileCoord`).                      |
+| `components/LobbyScreen.tsx`    | Join, then pick a start island and the townhall's tile.                              |
+| `components/ResearchScreen.tsx` | Research queue, available and known technologies, ESCORT switch, saved orders.       |
+| `components/FightReport.tsx`    | The text log of a fight, opened from an attack news item.                            |
+| `time.ts`                       | Ticks to time left (`constructionTimeLeft`), `ticksToMs` and `formatDuration`.       |
+| `env.d.ts`                      | Types of the `VITE_*` environment variables.                                         |
 
 Rendering uses `@pixi/react`: Pixi objects are JSX elements prefixed with `pixi` (`<pixiSprite>`,
 `<pixiGraphics draw={...}>`). An element only works if its class is registered in `pixi.ts`. Pixi 8 needs textures
