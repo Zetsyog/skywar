@@ -12,12 +12,15 @@ import {
     type Tile,
 } from "@skywar/common";
 import { asset } from "../assets.ts";
-import { useGame, useHelp } from "../gameContext.ts";
-import { ISLAND_HELP, TAB_HELP } from "../help.ts";
+import { useGame } from "../gameContext.ts";
+import { ISLAND_HELP, TAB_HELP, YARD_CANCEL_HELP, type TitledHelp } from "../help.ts";
+import { useHint } from "../hint.ts";
 import { useClock } from "../hooks/useClock.ts";
 import { geyserLacks } from "../lacks.ts";
 import { constructionTimeLeft, formatDuration, yardTotalTime } from "../time.ts";
+import { ConstructionHint } from "./ConstructionHint.tsx";
 import { ConstructionOrderBtn } from "./ConstructionOrderBtn.tsx";
+import { HintTitle } from "./HintTitle.tsx";
 import { WarPanel } from "./WarPanel.tsx";
 
 type Panel = "activity" | "ship" | "queue";
@@ -38,6 +41,7 @@ function OrderList<T extends ShipType | BuildingType>({
     extraReasons?: (type: T) => string[];
     onSelect: (type: T) => void;
 }) {
+    const { gameInfo } = useGame();
     return (
         <div className={className}>
             {orders.map((order) => {
@@ -48,6 +52,7 @@ function OrderList<T extends ShipType | BuildingType>({
                         key={type}
                         img={asset(`${imageDir}/${type}.png`)}
                         order={order}
+                        technologies={gameInfo.attributes.playerResources.technologies}
                         extraReasons={extraReasons?.(type)}
                         onSelect={() => {
                             onSelect(type);
@@ -123,6 +128,22 @@ function YardItem({
         : constructionTimeLeft(gameInfo, construct, now);
     const name = constructionName(construct.type);
 
+    const iconHint = useHint(
+        <ConstructionHint type={construct.type} technologies={gameInfo.attributes.playerResources.technologies} />,
+        { force: true },
+    );
+    const cancelHint = useHint(
+        <HintTitle title={YARD_CANCEL_HELP.title}>
+            {YARD_CANCEL_HELP.refund}
+            {count > 1 && (
+                <>
+                    <br />
+                    {YARD_CANCEL_HELP.group}
+                </>
+            )}
+        </HintTitle>,
+    );
+
     const classNames = ["construct"];
     if (waiting) classNames.push("waiting");
     if (construct.paused) classNames.push("paused");
@@ -146,7 +167,7 @@ function YardItem({
             }}
         >
             <img className="bg" alt="" src={asset("ui/race0/panel/cadre_chantier.png")} />
-            <img className="icon" alt={construct.type} src={constructionIcon(construct.type)} />
+            <img className="icon" alt={construct.type} src={constructionIcon(construct.type)} {...iconHint} />
             <span className="name">
                 {name}
                 {count > 1 && <span className="count"> ×{count}</span>}
@@ -158,7 +179,7 @@ function YardItem({
             <button
                 className="cancel"
                 aria-label={`Cancel ${name}`}
-                title={count > 1 ? "Cancel one (shift-click: cancel all)" : "Cancel"}
+                {...cancelHint}
                 onClick={(e) => {
                     onCancel(e.shiftKey);
                 }}
@@ -202,6 +223,71 @@ function YardList({
     );
 }
 
+/** A tab of the panel, with its help */
+function PanelTab({
+    id,
+    help,
+    image,
+    label,
+    active,
+    onSelect,
+}: {
+    id: string;
+    help: TitledHelp;
+    image: string;
+    label: string;
+    active: boolean;
+    onSelect: () => void;
+}) {
+    const hint = useHint(<HintTitle title={help.title}>{help.text}</HintTitle>);
+    return (
+        <li id={id} className={active ? "active" : ""} {...hint} onClick={onSelect}>
+            <img alt={label} src={asset(`ui/race0/panel/${image}`)} />
+        </li>
+    );
+}
+
+/** One of the island's counters, with its help (archive/client/jeu/src/inter/Board.hx getIsleFieldHint) */
+function IslandCounter({ id, value, help }: { id: string; value: number; help: TitledHelp }) {
+    const hint = useHint(<HintTitle title={help.title}>{help.text}</HintTitle>);
+    return (
+        <li id={id} {...hint}>
+            {value}
+        </li>
+    );
+}
+
+/**
+ * The population counter: its hint always says when the next inhabitant comes, and adds the help while it
+ * is on (archive/client/jeu/src/inter/Board.hx getPopHint)
+ */
+function PopulationCounter({ islandInfo }: { islandInfo: IslandInfo }) {
+    const { gameInfo, settings } = useGame();
+    const { population, growth } = islandInfo.attributes;
+    const help = ISLAND_HELP.population;
+    const hint = useHint(
+        () =>
+            (settings.inGameHelp || growth) && (
+                <>
+                    {settings.inGameHelp && <HintTitle title={help.title}>{help.text}</HintTitle>}
+                    {growth && (
+                        <span className="hint-center">
+                            <b>Next inhabitant:</b>
+                            <br />
+                            {formatDuration(constructionTimeLeft(gameInfo, { counter: growth }))}
+                        </span>
+                    )}
+                </>
+            ),
+        { force: true },
+    );
+    return (
+        <li id="population" {...hint}>
+            {population}
+        </li>
+    );
+}
+
 export function IslandInfoPanel({
     islandInfo,
     showBuildingSelector,
@@ -226,7 +312,6 @@ export function IslandInfoPanel({
     onDetailClosed: () => void;
 }) {
     const [currentPanel, setCurrentPanel] = useState<Panel>("queue");
-    const help = useHelp();
     const [shipCount, setShipCount] = useState(1);
 
     function changePanel(panel: Panel) {
@@ -285,34 +370,26 @@ export function IslandInfoPanel({
     }
 
     const tab = (id: string, value: Panel, image: string, label: string) => (
-        <li
+        <PanelTab
             id={id}
-            title={help(TAB_HELP[value])}
-            className={currentPanel === value ? "active" : ""}
-            onClick={() => {
+            help={TAB_HELP[value]}
+            image={image}
+            label={label}
+            active={currentPanel === value}
+            onSelect={() => {
                 changePanel(value);
             }}
-        >
-            <img alt={label} src={asset(`ui/race0/panel/${image}`)} />
-        </li>
+        />
     );
 
     return (
         <div className="infoPanel" id="island-info-panel">
             <h1 className="isle-title">{islandInfo.attributes.name}</h1>
             <ul className="resources">
-                <li id="population" title={help(ISLAND_HELP.population)}>
-                    {islandInfo.attributes.population}
-                </li>
-                <li id="food" title={help(ISLAND_HELP.food)}>
-                    {islandInfo.attributes.food}
-                </li>
-                <li id="attack" title={help(ISLAND_HELP.attack)}>
-                    {islandInfo.attributes.attack}
-                </li>
-                <li id="defense" title={help(ISLAND_HELP.defense)}>
-                    {islandInfo.attributes.defense}
-                </li>
+                <PopulationCounter islandInfo={islandInfo} />
+                <IslandCounter id="food" value={islandInfo.attributes.food} help={ISLAND_HELP.food} />
+                <IslandCounter id="attack" value={islandInfo.attributes.attack} help={ISLAND_HELP.attack} />
+                <IslandCounter id="defense" value={islandInfo.attributes.defense} help={ISLAND_HELP.defense} />
             </ul>
             <ul className="nav-panel">
                 {tab("activity", "activity", "yard_activity.png", "Activity")}

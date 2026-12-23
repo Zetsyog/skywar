@@ -110,6 +110,7 @@ describe("island view", () => {
             fleets: [],
             events: [],
             yard: [],
+            growth: null,
         });
     });
 

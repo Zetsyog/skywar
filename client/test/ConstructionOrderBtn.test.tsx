@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { BuildingType, Technology, type ConstructionOrder } from "@skywar/common";
 import { ConstructionOrderBtn } from "../src/components/ConstructionOrderBtn.tsx";
+import { HintLayer } from "../src/components/HintLayer.tsx";
 
 const order: ConstructionOrder = {
     type: BuildingType.UNIVERSITY,
@@ -13,6 +14,18 @@ const order: ConstructionOrder = {
 };
 
 describe("ConstructionOrderBtn", () => {
+    it("names the construction and says what it does in its hint", async () => {
+        const { container } = render(
+            <HintLayer>
+                <ConstructionOrderBtn img="university.png" order={order} onSelect={vi.fn()} />
+            </HintLayer>,
+        );
+        await userEvent.hover(container.querySelector(".construction-order")!);
+        expect(screen.getByRole("tooltip")).toHaveTextContent(/^University/);
+        await userEvent.unhover(container.querySelector(".construction-order")!);
+        expect(screen.queryByRole("tooltip")).toBeNull();
+    });
+
     it("shows the construction and its non-zero costs", () => {
         render(<ConstructionOrderBtn img="university.png" order={order} onSelect={vi.fn()} />);
         expect(screen.getByRole("img", { name: "university" })).toHaveAttribute("src", "university.png");
@@ -37,17 +50,28 @@ describe("ConstructionOrderBtn when it cannot be ordered", () => {
         ],
     };
 
-    it("is greyed out and says why", () => {
+    it("is greyed out and says why in its hint", async () => {
         const { container } = render(
-            <ConstructionOrderBtn img="university.png" order={locked} extraReasons={["Too far"]} onSelect={vi.fn()} />,
+            <HintLayer>
+                <ConstructionOrderBtn
+                    img="university.png"
+                    order={locked}
+                    extraReasons={["Too far"]}
+                    onSelect={vi.fn()}
+                />
+            </HintLayer>,
         );
         const button = container.querySelector(".construction-order")!;
         expect(button).toHaveClass("unavailable");
         expect(button).toHaveAttribute("aria-disabled", "true");
-        expect(button).toHaveAttribute(
-            "title",
-            "Needs a School\nNeeds the canon powder technology\nMissing 20 material and 5 ether\nToo far",
-        );
+        await userEvent.hover(button);
+        const lacks = [...screen.getByRole("tooltip").querySelectorAll(".hint-lacks li")].map((li) => li.textContent);
+        expect(lacks).toEqual([
+            "- Needs a School",
+            "- Needs the canon powder technology",
+            "- Missing 20 material and 5 ether",
+            "- Too far",
+        ]);
     });
 
     it("does nothing when clicked", async () => {

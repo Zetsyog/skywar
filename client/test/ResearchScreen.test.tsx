@@ -50,7 +50,12 @@ describe("ResearchScreen", () => {
             "research-slot queued",
         ]);
         expect(screen.queryByRole("heading")).toBeNull();
-        expect(slots()[1]!.title).toContain("Side shields");
+    });
+
+    it("names a technology and says what it does in its hint", async () => {
+        renderWithGame(<ResearchScreen />, { gameInfo: withResources(QUEUE) });
+        await userEvent.hover(slots()[1]!);
+        expect(screen.getByRole("tooltip")).toHaveTextContent(/^Side shields/);
     });
 
     it("takes the background of the player's race", () => {

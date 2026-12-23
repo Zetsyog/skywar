@@ -1,30 +1,39 @@
-import type { ConstructionOrder } from "@skywar/common";
+import type { ConstructionOrder, Technology } from "@skywar/common";
 import { asset } from "../assets.ts";
+import { useHint } from "../hint.ts";
 import { lackText } from "../lacks.ts";
+import { ConstructionHint } from "./ConstructionHint.tsx";
 
 /**
- * A construction in a build menu. When it cannot be ordered it is greyed out,
- * does nothing when clicked, and its tooltip says why.
+ * A construction in a build menu, with what it does in its hint. When it cannot be ordered it is greyed
+ * out, does nothing when clicked, and its hint says why.
  */
 export function ConstructionOrderBtn({
     img,
     order,
+    technologies = [],
     extraReasons = [],
     onSelect,
 }: {
     img: string;
     order: ConstructionOrder;
+    /** The player's technologies, for the stats of a ship */
+    technologies?: readonly Technology[];
     /** Reasons known only to the client, such as the selected tile */
     extraReasons?: string[];
     onSelect: (order: ConstructionOrder) => void;
 }) {
     const reasons = [...order.lacks.map(lackText), ...extraReasons];
     const available = reasons.length === 0;
+    const hint = useHint(<ConstructionHint type={order.type} technologies={technologies} lacks={reasons} />, {
+        force: true,
+    });
     return (
         <div
             className={"construction-order" + (available ? "" : " unavailable")}
             aria-disabled={!available}
-            title={available ? undefined : reasons.join("\n")}
+            aria-description={available ? undefined : reasons.join("\n")}
+            {...hint}
             onClick={() => {
                 if (available) onSelect(order);
             }}

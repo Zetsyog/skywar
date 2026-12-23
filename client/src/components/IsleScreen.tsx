@@ -17,6 +17,7 @@ import {
 import { asset, useTexture } from "../assets.ts";
 import { cssColor, playerColor } from "../colors.ts";
 import { useGame } from "../gameContext.ts";
+import { useHint } from "../hint.ts";
 import { usePolling } from "../hooks/usePolling.ts";
 import { edgePoint, islandLinks, LINK_NEAR_DISTANCE } from "../links.ts";
 import { ApiError, remote } from "../remote.ts";
@@ -324,6 +325,32 @@ function buildingOnTile(island: IslandInfo, x: number, y: number): IslandBuildin
 /** The part of the screen left of the info panel and above the bottom bar, where the links go */
 const LINK_AREA = { width: 557, height: 445, margin: 24 };
 
+/** An arrow to an island nearby, named in its hint */
+function IslandLink({
+    name,
+    near,
+    style,
+    onClick,
+}: {
+    name: string;
+    near: boolean;
+    style: React.CSSProperties;
+    onClick: () => void;
+}) {
+    const hint = useHint(name);
+    return (
+        <button
+            className={near ? "island-link near" : "island-link"}
+            aria-label={`Go to ${name}`}
+            style={style}
+            {...hint}
+            onClick={onClick}
+        >
+            ➤
+        </button>
+    );
+}
+
 /**
  * Arrows at the edge of the screen towards the islands nearby, in their owner's colour
  * (archive/client/jeu/src/inter/Isle.hx attachLinks)
@@ -337,11 +364,10 @@ function IslandLinks({ islandId }: { islandId: number }) {
             {islandLinks(gameInfo, islandId, settings).map(({ island, distance, angle }) => {
                 const { x, y } = edgePoint(angle, halfWidth - LINK_AREA.margin, halfHeight - LINK_AREA.margin);
                 return (
-                    <button
+                    <IslandLink
                         key={island.id}
-                        className={distance < LINK_NEAR_DISTANCE ? "island-link near" : "island-link"}
-                        aria-label={`Go to ${island.attributes.name}`}
-                        title={island.attributes.name}
+                        name={island.attributes.name}
+                        near={distance < LINK_NEAR_DISTANCE}
                         style={{
                             left: halfWidth + x,
                             top: halfHeight + y,
@@ -351,9 +377,7 @@ function IslandLinks({ islandId }: { islandId: number }) {
                         onClick={() => {
                             setIslandId(Number(island.id));
                         }}
-                    >
-                        ➤
-                    </button>
+                    />
                 );
             })}
         </nav>

@@ -1,4 +1,13 @@
-import { BuildingCategory, BuildingType, isBuildingType, ShipType, Technology } from "./data.ts";
+import {
+    BuildingCategory,
+    BuildingType,
+    isBuildingType,
+    ShipCapacityType,
+    ShipStatus,
+    ShipType,
+    Technology,
+    type ShipCapacity,
+} from "./data.ts";
 
 /** Names given to generated islands, from the original game */
 export const ISLAND_NAMES: readonly string[] = [
@@ -120,6 +129,46 @@ export const SHIP_NAMES: Readonly<Partial<Record<ShipType, string>>> = {
 export function constructionName(type: BuildingType | ShipType): string {
     return (isBuildingType(type) ? BUILDING_TEXTS[type]?.name : SHIP_NAMES[type]) ?? type;
 }
+
+/** Names of the ship capacities (archive/com/Lang.hx SHIP_CAPACITY) */
+const SHIP_CAPACITY_NAMES: Readonly<Record<ShipCapacityType, string>> = {
+    [ShipCapacityType.INITIATIVE]: "Initiative",
+    [ShipCapacityType.RAID]: "Assault",
+    [ShipCapacityType.BOMB]: "Bomber",
+    [ShipCapacityType.MULTI]: "Multi",
+    [ShipCapacityType.COLONIZATION]: "Colonisation",
+    [ShipCapacityType.STEALTH]: "Stealth",
+    [ShipCapacityType.SENTINEL]: "Sentinel",
+    [ShipCapacityType.SCOUT]: "Scout",
+    [ShipCapacityType.REGENERATION]: "Regeneration",
+    [ShipCapacityType.CORROSIVE]: "Corrosive",
+    [ShipCapacityType.REPARTITION]: "Repartition",
+    [ShipCapacityType.PACK]: "Pack",
+    [ShipCapacityType.AURA]: "Every unit of the fleet gains Pack",
+    [ShipCapacityType.FLEET_TARGET]: "Targeting",
+};
+
+/** Capacities shown with their number (archive/com/Lang.hx getShipCapacity) */
+const NUMBERED_CAPACITIES: ReadonlySet<ShipCapacityType> = new Set([
+    ShipCapacityType.RAID,
+    ShipCapacityType.BOMB,
+    ShipCapacityType.MULTI,
+    ShipCapacityType.FLEET_TARGET,
+]);
+
+/**
+ * @returns the name of a capacity, with its number when it has one: "Bomber(20)"
+ */
+export function shipCapacityText(capacity: ShipCapacity): string {
+    const name = SHIP_CAPACITY_NAMES[capacity.kind];
+    return NUMBERED_CAPACITIES.has(capacity.kind) ? `${name}(${capacity.n.toString()})` : name;
+}
+
+/** Name and effect of the lasting statuses of a unit (archive/com/Lang.hx SHIP_STATUS, SHIP_STATUS_DESC) */
+export const SHIP_STATUS_TEXTS: Readonly<Record<ShipStatus, ConstructionText>> = {
+    [ShipStatus.POISON]: { name: "Acid", description: "Your unit loses one structure point each turn." },
+    [ShipStatus.PARASITE]: { name: "Parasite", description: "Your unit loses 50% of its speed." },
+};
 
 /**
  * What each building category targets, translated from `Lang.BUILDING_TYPE_DESC` in archive/com/Lang.hx,

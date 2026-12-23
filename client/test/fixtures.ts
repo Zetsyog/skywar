@@ -14,7 +14,14 @@ import {
     type UnitInfo,
 } from "@skywar/common";
 
-export const PLAYER: PlayerInfo = { id: 0, name: "Tester", race: Race.RACE0, status: PlayerStatus.ALIVE, frags: 0, power: 0 };
+export const PLAYER: PlayerInfo = {
+    id: 0,
+    name: "Tester",
+    race: Race.RACE0,
+    status: PlayerStatus.ALIVE,
+    frags: 0,
+    power: 0,
+};
 
 /** A grid whose 3×3 centre is land */
 export function smallGrid(): Tile[][] {
@@ -42,6 +49,7 @@ export function islandInfo(attributes: Partial<IslandInfo["attributes"]> = {}, i
             events: [],
             availableConstructions: [],
             yard: [],
+            growth: null,
             fleets: [],
             ...attributes,
         },

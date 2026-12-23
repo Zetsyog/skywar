@@ -6,6 +6,7 @@ import {
     GameEventKind,
     GameStatus,
     IslandNewsKind,
+    type Counter,
     type GameEvent,
     type DataConstruct,
     type FightInfo,
@@ -28,7 +29,9 @@ import {
     islandIncome,
     islandModifiers,
     maxUnits,
+    NEVER,
     playerUnits,
+    populationGrowTime,
     productionDuration,
     ranking,
     researchDuration,
@@ -111,6 +114,16 @@ function yardView(game: Game, island: Island): DataConstruct[] {
 }
 
 /**
+ * @returns when the island gains its next inhabitant, or null when it does not grow
+ * (archive/client/jeu/src/inter/Board.hx getPopHint, from the `breed` counter)
+ */
+function populationGrowth(game: Game, island: Island, food: number): Counter | null {
+    const growTime = populationGrowTime(game.config, food, island.population);
+    if (growTime >= NEVER) return null;
+    return { start: island.lastPopulationGainTick, end: island.lastPopulationGainTick + growTime };
+}
+
+/**
  * Full island state. Only meant for the island owner.
  */
 export function fullIslandView(game: Game, island: Island): IslandInfo {
@@ -136,6 +149,7 @@ export function fullIslandView(game: Game, island: Island): IslandInfo {
             owner: owner ? playerInfo(owner) : null,
             events: island.news.map((n) => ({ ...n })),
             yard: yardView(game, island),
+            growth: populationGrowth(game, island, food),
         },
     };
 }
@@ -186,6 +200,7 @@ export function publicIslandView(game: Game, island: Island, viewer: Player | un
             owner: ownerInfo(game, island),
             events: viewer ? island.news.filter((n) => concerns(n, viewer.id)).map((n) => ({ ...n })) : [],
             yard: [],
+            growth: null,
         },
     };
 }

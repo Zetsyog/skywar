@@ -1,21 +1,24 @@
 import { useEffect, useState } from "react";
 import { GameStatus, PlayerStatus, technologyName } from "@skywar/common";
 import { asset } from "../assets.ts";
-import { useGame, useHelp, type Screen } from "../gameContext.ts";
-import { SCREEN_HELP } from "../help.ts";
+import { useGame, type Screen } from "../gameContext.ts";
+import { BAR_HELP, SCREEN_HELP } from "../help.ts";
+import { useHint } from "../hint.ts";
 import { ApiError, remote } from "../remote.ts";
+import { HintTitle } from "./HintTitle.tsx";
 import { SettingsPanel } from "./SettingsPanel.tsx";
 
 function NavigationButton({ name }: { name: Screen }) {
     const { currentScreen, setCurrentScreen } = useGame();
-    const help = useHelp();
+    const help = SCREEN_HELP[name];
+    const hint = useHint(<HintTitle title={help.title}>{help.text}</HintTitle>);
     const classNames = ["nav-main-btn"];
     if (currentScreen === name) classNames.push("active");
     return (
         <button
             id={`nav-main-${name}`}
             aria-label={name}
-            title={help(SCREEN_HELP[name])}
+            {...hint}
             className={classNames.join(" ")}
             onClick={() => {
                 setCurrentScreen(name);
@@ -35,13 +38,21 @@ function NavigationBar() {
     );
 }
 
-function ResourceIndicator({ amount, id }: { amount: number; id: string }) {
+/** A resource counter of the bottom bar; its hint gives what the player's islands earn each cycle (Inter.hx) */
+function ResourceIndicator({ amount, income, name, id }: { amount: number; income: number; name: string; id: string }) {
+    const hint = useHint(
+        <HintTitle title={name}>
+            {income > 0 ? "+" : ""}
+            {income}/cycle
+        </HintTitle>,
+        { force: true },
+    );
     const digits = String(Math.max(0, Math.floor(amount)))
         .padStart(4, "0")
         .slice(-4)
         .split("");
     return (
-        <div className="resource-indicator" id={id}>
+        <div className="resource-indicator" id={id} {...hint}>
             {digits.map((digit, i) => (
                 <span className="resource-col" key={i}>
                     {digit}
@@ -56,18 +67,16 @@ function StatusIndicator() {
     const { gameInfo } = useGame();
     const { units, maxUnits, income, research } = gameInfo.attributes.playerResources;
     const current = research[0];
+    const unitsHint = useHint(BAR_HELP.units);
     return (
         <div id="status-indicator">
-            <span id="units-indicator" className={units >= maxUnits ? "full" : ""} title="Units / unit limit">
+            <span id="units-indicator" className={units >= maxUnits ? "full" : ""} {...unitsHint}>
                 Units {units}/{maxUnits}
             </span>
-            <span
-                id="income-indicator"
-                title={`Income per cycle: ${income.material.toString()} material, ${income.ether.toString()} ether`}
-            >
+            <span id="income-indicator">
                 Income +{income.material} / +{income.ether}
             </span>
-            <span id="research-indicator" title="Current research">
+            <span id="research-indicator">
                 {current
                     ? `${technologyName(current.technology)} ${Math.floor(current.progress * 100).toString()}%`
                     : "No research"}
@@ -168,8 +177,18 @@ export function Overlay() {
                 <div id="bottombar">
                     <img alt="" src={asset("ui/race0/border/bot.png")} />
                     <NavigationBar />
-                    <ResourceIndicator amount={resources.material} id="materials-indicator" />
-                    <ResourceIndicator amount={resources.ether} id="ether-indicator" />
+                    <ResourceIndicator
+                        amount={resources.material}
+                        income={resources.income.material}
+                        name={BAR_HELP.material}
+                        id="materials-indicator"
+                    />
+                    <ResourceIndicator
+                        amount={resources.ether}
+                        income={resources.income.ether}
+                        name={BAR_HELP.ether}
+                        id="ether-indicator"
+                    />
                 </div>
             </div>
             {/* Outside the overlay, so that it shows above the screens' panels */}

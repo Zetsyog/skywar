@@ -109,7 +109,9 @@ test("follows a quick link to an island nearby, once the setting is on", async (
 
     const link = page.locator(".island-link").first();
     await expect(link).toBeVisible();
-    const name = await link.getAttribute("title");
+    const name = (await link.getAttribute("aria-label"))?.replace(/^Go to /, "") ?? "";
+    await link.hover();
+    await expect(page.getByRole("tooltip")).toHaveText(name);
     await link.click();
-    await expect(page.getByRole("heading", { name: name ?? "" })).toBeVisible();
+    await expect(page.getByRole("heading", { name })).toBeVisible();
 });

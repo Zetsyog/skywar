@@ -69,17 +69,18 @@ The game as seen by the player: a `GameInfo` resource.
 
 One island: an `IslandInfo` resource. You get the full view of your own islands and the public view of the others.
 
-| Attribute                                 | Full view                                          | Public view          |
-| ----------------------------------------- | -------------------------------------------------- | -------------------- |
-| `name`, `x`, `y`, `grid`                  | yes                                                | yes                  |
-| `owner`                                   | yes                                                | yes                  |
-| `population`, `food`, `attack`, `defense` | yes                                                | 0                    |
-| `placedBuildings`                         | built buildings and buildings under construction   | `[]`                 |
-| `ruins`                                   | what is left of destroyed buildings                | `[]`                 |
-| `yard`                                    | build queue                                        | `[]`                 |
-| `availableConstructions`                  | every construction of your race, with its lacks    | `[]`                 |
-| `fleets`                                  | every player's ships on the island, one fleet each | your own ships there |
-| `events`                                  | island news, oldest first                          | `[]`                 |
+| Attribute                                 | Full view                                                                    | Public view          |
+| ----------------------------------------- | ---------------------------------------------------------------------------- | -------------------- |
+| `name`, `x`, `y`, `grid`                  | yes                                                                          | yes                  |
+| `owner`                                   | yes                                                                          | yes                  |
+| `population`, `food`, `attack`, `defense` | yes                                                                          | 0                    |
+| `placedBuildings`                         | built buildings and buildings under construction                             | `[]`                 |
+| `ruins`                                   | what is left of destroyed buildings                                          | `[]`                 |
+| `yard`                                    | build queue                                                                  | `[]`                 |
+| `availableConstructions`                  | every construction of your race, with its lacks                              | `[]`                 |
+| `fleets`                                  | every player's ships on the island, one fleet each                           | your own ships there |
+| `events`                                  | island news, oldest first                                                    | `[]`                 |
+| `growth`                                  | next inhabitant, as a counter in ticks; `null` when the island does not grow | `null`               |
 
 `grid` is a 40×40 array indexed `grid[x][y]`: 0 is void, 1 is land, 2 is land with an ether geyser. Buildings that
 need an ether source (Pump, Foundry) stand on a geyser, and no other building may cover one.

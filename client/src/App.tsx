@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { GameStatus, type GameInfo } from "@skywar/common";
+import { HintLayer } from "./components/HintLayer.tsx";
 import { IsleScreen } from "./components/IsleScreen.tsx";
 import { LobbyScreen } from "./components/LobbyScreen.tsx";
 import { MapScreen } from "./components/MapScreen.tsx";
@@ -111,8 +112,10 @@ export function App() {
         return (
             <div className="race0" id="App">
                 <GameContext value={ctx}>
-                    <LobbyScreen />
-                    {notice && <div id="notice">{notice}</div>}
+                    <HintLayer>
+                        <LobbyScreen />
+                        {notice && <div id="notice">{notice}</div>}
+                    </HintLayer>
                 </GameContext>
             </div>
         );
@@ -121,11 +124,13 @@ export function App() {
     return (
         <div className="race0" id="App">
             <GameContext value={ctx}>
-                {currentScreen === "map" && <MapScreen />}
-                {currentScreen === "isle" && <IsleScreen key={ctx.islandId} islandId={ctx.islandId} />}
-                {currentScreen === "research" && <ResearchScreen />}
-                <Overlay />
-                {notice && <div id="notice">{notice}</div>}
+                <HintLayer>
+                    {currentScreen === "map" && <MapScreen />}
+                    {currentScreen === "isle" && <IsleScreen key={ctx.islandId} islandId={ctx.islandId} />}
+                    {currentScreen === "research" && <ResearchScreen />}
+                    <Overlay />
+                    {notice && <div id="notice">{notice}</div>}
+                </HintLayer>
             </GameContext>
         </div>
     );

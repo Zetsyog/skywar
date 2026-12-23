@@ -550,6 +550,8 @@ export interface IslandInfo extends ResourceObject {
         events: IslandNews[];
         availableConstructions: ConstructionOrder[];
         yard: DataConstruct[]; /* Construction queue */
+        /** When the next inhabitant comes, in ticks, while the island grows; null otherwise, and for other players' islands */
+        growth: Counter | null;
 
         /** One per player with units on the island, as far as the viewer may see */
         fleets: FleetInfo[];

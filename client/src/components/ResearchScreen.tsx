@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type DragEvent } from "react";
+import { useState, type CSSProperties, type DragEvent, type HTMLAttributes, type ReactNode } from "react";
 import {
     canBeDisabled,
     getTechnologyDef,
@@ -10,6 +10,7 @@ import {
 } from "@skywar/common";
 import { asset } from "../assets.ts";
 import { useGame } from "../gameContext.ts";
+import { useHint } from "../hint.ts";
 import { useClock } from "../hooks/useClock.ts";
 import { ApiError, remote } from "../remote.ts";
 import { constructionTimeLeft, formatDuration, ticksToMs } from "../time.ts";
@@ -53,13 +54,62 @@ function useResearchTime() {
         );
 }
 
-/** @returns the tooltip of a slot: name, effect, research time if queued, story */
-function hint(technology: Technology, timeMs?: number): string {
+/** Width of a technology's hint, in pixels (Tec.hx setSlotHelp) */
+const HINT_WIDTH = 250;
+
+/** The hint of a slot: name, effect, research time if queued, story (archive/client/jeu/src/inter/mod/Tec.hx setSlotHelp) */
+function TechnologyHint({ technology, timeMs }: { technology: Technology; timeMs?: number }) {
     const text = TECHNOLOGY_TEXTS[technology];
-    const lines = [text.name, text.description];
-    if (timeMs !== undefined) lines.push(formatDuration(timeMs));
-    lines.push(text.story);
-    return lines.join("\n");
+    return (
+        <>
+            <strong className="hint-technology">{text.name}</strong>
+            <span className="hint-desc">
+                <b>{text.description}</b>
+            </span>
+            {timeMs !== undefined && (
+                <span className="hint-desc">
+                    <i>{formatDuration(timeMs)}</i>
+                </span>
+            )}
+            <span className="hint-desc">{text.story}</span>
+        </>
+    );
+}
+
+/**
+ * A slot of the grid, as a button when it does something, with the technology's hint
+ */
+function Slot({
+    technology,
+    timeMs,
+    onClick,
+    children,
+    ...props
+}: HTMLAttributes<HTMLElement> & { technology: Technology; timeMs?: number; children: ReactNode }) {
+    const hint = useHint(<TechnologyHint technology={technology} timeMs={timeMs} />, { widthPx: HINT_WIDTH });
+    if (onClick) {
+        return (
+            <button {...props} {...hint} onClick={onClick}>
+                {children}
+            </button>
+        );
+    }
+    return (
+        <div role="img" {...props} {...hint}>
+            {children}
+        </div>
+    );
+}
+
+/** A preset button, with its hint (Tec.hx SAVE_TECHNO, LOAD_TECHNO) */
+function PresetButton({ load }: { load: boolean }) {
+    const label = load ? "Load preset" : "Save preset";
+    const hint = useHint(`${load ? "Load" : "Save"} the order of the technologies (to do)`);
+    return (
+        <button aria-label={label} disabled {...hint}>
+            <PresetIcon load={load} />
+        </button>
+    );
 }
 
 function icon(technology: Technology): string {
@@ -180,38 +230,28 @@ export function ResearchScreen() {
                 {technologies.map((technology, slot) => {
                     const name = technologyName(technology);
                     const disabled = disabledTechnologies.includes(technology);
-                    const props = {
-                        className: className("research-slot", "known", target === slot && "target"),
-                        style: place(slot),
-                        title: hint(technology),
-                        ...dropProps(slot),
-                    };
-                    const content = (
-                        <>
+                    const switchable = canBeDisabled(technology);
+                    return (
+                        <Slot
+                            key={technology}
+                            technology={technology}
+                            className={className("research-slot", "known", target === slot && "target")}
+                            style={place(slot)}
+                            aria-label={switchable ? `${disabled ? "Switch on" : "Switch off"} ${name}` : name}
+                            onClick={
+                                switchable
+                                    ? () => {
+                                          order(() => remote.enableTechnology(technology, disabled));
+                                      }
+                                    : undefined
+                            }
+                            {...dropProps(slot)}
+                        >
                             <img src={icon(technology)} alt="" />
                             {disabled && (
                                 <img className="research-disabled" src={asset("technology/disabled.png")} alt="" />
                             )}
-                        </>
-                    );
-                    if (!canBeDisabled(technology)) {
-                        return (
-                            <div key={technology} role="img" aria-label={name} {...props}>
-                                {content}
-                            </div>
-                        );
-                    }
-                    return (
-                        <button
-                            key={technology}
-                            aria-label={`${disabled ? "Switch on" : "Switch off"} ${name}`}
-                            onClick={() => {
-                                order(() => remote.enableTechnology(technology, disabled));
-                            }}
-                            {...props}
-                        >
-                            {content}
-                        </button>
+                        </Slot>
                     );
                 })}
                 {research.map((item, index) => {
@@ -219,9 +259,10 @@ export function ResearchScreen() {
                     const first = index === 0;
                     const timeMs = first ? constructionTimeLeft(gameInfo, item) : researchTime(item.technology);
                     return (
-                        <div
+                        <Slot
                             key={item.technology}
-                            role="img"
+                            technology={item.technology}
+                            timeMs={timeMs}
                             aria-label={technologyName(item.technology)}
                             draggable
                             className={className(
@@ -232,7 +273,6 @@ export function ResearchScreen() {
                                 target === slot && "target",
                             )}
                             style={place(slot)}
-                            title={hint(item.technology, timeMs)}
                             onDragStart={() => {
                                 setDragged(index);
                             }}
@@ -244,17 +284,13 @@ export function ResearchScreen() {
                         >
                             <img src={icon(item.technology)} alt="" />
                             {first && <CurrentResearch item={item} />}
-                        </div>
+                        </Slot>
                     );
                 })}
                 {/* TODO: save the queue as a preset, and load one (the server keeps them: remote.saveResearchModels) */}
                 <div className="research-presets">
-                    <button aria-label="Save preset" title="Save preset (to do)" disabled>
-                        <PresetIcon load={false} />
-                    </button>
-                    <button aria-label="Load preset" title="Load preset (to do)" disabled>
-                        <PresetIcon load />
-                    </button>
+                    <PresetButton load={false} />
+                    <PresetButton load />
                 </div>
             </div>
         </div>

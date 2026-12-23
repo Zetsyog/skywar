@@ -32,15 +32,6 @@ export function useGame(): GameContextType {
     return ctx;
 }
 
-/**
- * @returns a function giving its text back while the in-game help is on, and undefined
- * otherwise: pass the result as a `title`
- */
-export function useHelp(): (text: string) => string | undefined {
-    const { settings } = useGame();
-    return (text) => (settings.inGameHelp ? text : undefined);
-}
-
 /** Poll interval for a game: one tick, but at least one second */
 export function tickInterval(gameInfo: GameInfo): number {
     return Math.max(1000, gameInfo.attributes.tickDuration * 1000);

@@ -1,6 +1,7 @@
 import { render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { vi } from "vitest";
+import { HintLayer } from "../src/components/HintLayer.tsx";
 import { GameContext, type GameContextType } from "../src/gameContext.ts";
 import { DEFAULT_SETTINGS } from "../src/settings.ts";
 import { gameInfo } from "./fixtures.ts";
@@ -21,5 +22,12 @@ export function renderWithGame(ui: ReactElement, overrides: Partial<GameContextT
         pollIntervalMs: 5000,
         ...overrides,
     };
-    return { ctx, ...render(<GameContext value={ctx}>{ui}</GameContext>) };
+    return {
+        ctx,
+        ...render(
+            <GameContext value={ctx}>
+                <HintLayer>{ui}</HintLayer>
+            </GameContext>,
+        ),
+    };
 }

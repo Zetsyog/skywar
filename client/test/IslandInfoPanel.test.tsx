@@ -163,9 +163,17 @@ describe("IslandInfoPanel", () => {
         expect(screen.getByText("Total time: 0h 6m 0s")).toBeInTheDocument();
     });
 
-    it("gives the in-game help of the island counters", () => {
+    it("gives the in-game help of the island counters", async () => {
         renderPanel();
-        expect(document.getElementById("food")).toHaveAttribute("title", expect.stringContaining("Food"));
+        await userEvent.hover(document.getElementById("food")!);
+        expect(screen.getByRole("tooltip")).toHaveTextContent("FoodRaise it to make your population grow.");
+    });
+
+    it("says when the next inhabitant comes, even without the in-game help", async () => {
+        const growing = islandInfo({ growth: { start: 0, end: 12 } });
+        renderPanel({ islandInfo: growing }, gameInfo(), { ...DEFAULT_SETTINGS, inGameHelp: false });
+        await userEvent.hover(document.getElementById("population")!);
+        expect(screen.getByRole("tooltip")).toHaveTextContent(/^Next inhabitant:\d+h \d+m \d+s$/);
     });
 
     it("says when a construction is paused", () => {

@@ -163,12 +163,12 @@ describe("FleetInfoPanel orders", () => {
 
     it("offers auto-land only when a colonist is selected", async () => {
         const { onOptionsChange } = renderPanel({ units: [apicopter, balloon] });
-        expect(button("Auto-land")).toBeEnabled();
-        await userEvent.click(button("Auto-land"));
+        expect(button("Automatic landing")).toBeEnabled();
+        await userEvent.click(button("Automatic landing"));
         expect(onOptionsChange).toHaveBeenCalledWith({ ...ONE_WAY, autoColonize: true });
 
         await userEvent.click(screen.getByRole("img", { name: "balloon" }));
-        expect(button("Auto-land")).toBeDisabled();
+        expect(button("Automatic landing")).toBeDisabled();
     });
 });
 

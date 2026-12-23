@@ -31,10 +31,14 @@ describe("Overlay", () => {
         expect(document.getElementById("units-indicator")).toHaveTextContent("Units 3/20");
         expect(document.getElementById("units-indicator")).not.toHaveClass("full");
         expect(document.getElementById("income-indicator")).toHaveTextContent("Income +7 / +1");
-        expect(document.getElementById("income-indicator")).toHaveAttribute(
-            "title",
-            "Income per cycle: 7 material, 1 ether",
-        );
+    });
+
+    it("gives the income per cycle in the hints of the resource counters", async () => {
+        renderWithGame(<Overlay />);
+        await userEvent.hover(document.getElementById("materials-indicator")!);
+        expect(screen.getByRole("tooltip")).toHaveTextContent("Material+7/cycle");
+        await userEvent.hover(document.getElementById("ether-indicator")!);
+        expect(screen.getByRole("tooltip")).toHaveTextContent("Ether+1/cycle");
     });
 
     it("shows the current research and its progress", () => {

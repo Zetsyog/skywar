@@ -10,6 +10,10 @@ import {
     type UnitInfo,
 } from "@skywar/common";
 import { asset } from "../assets.ts";
+import { FLEET_MODE_HELP, type TitledHelp } from "../help.ts";
+import { useHint } from "../hint.ts";
+import { ConstructionHint } from "./ConstructionHint.tsx";
+import { HintTitle } from "./HintTitle.tsx";
 
 /** What the panel shows the fleet for, with the orders that apply */
 export type FleetPanelMode =
@@ -43,16 +47,46 @@ export interface FleetInfoPanelProps {
 
 const isColonist = (unit: UnitInfo) => unit.capacities.some((c) => c.kind === ShipCapacityType.COLONIZATION);
 
+/** A unit of the fleet; its hint gives its stats (archive/client/jeu/src/inter/pan/Fleet.hx, Lang.hx getShipDesc) */
 function ShipIcon({ unit, selected, onClick }: { unit: UnitInfo; selected: boolean; onClick: () => void }) {
     const lifeProgress = unit.maxLife > 0 ? unit.life / unit.maxLife : 0;
+    const hint = useHint(<ConstructionHint type={unit.type} technologies={[]} unit={unit} />, { force: true });
     return (
-        <div className={"ship-icon" + (selected ? " selected" : "")} onClick={onClick}>
+        <div className={"ship-icon" + (selected ? " selected" : "")} onClick={onClick} {...hint}>
             <img className="icon" alt={unit.type} src={asset(`ship/square/${unit.type}.png`)} />
             <div className="life-bar">
                 <div className="progress" style={{ width: `${lifeProgress * 100}%` }}></div>
                 <span className="life-bar-text">{`${unit.life} / ${unit.maxLife}`}</span>
             </div>
         </div>
+    );
+}
+
+/** A fleet mode button, with its title and description in the hint (Fleet.hx displayStatus) */
+function ModeButton({
+    id,
+    help,
+    active,
+    disabled = false,
+    onClick,
+}: {
+    id: string;
+    help: TitledHelp;
+    active: boolean;
+    disabled?: boolean;
+    onClick: () => void;
+}) {
+    const hint = useHint(<HintTitle title={help.title}>{help.text}</HintTitle>, { force: true });
+    return (
+        <button
+            id={id}
+            className={active ? "active" : ""}
+            aria-label={help.title}
+            aria-pressed={active}
+            disabled={disabled}
+            {...hint}
+            onClick={onClick}
+        />
     );
 }
 
@@ -71,38 +105,57 @@ function ObjectiveSelector({
 }) {
     return (
         <div className="objective-selector">
-            <button
+            <ModeButton
                 id="oneway"
-                className={options.oneShot ? "active" : ""}
-                aria-label="One way"
-                aria-pressed={options.oneShot}
-                title="The fleet goes to the island and comes back if it is occupied"
+                help={FLEET_MODE_HELP.oneWay}
+                active={options.oneShot}
                 onClick={() => {
                     onChange({ ...options, oneShot: true });
                 }}
             />
-            <button
+            <ModeButton
                 id="round"
-                className={options.oneShot ? "" : "active"}
-                aria-label="Continuous attack"
-                aria-pressed={!options.oneShot}
-                title="The fleet attacks the island again and again while it is occupied"
+                help={FLEET_MODE_HELP.round}
+                active={!options.oneShot}
                 onClick={() => {
                     onChange({ ...options, oneShot: false });
                 }}
             />
-            <button
+            <ModeButton
                 id="autodrop"
-                className={hasColonist && options.autoColonize ? "active" : ""}
-                aria-label="Auto-land"
-                aria-pressed={hasColonist && options.autoColonize}
+                help={FLEET_MODE_HELP.autoDrop}
+                active={hasColonist && options.autoColonize}
                 disabled={!hasColonist}
-                title="A unit with colonisation lands on the island if nobody holds it"
                 onClick={() => {
                     onChange({ ...options, autoColonize: !options.autoColonize });
                 }}
             />
         </div>
+    );
+}
+
+/** A target priority, with what it strikes in the hint (Fleet.hx FLEET_STRIKE) */
+function PriorityButton({
+    category,
+    percent,
+    onClick,
+}: {
+    category: BuildingCategory;
+    /** Its chance, when it is chosen */
+    percent: number | undefined;
+    onClick: () => void;
+}) {
+    const text = BUILDING_CATEGORY_TEXTS[category];
+    const hint = useHint(`Strike first ${text.description}`);
+    return (
+        <button
+            className={percent === undefined ? "" : "active"}
+            aria-pressed={percent !== undefined}
+            {...hint}
+            onClick={onClick}
+        >
+            {text.name} <span className="percent">{percent === undefined ? "-" : `${String(percent)}%`}</span>
+        </button>
     );
 }
 
@@ -140,20 +193,15 @@ function PrioritySelector({
                 <ul>
                     {CATEGORIES.map((category) => {
                         const rank = priorities.indexOf(category);
-                        const text = BUILDING_CATEGORY_TEXTS[category];
                         return (
                             <li key={category}>
-                                <button
-                                    className={rank >= 0 ? "active" : ""}
-                                    aria-pressed={rank >= 0}
-                                    title={`Strike ${text.description}`}
+                                <PriorityButton
+                                    category={category}
+                                    percent={rank >= 0 ? percents[rank] : undefined}
                                     onClick={() => {
                                         toggle(category);
                                     }}
-                                >
-                                    {text.name}{" "}
-                                    <span className="percent">{rank >= 0 ? `${String(percents[rank])}%` : "-"}</span>
-                                </button>
+                                />
                             </li>
                         );
                     })}

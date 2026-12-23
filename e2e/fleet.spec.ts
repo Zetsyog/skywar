@@ -115,8 +115,8 @@ test("sends the Balloon to a free island, where it lands", async ({ page }) => {
     // Keep only the Balloon selected
     for (const icon of await page.getByRole("img", { name: APICOPTER }).all()) await icon.click();
     await expect(page.getByRole("img", { name: BALLOON }).locator("..")).toHaveClass(/selected/);
-    await page.getByRole("button", { name: "Auto-land" }).click();
-    await expect(page.getByRole("button", { name: "Auto-land" })).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Automatic landing" }).click();
+    await expect(page.getByRole("button", { name: "Automatic landing" })).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("button", { name: "Send" }).click();
     await expect(page.locator("#send-hint")).toBeVisible();
 

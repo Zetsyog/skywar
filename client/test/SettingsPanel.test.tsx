@@ -24,11 +24,13 @@ describe("SettingsPanel", () => {
         expect(screen.queryByRole("dialog", { name: "Settings" })).not.toBeInTheDocument();
     });
 
-    it("shows the in-game help only while it is on", () => {
+    it("shows the in-game help only while it is on", async () => {
         const { unmount } = renderWithGame(<Overlay />);
-        expect(screen.getByRole("button", { name: "map" })).toHaveAttribute("title");
+        await userEvent.hover(screen.getByRole("button", { name: "map" }));
+        expect(screen.getByRole("tooltip")).toHaveTextContent(/^Map/);
         unmount();
         renderWithGame(<Overlay />, { settings: { ...DEFAULT_SETTINGS, inGameHelp: false } });
-        expect(screen.getByRole("button", { name: "map" })).not.toHaveAttribute("title");
+        await userEvent.hover(screen.getByRole("button", { name: "map" }));
+        expect(screen.queryByRole("tooltip")).toBeNull();
     });
 });

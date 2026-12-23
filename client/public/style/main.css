@@ -1126,3 +1126,74 @@ body {
     font-size: 11px;
     cursor: pointer;
 }
+/*
+    Hint: the tooltip that follows the mouse (archive/client/jeu/src/Inter.hx mcHint)
+*/
+#hint {
+    position: absolute;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    max-width: 220px;
+    padding: 3px 5px;
+    background: #c4b78c;
+    border: 1px solid #6e6040;
+    box-shadow: 3px 3px 4px #00000040;
+    color: #2e2616;
+    font-family: Verdana, sans-serif;
+    font-size: 10px;
+    line-height: 1.35;
+    pointer-events: none;
+    white-space: pre-line;
+}
+
+#hint[hidden],
+#hint:empty {
+    display: none;
+}
+
+#hint .hint-title,
+#hint .hint-name,
+#hint .hint-technology,
+#hint .hint-desc,
+#hint .hint-capacities,
+#hint .hint-center {
+    display: block;
+}
+
+#hint .hint-title {
+    font-size: 12px;
+    text-align: center;
+}
+
+#hint .hint-title + .hint-desc {
+    text-align: center;
+}
+
+#hint .hint-name {
+    font-size: 13px;
+}
+
+#hint .hint-technology {
+    font-size: 14px;
+    font-weight: normal;
+}
+
+#hint .hint-center {
+    text-align: center;
+}
+
+#hint ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+#hint .hint-capacities {
+    color: #448800;
+    font-style: italic;
+}
+
+#hint .hint-lacks {
+    color: #cc0000;
+}
