@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BuildingType, ShipType } from "@skywar/common";
-import { constructionTimeLeft, formatDuration, yardTotalTime } from "../src/time.ts";
+import { constructionTimeLeft, cycleProgress, formatDuration, yardTotalTime } from "../src/time.ts";
 import { construct as yardItem, gameInfo } from "./fixtures.ts";
 
 describe("construction time", () => {
@@ -44,5 +44,22 @@ describe("yard total time", () => {
 
     it("is zero for an empty yard", () => {
         expect(yardTotalTime(game, [], 1_000_000)).toBe(0);
+    });
+});
+
+describe("cycleProgress", () => {
+    const game = gameInfo({ startTime: 1_000_000, tickDuration: 5, cycleTicks: 4 });
+
+    it("says how far the cycle has run and how long is left", () => {
+        expect(cycleProgress(game, 1_000_000)).toEqual({ fraction: 0, msLeft: 20_000 });
+        expect(cycleProgress(game, 1_005_000)).toEqual({ fraction: 0.25, msLeft: 15_000 });
+    });
+
+    it("starts again with each cycle", () => {
+        expect(cycleProgress(game, 1_050_000)).toEqual({ fraction: 0.5, msLeft: 10_000 });
+    });
+
+    it("stays at the start before the game starts", () => {
+        expect(cycleProgress(game, 900_000)).toEqual({ fraction: 0, msLeft: 20_000 });
     });
 });

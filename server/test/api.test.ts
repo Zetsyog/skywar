@@ -418,9 +418,11 @@ describe("HTTP API: research", () => {
         expect(await send(at, "PUT", "/research", { list: [Technology.SHIELDS, Technology.VRILLE] })).toBe(200);
         expect(await send(at, "POST", "/research/swap", { a: 0, b: 1 })).toBe(200);
         expect(player.research.map((r) => r.technology)).toEqual([Technology.VRILLE, Technology.SHIELDS]);
-        expect(await send(at, "PUT", "/research/models", { models: [{ name: "Fast", technologies: [Technology.VRILLE] }] })).toBe(
-            200,
-        );
+        expect(
+            await send(at, "PUT", "/research/models", {
+                models: [{ name: "Fast", technologies: [Technology.VRILLE] }],
+            }),
+        ).toBe(200);
         expect(player.researchModels).toEqual([{ name: "Fast", technologies: [Technology.VRILLE] }]);
 
         player.technologies.push(Technology.ESCORT);

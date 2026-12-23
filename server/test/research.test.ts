@@ -120,9 +120,15 @@ describe("research queue", () => {
     it("refuses another race's, a known or a repeated technology", () => {
         const { game, player } = setupGame();
         player.technologies.push(Technology.SHIELDS);
-        expect(() => { setResearchOrder(game, player.id, [Technology.DANGREN_HERITAGE]); }).toThrow(/race/);
-        expect(() => { setResearchOrder(game, player.id, [Technology.SHIELDS]); }).toThrow(/already/);
-        expect(() => { setResearchOrder(game, player.id, [Technology.VRILLE, Technology.VRILLE]); }).toThrow(/twice/);
+        expect(() => {
+            setResearchOrder(game, player.id, [Technology.DANGREN_HERITAGE]);
+        }).toThrow(/race/);
+        expect(() => {
+            setResearchOrder(game, player.id, [Technology.SHIELDS]);
+        }).toThrow(/already/);
+        expect(() => {
+            setResearchOrder(game, player.id, [Technology.VRILLE, Technology.VRILLE]);
+        }).toThrow(/twice/);
     });
 
     it("swaps two places of the queue", () => {
@@ -179,7 +185,11 @@ describe("technology switches and saved orders", () => {
         const { game, player } = setupGame();
         const model = { name: "A", technologies: [] };
         expect(() => {
-            saveResearchModels(game, player.id, Array.from({ length: 13 }, () => model));
+            saveResearchModels(
+                game,
+                player.id,
+                Array.from({ length: 13 }, () => model),
+            );
         }).toThrow(/At most 12/);
         expect(() => {
             saveResearchModels(game, player.id, [{ name: " ", technologies: [] }]);

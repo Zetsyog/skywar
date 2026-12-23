@@ -39,3 +39,15 @@ export function yardTotalTime(game: GameInfo, yard: readonly DataConstruct[], no
         return total + ticksToMs(game, Math.max(0, ticks));
     }, 0);
 }
+
+/**
+ * @returns how far the current cycle has run, from 0 to 1, and the milliseconds until the next one. Cycles
+ * start on the ticks that are multiples of `cycleTicks`, tick 0 being at `startTime`
+ * (archive/client/jeu/src/Game.hx getCounterInfo, on the cycle counter `_maj`)
+ */
+export function cycleProgress(game: GameInfo, nowMs = Date.now()): { fraction: number; msLeft: number } {
+    const cycleMs = ticksToMs(game, game.attributes.cycleTicks);
+    if (cycleMs <= 0) return { fraction: 0, msLeft: 0 };
+    const elapsed = Math.max(0, nowMs - game.attributes.startTime) % cycleMs;
+    return { fraction: elapsed / cycleMs, msLeft: cycleMs - elapsed };
+}

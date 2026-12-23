@@ -60,6 +60,16 @@ describe("Overlay", () => {
         expect(document.getElementById("units-indicator")).toHaveClass("full");
     });
 
+    it("moves the cycle slider as the cycle runs, and gives the time left in its hint", async () => {
+        vi.spyOn(Date, "now").mockReturnValue(1_000_000 + 7_500);
+        renderWithGame(<Overlay />, { gameInfo: gameInfo({ startTime: 1_000_000, tickDuration: 5, cycleTicks: 2 }) });
+        const slider = screen.getByRole("progressbar", { name: "Cycle" });
+        expect(slider).toHaveAttribute("aria-valuenow", "75");
+        await userEvent.hover(slider);
+        expect(screen.getByRole("tooltip")).toHaveTextContent("Time left before the next cycle0h 0m 2s");
+        vi.restoreAllMocks();
+    });
+
     it("highlights the current screen", () => {
         renderWithGame(<Overlay />, { currentScreen: "isle" });
         expect(screen.getByRole("button", { name: "isle" })).toHaveClass("active");

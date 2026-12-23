@@ -4,7 +4,9 @@ import { asset } from "../assets.ts";
 import { useGame, type Screen } from "../gameContext.ts";
 import { BAR_HELP, SCREEN_HELP } from "../help.ts";
 import { useHint } from "../hint.ts";
+import { useClock } from "../hooks/useClock.ts";
 import { ApiError, remote } from "../remote.ts";
+import { cycleProgress, formatDuration } from "../time.ts";
 import { HintTitle } from "./HintTitle.tsx";
 import { SettingsPanel } from "./SettingsPanel.tsx";
 
@@ -59,6 +61,38 @@ function ResourceIndicator({ amount, income, name, id }: { amount: number; incom
                 </span>
             ))}
         </div>
+    );
+}
+
+/** How often the cycle slider moves, in milliseconds */
+const SLIDER_STEP_MS = 250;
+/** Where the slider runs on the rail of the bottom bar, in its pixels (Inter.hx updateBar: by + m, ly - 2m) */
+const SLIDER_START = 190;
+const SLIDER_LENGTH = 263;
+
+/**
+ * The knob on the rail of the bottom bar, which crosses it once per cycle; its hint gives the time left
+ * (archive/client/jeu/src/Inter.hx mcSlider, updateBar, getSliderHint)
+ */
+function CycleSlider() {
+    const { gameInfo } = useGame();
+    const now = useClock(SLIDER_STEP_MS);
+    const { fraction } = cycleProgress(gameInfo, now);
+    const hint = useHint(
+        () => <HintTitle title={BAR_HELP.cycle}>{formatDuration(cycleProgress(gameInfo).msLeft)}</HintTitle>,
+        { force: true },
+    );
+    return (
+        <img
+            id="cycle-slider"
+            alt=""
+            src={asset("ui/race0/slider.png")}
+            style={{ left: SLIDER_START + fraction * SLIDER_LENGTH }}
+            role="progressbar"
+            aria-label="Cycle"
+            aria-valuenow={Math.round(fraction * 100)}
+            {...hint}
+        />
     );
 }
 
@@ -177,6 +211,7 @@ export function Overlay() {
                 <div id="bottombar">
                     <img alt="" src={asset("ui/race0/border/bot.png")} />
                     <NavigationBar />
+                    <CycleSlider />
                     <ResourceIndicator
                         amount={resources.material}
                         income={resources.income.material}

@@ -24,6 +24,7 @@ import { getPlayer, ownedIslands, ownerOf } from "./game.ts";
 import { fleetOf } from "./island.ts";
 import {
     constructionOrders,
+    cycleTicks,
     isPaused,
     islandCombatStats,
     islandIncome,
@@ -299,6 +300,7 @@ export function gameView(game: Game, viewer: Player | undefined): GameInfo {
             mapWidth: game.mapWidth,
             mapHeight: game.mapHeight,
             tickDuration: game.config.TICK_DURATION,
+            cycleTicks: cycleTicks(game.config),
             currentTime: game.currentTime,
             startTime: game.startTime,
         },

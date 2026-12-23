@@ -1197,3 +1197,10 @@ body {
 #hint .hint-lacks {
     color: #cc0000;
 }
+
+/* The cycle slider on the rail of the bottom bar */
+#cycle-slider {
+    position: absolute;
+    top: 2px;
+    transition: left 250ms linear;
+}

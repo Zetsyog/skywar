@@ -411,6 +411,8 @@ export interface GameInfo extends ResourceObject {
         researchTicksPerTime: number;
         /** Tick duration in seconds */
         tickDuration: number;
+        /** Ticks per cycle: income and per-cycle effects come on the ticks that are multiples of it */
+        cycleTicks: number;
         /** Current time in tick */
         currentTime: number;
         /** Start datetime (in ms) */

@@ -87,6 +87,7 @@ export function gameInfo(attributes: Partial<GameInfo["attributes"]> = {}): Game
             travelTicksPerUnit: 30,
             researchTicksPerTime: 1,
             tickDuration: 5,
+            cycleTicks: 1,
             currentTime: 0,
             startTime: 1_000_000,
             ...attributes,

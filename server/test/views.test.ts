@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 import { BuildingType, IslandNewsKind, Race, ShipCapacityType, ShipType, Technology } from "@skywar/common";
 import { addPlayer } from "../src/game.ts";
 import { addUnits } from "../src/island.ts";
-import { addShipToIsland, enqueueBuildingOrder, productionDuration, startTravel, tick } from "../src/rules/index.ts";
+import {
+    addShipToIsland,
+    cycleTicks,
+    enqueueBuildingOrder,
+    productionDuration,
+    startTravel,
+    tick,
+} from "../src/rules/index.ts";
 import { gameView, islandView } from "../src/views.ts";
 import { placeFinished, setupGame } from "./helpers.ts";
 
@@ -29,7 +36,14 @@ describe("island view", () => {
         expect(view.yard).toHaveLength(1);
         expect(view.fleets[0]?.units).toHaveLength(1);
         expect(view.availableConstructions.length).toBeGreaterThan(0);
-        expect(view.owner).toEqual({ id: owner.id, name: owner.name, race: owner.race, status: owner.status, frags: 0, power: 0 });
+        expect(view.owner).toEqual({
+            id: owner.id,
+            name: owner.name,
+            race: owner.race,
+            status: owner.status,
+            frags: 0,
+            power: 0,
+        });
     });
 
     it("shows unit stats as the owner's technologies make them", () => {
@@ -242,6 +256,7 @@ describe("game view", () => {
         expect(view.players.map((p) => p.name)).toEqual(["Tester", "Rival"]);
         expect(view.islands).toHaveLength(game.islands.length);
         expect(view.tickDuration).toBe(game.config.TICK_DURATION);
+        expect(view.cycleTicks).toBe(cycleTicks(game.config));
         expect(view.currentTime).toBe(game.currentTime);
     });
 });
