@@ -6,6 +6,7 @@ import { isCycleTick, produceIncome, updatePopulation } from "./economy.ts";
 import { runCycleEffects } from "./effects.ts";
 import { updatePlayerStatuses } from "./lifecycle.ts";
 import { updateProductionQueue } from "./production.ts";
+import { updateResearch } from "./research.ts";
 import { updateTravels } from "./travel.ts";
 
 export * from "./buildings.ts";
@@ -17,6 +18,7 @@ export * from "./fleet.ts";
 export * from "./lifecycle.ts";
 export * from "./placement.ts";
 export * from "./production.ts";
+export * from "./research.ts";
 export * from "./travel.ts";
 export * from "./units.ts";
 
@@ -24,7 +26,7 @@ export * from "./units.ts";
  * Advance a game by one tick. Fleets arrive (and fight) first; once per cycle the
  * besieging fleets attack again and unit statuses act. Then each system runs in turn on
  * every island whose owner is still alive: income and building effects come once per
- * cycle. Players left with nothing die last.
+ * cycle. Then every living player researches, and players left with nothing die last.
  */
 export function tick(game: Game) {
     if (game.currentTime === 0) {
@@ -45,6 +47,9 @@ export function tick(game: Game) {
             runCycleEffects(game, owner, island);
         }
         updatePopulation(game, island);
+    }
+    for (const player of game.players) {
+        if (player.status === PlayerStatus.ALIVE) updateResearch(game, player);
     }
     updatePlayerStatuses(game);
     game.currentTime++;

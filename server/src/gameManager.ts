@@ -11,7 +11,11 @@ import {
     DropRequestSchema,
     GameStatus,
     ISLAND_GRID_MAX,
+    EnableTechnologyRequestSchema,
     JoinRequestSchema,
+    ResearchModelsRequestSchema,
+    ResearchOrderRequestSchema,
+    ResearchSwapRequestSchema,
     mapDistance,
     Race,
     SettleRequestSchema,
@@ -32,14 +36,18 @@ import {
     demolishBuilding,
     destroyUnits,
     dropColonists,
+    enableTechnology,
     enqueueBuildingOrder,
     enqueueShipOrder,
     giveUp,
     joinGame,
     modifyTravel,
+    saveResearchModels,
+    setResearchOrder,
     settle,
     startTravel,
     swapProduction,
+    swapResearch,
     tick,
 } from "./rules/index.ts";
 import type { Game, GameConfig, Island, Player } from "./state.ts";
@@ -159,6 +167,36 @@ export class GameManager {
             const { game, player } = playerLocals(res);
             const order = parseBody(SettleRequestSchema, req.body);
             settle(game, player.id, order.islandId, order.x, order.y);
+            sendEmptyOk(res);
+        });
+
+        // research queue
+        this.router.put("/:gid/research", (req, res) => {
+            const { game, player } = playerLocals(res);
+            const order = parseBody(ResearchOrderRequestSchema, req.body);
+            setResearchOrder(game, player.id, order.list);
+            sendEmptyOk(res);
+        });
+
+        this.router.post("/:gid/research/swap", (req, res) => {
+            const { game, player } = playerLocals(res);
+            const order = parseBody(ResearchSwapRequestSchema, req.body);
+            swapResearch(game, player.id, order.a, order.b);
+            sendEmptyOk(res);
+        });
+
+        this.router.put("/:gid/research/models", (req, res) => {
+            const { game, player } = playerLocals(res);
+            const order = parseBody(ResearchModelsRequestSchema, req.body);
+            saveResearchModels(game, player.id, order.models);
+            sendEmptyOk(res);
+        });
+
+        // switch a technology on or off
+        this.router.post("/:gid/technology", (req, res) => {
+            const { game, player } = playerLocals(res);
+            const order = parseBody(EnableTechnologyRequestSchema, req.body);
+            enableTechnology(game, player.id, order.technology, order.enabled);
             sendEmptyOk(res);
         });
 

@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { BuildingCategory, BuildingType, ISLAND_GRID_MAX, Race, ShipType } from "./data.ts";
+import { BuildingCategory, BuildingType, ISLAND_GRID_MAX, Race, ShipType, Technology } from "./data.ts";
+import { MAX_RESEARCH_MODELS } from "./rules/technologies.ts";
 
 /** Most units a player may have (the original's MAX_UNITS) */
 export const MAX_UNITS = 99;
@@ -146,3 +147,45 @@ export const SettleRequestSchema = z.object({
 });
 
 export type SettleRequest = z.infer<typeof SettleRequestSchema>;
+
+const technologyList = z.array(z.enum(Technology)).max(Object.keys(Technology).length);
+
+/**
+ * Body of PUT /game/:gid/research: the whole research queue, first researched first (`SearchOrder`)
+ */
+export const ResearchOrderRequestSchema = z.object({
+    list: technologyList,
+});
+
+export type ResearchOrderRequest = z.infer<typeof ResearchOrderRequestSchema>;
+
+/**
+ * Body of POST /game/:gid/research/swap: swap two places of the research queue (`SearchSwap`)
+ */
+export const ResearchSwapRequestSchema = z.object({
+    a: z.number().int().min(0),
+    b: z.number().int().min(0),
+});
+
+export type ResearchSwapRequest = z.infer<typeof ResearchSwapRequestSchema>;
+
+/**
+ * Body of POST /game/:gid/technology: switch a researched technology on or off (`EnableTec`)
+ */
+export const EnableTechnologyRequestSchema = z.object({
+    technology: z.enum(Technology),
+    enabled: z.boolean(),
+});
+
+export type EnableTechnologyRequest = z.infer<typeof EnableTechnologyRequestSchema>;
+
+/**
+ * Body of PUT /game/:gid/research/models: the saved research orders (`SaveTecModels`)
+ */
+export const ResearchModelsRequestSchema = z.object({
+    models: z
+        .array(z.object({ name: z.string().trim().min(1).max(MAX_PLAYER_NAME), technologies: technologyList }))
+        .max(MAX_RESEARCH_MODELS),
+});
+
+export type ResearchModelsRequest = z.infer<typeof ResearchModelsRequestSchema>;

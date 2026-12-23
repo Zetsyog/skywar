@@ -4,9 +4,9 @@
  * building of its type: the original calls them per building (inferred, the
  * server loop that calls them is not in the archive).
  *
- * TODO(phase-7): Race1 hooks (Mine, Purification tank, Source, Forest, Temple, Stone forge, Magic tree, Fountain)
+ * TODO(phase-7): Race1 hooks (Mine, Purification tank, Source, Forest, Temple, Stone forge, Magic tree)
  */
-import { BuildingType, getBuildingDef, Technology, type Income } from "@skywar/common";
+import { BuildingType, getBuildingDef, ShipStatus, Technology, type Income } from "@skywar/common";
 import { fleetOf } from "../island.ts";
 import type { Game, Island, Player } from "../state.ts";
 import { fireArchimortar } from "./combat/archimortar.ts";
@@ -16,6 +16,9 @@ import { unitStats } from "./units.ts";
 export const RESTORE_REPAIR = 5;
 /** Life given back to every building by a Fire station, per cycle */
 export const FIRE_STATION_REPAIR = 1;
+/** ROYAL_CHIMNEY turns this much ether into this much material, per cycle */
+export const ROYAL_CHIMNEY_ETHER = 1;
+export const ROYAL_CHIMNEY_MATERIAL = 3;
 
 interface BuildingEffect {
     /** Resources added to the island's income, every cycle */
@@ -27,6 +30,27 @@ interface BuildingEffect {
 const NO_INCOME: Income = { material: 0, ether: 0 };
 
 const BUILDING_EFFECTS: Partial<Record<BuildingType, BuildingEffect>> = {
+    // ROYAL_CHIMNEY: the townhall turns ether into material (the rate is from Lang.hx IGH_RESEARCH, the cycle inferred)
+    [BuildingType.TOWNHALL]: {
+        onCycle: (game, owner) => {
+            if (!owner.technologies.includes(Technology.ROYAL_CHIMNEY) || owner.ether < ROYAL_CHIMNEY_ETHER) return;
+            owner.ether -= ROYAL_CHIMNEY_ETHER;
+            owner.material = Math.min(game.config.MAX_RESOURCE, owner.material + ROYAL_CHIMNEY_MATERIAL);
+        },
+    },
+    // archive/com/Race1.hx Fountain.computeTick: STERILIZING_BATH cures one unit per Fountain,
+    // Parasite first, then Poison. Only the owner's units are cured (inferred).
+    [BuildingType.FOUNTAIN]: {
+        onCycle: (_game, owner, island) => {
+            if (!owner.technologies.includes(Technology.STERILIZING_BATH)) return;
+            for (const unit of fleetOf(island, owner.id)?.units ?? []) {
+                const cured = unit.status.includes(ShipStatus.PARASITE) ? ShipStatus.PARASITE : ShipStatus.POISON;
+                if (!unit.status.includes(cured)) continue;
+                unit.status = unit.status.filter((s) => s !== cured);
+                return;
+            }
+        },
+    },
     // archive/com/Race0.hx Quarry.getExtraTickResources
     [BuildingType.QUARRY]: {
         extraIncome: (owner) =>

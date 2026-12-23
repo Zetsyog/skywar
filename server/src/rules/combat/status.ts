@@ -1,9 +1,9 @@
 /**
- * Lasting effects on units, every cycle: Regeneration, Poison, and the cure of Parasite.
+ * Lasting effects on units, every cycle: Regeneration and Poison (STERILIZING_BATH is a Fountain effect).
  * The server loop that applied them is not in the archive: the rules come from the
  * capacity and technology descriptions in archive/com/Datas.hx and Lang.hx.
  */
-import { hasCapacity, ShipCapacityType, ShipStatus, Technology } from "@skywar/common";
+import { hasCapacity, ShipCapacityType, ShipStatus } from "@skywar/common";
 import { getPlayer } from "../../game.ts";
 import type { Game, Player, Unit } from "../../state.ts";
 import { unitStats } from "../units.ts";
@@ -21,9 +21,6 @@ function updateUnit(owner: Player, unit: Unit) {
     }
     if (unit.status.includes(ShipStatus.POISON) && unit.life > POISON_MIN_LIFE) {
         unit.life = Math.max(POISON_MIN_LIFE, unit.life - POISON_LIFE);
-    }
-    if (owner.technologies.includes(Technology.STERILIZING_BATH)) {
-        unit.status = unit.status.filter((s) => s !== ShipStatus.PARASITE);
     }
 }
 

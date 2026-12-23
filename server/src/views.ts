@@ -15,6 +15,7 @@ import {
     type GameInfo,
     type IslandInfo,
     type PlayerInfo,
+    type ResearchInfo,
     type TravelInfo,
     type UnitInfo,
 } from "@skywar/common";
@@ -30,6 +31,8 @@ import {
     playerUnits,
     productionDuration,
     ranking,
+    researchDuration,
+    researchRate,
     targetPercents,
     travelTicksPerUnit,
     unitStats,
@@ -104,7 +107,7 @@ function yardView(game: Game, island: Island): DataConstruct[] {
  */
 export function fullIslandView(game: Game, island: Island): IslandInfo {
     const owner = ownerOf(game, island);
-    const { food } = islandModifiers(island);
+    const { food } = islandModifiers(island, owner?.technologies);
     const { attack, defense } = islandCombatStats(owner, island);
     return {
         type: "islands",
@@ -187,6 +190,21 @@ export function islandView(game: Game, island: Island, viewer: Player | undefine
     return island.ownerId === viewer?.id ? fullIslandView(game, island) : publicIslandView(game, island, viewer);
 }
 
+/**
+ * The research queue with a counter per item, as yardView does
+ */
+function researchView(game: Game, player: Player): ResearchInfo[] {
+    return player.research.map((r, index) => {
+        const duration = researchDuration(game, player, r.technology);
+        let counter = { start: -1, end: -1 + duration };
+        if (index === 0) {
+            const end = game.currentTime + Math.ceil((1 - r.progress) * duration);
+            counter = { start: end - duration, end };
+        }
+        return { technology: r.technology, progress: r.progress, counter };
+    });
+}
+
 function playerResources(game: Game, viewer: Player | undefined): GameInfo["attributes"]["playerResources"] {
     if (!viewer) {
         return {
@@ -197,6 +215,10 @@ function playerResources(game: Game, viewer: Player | undefined): GameInfo["attr
             income: { material: 0, ether: 0 },
             technologies: [],
             targetPercents: [],
+            research: [],
+            researchRate: 1,
+            disabledTechnologies: [],
+            researchModels: [],
         };
     }
     const income = { material: 0, ether: 0 };
@@ -213,6 +235,10 @@ function playerResources(game: Game, viewer: Player | undefined): GameInfo["attr
         income,
         technologies: [...viewer.technologies],
         targetPercents: targetPercents(viewer),
+        research: researchView(game, viewer),
+        researchRate: researchRate(game, viewer),
+        disabledTechnologies: [...viewer.disabledTechnologies],
+        researchModels: viewer.researchModels.map((m) => ({ name: m.name, technologies: [...m.technologies] })),
     };
 }
 

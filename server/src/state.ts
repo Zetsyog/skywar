@@ -97,8 +97,26 @@ export interface Player {
     power: number;
     /** Townhalls of other players destroyed */
     frags: number;
-    researchBonus: number;
     /** Researched technologies */
+    technologies: Technology[];
+    /** Researched technologies switched off (only ESCORT can be) */
+    disabledTechnologies: Technology[];
+    /** Research queue: the head progresses */
+    research: Research[];
+    /** Research orders saved for later games (`TecModel`) */
+    researchModels: ResearchModel[];
+}
+
+/** A technology in the research queue (`DataResearch`) */
+export interface Research {
+    technology: Technology;
+    /** From 0 to 1 */
+    progress: number;
+}
+
+/** A saved research order (`TecModel` in archive/com/Datas.hx) */
+export interface ResearchModel {
+    name: string;
     technologies: Technology[];
 }
 

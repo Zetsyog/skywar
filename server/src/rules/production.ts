@@ -15,7 +15,8 @@ import {
     type Cost,
     type Lack,
     type ShipDef,
-    type ShipType,
+    ShipType,
+    Technology,
 } from "@skywar/common";
 import { getIsland, getPlayer, newBuildingId, newUnitId, ownerOf } from "../game.ts";
 import { addUnits, hasBuilding } from "../island.ts";
@@ -25,12 +26,24 @@ import type { Game, GameConfig, Island, Player, Production, Unit } from "../stat
 import { NEVER, populationBuildBonus } from "./economy.ts";
 import { GameRuleError } from "./errors.ts";
 import { brokenUniqueness, checkBuildingPlacement } from "./placement.ts";
+import { isTechnologyActive } from "./research.ts";
 import { hasRoomForShip } from "./units.ts";
 
 const logger = getLogger("production");
 
 /** Ship build time multiplier per finished Factory (`Factory.SHIP_PRODUCTION_FACTOR`) */
 export const FACTORY_SHIP_FACTOR = 0.9;
+/** Build time factors of technologies (archive/com/Race0.hx, archive/com/ShipLogic.hx getIsleBuildTime) */
+export const VRILLE_FACTOR = 0.5;
+export const MARTIAL_LAW_FACTOR = 1.25;
+export const SEWING_MACHINE_FACTOR = 0.7;
+const SEWING_MACHINE_SHIPS: readonly ShipType[] = [
+    ShipType.BALLOON,
+    ShipType.BOMBER,
+    ShipType.MIRE,
+    ShipType.ATLAS,
+    ShipType.DRAKKAR,
+];
 
 /** Most items of a yard that may be started at once (archive/web/src/Yard.hx swapProduction) */
 export const MAX_STARTED_PRODUCTIONS = 3;
@@ -110,11 +123,19 @@ export function isPaused(game: Game, island: Island, production: Production): bo
 /**
  * @returns the build time of a building on an island, in ticks, before the population bonus
  */
-export function buildingBuildTime(config: GameConfig, island: Island, def: BuildingDef): number {
+export function buildingBuildTime(
+    config: GameConfig,
+    island: Island,
+    def: BuildingDef,
+    technologies: readonly Technology[] = [],
+): number {
     const baseTime = def.baseBuildTime * config.TIME_FACTOR * config.BUILDING_BTIME_RATIO;
     let bonus = 1.0;
-    if (def.race === Race.RACE0 && hasBuilding(island, BuildingType.ARCHITECT)) {
-        bonus *= 0.7;
+    // archive/com/Race0.hx Race0Building.getIsleBuildTime
+    if (def.race === Race.RACE0) {
+        if (def.type === BuildingType.QUARRY && technologies.includes(Technology.VRILLE)) bonus *= VRILLE_FACTOR;
+        if (hasBuilding(island, BuildingType.ARCHITECT)) bonus *= 0.7;
+        if (technologies.includes(Technology.MARTIAL_LAW)) bonus *= MARTIAL_LAW_FACTOR;
     }
     return Math.max(1, Math.floor(baseTime * bonus));
 }
@@ -122,9 +143,18 @@ export function buildingBuildTime(config: GameConfig, island: Island, def: Build
 /**
  * @returns the build time of a ship on an island, in ticks, before the population bonus
  */
-export function shipBuildTime(config: GameConfig, island: Island, def: ShipDef): number {
+export function shipBuildTime(
+    config: GameConfig,
+    island: Island,
+    def: ShipDef,
+    technologies: readonly Technology[] = [],
+): number {
     const baseTime = def.baseBuildTime * config.TIME_FACTOR * config.SHIP_BTIME_RATIO;
     let bonus = 1.0;
+    // archive/com/ShipLogic.hx getIsleBuildTime
+    if (SEWING_MACHINE_SHIPS.includes(def.type) && technologies.includes(Technology.SEWING_MACHINE)) {
+        bonus *= SEWING_MACHINE_FACTOR;
+    }
     if (def.race === Race.RACE0 && hasBuilding(island, BuildingType.ARCHITECT)) {
         bonus *= 0.8;
     }
@@ -143,15 +173,16 @@ export function shipBuildTime(config: GameConfig, island: Island, def: ShipDef):
  */
 export function productionDuration(game: Game, island: Island, production: Production): number {
     if (island.population === 0) return NEVER;
+    const technologies = ownerOf(game, island)?.technologies ?? [];
     let islandTime: number;
     if (production.kind === "building") {
         const def = getBuildingDef(production.type);
         if (!def) return NEVER;
-        islandTime = buildingBuildTime(game.config, island, def);
+        islandTime = buildingBuildTime(game.config, island, def, technologies);
     } else {
         const def = getShipDef(production.type);
         if (!def) return NEVER;
-        islandTime = shipBuildTime(game.config, island, def);
+        islandTime = shipBuildTime(game.config, island, def, technologies);
     }
     return Math.max(1, Math.round(populationBuildBonus(island.population) * islandTime));
 }
@@ -381,6 +412,7 @@ export function updateProductionQueue(game: Game, island: Island) {
         island.population -= production.cost.population;
         addShipToIsland(game, island, production.type);
         island.news.push({ tick: game.currentTime, kind: IslandNewsKind.NEW_SHIP, ship: production.type });
+        addEscort(game, player, island, production.type);
     } else {
         island.news.push({ tick: game.currentTime, kind: IslandNewsKind.NEW_BUILDING, building: production.type });
     }
@@ -388,6 +420,20 @@ export function updateProductionQueue(game: Game, island: Island) {
     island.yard.shift();
     // the next item starts at once, as in Yard.computeProduction
     startNextProduction(game, island);
+}
+
+/**
+ * ESCORT: a finished ship that is not an Apicopter comes with an Apicopter,
+ * when the island has an inhabitant to spare (archive/web/src/Yard.hx computeProduction)
+ */
+function addEscort(game: Game, player: Player, island: Island, type: ShipType) {
+    if (type === ShipType.APICOPTER || !isTechnologyActive(player, Technology.ESCORT)) return;
+    const def = getShipDef(ShipType.APICOPTER);
+    if (!def || island.population <= 1 || !hasRoomForShip(game, player, ShipType.APICOPTER)) return;
+    island.population -= 1;
+    addShipToIsland(game, island, ShipType.APICOPTER);
+    addPower(player, def.cost);
+    island.news.push({ tick: game.currentTime, kind: IslandNewsKind.NEW_SHIP, ship: ShipType.APICOPTER });
 }
 
 /**

@@ -171,6 +171,10 @@ describe("game view", () => {
             income: { material: 7, ether: 0 },
             technologies: [],
             targetPercents: [],
+            research: [],
+            researchRate: 1,
+            disabledTechnologies: [],
+            researchModels: [],
         });
         expect(gameView(game, rival).attributes.playerResources).toEqual({
             material: 11,
@@ -180,6 +184,10 @@ describe("game view", () => {
             income: { material: 0, ether: 0 },
             technologies: [],
             targetPercents: [],
+            research: [],
+            researchRate: 1,
+            disabledTechnologies: [],
+            researchModels: [],
         });
     });
 

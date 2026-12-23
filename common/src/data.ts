@@ -195,6 +195,22 @@ export interface Counter {
 }
 
 /**
+ * A technology in the research queue. Like a yard item, the counter gives the expected start
+ * and end ticks of the first one; for the others start is -1 and end - start the duration.
+ */
+export interface ResearchInfo {
+    technology: Technology;
+    progress: number;
+    counter: Counter;
+}
+
+/** A saved research order */
+export interface ResearchModelInfo {
+    name: string;
+    technologies: Technology[];
+}
+
+/**
  * A construction order is an object that holds information about
  * a construction.
  * It can be sent to the server to add a construction to the queue
@@ -377,6 +393,14 @@ export interface GameInfo extends ResourceObject {
             technologies: Technology[];
             /** The chance of each target priority of a fleet, by rank, highest first */
             targetPercents: number[];
+            /** The research queue: the first item progresses, the others wait */
+            research: ResearchInfo[];
+            /** Research time multiplier, below 1 when faster */
+            researchRate: number;
+            /** Researched technologies switched off */
+            disabledTechnologies: Technology[];
+            /** Saved research orders */
+            researchModels: ResearchModelInfo[];
         };
         /** Fleets in flight the player can see: their own for now */
         travels: TravelInfo[];

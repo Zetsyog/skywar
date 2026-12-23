@@ -6,6 +6,7 @@ import {
     type Income,
     type IslandModifier,
 } from "@skywar/common";
+import { ownerOf } from "../game.ts";
 import { hasBuilding } from "../island.ts";
 import { getLogger } from "../logger.ts";
 import type { Game, GameConfig, Island, Player } from "../state.ts";
@@ -38,7 +39,7 @@ export function isCycleTick(game: Game): boolean {
  * A Windmill adds food per Field: derived here, where the original updated it
  * in WindMill.built / destroyed and Field.built / destroyed.
  */
-export function islandModifiers(island: Island): IslandModifier {
+export function islandModifiers(island: Island, technologies: readonly Technology[] = []): IslandModifier {
     const total: IslandModifier = { food: 0, attack: 0, defense: 0, view: 0 };
     for (const building of island.placedBuildings) {
         if (building.progress < 1) continue;
@@ -49,10 +50,12 @@ export function islandModifiers(island: Island): IslandModifier {
         total.defense += mod.defense;
         total.view += mod.view;
     }
-    if (hasBuilding(island, BuildingType.WINDMILL)) {
-        const fields = island.placedBuildings.filter((b) => b.type === BuildingType.FIELD && b.progress >= 1).length;
-        total.food += fields * WINDMILL_FIELD_FOOD;
-    }
+    const fields = island.placedBuildings.filter((b) => b.type === BuildingType.FIELD && b.progress >= 1).length;
+    if (hasBuilding(island, BuildingType.WINDMILL)) total.food += fields * WINDMILL_FIELD_FOOD;
+    // archive/com/Race0.hx Field.built
+    if (technologies.includes(Technology.FERTILIZER)) total.food += fields * FERTILIZER_FIELD_FOOD;
+    if (technologies.includes(Technology.TRACTOR)) total.food += fields * TRACTOR_FIELD_FOOD;
+    if (technologies.includes(Technology.BREEDING)) total.food += BREEDING_FOOD;
     return total;
 }
 
@@ -62,6 +65,11 @@ export function islandModifiers(island: Island): IslandModifier {
  */
 export const ISLAND_BASE_ATTACK = 1;
 export const ISLAND_BASE_DEFENSE = 1;
+/** Food per Field with FERTILIZER and TRACTOR (archive/com/GamePlay.hx TEC_FERTILIZER_BONUS, TEC_TRACTOR_BONUS) */
+export const FERTILIZER_FIELD_FOOD = 2;
+export const TRACTOR_FIELD_FOOD = 4;
+/** Food per island with BREEDING (archive/com/GamePlay.hx BREEDING_BONUS; where it applies is inferred) */
+export const BREEDING_FOOD = 3;
 /** archive/com/GamePlay.hx doMilitaryService */
 export const MILITARY_SERVICE_BONUS = 1;
 /** Attack added by STAKES (docs/ROADMAP.md, Phase 5, from the research description) */
@@ -72,10 +80,10 @@ export const STAKES_ATTACK_BONUS = 2;
  * (inhabitants die per `10 × defense` damage), for its owner
  */
 export function islandCombatStats(owner: Player | undefined, island: Island): { attack: number; defense: number } {
-    const modifiers = islandModifiers(island);
+    const technologies = owner?.technologies ?? [];
+    const modifiers = islandModifiers(island, technologies);
     let attack = ISLAND_BASE_ATTACK + modifiers.attack;
     let defense = ISLAND_BASE_DEFENSE + modifiers.defense;
-    const technologies = owner?.technologies ?? [];
     if (technologies.includes(Technology.MILITARY_SERVICE)) {
         attack += MILITARY_SERVICE_BONUS;
         defense += MILITARY_SERVICE_BONUS;
@@ -148,7 +156,7 @@ export function produceIncome(game: Game, owner: Player, island: Island) {
  */
 export function updatePopulation(game: Game, island: Island) {
     const { config, currentTime } = game;
-    const food = islandModifiers(island).food;
+    const food = islandModifiers(island, ownerOf(game, island)?.technologies).food;
     const elapsed = currentTime - island.lastPopulationGainTick;
 
     const growTime = populationGrowTime(config, food, island.population);

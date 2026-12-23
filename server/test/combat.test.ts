@@ -353,15 +353,6 @@ describe("every cycle", () => {
         expect([a!.life, b!.life]).toEqual([19, 1]);
     });
 
-    it("cures Parasite with STERILIZING_BATH", () => {
-        const { game, attacker, home } = setup();
-        attacker.technologies.push(Technology.STERILIZING_BATH);
-        const [a] = station(home, 0, units(game, ShipType.APICOPTER, 1));
-        a!.status.push(ShipStatus.PARASITE);
-        updateUnitStatuses(game);
-        expect(a!.status).toEqual([]);
-    });
-
     it("the Archimortar hits the nearest enemy island in range", () => {
         const { game, attacker, home, target } = setup();
         placeFinished(target, BuildingType.WEAVER, 12, 12);

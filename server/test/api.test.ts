@@ -1,7 +1,7 @@
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { BuildingType, GameStatus, Race, ShipType, Tile } from "@skywar/common";
+import { BuildingType, GameStatus, Race, ShipType, Technology, Tile } from "@skywar/common";
 import { createApp, type AppOptions } from "../src/app.ts";
 import { getIsland, setStatus } from "../src/game.ts";
 import { GameManager } from "../src/gameManager.ts";
@@ -397,5 +397,50 @@ describe("HTTP API: joining a game", () => {
         expect((await send(at, "/game/0/giveup", {}, bob.json.data.attributes.playerId)).status).toBe(200);
         expect(game.status).toBe(GameStatus.END);
         lobby.close();
+    });
+});
+
+describe("HTTP API: research", () => {
+    async function send(at: string, method: string, path: string, body: unknown) {
+        const res = await fetch(at + path, {
+            method,
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(body),
+        });
+        return res.status;
+    }
+
+    it("sets, swaps and saves the research orders, and switches ESCORT", async () => {
+        const started = await startServer();
+        const player = started.manager.getGame(0)!.players[0]!;
+        const at = started.base + "/game/0";
+
+        expect(await send(at, "PUT", "/research", { list: [Technology.SHIELDS, Technology.VRILLE] })).toBe(200);
+        expect(await send(at, "POST", "/research/swap", { a: 0, b: 1 })).toBe(200);
+        expect(player.research.map((r) => r.technology)).toEqual([Technology.VRILLE, Technology.SHIELDS]);
+        expect(await send(at, "PUT", "/research/models", { models: [{ name: "Fast", technologies: [Technology.VRILLE] }] })).toBe(
+            200,
+        );
+        expect(player.researchModels).toEqual([{ name: "Fast", technologies: [Technology.VRILLE] }]);
+
+        player.technologies.push(Technology.ESCORT);
+        expect(await send(at, "POST", "/technology", { technology: Technology.ESCORT, enabled: false })).toBe(200);
+        expect(player.disabledTechnologies).toEqual([Technology.ESCORT]);
+
+        const doc = (await (await fetch(at)).json()) as {
+            data: { attributes: { playerResources: { research: unknown[]; disabledTechnologies: string[] } } };
+        };
+        expect(doc.data.attributes.playerResources.research).toHaveLength(2);
+        expect(doc.data.attributes.playerResources.disabledTechnologies).toEqual([Technology.ESCORT]);
+        started.server.close();
+    });
+
+    it("refuses bad orders with 400", async () => {
+        const at = base + "/game/0";
+        expect(await send(at, "PUT", "/research", { list: ["NOPE"] })).toBe(400);
+        expect(await send(at, "PUT", "/research", { list: [Technology.DANGREN_HERITAGE] })).toBe(400);
+        expect(await send(at, "POST", "/research/swap", { a: 5, b: 6 })).toBe(400);
+        expect(await send(at, "POST", "/technology", { technology: Technology.SHIELDS, enabled: true })).toBe(400);
+        expect(await send(at, "PUT", "/research/models", { models: [{ name: "", technologies: [] }] })).toBe(400);
     });
 });
