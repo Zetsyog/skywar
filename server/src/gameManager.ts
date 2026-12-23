@@ -25,6 +25,7 @@ import {
     YardCancelRequestSchema,
     YardSwapRequestSchema,
 } from "@skywar/common";
+import { GameEvents, type GameUpdate } from "./events.ts";
 import { createGame, getIsland, getPlayer } from "./game.ts";
 import { getLogger } from "./logger.ts";
 import { HttpError, sendEmptyOk, sendOk } from "./network.ts";
@@ -114,6 +115,11 @@ function resolvePlayer(req: Request, game: Game, isDevGame: boolean): Player | u
     return player;
 }
 
+/** What a game's event stream says: public, so it needs no player */
+function gameUpdate(game: Game): GameUpdate {
+    return { tick: game.currentTime, status: game.status };
+}
+
 export interface StartGameOptions {
     /** Create fake players, give player 0 the first island and a starting fleet */
     devSeed?: boolean;
@@ -127,6 +133,8 @@ export class GameManager {
     /** Games seeded for development: a request without a player is player 0's */
     private devGames = new Set<number>();
     router: Router = Router();
+    /** Open event streams, told about every tick and every accepted order */
+    events = new GameEvents();
     private nextGameId = 0;
     private timer: NodeJS.Timeout | undefined;
 
@@ -145,7 +153,19 @@ export class GameManager {
             }
             res.locals.game = game;
             res.locals.player = resolvePlayer(req, game, this.devGames.has(game.id));
+            // An accepted order changes the game: tell its clients (joins too, for the lobbies)
+            if (req.method !== "GET") {
+                res.on("finish", () => {
+                    if (res.statusCode < 400) this.publish(game);
+                });
+            }
             next();
+        });
+
+        // push updates (server-sent events)
+        this.router.get("/:gid/events", (req, res) => {
+            const { game } = locals(res);
+            this.events.subscribe(game.id, req, res, gameUpdate(game));
         });
 
         // game info
@@ -322,6 +342,7 @@ export class GameManager {
             if (game.status !== GameStatus.PLAY) continue;
             try {
                 tick(game);
+                this.publish(game);
             } catch (e) {
                 logger.error(
                     "game %d: tick %d failed: %s",
@@ -355,6 +376,11 @@ export class GameManager {
     stop() {
         clearTimeout(this.timer);
         this.timer = undefined;
+        this.events.close();
+    }
+
+    private publish(game: Game) {
+        this.events.publish(game.id, gameUpdate(game));
     }
 
     startGame(seed: string, options: StartGameOptions = {}): Game {
