@@ -1,13 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { GameInfo, IslandInfo } from "@skywar/common";
-import { failOnPageErrors, getGame } from "./helpers.ts";
+import { failOnPageErrors, getGame, initialMapScroll, MAP_MARGIN } from "./helpers.ts";
 
 // Playwright loads @skywar/common without the "source" condition: import only types from it, not enums
 const APICOPTER = "apicopter";
 const BALLOON = "balloon";
 
 /** From client/src/components/MapScreen.tsx */
-const MARGIN = 60;
+const MARGIN = MAP_MARGIN;
 const SHIP_ICON_LEN = 22;
 /** A Balloon's range, from common/src/rules/ships.ts */
 const BALLOON_RANGE = 300;
@@ -45,13 +45,18 @@ async function mapBox(page: Page) {
 async function scrollTo(page: Page, game: GameInfo, target: Point): Promise<Point> {
     const box = await mapBox(page);
     const canvas = page.locator("#map-screen canvas");
-    const islands = game.attributes.islands.map(worldPos);
-    const visible = islands.find((p) => p.x < box.width - 20 && p.y < box.height - BOTTOM_BAR);
+    const current = initialMapScroll(game, box);
+    const islands = game.attributes.islands.map((island) => {
+        const p = worldPos(island);
+        return { x: p.x - current.x, y: p.y - current.y };
+    });
+    const visible = islands.find((p) => p.x > 20 && p.y > 20 && p.x < box.width - 20 && p.y < box.height - BOTTOM_BAR);
     if (!visible) throw new Error("no island in the visible part of the map");
 
-    // Pixi shows a pointer over an island once its scene accepts events
+    // Pixi shows a pointer over an island once its scene accepts events. An island's position is the
+    // top corner of its centre tile, whose middle is 2 px lower.
     await expect(async () => {
-        await page.mouse.move(box.x + visible.x, box.y + visible.y);
+        await page.mouse.move(box.x + visible.x, box.y + visible.y + 2);
         await expect(canvas).toHaveCSS("cursor", "pointer", { timeout: 500 });
     }).toPass();
 
@@ -61,20 +66,23 @@ async function scrollTo(page: Page, game: GameInfo, target: Point): Promise<Poin
         x: clamp(target.x - box.width / 2, 0, worldWidth - box.width),
         y: clamp(target.y - (box.height - BOTTOM_BAR) / 2, 0, worldHeight - box.height),
     };
-    // A start point far from every island, whose end point stays on the canvas
+    // Drag by what is left to scroll, from a point far from every island whose end point stays on the canvas
+    const drag = { x: scroll.x - current.x, y: scroll.y - current.y };
     let start: Point | undefined;
     for (let x = box.width - 20; x > 20 && !start; x -= 10) {
         for (let y = box.height - BOTTOM_BAR; y > 20 && !start; y -= 10) {
-            const end = { x: x - scroll.x, y: y - scroll.y };
-            if (end.x < 10 || end.y < 10) continue;
+            const end = { x: x - drag.x, y: y - drag.y };
+            if (end.x < 10 || end.y < 10 || end.x > box.width - 10 || end.y > box.height - BOTTOM_BAR) continue;
             if (islands.every((p) => distance(p, { x, y }) > 50)) start = { x, y };
         }
     }
     if (!start) throw new Error("no empty water to drag the map from");
-    await page.mouse.move(box.x + start.x, box.y + start.y);
-    await page.mouse.down();
-    await page.mouse.move(box.x + start.x - scroll.x, box.y + start.y - scroll.y, { steps: 20 });
-    await page.mouse.up();
+    if (drag.x !== 0 || drag.y !== 0) {
+        await page.mouse.move(box.x + start.x, box.y + start.y);
+        await page.mouse.down();
+        await page.mouse.move(box.x + start.x - drag.x, box.y + start.y - drag.y, { steps: 20 });
+        await page.mouse.up();
+    }
     return scroll;
 }
 

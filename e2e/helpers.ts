@@ -6,6 +6,25 @@ const ORIGIN = { x: 250, y: -150 };
 const TILE_W = 60;
 const TILE_H = 30;
 
+/** Margin added around the world by client/src/components/MapScreen.tsx */
+export const MAP_MARGIN = 60;
+
+/**
+ * @returns the map's scroll when it opens: a world point p is drawn at p - scroll. The map opens
+ * centred on the player's first island, clamped to the world as pixi-viewport's clamp plugin does
+ * (centred when the world is smaller than the screen).
+ */
+export function initialMapScroll(game: GameInfo, box: { width: number; height: number }): { x: number; y: number } {
+    const home = game.attributes.islands.find((i) => i.attributes.owner?.id === game.attributes.playerId);
+    if (!home) throw new Error("the player has no island");
+    const corner = (center: number, screen: number, size: number) =>
+        size < screen ? (size - screen) / 2 : Math.min(Math.max(center - screen / 2, 0), size - screen);
+    return {
+        x: corner(home.attributes.x + MAP_MARGIN, box.width, game.attributes.mapWidth + 2 * MAP_MARGIN),
+        y: corner(home.attributes.y + MAP_MARGIN, box.height, game.attributes.mapHeight + 2 * MAP_MARGIN),
+    };
+}
+
 /** Fail the test on any uncaught error in the page */
 export function failOnPageErrors(page: Page) {
     page.on("pageerror", (error) => {
