@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { BuildingType, ISLAND_GRID_MAX, Tile } from "@skywar/common";
-import { checkBuilding, checkBuildingPlacement } from "../src/rules/index.ts";
-import { setupGame } from "./helpers.ts";
+import { attachIslandToPlayer, getIsland } from "../src/game.ts";
+import { checkBuilding, checkBuildingPlacement, enqueueBuildingOrder } from "../src/rules/index.ts";
+import { placeFinished, setupGame } from "./helpers.ts";
 
 describe("building placement", () => {
     it("accepts coordinate 0", () => {
@@ -25,5 +26,71 @@ describe("building placement", () => {
         const { game, player, island } = setupGame();
         island.grid[7]![7] = Tile.EMPTY;
         expect(checkBuildingPlacement(game, player, island, BuildingType.FARM, 7, 7)).toBe("Cannot build on void");
+    });
+
+    it("accepts the far corner of the grid", () => {
+        const { game, player, island } = setupGame();
+        const max = ISLAND_GRID_MAX - 1;
+        expect(checkBuildingPlacement(game, player, island, BuildingType.FARM, max, max)).toBeNull();
+    });
+
+    it("refuses a big building when one tile of its footprint is void", () => {
+        const { game, player, island } = setupGame();
+        island.grid[13]![11] = Tile.EMPTY; // (x+1, y-1) of an anchor at (12, 12)
+        expect(checkBuildingPlacement(game, player, island, BuildingType.TOWNHALL, 12, 12)).toBe(
+            "Cannot build on void",
+        );
+    });
+
+    it.each([
+        [12, 12],
+        [13, 11],
+        [12, 11],
+        [13, 12],
+    ])("refuses a building on tile (%i, %i) of a built 2×2", (x, y) => {
+        const { game, player, island } = setupGame();
+        placeFinished(island, BuildingType.TOWNHALL, 12, 12);
+        expect(checkBuildingPlacement(game, player, island, BuildingType.FARM, x, y)).toBe(
+            "There is already a building here",
+        );
+    });
+
+    it("accepts a building next to a 2×2", () => {
+        const { game, player, island } = setupGame();
+        placeFinished(island, BuildingType.TOWNHALL, 12, 12);
+        expect(checkBuildingPlacement(game, player, island, BuildingType.FARM, 14, 12)).toBeNull();
+        expect(checkBuildingPlacement(game, player, island, BuildingType.FARM, 12, 10)).toBeNull();
+    });
+
+    it("refuses a big building that would overlap a queued one", () => {
+        const { game, player, island } = setupGame(10_000, 10_000);
+        enqueueBuildingOrder(game, 0, 0, BuildingType.WEAVER, 10, 10);
+        enqueueBuildingOrder(game, 0, 0, BuildingType.WEAVER, 14, 14); // waits behind the first one
+        expect(checkBuildingPlacement(game, player, island, BuildingType.FIELD, 13, 15)).toBe(
+            "A building is already planned here",
+        );
+    });
+
+    it("refuses a second unique building on another island of the same player", () => {
+        const { game, player, island } = setupGame();
+        placeFinished(island, BuildingType.TOWNHALL, 12, 12);
+        attachIslandToPlayer(game, player.id, 1);
+        const other = getIsland(game, 1)!;
+        other.grid = other.grid.map((col) => col.map(() => Tile.DIRT));
+        expect(checkBuildingPlacement(game, player, other, BuildingType.TOWNHALL, 12, 12)).toBe(
+            "This building is unique and you already have one",
+        );
+    });
+
+    it("allows one building unique per island on each island", () => {
+        const { game, player, island } = setupGame();
+        placeFinished(island, BuildingType.QUARRY, 12, 12);
+        expect(checkBuildingPlacement(game, player, island, BuildingType.QUARRY, 20, 20)).toBe(
+            "This building is unique per island and this island already has one",
+        );
+        attachIslandToPlayer(game, player.id, 1);
+        const other = getIsland(game, 1)!;
+        other.grid = other.grid.map((col) => col.map(() => Tile.DIRT));
+        expect(checkBuildingPlacement(game, player, other, BuildingType.QUARRY, 12, 12)).toBeNull();
     });
 });
