@@ -2,35 +2,22 @@ import { useEffect, useState } from "react";
 import {
     constructionName,
     type AttackSummary,
-    type BuildingType,
     type FightActor,
     type FightEvent,
     type FightInfo,
     type PlayerInfo,
-    type ShipType,
 } from "@skywar/common";
 import { remote } from "../remote.ts";
-
-function nameOf(players: readonly PlayerInfo[], id: number | null): string {
-    return players.find((p) => p.id === id)?.name ?? "nobody";
-}
-
-/** "2 Apicopter, 1 Drakkar" */
-function countTypes(types: readonly (BuildingType | ShipType)[]): string {
-    if (types.length === 0) return "none";
-    const counts = new Map<BuildingType | ShipType, number>();
-    for (const type of types) counts.set(type, (counts.get(type) ?? 0) + 1);
-    return [...counts].map(([type, n]) => `${n.toString()} ${constructionName(type)}`).join(", ");
-}
+import { countTypes, playerName } from "../report.ts";
 
 /** The summary of an attack (`DataAttack`), as the original's war panel lists it */
 function Summary({ attack, players }: { attack: AttackSummary; players: readonly PlayerInfo[] }) {
     return (
         <dl className="attack-summary">
             <dt>Attacker</dt>
-            <dd>{nameOf(players, attack.attackerId)}</dd>
+            <dd>{playerName(players, attack.attackerId)}</dd>
             <dt>Defender</dt>
-            <dd>{nameOf(players, attack.defenderId)}</dd>
+            <dd>{playerName(players, attack.defenderId)}</dd>
             <dt>Damage by the attacker</dt>
             <dd>{attack.attackerDamage}</dd>
             <dt>Damage by the defending ships</dt>

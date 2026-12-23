@@ -227,17 +227,17 @@ describe("IslandInfoPanel", () => {
         });
         renderPanel({ islandInfo: news });
         await userEvent.click(screen.getByRole("img", { name: "Activity" }));
-        const items = document.querySelectorAll(".news li");
+        const items = document.querySelectorAll(".war-card");
         expect(items).toHaveLength(3);
-        expect(items[0]).toHaveTextContent(/Atlas built$/);
-        expect(items[1]).toHaveTextContent(/Farm built$/);
-        expect(items[2]).toHaveTextContent(/An inhabitant starved$/);
+        expect(items[0]).toHaveTextContent(/Atlas is ready\.$/);
+        expect(items[1]).toHaveTextContent(/The Farm is working\.$/);
+        expect(items[2]).toHaveTextContent(/An inhabitant starved\.$/);
     });
 
     it("names the player who colonised the island", async () => {
         renderPanel({ islandInfo: islandInfo({ events: [{ tick: 4, kind: IslandNewsKind.COLONIZE, playerId: 0 }] }) });
         await userEvent.click(screen.getByRole("img", { name: "Activity" }));
-        expect(document.querySelector(".news li")).toHaveTextContent(/Tester takes control of the island$/);
+        expect(document.querySelector(".war-card")).toHaveTextContent(/Tester takes control of the island!$/);
     });
 
     it("opens the report of an attack with its fight history", async () => {
@@ -280,7 +280,7 @@ describe("IslandInfoPanel", () => {
         });
         renderPanel({ islandInfo: islandInfo({ events: [{ tick: 5, kind: IslandNewsKind.ATTACK, attack }] }) });
         await userEvent.click(screen.getByRole("img", { name: "Activity" }));
-        expect(document.querySelector(".news li")).toHaveTextContent(/Tester attacks the island/);
+        expect(document.querySelector(".war-card")).toHaveTextContent(/Tester attacks!/);
         await userEvent.click(screen.getByRole("button", { name: "Report" }));
         expect(screen.getByText("1 Apicopter")).toBeInTheDocument();
         expect(await screen.findByText("Drakkar #1 hits Apicopter #2 for 15")).toBeInTheDocument();

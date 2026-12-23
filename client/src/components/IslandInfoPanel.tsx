@@ -3,15 +3,11 @@ import {
     constructionName,
     isBuildingType,
     isShipType,
-    IslandNewsKind,
     MAX_SHIP_ORDER,
-    type AttackSummary,
     type BuildingType,
     type ConstructionOrder,
     type DataConstruct,
     type IslandInfo,
-    type IslandNews,
-    type PlayerInfo,
     type ShipType,
     type Tile,
 } from "@skywar/common";
@@ -21,7 +17,7 @@ import { ISLAND_HELP, TAB_HELP } from "../help.ts";
 import { geyserLacks } from "../lacks.ts";
 import { constructionTimeLeft, formatDuration, yardTotalTime } from "../time.ts";
 import { ConstructionOrderBtn } from "./ConstructionOrderBtn.tsx";
-import { FightReport } from "./FightReport.tsx";
+import { WarPanel } from "./WarPanel.tsx";
 
 type Panel = "activity" | "ship" | "queue";
 
@@ -219,71 +215,6 @@ function YardList({
     );
 }
 
-function newsText(news: IslandNews, players: readonly PlayerInfo[]): string {
-    const nameOf = (id: number | null) => players.find((p) => p.id === id)?.name ?? "A player";
-    switch (news.kind) {
-        case IslandNewsKind.STARVATION:
-            return "An inhabitant starved";
-        case IslandNewsKind.NEW_BUILDING:
-            return `${constructionName(news.building)} built`;
-        case IslandNewsKind.NEW_SHIP:
-            return `${constructionName(news.ship)} built`;
-        case IslandNewsKind.COLONIZE: {
-            // Lang.hx COLONIZE
-            const name = players.find((p) => p.id === news.playerId)?.name ?? "A player";
-            return `${name} takes control of the island`;
-        }
-        case IslandNewsKind.ATTACK:
-            return `${nameOf(news.attack.attackerId)} attacks the island`;
-        case IslandNewsKind.ARCHIMORTAR:
-            return `An Archimortar of ${nameOf(news.attack.attackerId)} hits the island`;
-        case IslandNewsKind.DEFEAT:
-            return `${nameOf(news.playerId)} razes the island of ${nameOf(news.ownerId)}`;
-    }
-}
-
-/** What happened on the island, newest first; an attack opens its report */
-function NewsList({ events }: { events: IslandNews[] }) {
-    const { gameInfo } = useGame();
-    const { startTime, tickDuration, players } = gameInfo.attributes;
-    const [report, setReport] = useState<AttackSummary | null>(null);
-    if (report) {
-        return (
-            <FightReport
-                attack={report}
-                players={players}
-                onClose={() => {
-                    setReport(null);
-                }}
-            />
-        );
-    }
-    if (events.length === 0) return <p className="news-empty">Nothing happened yet</p>;
-    return (
-        <ul className="news">
-            {events
-                .map((news, i) => ({ news, key: i }))
-                .reverse()
-                .map(({ news, key }) => (
-                    <li key={key}>
-                        <time>{new Date(startTime + news.tick * tickDuration * 1000).toLocaleTimeString()}</time>{" "}
-                        {newsText(news, players)}
-                        {(news.kind === IslandNewsKind.ATTACK || news.kind === IslandNewsKind.ARCHIMORTAR) && (
-                            <button
-                                className="report-btn"
-                                onClick={() => {
-                                    setReport(news.attack);
-                                }}
-                            >
-                                Report
-                            </button>
-                        )}
-                    </li>
-                ))}
-        </ul>
-    );
-}
-
 export function IslandInfoPanel({
     islandInfo,
     showBuildingSelector,
@@ -363,7 +294,7 @@ export function IslandInfoPanel({
     } else if (currentPanel === "queue") {
         panel = <YardList yard={islandInfo.attributes.yard} onCancel={onCancel} onSwap={onSwap} />;
     } else {
-        panel = <NewsList events={islandInfo.attributes.events} />;
+        panel = <WarPanel events={islandInfo.attributes.events} />;
     }
 
     const tab = (id: string, value: Panel, image: string, label: string) => (
