@@ -1,8 +1,8 @@
-import { GameStatus, PlayerStatus, type Race } from "@skywar/common";
 import seedrandom from "seedrandom";
+import { GameStatus, PlayerStatus, type Race } from "@skywar/common";
 import { getLogger } from "./logger.ts";
 import type { Game, GameConfig, Island, Player } from "./state.ts";
-import { generateWorld } from "./WorldGenerator.ts";
+import { generateWorld } from "./worldGenerator.ts";
 
 const logger = getLogger("Game");
 
@@ -49,7 +49,7 @@ export function newBuildingId(game: Game): number {
 }
 
 export function setStatus(game: Game, status: GameStatus) {
-    // TODO: check allowed transitions
+    // TODO(phase-4): check allowed transitions
     game.status = status;
 }
 

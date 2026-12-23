@@ -1,4 +1,4 @@
-import { BuildingCategory, BuildingType, Race } from "../Data.ts";
+import { BuildingCategory, BuildingType, Race } from "../data.ts";
 import type { BuildingDef } from "./types.ts";
 
 type BuildingSpec = Pick<BuildingDef, "race" | "type" | "category"> & {
@@ -29,7 +29,7 @@ const C = BuildingCategory;
 
 /**
  * Building stats, from archive/com/Race0.hx. The order is the display order of the build menu.
- * TODO: Archimortar, Race1
+ * TODO(phase-0): Archimortar. TODO(phase-7): Race1
  */
 const DEFS: readonly BuildingDef[] = [
     building({
@@ -122,7 +122,7 @@ const DEFS: readonly BuildingDef[] = [
         baseBuildTime: 200,
         cost: { material: 200, ether: 80, population: 0 },
         buildingRequirements: [B.SCHOOL, B.WORKSHOP],
-        // TODO: uniqueResearchBonus 0.4
+        // TODO(phase-0): uniqueResearchBonus 0.4
     }),
     building({
         race: RACE0,
@@ -157,7 +157,7 @@ const DEFS: readonly BuildingDef[] = [
         power: 20,
         baseBuildTime: 50,
         cost: { material: 60, ether: 0, population: 0 },
-        // TODO: technology CANON_POWDER
+        // TODO(phase-5): technology CANON_POWDER
     }),
     building({
         race: RACE0,
@@ -211,7 +211,7 @@ const DEFS: readonly BuildingDef[] = [
         life: 300,
         cost: { material: 200, ether: 0, population: 0 },
         islandModifier: { defense: 4 },
-        // TODO: technology CANON_POWDER
+        // TODO(phase-5): technology CANON_POWDER
     }),
     building({
         race: RACE0,

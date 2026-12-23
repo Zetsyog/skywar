@@ -1,7 +1,7 @@
 import type { ConstructionOrder } from "@skywar/common";
 import { asset } from "../assets.ts";
 
-export default function ConstructionOrderBtn({
+export function ConstructionOrderBtn({
     img,
     order,
     onSelect,
@@ -11,7 +11,12 @@ export default function ConstructionOrderBtn({
     onSelect: (order: ConstructionOrder) => void;
 }) {
     return (
-        <div className="construction-order" onClick={() => onSelect(order)}>
+        <div
+            className="construction-order"
+            onClick={() => {
+                onSelect(order);
+            }}
+        >
             <img className="cadre" src={asset("ui/race0/panel/cadre_construction.png")} />
             <img className="img" src={img} />
             <ul className="cost">

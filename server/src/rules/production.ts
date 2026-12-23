@@ -1,6 +1,7 @@
 import {
     BuildingType,
-    Construction,
+    isBuildingType,
+    isShipType,
     Race,
     SHIPS,
     BUILDINGS,
@@ -12,10 +13,10 @@ import {
     type ShipType,
     type Unit,
 } from "@skywar/common";
-import { getIsland, getPlayer, newBuildingId, newUnitId } from "../Game.ts";
-import { hasBuilding } from "../Island.ts";
+import { getIsland, getPlayer, newBuildingId, newUnitId } from "../game.ts";
+import { hasBuilding } from "../island.ts";
 import { getLogger } from "../logger.ts";
-import { canAfford, pay } from "../Player.ts";
+import { canAfford, pay } from "../player.ts";
 import type { Game, GameConfig, Island, Player } from "../state.ts";
 import { GameRuleError } from "./errors.ts";
 import { checkBuildingPlacement } from "./placement.ts";
@@ -35,7 +36,7 @@ export function checkBuildingStart(player: Player, island: Island, type: Buildin
     const def = getBuildingDef(type);
     if (!def) return `Unknown building type ${type}`;
     if (!requirementsMet(island, def)) return "Missing required buildings";
-    // TODO: technology requirements
+    // TODO(phase-5): technology requirements
     if (!canAfford(player, def.cost)) return "Not enough resources";
     if (island.population < def.cost.population) return "Not enough population";
     return null;
@@ -63,7 +64,7 @@ export function checkShip(player: Player, island: Island, type: ShipType): strin
     const def = getShipDef(type);
     if (!def) return `Unknown ship type ${type}`;
     if (!requirementsMet(island, def)) return "Missing required buildings";
-    // TODO: technology requirements
+    // TODO(phase-5): technology requirements
     if (!canAfford(player, def.cost)) return "Not enough resources";
     if (island.population < def.cost.population) return "Not enough population";
     return null;
@@ -89,7 +90,7 @@ export function shipBuildTime(config: GameConfig, island: Island, def: ShipDef):
     let bonus = 1.0;
     if (def.race === Race.RACE0 && hasBuilding(island, BuildingType.ARCHITECT)) {
         bonus *= 0.8;
-        // TODO count number of factories
+        // TODO(phase-0): ×0.9 per Factory
     }
     return Math.max(1, Math.floor(baseTime * bonus));
 }
@@ -130,12 +131,13 @@ export function enqueueBuildingOrder(
     y: number,
 ) {
     const { player, island } = getOwnedIsland(game, playerId, islandId);
-    if (!Construction.isBuilding(type)) throw new GameRuleError("Invalid building type");
+    if (!isBuildingType(type)) throw new GameRuleError("Invalid building type");
 
+    const def = getBuildingDef(type);
+    if (!def) throw new GameRuleError(`Unknown building type ${type}`);
     const reason = checkBuilding(game, player, island, type, x, y);
     if (reason) throw new GameRuleError(reason);
 
-    const def = getBuildingDef(type)!;
     island.yard.push({
         kind: "building",
         type,
@@ -154,12 +156,13 @@ export function enqueueBuildingOrder(
  */
 export function enqueueShipOrder(game: Game, playerId: number, islandId: number, type: ShipType) {
     const { player, island } = getOwnedIsland(game, playerId, islandId);
-    if (!Construction.isShip(type)) throw new GameRuleError("Invalid ship type");
+    if (!isShipType(type)) throw new GameRuleError("Invalid ship type");
 
+    const def = getShipDef(type);
+    if (!def) throw new GameRuleError(`Unknown ship type ${type}`);
     const reason = checkShip(player, island, type);
     if (reason) throw new GameRuleError(reason);
 
-    const def = getShipDef(type)!;
     island.yard.push({
         kind: "ship",
         type,
@@ -247,7 +250,7 @@ export function updateProductionQueue(game: Game, island: Island) {
 }
 
 export function createUnit(game: Game, def: ShipDef): Unit {
-    // TODO: capacities ?
+    // TODO(phase-3): capacities
     return {
         id: newUnitId(game),
         type: def.type,
@@ -273,8 +276,6 @@ export function addShipToIsland(game: Game, island: Island, type: ShipType) {
         logger.warn("cannot add a ship to unowned island %d", island.id);
         return;
     }
-    if (!island.fleet) {
-        island.fleet = { ownerId: island.ownerId, units: [] };
-    }
+    island.fleet ??= { ownerId: island.ownerId, units: [] };
     island.fleet.units.push(createUnit(game, def));
 }

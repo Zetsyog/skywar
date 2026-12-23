@@ -1,5 +1,5 @@
 import { useApplication } from "@pixi/react";
-import type { Viewport as PixiViewport } from "pixi-viewport";
+import type { Viewport } from "pixi-viewport";
 import { useEffect, useRef, type ReactNode } from "react";
 
 export interface ViewportProps {
@@ -13,18 +13,19 @@ export interface ViewportProps {
 /**
  * Pannable / zoomable container (pixi-viewport) sharing the app ticker and events.
  */
-export default function Viewport(props: ViewportProps) {
+export function PixiViewport(props: ViewportProps) {
     const { app, isInitialised } = useApplication();
     // <Application> initialises asynchronously, and it can render its children
     // before the renderer exists (when it re-renders during init). The context
     // changes once init is done, so this renders again then.
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- typed as always set, but undefined during init
     if (!isInitialised || !app.renderer) return null;
     return <ReadyViewport {...props} />;
 }
 
 function ReadyViewport({ width, height, worldWidth, worldHeight, children }: ViewportProps) {
     const { app } = useApplication();
-    const ref = useRef<PixiViewport>(null);
+    const ref = useRef<Viewport>(null);
 
     useEffect(() => {
         const viewport = ref.current;
@@ -35,7 +36,9 @@ function ReadyViewport({ width, height, worldWidth, worldHeight, children }: Vie
             .wheel()
             .clampZoom({ minScale: 1, maxScale: 2 })
             .clamp({ direction: "all", underflow: "center" });
-        return () => viewport.plugins.removeAll();
+        return () => {
+            viewport.plugins.removeAll();
+        };
     }, []);
 
     useEffect(() => {

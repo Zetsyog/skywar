@@ -1,6 +1,6 @@
 import type { BuildRequest, GameInfo, IslandInfo } from "@skywar/common";
 
-const API_BASE: string = import.meta.env.VITE_API_URL ?? "/api/game/0";
+const API_BASE = import.meta.env.VITE_API_URL ?? "/api/game/0";
 
 /**
  * Error returned by the server as a JSON:API error document
@@ -21,10 +21,9 @@ interface ErrorDocument {
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-    const response = await fetch(API_BASE + path, {
-        ...init,
-        headers: { "Content-Type": "application/json", ...init.headers },
-    });
+    const headers = new Headers(init.headers);
+    headers.set("Content-Type", "application/json");
+    const response = await fetch(API_BASE + path, { ...init, headers });
     const body: unknown = await response.json().catch(() => null);
     const errors = (body as ErrorDocument | null)?.errors;
     if (!response.ok || errors?.length) {

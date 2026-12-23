@@ -13,7 +13,7 @@ export function usePolling(
     deps: readonly unknown[] = [],
 ): () => void {
     const taskRef = useRef(task);
-    const kickRef = useRef<() => void>(() => {});
+    const kickRef = useRef<() => void>(() => undefined);
 
     useEffect(() => {
         taskRef.current = task;
@@ -31,7 +31,7 @@ export function usePolling(
                 if (!controller.signal.aborted) console.error(err);
             }
             if (!controller.signal.aborted) {
-                timer = setTimeout(run, intervalMs);
+                timer = setTimeout(() => void run(), intervalMs);
             }
         };
 
@@ -42,8 +42,10 @@ export function usePolling(
             controller.abort();
             clearTimeout(timer);
         };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- the caller lists the dependencies of `task` in `deps`
     }, [intervalMs, ...deps]);
 
-    return useCallback(() => kickRef.current(), []);
+    return useCallback(() => {
+        kickRef.current();
+    }, []);
 }

@@ -1,4 +1,4 @@
-import { BuildingType, Race, ShipCapacityType, ShipType } from "../Data.ts";
+import { BuildingType, Race, ShipCapacityType, ShipType } from "../data.ts";
 import type { ShipDef } from "./types.ts";
 
 type ShipSpec = Pick<ShipDef, "race" | "type"> & {
@@ -27,7 +27,7 @@ const Cap = ShipCapacityType;
 
 /**
  * Ship stats, from archive/com/Race0.hx. The order is the display order of the build menu.
- * TODO: Race1
+ * TODO(phase-7): Race1
  */
 const DEFS: readonly ShipDef[] = [
     ship({
@@ -61,7 +61,7 @@ const DEFS: readonly ShipDef[] = [
         range: 300,
         cost: { material: 30, ether: 20, population: 5 },
         buildingRequirements: [B.WEAVER],
-        capacities: [{ kind: Cap.Colonization, n: 0 }],
+        capacities: [{ kind: Cap.COLONIZATION, n: 0 }],
     }),
     ship({
         race: RACE0,
@@ -71,7 +71,7 @@ const DEFS: readonly ShipDef[] = [
         range: 300,
         cost: { material: 40, ether: 20, population: 1 },
         buildingRequirements: [B.WEAVER],
-        capacities: [{ kind: Cap.Bomb, n: 40 }],
+        capacities: [{ kind: Cap.BOMB, n: 40 }],
     }),
     ship({
         race: RACE0,
@@ -83,7 +83,7 @@ const DEFS: readonly ShipDef[] = [
         baseBuildTime: 50,
         cost: { material: 60, ether: 0, population: 1 },
         buildingRequirements: [B.WORKSHOP, B.BARRACKS],
-        capacities: [{ kind: Cap.Raid, n: 15 }],
+        capacities: [{ kind: Cap.RAID, n: 15 }],
     }),
     ship({
         race: RACE0,
@@ -107,7 +107,7 @@ const DEFS: readonly ShipDef[] = [
         baseBuildTime: 90,
         cost: { material: 110, ether: 15, population: 1 },
         buildingRequirements: [B.FACTORY, B.BARRACKS],
-        capacities: [{ kind: Cap.Raid, n: 20 }],
+        capacities: [{ kind: Cap.RAID, n: 20 }],
     }),
     ship({
         race: RACE0,
@@ -119,7 +119,7 @@ const DEFS: readonly ShipDef[] = [
         baseBuildTime: 260,
         cost: { material: 220, ether: 160, population: 3 },
         buildingRequirements: [B.FACTORY, B.WEAVER],
-        capacities: [{ kind: Cap.Multi, n: 10 }],
+        capacities: [{ kind: Cap.MULTI, n: 10 }],
     }),
     ship({
         race: RACE0,
@@ -133,10 +133,10 @@ const DEFS: readonly ShipDef[] = [
         cost: { material: 50, ether: 50, population: 1 },
         buildingRequirements: [B.FACTORY],
         capacities: [
-            { kind: Cap.Init, n: 0 },
-            { kind: Cap.Stealth, n: 0 },
+            { kind: Cap.INITIATIVE, n: 0 },
+            { kind: Cap.STEALTH, n: 0 },
         ],
-        // TODO: technology ETHEREAL_PROPULSION
+        // TODO(phase-5): technology ETHEREAL_PROPULSION
     }),
     ship({
         race: RACE0,
@@ -149,8 +149,8 @@ const DEFS: readonly ShipDef[] = [
         baseBuildTime: 400,
         cost: { material: 500, ether: 200, population: 5 },
         buildingRequirements: [B.FACTORY, B.UNIVERSITY],
-        capacities: [{ kind: Cap.Multi, n: 4 }],
-        // TODO: technology CUBIC_FUSION
+        capacities: [{ kind: Cap.MULTI, n: 4 }],
+        // TODO(phase-5): technology CUBIC_FUSION
     }),
 ];
 

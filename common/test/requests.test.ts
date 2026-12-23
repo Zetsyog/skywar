@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BuildRequestSchema } from "../src/Requests.ts";
+import { BuildRequestSchema } from "../src/requests.ts";
 
 describe("BuildRequestSchema", () => {
     it("accepts a building at coordinate 0", () => {

@@ -1,8 +1,8 @@
 import { GameStatus } from "@skywar/common";
 import { createApp } from "./app.ts";
 import { serverConfig } from "./config.ts";
-import { setStatus } from "./Game.ts";
-import GameManager from "./GameManager.ts";
+import { setStatus } from "./game.ts";
+import { GameManager } from "./gameManager.ts";
 import { getLogger } from "./logger.ts";
 import { createConfig } from "./state.ts";
 
@@ -35,5 +35,9 @@ function shutdown(signal: string) {
     manager.stop();
     server.close(() => process.exit(0));
 }
-process.on("SIGINT", () => shutdown("SIGINT"));
-process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => {
+    shutdown("SIGINT");
+});
+process.on("SIGTERM", () => {
+    shutdown("SIGTERM");
+});

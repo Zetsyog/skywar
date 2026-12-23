@@ -1,5 +1,5 @@
-import { BuildingType } from "@skywar/common";
 import { describe, expect, it } from "vitest";
+import { BuildingType } from "@skywar/common";
 import { NEVER, islandModifiers, populationGrowTime, produceResources } from "../src/rules/index.ts";
 import { placeFinished, setupGame } from "./helpers.ts";
 

@@ -92,26 +92,17 @@ export enum ShipType {
 }
 
 /**
- * A construction is an object that can be produced by an island
- * Either a ship or a building
+ * @returns whether the value is a valid building type
  */
-export namespace Construction {
-    /**
-     * @param value
-     * @returns whether the value is a valid building type
-     */
-    export function isBuilding(value: string): value is BuildingType {
-        return Object.values(BuildingType).includes(value as BuildingType);
-    }
+export function isBuildingType(value: string): value is BuildingType {
+    return (Object.values(BuildingType) as string[]).includes(value);
+}
 
-    /**
-     *
-     * @param value
-     * @returns whether the value is a valid ship type
-     */
-    export function isShip(value: string): value is ShipType {
-        return Object.values(ShipType).includes(value as ShipType);
-    }
+/**
+ * @returns whether the value is a valid ship type
+ */
+export function isShipType(value: string): value is ShipType {
+    return (Object.values(ShipType) as string[]).includes(value);
 }
 
 /**
@@ -142,7 +133,7 @@ export interface ConstructionOrder {
 
 /**
  * Holds information about a construction in progress
- * TODO: better name
+ * TODO(cleanup): better name
  */
 export interface DataConstruct {
     type: ShipType | BuildingType;
@@ -168,6 +159,9 @@ export interface PlacedBuilding {
 
 export const ISLAND_GRID_MAX = 40;
 
+/** An island grid, ISLAND_GRID_MAX × ISLAND_GRID_MAX, indexed grid[x][y] */
+export type Grid = readonly (readonly Tile[])[];
+
 /**
  * @returns whether (x, y) is a valid index in an island grid
  */
@@ -178,7 +172,7 @@ export function inGrid(x: number, y: number): boolean {
 /**
  * Safe grid read: out of bounds coordinates are treated as void
  */
-export function tileAt(grid: number[][], x: number, y: number): Tile {
+export function tileAt(grid: Grid, x: number, y: number): Tile {
     if (!inGrid(x, y)) return Tile.EMPTY;
     return grid[x]?.[y] ?? Tile.EMPTY;
 }
@@ -282,7 +276,7 @@ export interface IslandInfo extends ResourceObject {
         attack: number;
         defense: number;
 
-        grid: number[][];
+        grid: Tile[][];
         placedBuildings: PlacedBuilding[];
 
         events: string[];
@@ -294,60 +288,50 @@ export interface IslandInfo extends ResourceObject {
 }
 
 /**
- * List of capacities unique id that a ship can have
+ * Special abilities of ships. Rules from archive/web/src/fight/ (see docs/ROADMAP.md, Phase 3).
  */
 export enum ShipCapacityType {
-    Init,
-    Raid,
-    Bomb,
-    Multi,
-    Colonization,
-    Stealth, // Ne prend pas les degats des batiments ( canon etc. )
-    Sentinelle, // Si un vaisseau d�fenseur poss�de la capacit� sentinelle au debut ed la phase de bombardement celle-ci est annul�e.
-    Scout, // TODO: éclaireur ?
-    Regeneration, // Regagne 1 pt de vie par cycle
-    Corrosive, // Perte d'un point de vie par cycle jusqu'� 1pt (par de mort)
-    Repartition, // Fight.hx si plus de d�g�ts que n�cessaire � la destruction d'une cible, choisir nouvelle cible
-    Pack, // Capacit� meute ?
-    Aura, // Donne meute
-    FleetTarget, // Nouvelle cible possible pour la flotte
+    /** Attacks before the units without it */
+    INITIATIVE,
+    /** Extra damage on every attack (n) */
+    RAID,
+    /** Drops n damage on buildings after the fight */
+    BOMB,
+    /** n attacks per round */
+    MULTI,
+    /** Can land on a free island and colonise it */
+    COLONIZATION,
+    /** Not targeted by defensive buildings */
+    STEALTH,
+    /** On a defender: cancels the attackers' bombing phase */
+    SENTINEL,
+    /** Cancels the other side's initiative */
+    SCOUT,
+    /** Regains 1 life per cycle */
+    REGENERATION,
+    /** Poisons its target: -1 life per cycle, never below 1 */
+    CORROSIVE,
+    /** Damage left over after a kill goes to a new target */
+    REPARTITION,
+    /** The side keeps one target until it dies */
+    PACK,
+    /** Gives Pack to its whole side */
+    AURA,
+    /** Adds n% to the fleet's target priorities */
+    FLEET_TARGET,
 }
 
 /**
- * Ship capacity holds the capacity type
- * and an optional number (for multi, raid, bomb)
+ * A ship capacity, with its number for the ones that have one (Multi, Raid, Bomb, FleetTarget)
  */
 export interface ShipCapacity {
     kind: ShipCapacityType;
     n: number;
 }
-// export namespace ShipCapacity {
-//     export interface Raid {
-//         kind: ShipCapacity.Raid;
-//         n: number;
-//     }
-//     export interface Bomb {
-//         kind: ShipCapacity.Bomb;
-//         n: number;
-//     }
-//     export interface Multi {
-//         kind: ShipCapacity.Multi;
-//         n: number;
-//     }
 
-//     export interface Aura {
-//         kind: ShipCapacity.Aura;
-//         sc: ShipCapacity;
-//     }
-
-//     export interface FleetTarget {
-//         kind: ShipCapacity.FleetTarget;
-//         n: number;
-//     }
-// }
 /**
  * Represents a ship that has been built
- * TODO: update built ships when logic is updated (new techno, new building, etc.)
+ * TODO(phase-5): update built ships when logic is updated (new techno, new building, etc.)
  */
 export interface Unit {
     id: number;
@@ -393,7 +377,7 @@ export interface Mission {
 /**
  * Bounding box of the non-void tiles of an island grid
  */
-export function getMinMaxGrid(grid: number[][]): { min: { x: number; y: number }; max: { x: number; y: number } } {
+export function getMinMaxGrid(grid: Grid): { min: { x: number; y: number }; max: { x: number; y: number } } {
     const min = { x: ISLAND_GRID_MAX, y: ISLAND_GRID_MAX };
     const max = { x: 0, y: 0 };
     for (let x = 0; x < ISLAND_GRID_MAX; x++) {
@@ -409,7 +393,7 @@ export function getMinMaxGrid(grid: number[][]): { min: { x: number; y: number }
     return { min, max };
 }
 
-export function getGridCenterTile(grid: number[][]): { x: number; y: number } {
+export function getGridCenterTile(grid: Grid): { x: number; y: number } {
     const { min, max } = getMinMaxGrid(grid);
     return { x: Math.floor((min.x + max.x) / 2), y: Math.floor((min.y + max.y) / 2) };
 }

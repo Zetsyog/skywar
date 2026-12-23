@@ -1,26 +1,143 @@
+// Lint rules that enforce docs/CONVENTIONS.md. When you change a rule here, update the document too.
 import js from "@eslint/js";
-import globals from "globals";
+import vitest from "@vitest/eslint-plugin";
+import { importX } from "eslint-plugin-import-x";
 import reactHooks from "eslint-plugin-react-hooks";
+import unicorn from "eslint-plugin-unicorn";
+import globals from "globals";
 import tseslint from "typescript-eslint";
 
+const testFiles = ["**/test/**/*.{ts,tsx}", "e2e/**/*.ts"];
+const configFiles = ["**/*.config.{js,ts}"];
+
 export default tseslint.config(
-    { ignores: ["archive/", "**/dist/", "**/node_modules/", "logs/"] },
-    js.configs.recommended,
-    ...tseslint.configs.recommended,
     {
+        ignores: [
+            "archive/",
+            "**/dist/",
+            "**/node_modules/",
+            "**/coverage/",
+            "logs/",
+            "test-results/",
+            "playwright-report/",
+        ],
+    },
+    js.configs.recommended,
+    ...tseslint.configs.strictTypeChecked,
+    ...tseslint.configs.stylisticTypeChecked,
+    {
+        languageOptions: {
+            parserOptions: {
+                projectService: { allowDefaultProject: ["*.js"] },
+                tsconfigRootDir: import.meta.dirname,
+            },
+        },
+        plugins: { "import-x": importX, unicorn },
         rules: {
-            "@typescript-eslint/no-namespace": "off",
+            // Types
             "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
+            "@typescript-eslint/consistent-type-imports": ["error", { fixStyle: "inline-type-imports" }],
+            "@typescript-eslint/consistent-type-definitions": ["error", "interface"],
+            "@typescript-eslint/switch-exhaustiveness-check": "error",
+            "@typescript-eslint/restrict-template-expressions": ["error", { allowNumber: true }],
+            eqeqeq: "error",
+
+            // Naming (CONVENTIONS.md, "Files and naming")
+            "unicorn/filename-case": ["error", { case: "camelCase" }],
+            "@typescript-eslint/naming-convention": [
+                "error",
+                { selector: "default", format: ["camelCase"], leadingUnderscore: "allow" },
+                // UPPER_CASE for constants, PascalCase for components, schemas and enum aliases
+                { selector: "variable", format: ["camelCase", "UPPER_CASE", "PascalCase"], leadingUnderscore: "allow" },
+                // PascalCase for React components
+                { selector: "function", format: ["camelCase", "PascalCase"] },
+                { selector: "typeLike", format: ["PascalCase"] },
+                { selector: "enumMember", format: ["UPPER_CASE"] },
+                // Properties mirror external formats (JSON:API, HTTP headers, config keys)
+                { selector: ["property", "method"], format: null },
+                { selector: "import", format: null },
+            ],
+
+            // Modules (CONVENTIONS.md, "Modules")
+            "no-restricted-syntax": [
+                "error",
+                {
+                    selector: "ExportDefaultDeclaration",
+                    message: "Use a named export (see docs/CONVENTIONS.md).",
+                },
+                {
+                    selector: "ExportSpecifier[exported.name='default']",
+                    message: "Use a named export (see docs/CONVENTIONS.md).",
+                },
+            ],
+            "import-x/order": [
+                "error",
+                {
+                    groups: ["builtin", "external", "internal", ["parent", "sibling", "index"]],
+                    pathGroups: [{ pattern: "@skywar/**", group: "internal" }],
+                    pathGroupsExcludedImportTypes: ["builtin"],
+                    "newlines-between": "never",
+                    alphabetize: { order: "asc", caseInsensitive: true },
+                },
+            ],
+            "import-x/no-cycle": "error",
+            "import-x/no-relative-packages": "error",
+            "import-x/no-duplicates": "error",
         },
     },
     {
-        files: ["server/**/*.ts", "common/**/*.ts", "*.js"],
+        files: ["server/**/*.ts", "common/**/*.ts", "e2e/**/*.ts", "*.{js,ts}"],
         languageOptions: { globals: globals.node },
+    },
+    {
+        files: ["server/**/*.ts", "common/**/*.ts"],
+        rules: { "no-console": "error" },
     },
     {
         files: ["client/**/*.{ts,tsx}"],
         languageOptions: { globals: globals.browser },
         plugins: { "react-hooks": reactHooks },
-        rules: reactHooks.configs.recommended.rules,
+        rules: {
+            ...reactHooks.configs.recommended.rules,
+            "no-console": ["error", { allow: ["warn", "error"] }],
+        },
+    },
+    {
+        // Component files are named after their component
+        files: ["client/src/**/*.tsx"],
+        ignores: ["client/src/index.tsx"],
+        rules: { "unicorn/filename-case": ["error", { case: "pascalCase", checkDirectories: false }] },
+    },
+    {
+        // Tests are named after the module they test: IslandInfoPanel.test.tsx, usePolling.test.tsx
+        files: ["client/test/**/*.tsx"],
+        rules: {
+            "unicorn/filename-case": [
+                "error",
+                { cases: { camelCase: true, pascalCase: true }, checkDirectories: false },
+            ],
+        },
+    },
+    {
+        files: testFiles,
+        plugins: { vitest },
+        rules: {
+            ...vitest.configs.recommended.rules,
+            // expect(value, message) names the failing case in loops
+            "vitest/valid-expect": ["error", { maxArgs: 2 }],
+            "@typescript-eslint/no-non-null-assertion": "off",
+        },
+    },
+    {
+        files: ["e2e/**/*.ts"],
+        rules: { "vitest/expect-expect": "off", "vitest/no-standalone-expect": "off" },
+    },
+    {
+        files: configFiles,
+        rules: { "no-restricted-syntax": "off" },
+    },
+    {
+        files: ["**/*.js"],
+        ...tseslint.configs.disableTypeChecked,
     },
 );

@@ -3,7 +3,7 @@
  * documents sent to clients (types from @skywar/common). Fog of war belongs here.
  */
 import type { DataConstruct, Fleet, GameInfo, IslandInfo, PlayerInfo } from "@skywar/common";
-import { ownerOf } from "./Game.ts";
+import { ownerOf } from "./game.ts";
 import { availableConstructions, islandModifiers } from "./rules/index.ts";
 import type { Game, Island, Player } from "./state.ts";
 
@@ -61,7 +61,7 @@ export function fullIslandView(game: Game, island: Island): IslandInfo {
 
 /**
  * Island state visible to anyone: position, shape and owner.
- * TODO: reveal buildings and fleets according to fog of war
+ * TODO(phase-6): reveal buildings and fleets according to fog of war
  */
 export function publicIslandView(game: Game, island: Island): IslandInfo {
     return {

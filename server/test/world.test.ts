@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
-import { describe, expect, it } from "vitest";
 import seedrandom from "seedrandom";
+import { describe, expect, it } from "vitest";
 import { createConfig } from "../src/state.ts";
-import { generateWorld } from "../src/WorldGenerator.ts";
+import { generateWorld } from "../src/worldGenerator.ts";
 
 function summary(seed: string) {
     const world = generateWorld(seedrandom(seed), createConfig());

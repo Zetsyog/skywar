@@ -1,9 +1,9 @@
-import { BuildRequestSchema, GameStatus, Race, ShipType } from "@skywar/common";
 import { Router, type Request, type Response } from "express";
 import { StatusCodes } from "http-status-codes";
-import { addPlayer, attachIslandToPlayer, createGame, getIsland, getPlayer } from "./Game.ts";
+import { BuildRequestSchema, GameStatus, Race, ShipType } from "@skywar/common";
+import { addPlayer, attachIslandToPlayer, createGame, getIsland, getPlayer } from "./game.ts";
 import { getLogger } from "./logger.ts";
-import { HttpError, Network } from "./Network.ts";
+import { HttpError, sendEmptyOk, sendOk } from "./network.ts";
 import { addShipToIsland, enqueueBuildingOrder, enqueueShipOrder, tick } from "./rules/index.ts";
 import type { Game, GameConfig, Player } from "./state.ts";
 import { gameView, islandView } from "./views.ts";
@@ -29,7 +29,7 @@ function parseId(raw: string | undefined, what: string): number {
 
 /**
  * Identify the player making the request.
- * TODO: real authentication. Until then the client may pick a player with
+ * TODO(audit-2.1): real authentication. Until then the client may pick a player with
  * the X-Player-Id header (defaults to player 0).
  */
 function resolvePlayer(req: Request, game: Game): Player {
@@ -47,7 +47,7 @@ export interface StartGameOptions {
     devSeed?: boolean;
 }
 
-export default class GameManager {
+export class GameManager {
     /** Config given to every new game */
     config: GameConfig;
     poolSize: number;
@@ -77,7 +77,7 @@ export default class GameManager {
         // game info
         this.router.get("/:gid", (_req, res) => {
             const { game, player } = locals(res);
-            Network.sendOkResponseWithData(res, gameView(game, player));
+            sendOk(res, gameView(game, player));
         });
 
         // island info
@@ -91,7 +91,7 @@ export default class GameManager {
                     "Cannot find any island with the given id",
                 );
             }
-            Network.sendOkResponseWithData(res, islandView(game, island, player));
+            sendOk(res, islandView(game, island, player));
         });
 
         // start a construction
@@ -108,7 +108,7 @@ export default class GameManager {
             } else {
                 enqueueShipOrder(game, player.id, order.islandId, order.type);
             }
-            Network.sendEmptyOkResponse(res);
+            sendEmptyOk(res);
         });
     }
 
@@ -179,7 +179,7 @@ export default class GameManager {
  */
 function seedDevGame(game: Game) {
     for (let i = 0; i < 5; i++) {
-        addPlayer(game, "Player " + i, Race.RACE0);
+        addPlayer(game, `Player ${i}`, Race.RACE0);
     }
     attachIslandToPlayer(game, 0, 0);
     const home = getIsland(game, 0);

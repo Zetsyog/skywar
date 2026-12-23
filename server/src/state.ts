@@ -6,6 +6,7 @@
  * Values derived from the state (island food, available constructions...)
  * are not stored: the rules compute them when needed.
  */
+import type seedrandom from "seedrandom";
 import type {
     BuildingType,
     Cost,
@@ -17,7 +18,6 @@ import type {
     Tile,
     Unit,
 } from "@skywar/common";
-import type seedrandom from "seedrandom";
 
 export interface GameConfig {
     /** Tick duration in seconds */

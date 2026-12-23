@@ -1,6 +1,6 @@
 import { Tile, buildingFootprint, getBuildingDef, tileAt, type BuildingType } from "@skywar/common";
-import { ownedIslands } from "../Game.ts";
-import { getBuildingAt, getQueuedBuildingAt, hasOrPlansBuilding } from "../Island.ts";
+import { ownedIslands } from "../game.ts";
+import { getBuildingAt, getQueuedBuildingAt, hasOrPlansBuilding } from "../island.ts";
 import type { Game, Island, Player } from "../state.ts";
 
 /**
@@ -28,8 +28,8 @@ export function checkBuildingPlacement(
 
     // Nothing built or queued on the covered tiles
     for (const t of footprint) {
-        if (getBuildingAt(island, t.x, t.y) != null) return "There is already a building here";
-        if (getQueuedBuildingAt(island, t.x, t.y) != null) return "A building is already planned here";
+        if (getBuildingAt(island, t.x, t.y) !== null) return "There is already a building here";
+        if (getQueuedBuildingAt(island, t.x, t.y) !== null) return "A building is already planned here";
     }
 
     if (def.isUnique && ownedIslands(game, player.id).some((i) => hasOrPlansBuilding(i, type)))

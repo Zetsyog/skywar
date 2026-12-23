@@ -1,5 +1,5 @@
-import type { GameInfo } from "@skywar/common";
 import { createContext, useContext } from "react";
+import type { GameInfo } from "@skywar/common";
 
 export type Screen = "map" | "isle" | "research" | "chat";
 

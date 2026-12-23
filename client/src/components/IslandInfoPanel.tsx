@@ -1,40 +1,48 @@
+import { useEffect, useState } from "react";
 import {
-    Construction,
+    isBuildingType,
+    isShipType,
     type BuildingType,
     type ConstructionOrder,
     type DataConstruct,
     type IslandInfo,
     type ShipType,
 } from "@skywar/common";
-import { useEffect, useState } from "react";
 import { asset } from "../assets.ts";
-import { useGame } from "../GameContext.ts";
-import ConstructionOrderBtn from "./ConstructionOrderBtn.tsx";
-import { Utils } from "./Utils.ts";
+import { useGame } from "../gameContext.ts";
+import { constructionTimeLeft, formatDuration } from "../time.ts";
+import { ConstructionOrderBtn } from "./ConstructionOrderBtn.tsx";
 
 type Panel = "activity" | "ship" | "queue";
 
+/** Build menu: the orders whose type passes `isType` */
 function OrderList<T extends ShipType | BuildingType>({
     className,
     orders,
     imageDir,
+    isType,
     onSelect,
 }: {
     className: string;
     orders: ConstructionOrder[];
     imageDir: string;
+    isType: (type: string) => type is T;
     onSelect: (type: T) => void;
 }) {
     return (
         <div className={className}>
-            {orders.map((order) => (
-                <ConstructionOrderBtn
-                    key={order.type}
-                    img={asset(`${imageDir}/${order.type}.png`)}
-                    order={order}
-                    onSelect={(o) => onSelect(o.type as T)}
-                />
-            ))}
+            {orders
+                .filter((order) => isType(order.type))
+                .map((order) => (
+                    <ConstructionOrderBtn
+                        key={order.type}
+                        img={asset(`${imageDir}/${order.type}.png`)}
+                        order={order}
+                        onSelect={(o) => {
+                            if (isType(o.type)) onSelect(o.type);
+                        }}
+                    />
+                ))}
         </div>
     );
 }
@@ -44,25 +52,29 @@ function QueuedConstruct({ construct }: { construct: DataConstruct }) {
     const [now, setNow] = useState(() => Date.now());
 
     useEffect(() => {
-        const timer = setInterval(() => setNow(Date.now()), 1000);
-        return () => clearInterval(timer);
+        const timer = setInterval(() => {
+            setNow(Date.now());
+        }, 1000);
+        return () => {
+            clearInterval(timer);
+        };
     }, []);
 
     const waiting = construct.counter.start === -1;
     const ms = waiting
         ? (construct.counter.end - construct.counter.start) * gameInfo.attributes.tickDuration * 1000
-        : Utils.constructionTimeLeft(gameInfo, construct, now);
+        : constructionTimeLeft(gameInfo, construct, now);
 
     return (
         <div className={"construct" + (waiting ? " waiting" : "")}>
             <img className="bg" src={asset("ui/race0/panel/cadre_chantier.png")} />
-            <span className="time-left">{Utils.toHHMMSS(ms)}</span>
+            <span className="time-left">{formatDuration(ms)}</span>
             <div className="progress-bar"></div>
         </div>
     );
 }
 
-export default function IslandInfoPanel({
+export function IslandInfoPanel({
     islandInfo,
     showBuildingSelector,
     onBuildingSelected,
@@ -85,18 +97,20 @@ export default function IslandInfoPanel({
     let panel = null;
     if (showBuildingSelector) {
         panel = (
-            <OrderList<BuildingType>
+            <OrderList
                 className="buildingyard"
-                orders={available.filter((c) => Construction.isBuilding(c.type))}
+                orders={available}
+                isType={isBuildingType}
                 imageDir="building"
                 onSelect={onBuildingSelected}
             />
         );
     } else if (currentPanel === "ship") {
         panel = (
-            <OrderList<ShipType>
+            <OrderList
                 className="shipyard"
-                orders={available.filter((c) => Construction.isShip(c.type))}
+                orders={available}
+                isType={isShipType}
                 imageDir="ship/square"
                 onSelect={onShipSelected}
             />
@@ -112,7 +126,13 @@ export default function IslandInfoPanel({
     }
 
     const tab = (id: string, value: Panel, image: string) => (
-        <li id={id} className={currentPanel === value ? "active" : ""} onClick={() => changePanel(value)}>
+        <li
+            id={id}
+            className={currentPanel === value ? "active" : ""}
+            onClick={() => {
+                changePanel(value);
+            }}
+        >
             <img src={asset(`ui/race0/panel/${image}`)} />
         </li>
     );

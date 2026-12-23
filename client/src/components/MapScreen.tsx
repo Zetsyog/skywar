@@ -1,4 +1,7 @@
 import { Application } from "@pixi/react";
+import { GlowFilter } from "pixi-filters";
+import { TextStyle, type Graphics } from "pixi.js";
+import { useCallback, useMemo, useState } from "react";
 import {
     ISLAND_GRID_MAX,
     Tile,
@@ -9,13 +12,10 @@ import {
     type GameInfo,
     type IslandInfo,
 } from "@skywar/common";
-import { GlowFilter } from "pixi-filters";
-import { TextStyle, type Graphics } from "pixi.js";
-import { useCallback, useMemo, useState } from "react";
 import { asset, useTexture } from "../assets.ts";
-import { useGame } from "../GameContext.ts";
-import FleetInfoPanel from "./FleetInfoPanel.tsx";
-import Viewport from "./PixiViewport.tsx";
+import { useGame } from "../gameContext.ts";
+import { FleetInfoPanel } from "./FleetInfoPanel.tsx";
+import { PixiViewport } from "./PixiViewport.tsx";
 
 const MARGIN = 60;
 const SHIP_NCOLS = 6;
@@ -113,7 +113,9 @@ function Island({
                     setHovered(false);
                     onHover(island, false);
                 }}
-                onPointerDown={() => onClick(island)}
+                onPointerDown={() => {
+                    onClick(island);
+                }}
             />
             {units.length > 0 && (
                 <pixiContainer
@@ -121,7 +123,9 @@ function Island({
                     y={-rows * SHIP_ICON_LEN - SHIP_ICON_LEN}
                     eventMode="static"
                     cursor="pointer"
-                    onPointerDown={() => onFleetSelected(island)}
+                    onPointerDown={() => {
+                        onFleetSelected(island);
+                    }}
                 >
                     {units.map((unit, idx) => (
                         <ShipIcon
@@ -209,7 +213,7 @@ function WorldRenderer({
 
     return (
         <Application width={STAGE_WIDTH} height={STAGE_HEIGHT}>
-            <Viewport width={STAGE_WIDTH} height={STAGE_HEIGHT} worldWidth={worldWidth} worldHeight={worldHeight}>
+            <PixiViewport width={STAGE_WIDTH} height={STAGE_HEIGHT} worldWidth={worldWidth} worldHeight={worldHeight}>
                 <WorldBackground width={worldWidth} height={worldHeight} />
                 {islands.map((island) => (
                     <Island
@@ -222,12 +226,12 @@ function WorldRenderer({
                     />
                 ))}
                 <pixiGraphics draw={drawLine} />
-            </Viewport>
+            </PixiViewport>
         </Application>
     );
 }
 
-export default function MapScreen() {
+export function MapScreen() {
     const { gameInfo, setIslandId, setCurrentScreen } = useGame();
     const [selectedFleetIslandId, setSelectedFleetIslandId] = useState<number | null>(null);
     const [targetIsland, setTargetIsland] = useState<number | null>(null);

@@ -1,5 +1,5 @@
-import type { Fleet, Unit } from "@skywar/common";
 import { useState } from "react";
+import type { Fleet, Unit } from "@skywar/common";
 import { asset } from "../assets.ts";
 
 function ShipIcon({ unit, selected, onClick }: { unit: Unit; selected: boolean; onClick: () => void }) {
@@ -8,8 +8,8 @@ function ShipIcon({ unit, selected, onClick }: { unit: Unit; selected: boolean; 
         <div className={"ship-icon" + (selected ? " selected" : "")} onClick={onClick}>
             <img className="icon" src={asset(`ship/square/${unit.type}.png`)} />
             <div className="life-bar">
-                <div className="progress" style={{ width: lifeProgress * 100 + "%" }}></div>
-                <span className="life-bar-text">{unit.life + " / " + unit.maxLife}</span>
+                <div className="progress" style={{ width: `${lifeProgress * 100}%` }}></div>
+                <span className="life-bar-text">{`${unit.life} / ${unit.maxLife}`}</span>
             </div>
         </div>
     );
@@ -28,7 +28,7 @@ function ObjectiveSelector() {
  * Fleet details and ship selection. Mount it with a key per fleet so the
  * selection resets when another fleet is shown.
  */
-export default function FleetInfoPanel({ fleet }: { fleet: Fleet }) {
+export function FleetInfoPanel({ fleet }: { fleet: Fleet }) {
     // ids of the ships not selected; every ship starts selected
     const [unselected, setUnselected] = useState<ReadonlySet<number>>(() => new Set());
 
@@ -46,7 +46,13 @@ export default function FleetInfoPanel({ fleet }: { fleet: Fleet }) {
             <ul className="ship-list">
                 {fleet.units.map((unit) => (
                     <li key={unit.id}>
-                        <ShipIcon unit={unit} selected={!unselected.has(unit.id)} onClick={() => toggle(unit.id)} />
+                        <ShipIcon
+                            unit={unit}
+                            selected={!unselected.has(unit.id)}
+                            onClick={() => {
+                                toggle(unit.id);
+                            }}
+                        />
                     </li>
                 ))}
             </ul>

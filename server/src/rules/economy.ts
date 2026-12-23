@@ -28,7 +28,7 @@ export function islandModifiers(island: Island): IslandModifier {
  * Resources produced by the island every tick
  */
 export function islandIncome(island: Island): Income {
-    // TODO: player modifiers
+    // TODO(phase-5): player modifiers
     const income: Income = { material: 0, ether: 0 };
     for (const building of island.placedBuildings) {
         if (building.progress < 1) continue;
@@ -61,7 +61,7 @@ export function populationStarveTime(config: GameConfig, food: number, people: n
     return config.TIME_FACTOR * Math.floor(240 / Math.min(20, people - limit));
 }
 
-// TODO
+// TODO(phase-0): not applied to build times yet
 export function populationBuildBonus(people: number): number {
     if (people === 0) return NEVER;
     const p = Math.max(0.5, people / 2);

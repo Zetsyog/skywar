@@ -1,6 +1,6 @@
-import { BuildingType, ShipType, getShipDef } from "@skywar/common";
 import { describe, expect, it } from "vitest";
-import { hasBuilding } from "../src/Island.ts";
+import { BuildingType, ShipType, getShipDef } from "@skywar/common";
+import { hasBuilding } from "../src/island.ts";
 import { GameRuleError, addShipToIsland, enqueueBuildingOrder, enqueueShipOrder, tick } from "../src/rules/index.ts";
 import { placeFinished, setupGame } from "./helpers.ts";
 
@@ -48,7 +48,9 @@ describe("production queue", () => {
 
     it("rejects an order the player cannot afford", () => {
         const { game } = setupGame(0, 0);
-        expect(() => enqueueBuildingOrder(game, 0, 0, BuildingType.TOWNHALL, 12, 12)).toThrow(GameRuleError);
+        expect(() => {
+            enqueueBuildingOrder(game, 0, 0, BuildingType.TOWNHALL, 12, 12);
+        }).toThrow(GameRuleError);
     });
 
     it("reserves the tiles of queued buildings", () => {
@@ -56,13 +58,17 @@ describe("production queue", () => {
         enqueueBuildingOrder(game, 0, 0, BuildingType.WEAVER, 10, 10);
         enqueueBuildingOrder(game, 0, 0, BuildingType.WEAVER, 14, 14);
         // The second weaver is queued but not started: its tile is still reserved
-        expect(() => enqueueBuildingOrder(game, 0, 0, BuildingType.WEAVER, 14, 14)).toThrow(/already planned/);
+        expect(() => {
+            enqueueBuildingOrder(game, 0, 0, BuildingType.WEAVER, 14, 14);
+        }).toThrow(/already planned/);
     });
 
     it("does not allow a second unique building while one is queued", () => {
         const { game } = setupGame(10_000, 10_000);
         enqueueBuildingOrder(game, 0, 0, BuildingType.TOWNHALL, 12, 12);
-        expect(() => enqueueBuildingOrder(game, 0, 0, BuildingType.TOWNHALL, 20, 20)).toThrow(/unique/);
+        expect(() => {
+            enqueueBuildingOrder(game, 0, 0, BuildingType.TOWNHALL, 20, 20);
+        }).toThrow(/unique/);
     });
 
     it("gives new ships to the island owner", () => {

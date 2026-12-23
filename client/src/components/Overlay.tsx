@@ -1,11 +1,19 @@
 import { asset } from "../assets.ts";
-import { useGame, type Screen } from "../GameContext.ts";
+import { useGame, type Screen } from "../gameContext.ts";
 
 function NavigationButton({ name }: { name: Screen }) {
     const { currentScreen, setCurrentScreen } = useGame();
     const classNames = ["nav-main-btn"];
     if (currentScreen === name) classNames.push("active");
-    return <button id={"nav-main-" + name} className={classNames.join(" ")} onClick={() => setCurrentScreen(name)} />;
+    return (
+        <button
+            id={`nav-main-${name}`}
+            className={classNames.join(" ")}
+            onClick={() => {
+                setCurrentScreen(name);
+            }}
+        />
+    );
 }
 
 function NavigationBar() {
@@ -35,7 +43,7 @@ function ResourceIndicator({ amount, id }: { amount: number; id: string }) {
     );
 }
 
-export default function Overlay() {
+export function Overlay() {
     const { gameInfo } = useGame();
     const resources = gameInfo.attributes.playerResources;
     return (

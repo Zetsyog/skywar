@@ -1,7 +1,7 @@
-import { BuildingType, GameStatus, ShipType, Tile } from "@skywar/common";
 import { describe, expect, it } from "vitest";
-import { setStatus, withRng } from "../src/Game.ts";
-import GameManager from "../src/GameManager.ts";
+import { BuildingType, GameStatus, ShipType, Tile } from "@skywar/common";
+import { setStatus, withRng } from "../src/game.ts";
+import { GameManager } from "../src/gameManager.ts";
 import { enqueueBuildingOrder, enqueueShipOrder, tick } from "../src/rules/index.ts";
 import type { Game } from "../src/state.ts";
 import { createTestConfig } from "./helpers.ts";

@@ -22,7 +22,9 @@ export function useTexture(url: string): Texture {
             .then((texture) => {
                 if (alive) setLoaded({ url, texture });
             })
-            .catch((err: unknown) => console.error("cannot load texture", url, err));
+            .catch((err: unknown) => {
+                console.error("cannot load texture", url, err);
+            });
         return () => {
             alive = false;
         };

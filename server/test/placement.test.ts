@@ -1,5 +1,5 @@
-import { BuildingType, ISLAND_GRID_MAX, Tile } from "@skywar/common";
 import { describe, expect, it } from "vitest";
+import { BuildingType, ISLAND_GRID_MAX, Tile } from "@skywar/common";
 import { checkBuilding, checkBuildingPlacement } from "../src/rules/index.ts";
 import { setupGame } from "./helpers.ts";
 

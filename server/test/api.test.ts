@@ -1,10 +1,10 @@
-import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createApp } from "../src/app.ts";
 import { GameStatus } from "@skywar/common";
-import GameManager from "../src/GameManager.ts";
-import { setStatus } from "../src/Game.ts";
+import { createApp } from "../src/app.ts";
+import { setStatus } from "../src/game.ts";
+import { GameManager } from "../src/gameManager.ts";
 import { createTestConfig } from "./helpers.ts";
 
 interface Doc {

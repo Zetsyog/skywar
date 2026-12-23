@@ -1,7 +1,9 @@
 import { Application } from "@pixi/react";
+import { Rectangle, type FederatedPointerEvent, type Graphics } from "pixi.js";
+import { useCallback, useMemo, useState } from "react";
 import {
     buildingSize,
-    Construction,
+    isBuildingType,
     ISLAND_GRID_MAX,
     Tile,
     tileAt,
@@ -10,14 +12,12 @@ import {
     type IslandInfo,
     type PlacedBuilding,
 } from "@skywar/common";
-import { Rectangle, type FederatedPointerEvent, type Graphics } from "pixi.js";
-import { useCallback, useMemo, useState } from "react";
 import { asset, useTexture } from "../assets.ts";
-import { tickInterval, useGame } from "../GameContext.ts";
+import { tickInterval, useGame } from "../gameContext.ts";
 import { usePolling } from "../hooks/usePolling.ts";
-import { ApiError, remote } from "../Remote.ts";
-import IslandInfoPanel from "./IslandInfoPanel.tsx";
-import { TILE_H, TILE_W, Utils } from "./Utils.ts";
+import { ApiError, remote } from "../remote.ts";
+import { IslandInfoPanel } from "./IslandInfoPanel.tsx";
+import { TILE_H, TILE_W, pixelToTileCoord, tileToPixelCoord } from "./iso.ts";
 
 const STAGE_WIDTH = 800;
 const STAGE_HEIGHT = 500;
@@ -28,7 +28,10 @@ const HIT_AREA = new Rectangle(-ORIGIN.x, -ORIGIN.y, STAGE_WIDTH, STAGE_HEIGHT);
 /** Show tile outlines and coordinates */
 const DEBUG = import.meta.env.VITE_DEBUG_ISLAND === "1";
 
-type Tilepos = { x: number; y: number };
+interface Tilepos {
+    x: number;
+    y: number;
+}
 
 function drawDiamond(g: Graphics) {
     g.poly([TILE_W / 2, 0, TILE_W, TILE_H / 2, TILE_W / 2, TILE_H, 0, TILE_H / 2]);
@@ -74,7 +77,7 @@ function Building({ x, y, type, progress }: { x: number; y: number; type: Buildi
 /**
  * Sprite drawn on a void tile next to land, chosen from its land neighbours.
  */
-function borderSprite(grid: number[][], x: number, y: number): { name: string; dx: number; dy: number } | null {
+function borderSprite(grid: Tile[][], x: number, y: number): { name: string; dx: number; dy: number } | null {
     const top = tileAt(grid, x, y - 1) !== Tile.EMPTY;
     const bottom = tileAt(grid, x, y + 1) !== Tile.EMPTY;
     const left = tileAt(grid, x - 1, y) !== Tile.EMPTY;
@@ -105,12 +108,12 @@ function borderSprite(grid: number[][], x: number, y: number): { name: string; d
 /**
  * Static layer: land tiles and borders. Only recomputed when the grid changes.
  */
-function TerrainLayer({ grid }: { grid: number[][] }) {
+function TerrainLayer({ grid }: { grid: Tile[][] }) {
     const elements = useMemo(() => {
         const out: React.ReactElement[] = [];
         for (let x = 0; x < ISLAND_GRID_MAX; x++) {
             for (let y = 0; y < ISLAND_GRID_MAX; y++) {
-                const p = Utils.tileToPixelCoord(x, y);
+                const p = tileToPixelCoord(x, y);
                 if (tileAt(grid, x, y) !== Tile.EMPTY) {
                     out.push(
                         <TextureSprite key={`t${x}x${y}`} url={asset("island/buildings/dirt_0.png")} x={p.x} y={p.y} />,
@@ -135,14 +138,14 @@ function TerrainLayer({ grid }: { grid: number[][] }) {
     return <>{elements}</>;
 }
 
-function DebugLayer({ grid }: { grid: number[][] }) {
+function DebugLayer({ grid }: { grid: Tile[][] }) {
     const draw = useCallback(
         (g: Graphics) => {
             g.clear();
             for (let x = 0; x < ISLAND_GRID_MAX; x++) {
                 for (let y = 0; y < ISLAND_GRID_MAX; y++) {
                     if (tileAt(grid, x, y) === Tile.EMPTY) continue;
-                    const p = Utils.tileToPixelCoord(x, y);
+                    const p = tileToPixelCoord(x, y);
                     g.poly([
                         p.x + TILE_W / 2,
                         p.y,
@@ -167,7 +170,7 @@ function IslandRenderer({
     yard,
     onTileClick,
 }: {
-    grid: number[][];
+    grid: Tile[][];
     placedBuildings: PlacedBuilding[];
     yard: DataConstruct[];
     onTileClick: (x: number, y: number) => void;
@@ -187,7 +190,7 @@ function IslandRenderer({
         const items = [
             ...placedBuildings.map((b) => ({ key: `b${b.id}`, x: b.x, y: b.y, type: b.type, progress: b.progress })),
             ...yard.flatMap((c, i) =>
-                c.x !== undefined && c.y !== undefined && Construction.isBuilding(c.type)
+                c.x !== undefined && c.y !== undefined && isBuildingType(c.type)
                     ? [{ key: `q${i}`, x: c.x, y: c.y, type: c.type, progress: 0 }]
                     : [],
             ),
@@ -197,11 +200,11 @@ function IslandRenderer({
 
     const tileUnder = (e: FederatedPointerEvent): Tilepos | null => {
         const local = e.getLocalPosition(e.currentTarget);
-        const t = Utils.pixelToTileCoord(local.x, local.y);
+        const t = pixelToTileCoord(local.x, local.y);
         return tileAt(grid, t.x, t.y) !== Tile.EMPTY ? t : null;
     };
 
-    const hoverPixel = hovered ? Utils.tileToPixelCoord(hovered.x, hovered.y) : null;
+    const hoverPixel = hovered ? tileToPixelCoord(hovered.x, hovered.y) : null;
 
     return (
         <Application width={STAGE_WIDTH} height={STAGE_HEIGHT}>
@@ -216,7 +219,9 @@ function IslandRenderer({
                     const t = tileUnder(e);
                     if (t?.x !== hovered?.x || t?.y !== hovered?.y) setHovered(t);
                 }}
-                onPointerLeave={() => setHovered(null)}
+                onPointerLeave={() => {
+                    setHovered(null);
+                }}
                 onPointerDown={(e: FederatedPointerEvent) => {
                     const t = tileUnder(e);
                     if (t) onTileClick(t.x, t.y);
@@ -224,7 +229,7 @@ function IslandRenderer({
             >
                 <TerrainLayer grid={grid} />
                 {buildings.map((b) => {
-                    const p = Utils.tileToPixelCoord(b.x, b.y);
+                    const p = tileToPixelCoord(b.x, b.y);
                     return <Building key={b.key} x={p.x} y={p.y} type={b.type} progress={b.progress} />;
                 })}
                 {DEBUG && <DebugLayer grid={grid} />}
@@ -234,7 +239,7 @@ function IslandRenderer({
     );
 }
 
-export default function IsleScreen({ islandId }: { islandId: number }) {
+export function IsleScreen({ islandId }: { islandId: number }) {
     const { gameInfo, refreshGame, notify } = useGame();
     const [islandInfo, setIslandInfo] = useState<IslandInfo | null>(null);
     const [showBuildingSelector, setShowBuildingSelector] = useState(false);

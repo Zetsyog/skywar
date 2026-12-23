@@ -1,6 +1,6 @@
 import { extend, type PixiReactElementProps } from "@pixi/react";
-import { Container, Graphics, Sprite, Text } from "pixi.js";
 import { Viewport } from "pixi-viewport";
+import { Container, Graphics, Sprite, Text } from "pixi.js";
 
 /**
  * Register the Pixi classes usable as JSX elements (<pixiSprite>, <viewport>, ...).

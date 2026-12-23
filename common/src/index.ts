@@ -1,4 +1,4 @@
-export * from "./Data.ts";
-export * from "./Requests.ts";
+export * from "./data.ts";
+export * from "./requests.ts";
 export * from "./rules/index.ts";
-export { default as Lang } from "./Lang.ts";
+export * from "./lang.ts";

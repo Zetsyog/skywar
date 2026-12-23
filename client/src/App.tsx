@@ -1,11 +1,11 @@
-import type { GameInfo } from "@skywar/common";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import IsleScreen from "./components/IsleScreen.tsx";
-import MapScreen from "./components/MapScreen.tsx";
-import Overlay from "./components/Overlay.tsx";
-import { GameContext, tickInterval, type GameContextType, type Screen } from "./GameContext.ts";
+import type { GameInfo } from "@skywar/common";
+import { IsleScreen } from "./components/IsleScreen.tsx";
+import { MapScreen } from "./components/MapScreen.tsx";
+import { Overlay } from "./components/Overlay.tsx";
+import { GameContext, tickInterval, type GameContextType, type Screen } from "./gameContext.ts";
 import { usePolling } from "./hooks/usePolling.ts";
-import { remote } from "./Remote.ts";
+import { remote } from "./remote.ts";
 
 const SCREENS: readonly Screen[] = ["map", "isle", "research", "chat"];
 
@@ -17,7 +17,7 @@ function initialView(): { screen: Screen; islandId: number } {
     return { screen, islandId: Number.isInteger(islandId) && islandId >= 0 ? islandId : 0 };
 }
 
-export default function App() {
+export function App() {
     const [currentScreen, setCurrentScreen] = useState<Screen>(() => initialView().screen);
     const [islandId, setIslandId] = useState(() => initialView().islandId);
     const [gameInfo, setGameInfo] = useState<GameInfo | null>(null);
@@ -38,11 +38,17 @@ export default function App() {
 
     useEffect(() => {
         if (!notice) return;
-        const timer = setTimeout(() => setNotice(null), 4000);
-        return () => clearTimeout(timer);
+        const timer = setTimeout(() => {
+            setNotice(null);
+        }, 4000);
+        return () => {
+            clearTimeout(timer);
+        };
     }, [notice]);
 
-    const notify = useCallback((message: string) => setNotice(message), []);
+    const notify = useCallback((message: string) => {
+        setNotice(message);
+    }, []);
 
     const ctx = useMemo<GameContextType | null>(
         () =>

@@ -1,10 +1,10 @@
 import cors from "cors";
 import express, { type ErrorRequestHandler, type Express } from "express";
 import { StatusCodes } from "http-status-codes";
-import type GameManager from "./GameManager.ts";
-import { HttpError, Network } from "./Network.ts";
-import { GameRuleError } from "./rules/index.ts";
+import type { GameManager } from "./gameManager.ts";
 import { getLogger } from "./logger.ts";
+import { HttpError, sendError } from "./network.ts";
+import { GameRuleError } from "./rules/index.ts";
 
 const logger = getLogger("http");
 
@@ -28,25 +28,19 @@ export function createApp(manager: GameManager, options: AppOptions = {}): Expre
     app.use("/game", manager.router);
 
     app.use((req, res) => {
-        Network.sendErrorResponseWithPointer(res, StatusCodes.NOT_FOUND, "Not found", "No route matches", req.url);
+        sendError(res, StatusCodes.NOT_FOUND, "Not found", "No route matches", req.url);
     });
 
     const errorHandler: ErrorRequestHandler = (err: unknown, req, res, _next) => {
         if (err instanceof HttpError) {
-            Network.sendErrorResponseWithPointer(res, err.status, err.title, err.message, req.url);
+            sendError(res, err.status, err.title, err.message, req.url);
         } else if (err instanceof GameRuleError) {
-            Network.sendErrorResponseWithPointer(res, StatusCodes.BAD_REQUEST, "Order refused", err.message, req.url);
+            sendError(res, StatusCodes.BAD_REQUEST, "Order refused", err.message, req.url);
         } else if (err instanceof SyntaxError && "body" in err) {
-            Network.sendErrorResponseWithPointer(res, StatusCodes.BAD_REQUEST, "Invalid JSON", err.message, req.url);
+            sendError(res, StatusCodes.BAD_REQUEST, "Invalid JSON", err.message, req.url);
         } else {
             logger.error("%s %s failed: %s", req.method, req.url, err instanceof Error ? err.stack : err);
-            Network.sendErrorResponseWithPointer(
-                res,
-                StatusCodes.INTERNAL_SERVER_ERROR,
-                "Internal error",
-                "Unexpected server error",
-                req.url,
-            );
+            sendError(res, StatusCodes.INTERNAL_SERVER_ERROR, "Internal error", "Unexpected server error", req.url);
         }
     };
     app.use(errorHandler);

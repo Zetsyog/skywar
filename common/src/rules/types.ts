@@ -1,4 +1,4 @@
-import type { BuildingCategory, BuildingType, Cost, Race, ShipCapacity, ShipType } from "../Data.ts";
+import type { BuildingCategory, BuildingType, Cost, Race, ShipCapacity, ShipType } from "../data.ts";
 
 /** Resources produced every tick */
 export interface Income {

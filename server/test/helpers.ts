@@ -1,6 +1,6 @@
-import { BuildingType, GameStatus, Race, Tile, buildingSize } from "@skywar/common";
-import { addPlayer, attachIslandToPlayer, getIsland, setStatus } from "../src/Game.ts";
-import GameManager from "../src/GameManager.ts";
+import { type BuildingType, GameStatus, Race, Tile, buildingSize } from "@skywar/common";
+import { addPlayer, attachIslandToPlayer, getIsland, setStatus } from "../src/game.ts";
+import { GameManager } from "../src/gameManager.ts";
 import { createConfig, type GameConfig, type Island } from "../src/state.ts";
 
 export function createTestConfig(): GameConfig {

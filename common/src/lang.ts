@@ -1,4 +1,5 @@
-export const ISLANDS = [
+/** Names given to generated islands, from the original game */
+export const ISLAND_NAMES: readonly string[] = [
     "Ile du Sucre",
     "Ile de la Félicité",
     "Ile Bleue",
@@ -24,7 +25,3 @@ export const ISLANDS = [
     "Ile de Crèche",
     "Ile Yogurtine",
 ];
-
-export default {
-    ISLANDS,
-};

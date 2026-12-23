@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BuildingType, ISLAND_GRID_MAX, ShipType } from "./Data.ts";
+import { BuildingType, ISLAND_GRID_MAX, ShipType } from "./data.ts";
 
 const coordinate = z
     .number()
