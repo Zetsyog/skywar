@@ -47,6 +47,11 @@ function OrderList<T extends ShipType | BuildingType>({
     );
 }
 
+/** Build menu icon of a building or ship */
+function constructionIcon(type: ShipType | BuildingType): string {
+    return asset(isShipType(type) ? `ship/square/${type}.png` : `building/${type}.png`);
+}
+
 function QueuedConstruct({ construct }: { construct: DataConstruct }) {
     const { gameInfo } = useGame();
     const [now, setNow] = useState(() => Date.now());
@@ -68,6 +73,7 @@ function QueuedConstruct({ construct }: { construct: DataConstruct }) {
     return (
         <div className={"construct" + (waiting ? " waiting" : "")}>
             <img className="bg" alt="" src={asset("ui/race0/panel/cadre_chantier.png")} />
+            <img className="icon" alt={construct.type} src={constructionIcon(construct.type)} />
             <span className="time-left">{formatDuration(ms)}</span>
             <div className="progress-bar"></div>
         </div>

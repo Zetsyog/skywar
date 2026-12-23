@@ -22,14 +22,15 @@ function fleetView(island: Island): Fleet | null {
 }
 
 /**
- * The yard with a counter per item: start -1 while queued, otherwise the
- * expected start and end ticks at the current duration.
+ * The yard with a counter per item, at the current duration: the expected
+ * start and end ticks once started; while queued, start -1 and end - start
+ * the duration.
  */
 function yardView(game: Game, island: Island): DataConstruct[] {
     return island.yard.map((p) => {
-        let counter = { start: -1, end: -1 };
+        const duration = productionDuration(game, island, p);
+        let counter = { start: -1, end: -1 + duration };
         if (p.started) {
-            const duration = productionDuration(game, island, p);
             const end = game.currentTime + Math.ceil((1 - p.progress) * duration);
             counter = { start: end - duration, end };
         }

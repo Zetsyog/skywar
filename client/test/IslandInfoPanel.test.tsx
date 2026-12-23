@@ -90,6 +90,24 @@ describe("IslandInfoPanel", () => {
         expect(screen.getByText("0h 2m 25s")).toBeInTheDocument();
     });
 
+    it("shows the build menu icon of each queued building and ship", () => {
+        const queued = islandInfo({
+            yard: [
+                { type: BuildingType.WEAVER, counter: { start: 0, end: 30 } },
+                { type: ShipType.APICOPTER, counter: { start: -1, end: 9 } },
+            ],
+        });
+        renderPanel({ islandInfo: queued });
+        expect(screen.getByRole("img", { name: BuildingType.WEAVER })).toHaveAttribute(
+            "src",
+            expect.stringMatching(/assets\/building\/weaver\.png$/),
+        );
+        expect(screen.getByRole("img", { name: ShipType.APICOPTER })).toHaveAttribute(
+            "src",
+            expect.stringMatching(/assets\/ship\/square\/apicopter\.png$/),
+        );
+    });
+
     it("shows the full duration of a construction that has not started", () => {
         const waiting = islandInfo({ yard: [{ type: BuildingType.WEAVER, counter: { start: -1, end: 59 } }] });
         renderPanel({ islandInfo: waiting });

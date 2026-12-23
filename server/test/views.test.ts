@@ -61,7 +61,7 @@ describe("island view", () => {
         const remaining = Math.ceil((1 - island.yard[0]!.progress) * duration);
         expect(islandView(game, island, owner).attributes.yard.map((c) => c.counter)).toEqual([
             { start: game.currentTime + remaining - duration, end: game.currentTime + remaining },
-            { start: -1, end: -1 },
+            { start: -1, end: -1 + productionDuration(game, island, island.yard[1]!) },
         ]);
     });
 

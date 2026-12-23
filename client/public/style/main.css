@@ -310,6 +310,15 @@ body {
     position: absolute;
 }
 
+/* fills the square slot of cadre_chantier.png */
+.infoPanel .yard .construct .icon {
+    position: absolute;
+    top: 8px;
+    left: 9px;
+    width: 38px;
+    height: 38px;
+}
+
 .infoPanel .yard .time-left {
     position: absolute;
     top: 30px;
