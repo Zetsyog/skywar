@@ -980,3 +980,45 @@ body {
     font-size: 10px;
     color: #4a3214;
 }
+
+/* Fight replay, over the whole game */
+#fight-replay {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    background: #000;
+}
+
+#fight-replay .replay-controls {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    background: #2a1d0bdd;
+    color: #e8dcb5;
+    font-family: Verdana, sans-serif;
+    font-size: 11px;
+}
+
+#fight-replay .replay-controls button {
+    font-size: 11px;
+    cursor: pointer;
+}
+
+#fight-replay .replay-speed button.active {
+    font-weight: bold;
+}
+
+#fight-replay .replay-step {
+    margin-left: auto;
+}
+
+.infoPanel .replay-btn {
+    margin: 6px 0;
+    font-size: 11px;
+    cursor: pointer;
+}

@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
     constructionName,
     type AttackSummary,
@@ -9,6 +10,9 @@ import {
 } from "@skywar/common";
 import { remote } from "../remote.ts";
 import { countTypes, playerName } from "../report.ts";
+
+/** Loaded when first opened: it brings the Pixi renderer with it */
+const FightReplay = lazy(async () => ({ default: (await import("./FightReplay.tsx")).FightReplay }));
 
 /** The summary of an attack (`DataAttack`), as the original's war panel lists it */
 function Summary({ attack, players }: { attack: AttackSummary; players: readonly PlayerInfo[] }) {
@@ -73,6 +77,7 @@ function eventLines(fight: FightInfo, event: FightEvent): string[] {
 function History({ fightId }: { fightId: number }) {
     const [fight, setFight] = useState<FightInfo | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [replaying, setReplaying] = useState(false);
     useEffect(() => {
         const controller = new AbortController();
         remote
@@ -88,17 +93,40 @@ function History({ fightId }: { fightId: number }) {
     if (error) return <p className="fight-error">{error}</p>;
     if (!fight) return <p>Loading the fight...</p>;
     return (
-        <ol className="fight-history">
-            {fight.attributes.history.map((event, step) => (
-                <li key={step}>
-                    <ul>
-                        {eventLines(fight, event).map((line, i) => (
-                            <li key={i}>{line}</li>
-                        ))}
-                    </ul>
-                </li>
-            ))}
-        </ol>
+        <>
+            <button
+                className="replay-btn"
+                onClick={() => {
+                    setReplaying(true);
+                }}
+            >
+                Replay the fight
+            </button>
+            {replaying &&
+                // Over the whole game, not only the panel the report is in
+                createPortal(
+                    <Suspense fallback={<div id="fight-replay">Loading the replay...</div>}>
+                        <FightReplay
+                            fight={fight}
+                            onClose={() => {
+                                setReplaying(false);
+                            }}
+                        />
+                    </Suspense>,
+                    document.getElementById("App") ?? document.body,
+                )}
+            <ol className="fight-history">
+                {fight.attributes.history.map((event, step) => (
+                    <li key={step}>
+                        <ul>
+                            {eventLines(fight, event).map((line, i) => (
+                                <li key={i}>{line}</li>
+                            ))}
+                        </ul>
+                    </li>
+                ))}
+            </ol>
+        </>
     );
 }
 
