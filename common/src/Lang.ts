@@ -27,4 +27,4 @@ export const ISLANDS = [
 
 export default {
     ISLANDS,
-}
+};

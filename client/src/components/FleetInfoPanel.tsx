@@ -1,80 +1,57 @@
-import { Fleet, Unit } from "Common/Data";
+import type { Fleet, Unit } from "@skywar/common";
+import { useState } from "react";
+import { asset } from "../assets.ts";
 
-import React from "react"
-
-
-class ClientUnitWrapper {
-    unit: Unit;
-    selected: boolean;
-
-    constructor(unit: Unit, selected: boolean) {
-        this.unit = unit;
-        this.selected = selected;
-
-    }
-
-}
-
-function ShipIcon({ wrapper, onClick }: { wrapper: ClientUnitWrapper, onClick?: (wrapper: ClientUnitWrapper) => void }) {
-    let unit = wrapper.unit;
-    let lifeProgress = unit.life / unit.maxLife;
-    return <div className={"ship-icon " + (wrapper.selected ? "selected" : "")} onClick={(e) => {
-        if (onClick) {
-            onClick(wrapper);
-        }
-    }}>
-        <img className="icon" src={window.location.origin + "/assets/ship/square/" + unit.type + ".png"} />
-        {/* TODO: Add life bar */}
-        <div className="life-bar" >
-            <div className="progress" style={{ width: lifeProgress * 100 + "%" }}></div>
-            <span className="life-bar-text">{unit.life + " / " + unit.maxLife}</span>
+function ShipIcon({ unit, selected, onClick }: { unit: Unit; selected: boolean; onClick: () => void }) {
+    const lifeProgress = unit.maxLife > 0 ? unit.life / unit.maxLife : 0;
+    return (
+        <div className={"ship-icon" + (selected ? " selected" : "")} onClick={onClick}>
+            <img className="icon" src={asset(`ship/square/${unit.type}.png`)} />
+            <div className="life-bar">
+                <div className="progress" style={{ width: lifeProgress * 100 + "%" }}></div>
+                <span className="life-bar-text">{unit.life + " / " + unit.maxLife}</span>
+            </div>
         </div>
-
-    </div>
+    );
 }
 
 function ObjectiveSelector() {
-    return <div className="objective-selector">
-        <button className="send-fleet-btn">
-            Continuer
-        </button>
-        <div className="objective" id="oneway">
-
+    return (
+        <div className="objective-selector">
+            <button className="send-fleet-btn">Continuer</button>
+            <div className="objective" id="oneway"></div>
         </div>
-    </div>
+    );
 }
 
-function TargetSelector() {
-    return <div className="target-selector">
-    </div>
-}
+/**
+ * Fleet details and ship selection. Mount it with a key per fleet so the
+ * selection resets when another fleet is shown.
+ */
+export default function FleetInfoPanel({ fleet }: { fleet: Fleet }) {
+    // ids of the ships not selected; every ship starts selected
+    const [unselected, setUnselected] = useState<ReadonlySet<number>>(() => new Set());
 
+    function toggle(id: number) {
+        setUnselected((prev) => {
+            const next = new Set(prev);
+            if (!next.delete(id)) next.add(id);
+            return next;
+        });
+    }
 
-export default function FleetInfoPanel({
-    fleet
-}: {
-    fleet: Fleet
-}) {
-    let [units, setUnits] = React.useState(fleet.units.map((unit, i) => {
-        return new ClientUnitWrapper(unit, true);
-    }));
-
-    let ships = units.map((unit, i) => {
-        return <li key={i}><ShipIcon wrapper={unit} onClick={(wrapper) => {
-            let newUnits = [...units];
-            newUnits.find((u) => u.unit.id === wrapper.unit.id)!.selected = !wrapper.selected;
-            setUnits(newUnits);
-        }} /></li>
-    });
-
-
-    return <div className="infoPanel" id="fleet-info-panel">
-        <h1 className="isle-title">Flotte</h1>
-        <ul className="ship-list">
-            {ships}
-        </ul>
-        <ObjectiveSelector />
-        <TargetSelector />
-
-    </div>
+    return (
+        <div className="infoPanel" id="fleet-info-panel">
+            <h1 className="isle-title">Flotte</h1>
+            <ul className="ship-list">
+                {fleet.units.map((unit) => (
+                    <li key={unit.id}>
+                        <ShipIcon unit={unit} selected={!unselected.has(unit.id)} onClick={() => toggle(unit.id)} />
+                    </li>
+                ))}
+            </ul>
+            <ObjectiveSelector />
+            <div className="target-selector"></div>
+        </div>
+    );
 }

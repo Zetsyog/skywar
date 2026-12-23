@@ -1,20 +1,21 @@
-import { BuildingType, Cost, PlacedBuilding, ShipType } from "Common/Data";
-import { type } from "os";
+import type { BuildingType, Cost, ShipType } from "@skywar/common";
 
-export class Production {
+export abstract class Production {
+    /** Duration in ticks */
     duration: number;
+    /** Tick at which the production started, -1 while waiting in the queue */
     start: number = -1;
     cost: Cost;
+    abstract readonly type: BuildingType | ShipType;
 
     constructor(duration: number, cost: Cost) {
         this.duration = duration;
         this.cost = cost;
     }
-
 }
 
 export class BuildingProduction extends Production {
-    type: BuildingType;
+    readonly type: BuildingType;
     x: number;
     y: number;
 
@@ -27,7 +28,7 @@ export class BuildingProduction extends Production {
 }
 
 export class ShipProduction extends Production {
-    type: ShipType;
+    readonly type: ShipType;
 
     constructor(type: ShipType, duration: number, cost: Cost) {
         super(duration, cost);

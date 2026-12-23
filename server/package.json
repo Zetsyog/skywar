@@ -1,32 +1,28 @@
 {
-  "name": "server",
-  "version": "1.0.0",
-  "description": "",
-  "scripts": {
-    "build": "npx tsc",
-    "start": "npx ts-node -r tsconfig-paths/register src/index.ts",
-    "dev": "nodemon"
-  },
-  "author": "",
-  "license": "ISC",
-  "dependencies": {
-    "cors": "^2.8.5",
-    "dotenv": "^16.3.1",
-    "express": "^4.18.2",
-    "http-status-codes": "^2.3.0",
-    "seedrandom": "^3.0.5",
-    "ts-json-api": "^1.2.0",
-    "winston": "^3.10.0"
-  },
-  "devDependencies": {
-    "@types/cors": "^2.8.14",
-    "@types/express": "^4.17.17",
-    "@types/node": "^20.6.0",
-    "@types/seedrandom": "^3.0.5",
-    "concurrently": "^8.2.1",
-    "nodemon": "^3.0.1",
-    "ts-node": "^10.9.1",
-    "tsconfig-paths": "^4.2.0",
-    "typescript": "^5.2.2"
-  }
+    "name": "@skywar/server",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "tsx watch --conditions=source --env-file-if-exists=.env src/index.ts",
+        "build": "tsc -p tsconfig.build.json",
+        "start": "NODE_ENV=production node --env-file-if-exists=.env dist/index.js",
+        "typecheck": "tsc -p tsconfig.json --noEmit",
+        "test": "vitest run"
+    },
+    "dependencies": {
+        "@skywar/common": "*",
+        "cors": "^2.8.6",
+        "express": "^5.3.0",
+        "http-status-codes": "^2.3.0",
+        "seedrandom": "^3.0.5",
+        "ts-json-api": "^1.2.0",
+        "winston": "^3.19.0"
+    },
+    "devDependencies": {
+        "@types/cors": "^2.8.19",
+        "@types/express": "^5.0.6",
+        "@types/seedrandom": "^3.0.8",
+        "tsx": "^4.23.16"
+    }
 }

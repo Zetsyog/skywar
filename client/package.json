@@ -1,46 +1,29 @@
 {
-  "name": "skywar",
-  "version": "0.0.1",
-  "description": "Skywar clone",
-  "scripts": {
-    "dev": "webpack-dev-server",
-    "build": "webpack --mode=production --node-env=production",
-    "build:dev": "webpack --mode=development",
-    "build:prod": "webpack --mode=production --node-env=production",
-    "watch": "webpack --watch",
-    "serve": "webpack serve"
-  },
-  "author": "",
-  "license": "ISC",
-  "dependencies": {
-    "@pixi/filter-glow": "^5.2.1",
-    "@pixi/ui": "^0.9.0",
-    "install": "^0.13.0",
-    "npm": "^10.1.0",
-    "pixi-viewport": "^5.0.2",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
-    "ts-json-api": "^1.2.0"
-  },
-  "devDependencies": {
-    "@pixi/react": "^7.1.1",
-    "@types/pixi.js": "^5.0.0",
-    "@types/react": "^18.2.21",
-    "@types/react-dom": "^18.2.7",
-    "@webpack-cli/generators": "^3.0.7",
-    "clean-webpack-plugin": "^4.0.0",
-    "copy-webpack-plugin": "^11.0.0",
-    "css-loader": "^6.8.1",
-    "file-loader": "^6.2.0",
-    "html-webpack-plugin": "^5.5.3",
-    "pixi.js": "^7.2.4",
-    "prettier": "^3.0.3",
-    "style-loader": "^3.3.3",
-    "ts-loader": "^9.4.4",
-    "typescript": "^5.2.2",
-    "url-loader": "^4.1.1",
-    "webpack": "^5.88.2",
-    "webpack-cli": "^5.1.4",
-    "webpack-dev-server": "^4.15.1"
-  }
+    "name": "@skywar/client",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "vite",
+        "build": "vite build",
+        "preview": "vite preview",
+        "typecheck": "tsc -p tsconfig.json --noEmit",
+        "test": "vitest run"
+    },
+    "dependencies": {
+        "@pixi/react": "^9.0.1",
+        "@skywar/common": "*",
+        "pixi-filters": "^6.1.5",
+        "pixi-viewport": "^7.1.0",
+        "pixi.js": "^8.24.0",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+        "ts-json-api": "^1.2.0"
+    },
+    "devDependencies": {
+        "@types/react": "^19.3.4",
+        "@types/react-dom": "^19.3.0",
+        "@vitejs/plugin-react": "^6.4.0",
+        "vite": "^8.4.5"
+    }
 }

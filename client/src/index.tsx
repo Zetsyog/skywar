@@ -1,10 +1,13 @@
-import { createRoot } from 'react-dom/client';
-import App from './App';
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import "./pixi.ts";
+import App from "./App.tsx";
 
+const container = document.getElementById("app-container");
+if (!container) throw new Error("#app-container is missing from index.html");
 
-// Clear the existing HTML content
-document.body.innerHTML = '<div id="app-container"></div>';
-
-// Render your React component instead
-const root = createRoot(document.getElementById('app-container'));
-root.render(<App />);
+createRoot(container).render(
+    <StrictMode>
+        <App />
+    </StrictMode>,
+);

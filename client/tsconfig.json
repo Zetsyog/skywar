@@ -1,31 +1,12 @@
 {
+    "extends": "../tsconfig.base.json",
     "compilerOptions": {
-        "allowSyntheticDefaultImports": true,
-        "noImplicitAny": true,
-        "module": "es6",
-        "target": "es6",
-        "allowJs": true,
-        "moduleResolution": "node",
+        "lib": ["ES2023", "DOM", "DOM.Iterable"],
+        "module": "ESNext",
+        "moduleResolution": "Bundler",
         "jsx": "react-jsx",
-        "baseUrl": "./",
-        "paths": {
-            "Common/*": [
-                "../common/src/*"
-            ],
-            "Client/*": [
-                "./src/*"
-            ],
-            "*": [
-                "node_modules/*"
-            ]
-        },
+        "types": ["vite/client"],
+        "noEmit": true
     },
-    "files": [
-        "src/index.tsx"
-    ],
-    "include": [
-        "src/**/*",
-        "src/*",
-        "../common/*"
-    ]
+    "include": ["src", "vite.config.ts"]
 }

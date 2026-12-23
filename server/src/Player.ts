@@ -1,5 +1,5 @@
-import { BuildingType, Cost, PlayerStatus, Race } from "Common/Data";
-import Island from "./Island";
+import { PlayerStatus, type BuildingType, type Cost, type Race } from "@skywar/common";
+import type Island from "./Island.ts";
 
 /**
  * Player profile contains non game related information about the player
@@ -42,18 +42,21 @@ export class Player {
     }
 
     hasBuilding(type: BuildingType): boolean {
-        for (let island of this.ownedIslands) {
-            if (island.hasBuilding(type))
-                return true;
-        }
-        return false;
+        return this.ownedIslands.some((island) => island.hasBuilding(type));
+    }
+
+    hasOrPlansBuilding(type: BuildingType): boolean {
+        return this.ownedIslands.some((island) => island.hasOrPlansBuilding(type));
+    }
+
+    canAfford(cost: Cost): boolean {
+        return this.material >= cost.material && this.ether >= cost.ether;
     }
 
     pay(cost: Cost) {
         this.material -= cost.material;
         this.ether -= cost.ether;
     }
-
 }
 
 export default Player;

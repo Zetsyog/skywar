@@ -1,0 +1,7 @@
+archive/
+**/dist/
+**/public/assets/
+package-lock.json
+flake.lock
+logs/
+LICENSE.md

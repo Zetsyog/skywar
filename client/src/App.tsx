@@ -1,86 +1,79 @@
-import Overlay from "Client/components/Overlay"
-import MapScreen from "Client/components/MapScreen"
-import IsleScreen from "Client/components/IsleScreen"
-import { GameInfo, GameStatus } from "Common/Data"
-import { remote } from "Client/Remote"
-import React from "react"
-import * as PIXI from "pixi.js"
+import type { GameInfo } from "@skywar/common";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import IsleScreen from "./components/IsleScreen.tsx";
+import MapScreen from "./components/MapScreen.tsx";
+import Overlay from "./components/Overlay.tsx";
+import { GameContext, tickInterval, type GameContextType, type Screen } from "./GameContext.ts";
+import { usePolling } from "./hooks/usePolling.ts";
+import { remote } from "./Remote.ts";
 
-export interface GlobalContextType {
-    currentScreen: string;
-    setCurrentScreen: (screen: string) => void;
-    resources: {
-        material: number;
-        ether: number;
-    };
-    setResources: (resources: {
-        material: number;
-        ether: number;
-    }) => void;
-    islandId: number;
-    setIslandId: (islandId: number) => void;
-    gameInfo: GameInfo;
+const SCREENS: readonly Screen[] = ["map", "isle", "research", "chat"];
+
+/** Initial screen from the URL, e.g. ?screen=isle&island=3 (handy while developing) */
+function initialView(): { screen: Screen; islandId: number } {
+    const params = new URLSearchParams(window.location.search);
+    const screen = SCREENS.find((s) => s === params.get("screen")) ?? "map";
+    const islandId = Number(params.get("island") ?? 0);
+    return { screen, islandId: Number.isInteger(islandId) && islandId >= 0 ? islandId : 0 };
 }
 
-
-export const GlobalContext = React.createContext<GlobalContextType>(null);
-
-export const CLIENT_UPDATE_INTERVAL = 2;
-
-
 export default function App() {
-    const [currentScreen, setCurrentScreen] = React.useState(null);
-    const [resources, setResources] = React.useState({
-        material: 0,
-        ether: 0,
-    });
-    const [islandId, setIslandId] = React.useState(0);
-    const [gameInfo, setGameInfo] = React.useState<GameInfo>({
-        type: "games",
-        id: "0",
-        attributes: {
-            status: GameStatus.INSTALL,
-            players: [],
-            islands: [],
-            playerResources: {
-                material: 0,
-                ether: 0,
-            },
-            mapWidth: 800,
-            mapHeight: 500,
-            tickDuration: 60,
-            currentTime: 0,
-            startTime: 0,
-        }
-    });
-    const [race, setRace] = React.useState(0);
+    const [currentScreen, setCurrentScreen] = useState<Screen>(() => initialView().screen);
+    const [islandId, setIslandId] = useState(() => initialView().islandId);
+    const [gameInfo, setGameInfo] = useState<GameInfo | null>(null);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [notice, setNotice] = useState<string | null>(null);
 
-
-    React.useEffect(() => {
-        setResources({
-            material: 0,
-            ether: 0,
-        });
-
-        remote.getGameInfo().then((gameInfo) => {
-            console.log(gameInfo);
-            if (gameInfo.data) {
-                setGameInfo(gameInfo.data);
-                if (currentScreen == null)
-                    setCurrentScreen("map");
+    const refreshGame = usePolling(
+        async (signal) => {
+            try {
+                setGameInfo(await remote.getGameInfo(signal));
+                setLoadError(null);
+            } catch (err) {
+                if (!signal.aborted) setLoadError(err instanceof Error ? err.message : String(err));
             }
-        }).catch((err) => {
-            console.error(err);
-        });
-    }, [currentScreen]);
+        },
+        gameInfo ? tickInterval(gameInfo) : 2000,
+    );
 
+    useEffect(() => {
+        if (!notice) return;
+        const timer = setTimeout(() => setNotice(null), 4000);
+        return () => clearTimeout(timer);
+    }, [notice]);
 
-    return <div className="race0" id="App">
-        <GlobalContext.Provider value={{ currentScreen, setCurrentScreen, resources, setResources, islandId, setIslandId, gameInfo }}>
-            {currentScreen === "map" && <MapScreen gameInfo={gameInfo} />}
-            {currentScreen === "isle" && <IsleScreen islandId={islandId} />}
-            <Overlay gameInfo={gameInfo} />
+    const notify = useCallback((message: string) => setNotice(message), []);
 
-        </GlobalContext.Provider>
-    </div >
+    const ctx = useMemo<GameContextType | null>(
+        () =>
+            gameInfo && {
+                currentScreen,
+                setCurrentScreen,
+                islandId,
+                setIslandId,
+                gameInfo,
+                refreshGame,
+                notify,
+            },
+        [currentScreen, islandId, gameInfo, refreshGame, notify],
+    );
+
+    if (!ctx) {
+        return (
+            <div className="race0" id="App">
+                <div id="loading">{loadError ? `Cannot reach the server: ${loadError}` : "Loading..."}</div>
+            </div>
+        );
+    }
+
+    return (
+        <div className="race0" id="App">
+            <GameContext value={ctx}>
+                {currentScreen === "map" && <MapScreen />}
+                {currentScreen === "isle" && <IsleScreen key={islandId} islandId={islandId} />}
+                <Overlay />
+                {notice && <div id="notice">{notice}</div>}
+            </GameContext>
+        </div>
+    );
 }

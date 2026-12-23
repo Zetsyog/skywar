@@ -1,82 +1,44 @@
-import path from "path";
-import dotenv from "dotenv";
-import winston from "winston";
+import { GameStatus } from "@skywar/common";
+import { createApp } from "./app.ts";
+import { registerOriginalBuildings } from "./BuildingLogic.ts";
+import { serverConfig } from "./config.ts";
+import { GameLogic } from "./GameLogic.ts";
+import GameManager from "./GameManager.ts";
+import { getLogger } from "./logger.ts";
+import { registerOriginalShips } from "./ShipLogic.ts";
 
-// Check if running prod or dev
-const ENV = process.env.NODE_ENV || "dev";
+const logger = getLogger("server");
 
-// Load .env file
-const envPath = path.join(__dirname, "../.env." + ENV);
-console.log("Loading env from: " + envPath);
-dotenv.config({ path: envPath });
-
-// Retrieve config env vars
-const port = process.env.PORT || 3000;
-
-// Configure logger
-winston.loggers.add("skywar", {
-    level: ENV == "dev" ? "debug" : "info",
-    format: winston.format.combine(
-        winston.format.colorize({ all: true }),
-        winston.format.timestamp(),
-        winston.format.splat(),
-        winston.format.printf(({ level, message, timestamp, moduleName }) => {
-            return `${timestamp} - ${moduleName} - ${level} - ${message}`;
-        })
-    ),
-    transports: [
-        new winston.transports.Console(),
-        new winston.transports.File({
-            dirname: "logs/",
-            filename: "skywar.log",
-            format: winston.format.combine(winston.format.uncolorize())
-        })
-    ]
-});
-
-import express, { Express, Request, Response } from "express";
-import cors from "cors";
-import { createServer } from "http";
-
-import { GameLogic } from "./GameLogic";
-import { GameStatus } from "Common/Data";
-import { registerOriginalBuildings } from "./BuildingLogic";
-import { registerOriginalShips } from "./ShipLogic";
-import GameManager from "./GameManager";
-
-const logger = winston.loggers.get("skywar").child({ moduleName: "server" });
-
-const app: Express = express();
-const server = createServer(app);
-app.use(express.json());
-app.use(cors({
-    origin: "*"
-}));
-
-app.get('/', (req: Request, res: Response) => {
-    res.send('Express + TypeScript Server');
-});
-
-server.listen(port, () => {
-    logger.info("Server started on port %d", port);
-});
-
-const seed = "skywardabest"
 const gameLogic = new GameLogic();
-gameLogic.config.TICK_DURATION = 5;
-// gameLogic.config.BUILDING_BTIME_RATIO = 0.001;
-// gameLogic.config.SHIP_BTIME_RATIO = 0.001;
-// gameLogic.config.POPULATION_GROW_TIME_RATIO = 0.001;
-gameLogic.config.TIME_FACTOR = 0.01;
-gameLogic.config.START_MATERIAL = 9999;
-gameLogic.config.START_ETHER = 9999;
+gameLogic.config.TICK_DURATION = serverConfig.tickDuration;
+gameLogic.config.TIME_FACTOR = serverConfig.timeFactor;
+if (serverConfig.devSeed) {
+    gameLogic.config.START_MATERIAL = 9999;
+    gameLogic.config.START_ETHER = 9999;
+}
 registerOriginalBuildings(gameLogic);
 registerOriginalShips(gameLogic);
 
 const manager = new GameManager(gameLogic, 10);
-app.use("/game", manager.router);
-manager.startGame(seed);
+const game = manager.startGame(serverConfig.seed, { devSeed: serverConfig.devSeed });
+game.setStatus(GameStatus.PLAY);
 
-manager.games[0].setStatus(GameStatus.PLAY);
+const app = createApp(manager, { clientOrigin: serverConfig.clientOrigin });
+const server = app.listen(serverConfig.port, () => {
+    logger.info(
+        "server listening on port %d (tick %ds, time factor %d)",
+        serverConfig.port,
+        serverConfig.tickDuration,
+        serverConfig.timeFactor,
+    );
+});
 
-manager.idle();
+manager.start();
+
+function shutdown(signal: string) {
+    logger.info("received %s, shutting down", signal);
+    manager.stop();
+    server.close(() => process.exit(0));
+}
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));

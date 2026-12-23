@@ -1,117 +1,56 @@
-import { BuildingType, GameInfo, IslandInfo, Request, ShipType } from "Common/Data";
-import { Response } from "ts-json-api";
+import type { BuildRequest, GameInfo, IslandInfo } from "@skywar/common";
 
-type IslandItemResponse = Response<IslandInfo>;
-type GameItemResponse = Response<GameInfo>;
-class RemoteServer {
+const API_BASE: string = import.meta.env.VITE_API_URL ?? "/api/game/0";
 
-    url: string;
+/**
+ * Error returned by the server as a JSON:API error document
+ */
+export class ApiError extends Error {
+    readonly status: number;
+    readonly title: string;
 
-    constructor(url: string) {
-        this.url = url;
+    constructor(status: number, title: string, detail: string) {
+        super(detail);
+        this.status = status;
+        this.title = title;
     }
-
-    async getIslandInfo(id: number): Promise<IslandItemResponse> {
-        return fetch(this.url + "/island/" + id, {
-            method: "GET",
-            headers: {
-                "Content-Type": "application/json"
-            }
-        })
-            .then((response) => response.json())
-            .then((data) => {
-                return data;
-            })
-            .catch((error) => {
-                console.error("Error:", error);
-                return null;
-            });
-    }
-
-    async getGameInfo(): Promise<GameItemResponse> {
-        return fetch(this.url, {
-            method: "GET",
-            headers: {
-                "Content-Type": "application/json"
-            }
-        })
-            .then((response) => response.json())
-            .then((data) => {
-                let res = data as GameItemResponse;
-                return res;
-            })
-            .catch((error) => {
-                console.error("Error:", error);
-                return null;
-            });
-    }
-
-    sendStartThere(id: number): void {
-    }
-
-    /**
-     * Send a request to build a building at the given coordinate
-     * @param id Island id
-     * @param x 
-     * @param y 
-     * @param type 
-     * @returns 
-     */
-    async sendBuildBuilding(id: number, x: number, y: number, type: BuildingType): Promise<void> {
-        let req: Request.BuildRequest = {
-            islandId: id,
-            type: type,
-            x: x,
-            y: y
-        }
-        return fetch(this.url + "/build", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                islandId: id,
-                x: x,
-                y: y,
-                type: type
-            })
-        }).then((response) => {
-            // TODO: handle errors
-        }).catch((error) => {
-            console.error("Error:", error);
-        });
-    }
-
-    /**
-     * Send a request to build a ship
-     * @param id Island id
-     * @param type 
-     * @returns 
-     */
-    async sendBuildShip(id: number, type: ShipType): Promise<void> {
-        let req: Request.BuildRequest = {
-            islandId: id,
-            type: type
-        }
-        return fetch(this.url + "/build", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                islandId: id,
-                type: type
-            })
-        }).then((response) => {
-            // TODO: handle errors
-        }).catch((error) => {
-            console.error("Error:", error);
-        });
-    }
-
 }
 
-const REMOTE_SERVER_URL = "http://127.0.0.1:3000/game/0";
+interface ErrorDocument {
+    errors?: { status?: string; title?: string; detail?: string }[];
+}
 
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+    const response = await fetch(API_BASE + path, {
+        ...init,
+        headers: { "Content-Type": "application/json", ...init.headers },
+    });
+    const body: unknown = await response.json().catch(() => null);
+    const errors = (body as ErrorDocument | null)?.errors;
+    if (!response.ok || errors?.length) {
+        const first = errors?.[0];
+        throw new ApiError(
+            response.status,
+            first?.title ?? response.statusText,
+            first?.detail ?? `Request failed with status ${response.status}`,
+        );
+    }
+    return (body as { data: T }).data;
+}
 
-export const remote = new RemoteServer(REMOTE_SERVER_URL);
+export const remote = {
+    getGameInfo(signal?: AbortSignal): Promise<GameInfo> {
+        return request<GameInfo>("", { signal: signal ?? null });
+    },
+
+    getIslandInfo(id: number, signal?: AbortSignal): Promise<IslandInfo> {
+        return request<IslandInfo>(`/island/${id}`, { signal: signal ?? null });
+    },
+
+    /**
+     * Queue a building or a ship. Rejects with an ApiError if the order is refused.
+     */
+    async sendBuild(order: BuildRequest): Promise<void> {
+        await request<unknown>("/build", { method: "POST", body: JSON.stringify(order) });
+    },
+};

@@ -1,4 +1,4 @@
-import { Attributes, ResourceObject } from "ts-json-api";
+import type { ResourceObject } from "ts-json-api";
 
 /**
  * Unique identifier for buildings
@@ -50,8 +50,7 @@ export enum BuildingType {
     SOURCE = "source",
     MAGIC_TREE = "magic_tree",
     GOLEM_LAUNCHER = "golem_launcher",
-};
-
+}
 
 export enum BuildingCategory {
     RESOURCE,
@@ -98,7 +97,7 @@ export enum ShipType {
  */
 export namespace Construction {
     /**
-     * @param value 
+     * @param value
      * @returns whether the value is a valid building type
      */
     export function isBuilding(value: string): value is BuildingType {
@@ -106,8 +105,8 @@ export namespace Construction {
     }
 
     /**
-     * 
-     * @param value 
+     *
+     * @param value
      * @returns whether the value is a valid ship type
      */
     export function isShip(value: string): value is ShipType {
@@ -117,7 +116,7 @@ export namespace Construction {
     /**
      * A big building is a building that takes 2 tiles on the island
      * when placed
-     * @param value 
+     * @param value
      * @returns whether the value is a big building
      */
     export function isBig(value: BuildingType): boolean {
@@ -142,7 +141,7 @@ export namespace Construction {
  */
 export enum Tile {
     EMPTY = 0,
-    DIRT = 1
+    DIRT = 1,
 }
 
 export interface Counter {
@@ -191,9 +190,40 @@ export interface PlacedBuilding {
 
 export const ISLAND_GRID_MAX = 40;
 
+/**
+ * @returns whether (x, y) is a valid index in an island grid
+ */
+export function inGrid(x: number, y: number): boolean {
+    return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < ISLAND_GRID_MAX && y < ISLAND_GRID_MAX;
+}
+
+/**
+ * Safe grid read: out of bounds coordinates are treated as void
+ */
+export function tileAt(grid: number[][], x: number, y: number): Tile {
+    if (!inGrid(x, y)) return Tile.EMPTY;
+    return grid[x]?.[y] ?? Tile.EMPTY;
+}
+
+/**
+ * Tiles covered by a building whose anchor is (x, y).
+ * Size 2 buildings extend towards x+1 and y-1.
+ */
+export function buildingFootprint(x: number, y: number, size: number): { x: number; y: number }[] {
+    if (size === 2) {
+        return [
+            { x, y },
+            { x: x + 1, y: y - 1 },
+            { x, y: y - 1 },
+            { x: x + 1, y },
+        ];
+    }
+    return [{ x, y }];
+}
+
 export enum Race {
     RACE0 = "race0", // skatch
-    RACE1 = "race1" // dangren
+    RACE1 = "race1", // dangren
 }
 
 /**
@@ -212,7 +242,7 @@ export interface Cost {
 export enum PlayerStatus {
     ALIVE,
     DEAD,
-    ABANDON
+    ABANDON,
 }
 
 /**
@@ -222,7 +252,7 @@ export enum GameStatus {
     INSTALL,
     WAIT, // wait for players to choose their first island
     PLAY, // game is running
-    END // game is finished
+    END, // game is finished
 }
 
 export interface PlayerInfo {
@@ -247,14 +277,14 @@ export interface GameInfo extends ResourceObject {
         playerResources: {
             material: number;
             ether: number;
-        }
+        };
         /** Tick duration in seconds */
         tickDuration: number;
         /** Current time in tick */
         currentTime: number;
         /** Start datetime (in ms) */
         startTime: number;
-    }
+    };
 }
 
 /**
@@ -282,7 +312,7 @@ export interface IslandInfo extends ResourceObject {
         yard: DataConstruct[]; /* Construction queue */
 
         fleet: Fleet | null;
-    }
+    };
 }
 
 /**
@@ -294,19 +324,19 @@ export enum ShipCapacityType {
     Bomb,
     Multi,
     Colonization,
-    Stealth,	// Ne prend pas les degats des batiments ( canon etc. )
-    Sentinelle,		// Si un vaisseau d�fenseur poss�de la capacit� sentinelle au debut ed la phase de bombardement celle-ci est annul�e.
-    Scout,		// TODO: éclaireur ?
-    Regeneration,		// Regagne 1 pt de vie par cycle
-    Corrosive,		// Perte d'un point de vie par cycle jusqu'� 1pt (par de mort)
-    Repartition,		// Fight.hx si plus de d�g�ts que n�cessaire � la destruction d'une cible, choisir nouvelle cible
-    Pack,	// Capacit� meute ?
-    Aura,	// Donne meute
-    FleetTarget,// Nouvelle cible possible pour la flotte
+    Stealth, // Ne prend pas les degats des batiments ( canon etc. )
+    Sentinelle, // Si un vaisseau d�fenseur poss�de la capacit� sentinelle au debut ed la phase de bombardement celle-ci est annul�e.
+    Scout, // TODO: éclaireur ?
+    Regeneration, // Regagne 1 pt de vie par cycle
+    Corrosive, // Perte d'un point de vie par cycle jusqu'� 1pt (par de mort)
+    Repartition, // Fight.hx si plus de d�g�ts que n�cessaire � la destruction d'une cible, choisir nouvelle cible
+    Pack, // Capacit� meute ?
+    Aura, // Donne meute
+    FleetTarget, // Nouvelle cible possible pour la flotte
 }
 
 /**
- * Ship capacity holds the capacity type 
+ * Ship capacity holds the capacity type
  * and an optional number (for multi, raid, bomb)
  */
 export interface ShipCapacity {
@@ -377,7 +407,7 @@ export class Fleet {
 export enum MissionType {
     ONE_WAY, // go to destination and go back if occupied
     ROUND, // go to destination till death or destination no longer occupied
-    AUTO_DROP // if a ship can colonize, try to colonize
+    AUTO_DROP, // if a ship can colonize, try to colonize
 }
 
 /**
@@ -392,49 +422,26 @@ export interface Mission {
     endTick: number;
 }
 
-
-export function getMinMaxGrid(grid: number[][]): { min: { x: number, y: number }, max: { x: number, y: number } } {
-    let min = { x: ISLAND_GRID_MAX, y: ISLAND_GRID_MAX, dist: 3200 };
-    let max = { x: 0, y: 0, dist: 0 };
+/**
+ * Bounding box of the non-void tiles of an island grid
+ */
+export function getMinMaxGrid(grid: number[][]): { min: { x: number; y: number }; max: { x: number; y: number } } {
+    const min = { x: ISLAND_GRID_MAX, y: ISLAND_GRID_MAX };
+    const max = { x: 0, y: 0 };
     for (let x = 0; x < ISLAND_GRID_MAX; x++) {
         for (let y = 0; y < ISLAND_GRID_MAX; y++) {
-            if (grid[x][y] !== Tile.EMPTY) {
-                // let dist = Math.pow(x, 2) + Math.pow(y, 2);
-                // if (dist < min.dist) {
-                //     min = { x: x, y: y, dist: dist };
-                // }
-                // if (dist > max.dist) {
-                //     max = { x: x, y: y, dist: dist };
-                // }
-                if (x < min.x) {
-                    min.x = x;
-                }
-                if (x > max.x) {
-                    max.x = x;
-                }
-                if (y < min.y) {
-                    min.y = y;
-                }
-                if (y > max.y) {
-                    max.y = y;
-                }
+            if (tileAt(grid, x, y) !== Tile.EMPTY) {
+                min.x = Math.min(min.x, x);
+                max.x = Math.max(max.x, x);
+                min.y = Math.min(min.y, y);
+                max.y = Math.max(max.y, y);
             }
         }
     }
-    return { min: min, max: max };
+    return { min, max };
 }
 
-export function getGridCenterTile(grid: number[][]): { x: number, y: number } {
-    let { min, max } = getMinMaxGrid(grid);
+export function getGridCenterTile(grid: number[][]): { x: number; y: number } {
+    const { min, max } = getMinMaxGrid(grid);
     return { x: Math.floor((min.x + max.x) / 2), y: Math.floor((min.y + max.y) / 2) };
-}
-
-
-export namespace Request {
-    export interface BuildRequest {
-        islandId: number;
-        type: ShipType | BuildingType;
-        x?: number,
-        y?: number,
-    }
 }

@@ -1,36 +1,76 @@
 # OpenSkyWar
 
-Open source re-implementation of the game SkyWar by MotionTwin.
-All credits go to Motion Twin and SkyWar game.
-The goal is to reimplement the original skywar game. But only the assets were taken as is. All of the code is original content.
+Open source re-implementation of the game SkyWar by Motion Twin.
+All credits go to Motion Twin and the SkyWar game.
+Only the assets were taken as is; all of the code is original. The original sources in `archive/` are kept for reference.
 
-All code is written in typescript. The web client is using React. The web server is using express.js
+Everything is written in TypeScript: a React 19 + PixiJS 8 client (built with Vite) and an Express 5 REST server.
 
-## Project organisation
-`server/` contains the server code
+## Getting started
 
-`client/` contains the client code
+The dev environment is a Nix flake (Node.js 24):
 
-`common/` contains common interface code used by client and server
+```sh
+nix develop        # or `direnv allow` once, with nix-direnv
+npm install
+npm run dev        # server on :3000, client on http://localhost:5173
+```
+
+Without Nix, any Node.js ≥ 24 works.
+
+In dev, the server starts one game with fake players. You are player 0, you own the first island, and you have
+plenty of resources. The client reaches the server through the Vite proxy (`/api`).
+
+Tip: `http://localhost:5173/?screen=isle&island=0` opens an island directly.
+
+### Commands
+
+| Command          | What it does                                                    |
+| ---------------- | --------------------------------------------------------------- |
+| `npm run dev`    | Start the server (watch mode) and the client                    |
+| `npm test`       | Unit and API tests (Vitest)                                     |
+| `npm run check`  | Typecheck, lint and test (what CI runs)                         |
+| `npm run format` | Format with Prettier                                            |
+| `npm run build`  | Build common, server (`server/dist`) and client (`client/dist`) |
+| `npm start`      | Run the built server in production mode                         |
+
+### Configuration
+
+The server reads optional variables from `server/.env` (see `server/.env.example`): `PORT`, `CLIENT_ORIGIN`,
+`DEV_SEED`, `TICK_DURATION`, `TIME_FACTOR`, `GAME_SEED`, `LOG_LEVEL`, `LOG_DIR`.
+
+The client reads `VITE_API_URL` (default `/api/game/0`) and `VITE_DEBUG_ISLAND=1` (draws the tile grid).
+
+## Project layout
+
+```
+common/   @skywar/common: types, enums and request schemas shared by client and server
+server/   @skywar/server: game rules (GameLogic), world generation, REST API
+client/   @skywar/client: React UI, Pixi rendering; static assets in client/public
+archive/  original Motion Twin sources (reference only)
+docs/     AUDIT.md: code review and roadmap
+```
 
 ## Todo
 
-- [ ] Add building placement constraints (partial)
+See [docs/AUDIT.md](docs/AUDIT.md) for the full roadmap.
+
+- [ ] Authentication (replace the `X-Player-Id` dev header)
+- [ ] Persistence
 - [ ] Add ether tiles at generation
-- [ ] Better documentation
-- [ ] Colinisation mechanic (requires fleet)
-- [ ] Fight mechanic
-- [ ] Fleet selection UI
+- [ ] Building and ship stats as shared data tables
+- [ ] Colonisation mechanic (requires fleet)
 - [ ] Fleet movement mechanic
+- [ ] Fight mechanic
 - [ ] Technologies
-- [ ] Handle multiple user
 - [ ] Max unit mechanic
 - [ ] (Low prio) Dockerfile for prod deployment
-- [ ] (Low prio) Login
 - [ ] (Low prio) Implement Race1
-- [x] Implement logging using winston (WIP)
-- [x] Replace socket.io code with REST API
-- [x] Add Race0 ship and buildings
+- [x] Building placement constraints
+- [x] Multi-player aware API (per-player views)
+- [x] Logging with winston
+- [x] REST API instead of socket.io
+- [x] Race0 ships and buildings
 - [x] Build mechanic
 
 ## License

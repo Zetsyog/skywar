@@ -1,9 +1,7 @@
-import { BuildingType, Cost, Race, ShipCapacity, ShipCapacityType, ShipType } from "Common/Data";
-import Island from "./Island";
-import { GameLogic } from "./GameLogic";
+import { BuildingType, Race, ShipCapacityType, ShipType, type Cost, type ShipCapacity } from "@skywar/common";
+import type { GameLogic } from "./GameLogic.ts";
 
 export class ShipLogicBuilder {
-
     private ship: ShipLogic;
 
     constructor() {
@@ -62,7 +60,6 @@ export class ShipLogicBuilder {
         return this;
     }
 
-
     build(): ShipLogic {
         return this.ship;
     }
@@ -70,7 +67,7 @@ export class ShipLogicBuilder {
 
 export class ShipLogic {
     race: Race;
-    type: ShipType
+    type: ShipType;
     power = 0;
     speed = 0;
     armor = 0;
@@ -91,14 +88,15 @@ export class ShipLogic {
 }
 
 export function registerOriginalShips(logic: GameLogic) {
-    let builder = new ShipLogicBuilder();
-    /***************************************************** 
+    const builder = new ShipLogicBuilder();
+    /*****************************************************
      * RACE0 Ships
      ***************************************************** */
     // TODO: add all ships
     // Apicopter
     logic.registerShip(
-        builder.new(Race.RACE0, ShipType.APICOPTER)
+        builder
+            .new(Race.RACE0, ShipType.APICOPTER)
             .power(5)
             .life(20)
             .armor(0)
@@ -107,11 +105,13 @@ export function registerOriginalShips(logic: GameLogic) {
             .cost({ material: 30, ether: 0, population: 1 })
             .baseBuildTime(50)
             .addBuildingRequirement(BuildingType.WORKSHOP)
-            .build());
+            .build(),
+    );
 
     // Drakkar
     logic.registerShip(
-        builder.new(Race.RACE0, ShipType.DRAKKAR)
+        builder
+            .new(Race.RACE0, ShipType.DRAKKAR)
             .power(15)
             .life(60)
             .armor(1)
@@ -121,11 +121,13 @@ export function registerOriginalShips(logic: GameLogic) {
             .baseBuildTime(160)
             .addBuildingRequirement(BuildingType.WORKSHOP)
             .addBuildingRequirement(BuildingType.WEAVER)
-            .build());
+            .build(),
+    );
 
     // Balloon
     logic.registerShip(
-        builder.new(Race.RACE0, ShipType.BALLOON)
+        builder
+            .new(Race.RACE0, ShipType.BALLOON)
             .power(0)
             .life(25)
             .armor(0)
@@ -135,11 +137,13 @@ export function registerOriginalShips(logic: GameLogic) {
             .baseBuildTime(100)
             .addBuildingRequirement(BuildingType.WEAVER)
             .addCapacity(ShipCapacityType.Colonization)
-            .build());
+            .build(),
+    );
 
     // Bomber
     logic.registerShip(
-        builder.new(Race.RACE0, ShipType.BOMBER)
+        builder
+            .new(Race.RACE0, ShipType.BOMBER)
             .power(0)
             .life(25)
             .armor(0)
@@ -149,11 +153,13 @@ export function registerOriginalShips(logic: GameLogic) {
             .baseBuildTime(100)
             .addBuildingRequirement(BuildingType.WEAVER)
             .addCapacity(ShipCapacityType.Bomb, 40)
-            .build());
+            .build(),
+    );
 
     // Harpie
     logic.registerShip(
-        builder.new(Race.RACE0, ShipType.HARPIE)
+        builder
+            .new(Race.RACE0, ShipType.HARPIE)
             .power(0)
             .life(30)
             .armor(1)
@@ -164,11 +170,13 @@ export function registerOriginalShips(logic: GameLogic) {
             .addBuildingRequirement(BuildingType.WORKSHOP)
             .addBuildingRequirement(BuildingType.BARRACKS)
             .addCapacity(ShipCapacityType.Raid, 15)
-            .build());
+            .build(),
+    );
 
     // Mire
     logic.registerShip(
-        builder.new(Race.RACE0, ShipType.MIRE)
+        builder
+            .new(Race.RACE0, ShipType.MIRE)
             .power(30)
             .life(90)
             .armor(0)
@@ -177,11 +185,13 @@ export function registerOriginalShips(logic: GameLogic) {
             .cost({ material: 150, ether: 80, population: 3 })
             .baseBuildTime(130)
             .addBuildingRequirement(BuildingType.WEAVER)
-            .build());
+            .build(),
+    );
 
     // Condor
     logic.registerShip(
-        builder.new(Race.RACE0, ShipType.CONDOR)
+        builder
+            .new(Race.RACE0, ShipType.CONDOR)
             .power(10)
             .life(40)
             .armor(4)
@@ -192,11 +202,13 @@ export function registerOriginalShips(logic: GameLogic) {
             .addBuildingRequirement(BuildingType.FACTORY)
             .addBuildingRequirement(BuildingType.BARRACKS)
             .addCapacity(ShipCapacityType.Raid, 20)
-            .build());
+            .build(),
+    );
 
     // Atlas
     logic.registerShip(
-        builder.new(Race.RACE0, ShipType.ATLAS)
+        builder
+            .new(Race.RACE0, ShipType.ATLAS)
             .power(10)
             .life(150)
             .armor(0)
@@ -207,11 +219,13 @@ export function registerOriginalShips(logic: GameLogic) {
             .addBuildingRequirement(BuildingType.FACTORY)
             .addBuildingRequirement(BuildingType.WEAVER)
             .addCapacity(ShipCapacityType.Multi, 10)
-            .build());
+            .build(),
+    );
 
     // Ghost
     logic.registerShip(
-        builder.new(Race.RACE0, ShipType.GHOST)
+        builder
+            .new(Race.RACE0, ShipType.GHOST)
             .power(20)
             .life(20)
             .armor(1)
@@ -224,11 +238,13 @@ export function registerOriginalShips(logic: GameLogic) {
             .addCapacity(ShipCapacityType.Stealth)
             // TODO
             // .addTechnoRequirement(TechnoTypes.ETHEREAL_PROPULSION)
-            .build());
+            .build(),
+    );
 
     // Gaia
     logic.registerShip(
-        builder.new(Race.RACE0, ShipType.GAIA)
+        builder
+            .new(Race.RACE0, ShipType.GAIA)
             .power(35)
             .life(400)
             .armor(4)
@@ -241,11 +257,11 @@ export function registerOriginalShips(logic: GameLogic) {
             .addCapacity(ShipCapacityType.Multi, 4)
             // TODO
             // .addTechnoRequirement(TechnoTypes.CUBIC_FUSION)
-            .build());
+            .build(),
+    );
 
     /*************************************************************
      * RACE1 Ships
      *************************************************************/
     // TODO
-
 }

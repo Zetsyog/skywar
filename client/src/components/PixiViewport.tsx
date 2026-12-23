@@ -1,49 +1,49 @@
-import { Stage, Container, Sprite, PixiComponent, useApp, useTick } from "@pixi/react";
-import { Viewport as PixiViewport } from 'pixi-viewport'
-import * as PIXI from "pixi.js";
-
+import { useApplication } from "@pixi/react";
+import type { Viewport as PixiViewport } from "pixi-viewport";
+import { useEffect, useRef, type ReactNode } from "react";
 
 export interface ViewportProps {
     width: number;
     height: number;
     worldWidth: number;
     worldHeight: number;
-    children?: React.ReactNode;
-    plugins?: string[];
+    children?: ReactNode;
 }
 
-export interface PixiComponentViewportProps extends ViewportProps {
-    app: PIXI.Application;
+/**
+ * Pannable / zoomable container (pixi-viewport) sharing the app ticker and events.
+ */
+export default function Viewport({ width, height, worldWidth, worldHeight, children }: ViewportProps) {
+    const { app } = useApplication();
+    const ref = useRef<PixiViewport>(null);
+
+    useEffect(() => {
+        const viewport = ref.current;
+        if (!viewport) return;
+        viewport
+            .drag()
+            .pinch()
+            .wheel()
+            .clampZoom({ minScale: 1, maxScale: 2 })
+            .clamp({ direction: "all", underflow: "center" });
+        return () => viewport.plugins.removeAll();
+    }, []);
+
+    useEffect(() => {
+        ref.current?.resize(width, height, worldWidth, worldHeight);
+    }, [width, height, worldWidth, worldHeight]);
+
+    return (
+        <viewport
+            ref={ref}
+            events={app.renderer.events}
+            ticker={app.ticker}
+            screenWidth={width}
+            screenHeight={height}
+            worldWidth={worldWidth}
+            worldHeight={worldHeight}
+        >
+            {children}
+        </viewport>
+    );
 }
-// create and instantiate the viewport component
-// we share the ticker and interaction from app
-const PixiComponentViewport = PixiComponent("Viewport", {
-    create: (props: PixiComponentViewportProps) => {
-        const events = new PIXI.EventSystem(props.app.renderer);
-        events.domElement = props.app.renderer.view as any;
-
-        let viewport = new PixiViewport({
-            screenWidth: props.width,
-            screenHeight: props.height,
-            worldWidth: props.worldWidth,
-            worldHeight: props.worldHeight,
-            ticker: props.app.ticker,
-            events: events
-        });
-
-        viewport.drag().pinch().wheel().clampZoom({ minScale: 1, maxScale: 2 }).clamp({ direction: "all", underflow: "center" });
-
-        return viewport;
-    },
-    willUnmount: (instance) => {
-        instance.options.noTicker = true;
-        instance.destroy({ children: true, texture: true, baseTexture: true })
-    }
-});
-
-const Viewport = (props: ViewportProps) => {
-    const app = useApp();
-    return <PixiComponentViewport app={app} {...props} />;
-};
-
-export default Viewport;

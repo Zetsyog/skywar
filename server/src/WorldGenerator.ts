@@ -1,57 +1,47 @@
-import Lang from "Common/Lang";
-import winston from "winston";
-import { Utils } from "./Utils";
-import seedrandom from "seedrandom";
-import { GameConfig } from "./GameLogic";
-import Island, { IslandBuilder } from "./Island";
+import type seedrandom from "seedrandom";
+import { getLogger } from "./logger.ts";
+import { Utils } from "./Utils.ts";
+import type { GameConfig } from "./GameLogic.ts";
+import { IslandBuilder, type default as Island } from "./Island.ts";
 
-const logger = winston.loggers.get("skywar").child({ moduleName: "WorldGenerator" });
+const logger = getLogger("WorldGenerator");
+
+export interface GeneratedWorld {
+    islands: Island[];
+    mapWidth: number;
+    mapHeight: number;
+}
 
 export default class WorldGenerator {
     /**
-    * Generate random world
-    * This will create islands and players
-    * TODO: move this to separate class
-    */
-    generate(rng: seedrandom.PRNG, config: GameConfig): { islands: Island[], mapWidth: number, mapHeight: number } {
+     * Generate the islands of a new world. Deterministic for a given rng state.
+     * Port of the original layout algorithm.
+     */
+    generate(rng: seedrandom.PRNG, config: GameConfig): GeneratedWorld {
         logger.info("generating world");
 
-        let islands: Island[] = [];
+        // The per-island seed is unused, but drawing it keeps the rng sequence (and so every world) unchanged
+        const list: { x: number; y: number; seed: string; range: number }[] = [
+            { x: 0, y: 0, seed: Utils.randSeed(rng), range: 0 },
+        ];
+        const planetMax = config.MAX_ISLANDS * 2 + 1;
 
-        let availableNames = [...Lang.ISLANDS];
-
-        // START island generation
-        // TODO move this to separate class
-        // TODO random number of islands (check if random or fixed)
-        // This is original algorithm from Skywar game
-        let list: { x: number, y: number, seed: string, range: number }[] = [];
-        list.push({ x: 0, y: 0, seed: Utils.randSeed(rng), range: 0 });
-        let planetMax = config.MAX_ISLANDS * 2 + 1;
-
-        let ray = 200;
-        let tol = 35; // min dist between islands
+        const ray = 200;
+        const tol = 35; // min dist between islands
         let to = 0;
-        let malus = 0;
         let maxRange = 2;
         while (list.length < planetMax) {
-            let base = list[Utils.randInt(rng, 0, list.length - 1)];
-            let a = rng.quick() * 6.28; // Math.PI * 2;
-            let x = base.x + Math.cos(a) * ray;
-            let y = base.y + Math.sin(a) * ray;
-            let flInsert = true;
+            const base = list[Utils.randInt(rng, 0, list.length - 1)]!;
+            const a = rng.quick() * 6.28; // Math.PI * 2;
+            const x = base.x + Math.cos(a) * ray;
+            const y = base.y + Math.sin(a) * ray;
             if (base.range < maxRange) {
-                for (let pl of list) {
-                    let dx = pl.x - x;
-                    let dy = pl.y - y;
-                    let dist = Math.sqrt(dx * dx + dy * dy);
-                    let dif = Math.abs(dist - ray);
-                    if (dif > tol && dist < 300) {
-                        flInsert = false;
-                        break;
-                    }
-                }
-                if (flInsert) {
-                    list.push({ x: x, y: y, seed: Utils.randSeed(rng), range: base.range + 1 });
+                const fits = list.every((pl) => {
+                    const dist = Math.hypot(pl.x - x, pl.y - y);
+                    return !(Math.abs(dist - ray) > tol && dist < 300);
+                });
+                if (fits) {
+                    list.push({ x, y, seed: Utils.randSeed(rng), range: base.range + 1 });
                     to = 0;
                 }
             }
@@ -60,12 +50,12 @@ export default class WorldGenerator {
             }
         }
 
-        let margin = 80;
+        const margin = 80;
         let xMin = 0.0;
         let xMax = 0.0;
         let yMin = 0.0;
         let yMax = 0.0;
-        for (let pl of list) {
+        for (const pl of list) {
             xMin = Math.min(xMin, pl.x);
             xMax = Math.max(xMax, pl.x);
             yMin = Math.min(yMin, pl.y);
@@ -76,33 +66,23 @@ export default class WorldGenerator {
         let dw = 0.0;
         let dh = 0.0;
         if (ww < config.WORLD_WIDTH) dw = config.WORLD_WIDTH - ww;
-        if (hh < config.WORLD_HEIGHT) dh = (config.WORLD_HEIGHT - config.INTER_BH) - hh;
-        for (let pl of list) {
+        if (hh < config.WORLD_HEIGHT) dh = config.WORLD_HEIGHT - config.INTER_BH - hh;
+        for (const pl of list) {
             pl.x += Math.round(dw * 0.5 + margin - xMin);
             pl.y += Math.round(dh * 0.5 + margin - yMin);
         }
         ww += Math.round(dw);
         hh += Math.round(dh);
 
-        let mapWidth = ww;
-        let mapHeight = hh;
-        logger.debug("xMin", xMin, "xMax", xMax, "yMin", yMin, "yMax", yMax, "ww", ww, "hh", hh, "dw", dw, "dh", dh);
-        logger.debug("Generated ", list.length, " islands");
+        logger.debug("world size %dx%d, %d islands", ww, hh, list.length);
 
-        let builder = new IslandBuilder(Utils.randSeed(rng));
-        for (let pl of list) {
-            let island = builder.generate(pl.x, pl.y);
+        const builder = new IslandBuilder(Utils.randSeed(rng));
+        const islands = list.map((pl) => {
+            const island = builder.generate(pl.x, pl.y);
             island.dirty = true;
+            return island;
+        });
 
-            islands.push(island);
-            logger.debug("Created island " + island.name + " at " + island.x + "," + island.y);
-        }
-
-
-        // END island generation
-
-
-        return { islands, mapWidth, mapHeight };
+        return { islands, mapWidth: ww, mapHeight: hh };
     }
-
 }

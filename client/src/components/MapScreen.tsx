@@ -1,35 +1,32 @@
-import { Fleet, GameInfo, ISLAND_GRID_MAX, IslandInfo, getGridCenterTile, getMinMaxGrid } from "Common/Data";
-
-import { Stage, Container, Sprite, Text, Graphics } from '@pixi/react';
-import * as PIXI from "pixi.js";
-import React from 'react';
-import Viewport from "./PixiViewport";
-import { Utils } from "./Utils";
-import { GlobalContext } from 'Client/App';
-import FleetInfoPanel from "./FleetInfoPanel";
-import { GlowFilter } from "@pixi/filter-glow";
-
-
-type Draw = React.ComponentProps<typeof Graphics>['draw'];
+import { Application } from "@pixi/react";
+import {
+    ISLAND_GRID_MAX,
+    Tile,
+    getGridCenterTile,
+    getMinMaxGrid,
+    tileAt,
+    type Fleet,
+    type GameInfo,
+    type IslandInfo,
+} from "@skywar/common";
+import { GlowFilter } from "pixi-filters";
+import { TextStyle, type Graphics } from "pixi.js";
+import { useCallback, useMemo, useState } from "react";
+import { asset, useTexture } from "../assets.ts";
+import { useGame } from "../GameContext.ts";
+import FleetInfoPanel from "./FleetInfoPanel.tsx";
+import Viewport from "./PixiViewport.tsx";
 
 const MARGIN = 60;
 const SHIP_NCOLS = 6;
 const SHIP_ICON_LEN = 22;
-
-
-const stageProps = {
-    width: 800,
-    height: 500,
-};
-
+const STAGE_WIDTH = 800;
+const STAGE_HEIGHT = 500;
 const TILE_SIZE = 4;
+const GOLD = 0xcc8601;
 
-const textStyle = new PIXI.TextStyle({
-    fill: 0xffffff,
-    fontSize: 10,
-});
-
-const backgroundUrl = window.location.origin + "/assets/background/map.png";
+const textStyle = new TextStyle({ fill: 0xffffff, fontSize: 10 });
+const fleetGlow = [new GlowFilter({ distance: 15, outerStrength: 2, color: GOLD })];
 
 enum MapState {
     IDLE,
@@ -37,219 +34,247 @@ enum MapState {
     FLEET_INFO_TARGET_SELECTED,
 }
 
-function Island({ island, onClick, onHover, onFleetSelected, isFleetGlowing }: { island: IslandInfo, onClick?: (island: IslandInfo) => void, onHover: (island: IslandInfo, hovered: boolean) => void, onFleetSelected: (island: IslandInfo) => void, isFleetGlowing: boolean }) {
-    let [hovered, setHovered] = React.useState(false);
-
-    let bgColor = hovered ? 0xaaaaaa : 0x000000;
-    let tileCenter = getGridCenterTile(island.attributes.grid);
-    let { min, max } = getMinMaxGrid(island.attributes.grid);
-
-    let x = island.attributes.x + MARGIN;
-    let y = island.attributes.y + MARGIN;
-    const draw = React.useCallback<Draw>((g) => {
-        g.clear();
-        let matrix = new PIXI.Matrix();
-        matrix.translate(-tileCenter.x, -tileCenter.y);
-        matrix.rotate(Math.PI / 4);
-        matrix.scale(TILE_SIZE * 1.5, (TILE_SIZE / 2) * 1.5);
-        g.setMatrix(matrix);
-
-        for (let x = 0; x < ISLAND_GRID_MAX; x++) {
-            for (let y = 0; y < ISLAND_GRID_MAX; y++) {
-                if (island.attributes.grid[x][y] == 0) continue;
-                g.beginFill(bgColor);
-                g.drawRect(x, y, 1, 1);
-                g.endFill();
-            }
-        }
-        g.beginFill(0xff0000)
-        g.drawRect(tileCenter.x, tileCenter.y, 1, 1);
-        g.endFill();
-    }, [hovered]);
-    let ships = null;
-    let shipHeight = 0;
-    let shipWidth = 0;
-    if (island.attributes.fleet) {
-        ships = island.attributes.fleet.units.map((ship, idx) => {
-            let colY = Math.floor(idx / SHIP_NCOLS);
-            let y = colY * SHIP_ICON_LEN;
-            let x = (idx - colY * SHIP_NCOLS) * SHIP_ICON_LEN;
-            let filters = []
-            if (isFleetGlowing) filters.push(new GlowFilter({ distance: 15, outerStrength: 2, color: 0xCC8601 }));
-            return <Sprite key={idx} image={window.location.origin + "/assets/ship/icon/ic_" + ship.type + ".png"} x={x} y={y} filters={filters} />
-        });
-        shipHeight = Math.floor(island.attributes.fleet.units.length / SHIP_NCOLS) * SHIP_ICON_LEN;
-        shipWidth = island.attributes.fleet.units.length < SHIP_ICON_LEN ? ((island.attributes.fleet.units.length - 1) % SHIP_NCOLS) * SHIP_ICON_LEN : (SHIP_NCOLS) * SHIP_ICON_LEN;
-    }
-    return <Container x={x} y={y}>
-        <Graphics
-            draw={draw}
-            eventMode="static"
-            pointerover={(e) => {
-                setHovered(true);
-                onHover(island, true);
-
-            }}
-            pointerout={(e) => {
-                setHovered(false);
-                onHover(island, false);
-            }}
-            pointerdown={(e) => {
-                if (onClick) onClick(island);
-            }}
-        />
-        {ships && <Container x={-shipWidth / 2} y={-shipHeight - SHIP_ICON_LEN} eventMode="static" onpointerdown={(e) => {
-            onFleetSelected(island);
-        }}>
-            {ships}
-        </Container>
-        }
-        <Text text={island.attributes.name} x={0} y={((max.y + 1) * TILE_SIZE) / 2} style={textStyle} anchor={0.5} />
-        {island.attributes.owner && <Text text={island.attributes.owner.name} x={0} y={((max.y + 1) * TILE_SIZE) / 2 + 14} style={textStyle} anchor={0.5} />}
-    </Container>
+/**
+ * Project a grid point onto the map: rotate 45° around the island center,
+ * then flatten vertically (isometric look).
+ */
+function projectGrid(px: number, py: number, center: { x: number; y: number }): [number, number] {
+    const tx = px - center.x;
+    const ty = py - center.y;
+    const s = Math.SQRT1_2;
+    const rx = (tx - ty) * s;
+    const ry = (tx + ty) * s;
+    return [rx * TILE_SIZE * 1.5, ry * (TILE_SIZE / 2) * 1.5];
 }
 
-function WorldBackground({ width = 800, height = 500 }: { width?: number, height?: number }) {
-    let maxRays = 40;
-    let maxCircle = 10;
-    let dist = Math.sqrt(width * width + height * height) / 2;
-    let ray = 100;
-    let angle = (Math.PI * 2) / maxRays;
-    let centerX = width / 2;
-    let centerY = height / 2;
-
-    const draw = React.useCallback<Draw>((g) => {
-        g.clear();
-        g.lineStyle(1, 0xCC8601, 1);
-        for (let i = 0; i < maxRays; i++) {
-            let a = angle * i;
-            let startX = 50 * Math.cos(a);
-            let startY = 50 * Math.sin(a);
-            let endX = dist * Math.cos(a);
-            let endY = dist * Math.sin(a);
-            g.moveTo(centerX + startX, centerY + startY);
-            g.lineTo(endX + centerX, endY + centerY);
-
-        }
-
-        for (let i = 0; i < maxCircle; i++) {
-            let radius = dist * Math.pow(i / maxCircle, 2);
-            g.setMatrix
-            g.drawCircle(centerX, centerY, radius);
-        }
-    }, []);
-
-    return <>
-        <Sprite image={backgroundUrl} width={width} height={height}></Sprite>
-        <Graphics draw={draw} alpha={0.1} />
-    </>
-
-
+function islandPos(island: IslandInfo): [number, number] {
+    return [island.attributes.x + MARGIN, island.attributes.y + MARGIN];
 }
 
-
-
-function WorldRenderer({ gameInfo, onFleetSelected, onIslandSelected, onIslandHovered, selectedFleetIslandId, targetIslands }:
-    {
-        gameInfo: GameInfo,
-        onIslandHovered: (island: IslandInfo, hovered: boolean) => void,
-        onFleetSelected: (island: IslandInfo) => void,
-        onIslandSelected: (island: IslandInfo) => void,
-        selectedFleetIslandId: number | null,
-        targetIslands: number[] | null
-    }
-) {
-    let islands = gameInfo.attributes.islands;
-    let targetPoints: [number, number][] = [];
-    let originPoint: [number, number] | null = null;
-    let islandComponents = islands.map((island, i) => {
-        if (targetIslands.includes(Number(island.id))) {
-            targetPoints.push([island.attributes.x + MARGIN, island.attributes.y + MARGIN]);
-        }
-        if (selectedFleetIslandId == Number(island.id)) {
-            originPoint = [island.attributes.x + MARGIN, island.attributes.y + MARGIN];
-        }
-        return <Island island={island} key={i} onClick={onIslandSelected}
-            onFleetSelected={onFleetSelected}
-            isFleetGlowing={selectedFleetIslandId == Number(island.id)}
-            onHover={onIslandHovered} />
-    });
-
-    console.log(targetPoints, originPoint);
-
-    const drawLine = React.useCallback<Draw>((g) => {
-        g.clear();
-        g.lineStyle(1, 0xCC8601, 1);
-        if (originPoint) {
-            console.log("drawing line");
-            for (let targetPoint of targetPoints) {
-                g.moveTo(originPoint[0], originPoint[1]);
-                g.lineTo(targetPoint[0], targetPoint[1]);
-            }
-        }
-    }, [targetIslands]);
-    return <Stage {...stageProps}>
-        <Viewport width={800} height={500} worldWidth={gameInfo.attributes.mapWidth + 2 * MARGIN} worldHeight={gameInfo.attributes.mapHeight + 2 * MARGIN}>
-            <WorldBackground width={gameInfo.attributes.mapWidth + 2 * MARGIN} height={gameInfo.attributes.mapHeight + 2 * MARGIN} />
-            {islandComponents}
-            {originPoint && <Graphics draw={drawLine} />}
-        </Viewport>
-        {/* Background*/}
-
-    </Stage>
-
+function ShipIcon({ type, x, y, glowing }: { type: string; x: number; y: number; glowing: boolean }) {
+    const texture = useTexture(asset(`ship/icon/ic_${type}.png`));
+    return <pixiSprite texture={texture} x={x} y={y} filters={glowing ? fleetGlow : []} />;
 }
 
-export default function MapScreen({ gameInfo }: { gameInfo: GameInfo }) {
-    const ctx = React.useContext(GlobalContext);
+function Island({
+    island,
+    onClick,
+    onHover,
+    onFleetSelected,
+    isFleetGlowing,
+}: {
+    island: IslandInfo;
+    onClick: (island: IslandInfo) => void;
+    onHover: (island: IslandInfo, hovered: boolean) => void;
+    onFleetSelected: (island: IslandInfo) => void;
+    isFleetGlowing: boolean;
+}) {
+    const [hovered, setHovered] = useState(false);
+    const grid = island.attributes.grid;
+    const center = useMemo(() => getGridCenterTile(grid), [grid]);
+    const { max } = useMemo(() => getMinMaxGrid(grid), [grid]);
 
-    let [selectedFleet, setSelectedFleet] = React.useState<[number, Fleet] | null>([0, gameInfo.attributes.islands[0].attributes.fleet]);
-    let [targetIsland, setTargetIsland] = React.useState<number | null>(null);
-    let [state, setState] = React.useState<MapState>(MapState.FLEET_INFO);
-
-
-    return <div className="screen" id="map-screen">
-        <WorldRenderer gameInfo={gameInfo}
-            onIslandSelected={(island) => {
-                if (state == MapState.IDLE) {
-                    ctx.setIslandId(Number(island.id));
-                    ctx.setCurrentScreen("isle");
+    const draw = useCallback(
+        (g: Graphics) => {
+            g.clear();
+            for (let x = 0; x < ISLAND_GRID_MAX; x++) {
+                for (let y = 0; y < ISLAND_GRID_MAX; y++) {
+                    if (tileAt(grid, x, y) === Tile.EMPTY) continue;
+                    g.poly([
+                        ...projectGrid(x, y, center),
+                        ...projectGrid(x + 1, y, center),
+                        ...projectGrid(x + 1, y + 1, center),
+                        ...projectGrid(x, y + 1, center),
+                    ]);
                 }
-                else if (state == MapState.FLEET_INFO) {
-                    setTargetIsland(Number(island.id));
-                    setState(MapState.FLEET_INFO_TARGET_SELECTED);
-                } else if (state == MapState.FLEET_INFO_TARGET_SELECTED) {
-                    if (targetIsland == Number(island.id)) {
+            }
+            g.fill(hovered ? 0xaaaaaa : 0x000000);
+        },
+        [grid, center, hovered],
+    );
+
+    const [x, y] = islandPos(island);
+    const units = island.attributes.fleet?.units ?? [];
+    const rows = Math.ceil(units.length / SHIP_NCOLS);
+    const fleetWidth = Math.min(units.length, SHIP_NCOLS) * SHIP_ICON_LEN;
+    const labelY = ((max.y + 1) * TILE_SIZE) / 2;
+
+    return (
+        <pixiContainer x={x} y={y}>
+            <pixiGraphics
+                draw={draw}
+                eventMode="static"
+                cursor="pointer"
+                onPointerOver={() => {
+                    setHovered(true);
+                    onHover(island, true);
+                }}
+                onPointerOut={() => {
+                    setHovered(false);
+                    onHover(island, false);
+                }}
+                onPointerDown={() => onClick(island)}
+            />
+            {units.length > 0 && (
+                <pixiContainer
+                    x={-fleetWidth / 2}
+                    y={-rows * SHIP_ICON_LEN - SHIP_ICON_LEN}
+                    eventMode="static"
+                    cursor="pointer"
+                    onPointerDown={() => onFleetSelected(island)}
+                >
+                    {units.map((unit, idx) => (
+                        <ShipIcon
+                            key={unit.id}
+                            type={unit.type}
+                            x={(idx % SHIP_NCOLS) * SHIP_ICON_LEN}
+                            y={Math.floor(idx / SHIP_NCOLS) * SHIP_ICON_LEN}
+                            glowing={isFleetGlowing}
+                        />
+                    ))}
+                </pixiContainer>
+            )}
+            <pixiText text={island.attributes.name} y={labelY} style={textStyle} anchor={0.5} />
+            {island.attributes.owner && (
+                <pixiText text={island.attributes.owner.name} y={labelY + 14} style={textStyle} anchor={0.5} />
+            )}
+        </pixiContainer>
+    );
+}
+
+function WorldBackground({ width, height }: { width: number; height: number }) {
+    const texture = useTexture(asset("background/map.png"));
+    const draw = useCallback(
+        (g: Graphics) => {
+            const maxRays = 40;
+            const maxCircle = 10;
+            const dist = Math.hypot(width, height) / 2;
+            const cx = width / 2;
+            const cy = height / 2;
+            g.clear();
+            for (let i = 0; i < maxRays; i++) {
+                const a = ((Math.PI * 2) / maxRays) * i;
+                g.moveTo(cx + 50 * Math.cos(a), cy + 50 * Math.sin(a));
+                g.lineTo(cx + dist * Math.cos(a), cy + dist * Math.sin(a));
+            }
+            for (let i = 0; i < maxCircle; i++) {
+                g.circle(cx, cy, dist * Math.pow(i / maxCircle, 2));
+            }
+            g.stroke({ width: 1, color: GOLD });
+        },
+        [width, height],
+    );
+
+    return (
+        <>
+            <pixiSprite texture={texture} width={width} height={height} />
+            <pixiGraphics draw={draw} alpha={0.1} />
+        </>
+    );
+}
+
+function WorldRenderer({
+    gameInfo,
+    onFleetSelected,
+    onIslandSelected,
+    onIslandHovered,
+    selectedFleetIslandId,
+    targetIslandId,
+}: {
+    gameInfo: GameInfo;
+    onIslandHovered: (island: IslandInfo, hovered: boolean) => void;
+    onFleetSelected: (island: IslandInfo) => void;
+    onIslandSelected: (island: IslandInfo) => void;
+    selectedFleetIslandId: number | null;
+    targetIslandId: number | null;
+}) {
+    const islands = gameInfo.attributes.islands;
+    const worldWidth = gameInfo.attributes.mapWidth + 2 * MARGIN;
+    const worldHeight = gameInfo.attributes.mapHeight + 2 * MARGIN;
+
+    const origin = islands.find((i) => Number(i.id) === selectedFleetIslandId);
+    const target = islands.find((i) => Number(i.id) === targetIslandId);
+
+    const drawLine = useCallback(
+        (g: Graphics) => {
+            g.clear();
+            if (origin && target) {
+                g.moveTo(...islandPos(origin));
+                g.lineTo(...islandPos(target));
+                g.stroke({ width: 1, color: GOLD });
+            }
+        },
+        [origin, target],
+    );
+
+    return (
+        <Application width={STAGE_WIDTH} height={STAGE_HEIGHT}>
+            <Viewport width={STAGE_WIDTH} height={STAGE_HEIGHT} worldWidth={worldWidth} worldHeight={worldHeight}>
+                <WorldBackground width={worldWidth} height={worldHeight} />
+                {islands.map((island) => (
+                    <Island
+                        key={island.id}
+                        island={island}
+                        onClick={onIslandSelected}
+                        onFleetSelected={onFleetSelected}
+                        isFleetGlowing={selectedFleetIslandId === Number(island.id)}
+                        onHover={onIslandHovered}
+                    />
+                ))}
+                <pixiGraphics draw={drawLine} />
+            </Viewport>
+        </Application>
+    );
+}
+
+export default function MapScreen() {
+    const { gameInfo, setIslandId, setCurrentScreen } = useGame();
+    const [selectedFleetIslandId, setSelectedFleetIslandId] = useState<number | null>(null);
+    const [targetIsland, setTargetIsland] = useState<number | null>(null);
+    const [state, setState] = useState<MapState>(MapState.IDLE);
+
+    // Read the fleet from the latest game info so the panel stays up to date
+    const selectedFleet: Fleet | null =
+        gameInfo.attributes.islands.find((i) => Number(i.id) === selectedFleetIslandId)?.attributes.fleet ?? null;
+
+    return (
+        <div className="screen" id="map-screen">
+            <WorldRenderer
+                gameInfo={gameInfo}
+                onIslandSelected={(island) => {
+                    const id = Number(island.id);
+                    if (state === MapState.IDLE) {
+                        setIslandId(id);
+                        setCurrentScreen("isle");
+                    } else if (state === MapState.FLEET_INFO) {
+                        setTargetIsland(id);
+                        setState(MapState.FLEET_INFO_TARGET_SELECTED);
+                    } else if (targetIsland === id) {
                         setTargetIsland(null);
                         setState(MapState.FLEET_INFO);
                     } else {
-                        setTargetIsland(Number(island.id));
+                        setTargetIsland(id);
                     }
-                }
-            }}
-            onFleetSelected={(island) => {
-                if (state == MapState.IDLE) {
-                    setSelectedFleet([Number(island.id), island.attributes.fleet]);
-                    setState(MapState.FLEET_INFO);
-                }
-                else if (state == MapState.FLEET_INFO || state == MapState.FLEET_INFO_TARGET_SELECTED) {
-                    setSelectedFleet(null);
-                    setTargetIsland(null);
-                    setState(MapState.IDLE);
-                }
-            }}
-            onIslandHovered={(island, hovered) => {
-                if (state == MapState.FLEET_INFO) {
-                    if (hovered) {
-                        setTargetIsland(Number(island.id));
-                    }
-                    else {
+                }}
+                onFleetSelected={(island) => {
+                    if (state === MapState.IDLE) {
+                        setSelectedFleetIslandId(Number(island.id));
+                        setState(MapState.FLEET_INFO);
+                    } else {
+                        setSelectedFleetIslandId(null);
                         setTargetIsland(null);
+                        setState(MapState.IDLE);
                     }
-                }
-            }}
-            targetIslands={[targetIsland]}
-            selectedFleetIslandId={selectedFleet != null ? selectedFleet[0] : null} />
-        {selectedFleet && <FleetInfoPanel fleet={selectedFleet[1]}></FleetInfoPanel>}
-    </div>
+                }}
+                onIslandHovered={(island, hovered) => {
+                    if (state === MapState.FLEET_INFO) {
+                        setTargetIsland(hovered ? Number(island.id) : null);
+                    }
+                }}
+                targetIslandId={targetIsland}
+                selectedFleetIslandId={selectedFleetIslandId}
+            />
+            {selectedFleet && <FleetInfoPanel key={selectedFleetIslandId} fleet={selectedFleet} />}
+        </div>
+    );
 }

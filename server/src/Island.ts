@@ -1,19 +1,35 @@
-import { ShipType, BuildingType, ISLAND_GRID_MAX, Tile, IslandInfo, ConstructionOrder, Construction, PlacedBuilding, Cost, DataConstruct, Fleet, PlayerInfo } from "Common/Data";
-import seedrandom, { PRNG } from "seedrandom"
+import {
+    BuildingType,
+    ISLAND_GRID_MAX,
+    Tile,
+    buildingFootprint,
+    tileAt,
+    type ConstructionOrder,
+    type DataConstruct,
+    type Fleet,
+    type IslandInfo,
+    type PlacedBuilding,
+    type PlayerInfo,
+} from "@skywar/common";
+import { Lang } from "@skywar/common";
+import seedrandom, { type PRNG } from "seedrandom";
 
-import Player from "./Player";
-import { BuildingLogic } from "./BuildingLogic";
-import { ShipLogic } from "./ShipLogic";
-import { Game } from "./Game";
-import { BuildingProduction, Production, ShipProduction } from "./Production";
-import { stat } from "fs";
-import { Utils } from "./Utils";
-import Lang from "Common/Lang";
+import type Player from "./Player.ts";
+import { BuildingProduction, type Production } from "./Production.ts";
+import { Utils } from "./Utils.ts";
 
-export const DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+export const DIR = [
+    [1, 0],
+    [0, 1],
+    [-1, 0],
+    [0, -1],
+] as const;
+
+function emptyGrid(): Tile[][] {
+    return Array.from({ length: ISLAND_GRID_MAX }, () => Array<Tile>(ISLAND_GRID_MAX).fill(Tile.EMPTY));
+}
 
 class IslandBuilder {
-
     rng: PRNG;
     availableNames: string[];
     nameRefill: number = 0;
@@ -25,73 +41,63 @@ class IslandBuilder {
     }
 
     isIn(x: number, y: number): boolean {
-        var ec = 9;
+        let ec = 9;
         if (x + y < 20) ec -= 20 - (x + y);
         return x + y > 13 && x - y < ec && x - y > -ec && x + y < 34;
-
     }
 
-    randomPos(): { x: number, y: number } {
+    randomPos(): { x: number; y: number } {
         while (true) {
-            var x = Utils.randInt(this.rng, 0, ISLAND_GRID_MAX);
-            var y = Utils.randInt(this.rng, 0, ISLAND_GRID_MAX);
+            const x = Utils.randInt(this.rng, 0, ISLAND_GRID_MAX); // isIn() rejects the upper values
+            const y = Utils.randInt(this.rng, 0, ISLAND_GRID_MAX); // isIn() rejects the upper values
             if (this.isIn(x, y)) return { x: x, y: y };
         }
     }
 
     generateIslandGrid(centerMin: number = 11, centerMax: number = 14): Tile[][] {
-        let grid: Tile[][] = [];
-        for (let i = 0; i < ISLAND_GRID_MAX; i++) {
-            grid[i] = [];
-            for (let j = 0; j < ISLAND_GRID_MAX; j++) {
-                grid[i][j] = Tile.EMPTY;
-            }
-        }
+        const grid = emptyGrid();
 
-        let type = Utils.randInt(this.rng, 0, 3);
+        const type = Utils.randInt(this.rng, 0, 3);
 
         let landSize = 47 - type * 8;
-        let near: [number, number][] = [];
-        let list = [];
+        const near: [number, number][] = [];
 
-        let first: [number, number][] = [];
+        const first: [number, number][] = [];
         for (let x = centerMin; x < centerMax; x++) {
             for (let y = centerMin; y < centerMax; y++) {
                 first.push([x, y]);
             }
         }
 
-        let side = 4.0;
-
         // FILL
         while (landSize > 0) {
-            let p: [number, number] = [0, 0];
+            let p: [number, number] | undefined;
             if (first.length > 0) {
-                p = first.pop() as [number, number];
+                p = first.pop();
             } else {
-                let index = Utils.randInt(this.rng, 0, near.length - 1);
-                p = near[index];
-                near.splice(index, 1);
+                if (near.length === 0) break;
+                const index = Utils.randInt(this.rng, 0, near.length - 1);
+                p = near.splice(index, 1)[0];
             }
-            if (grid[p[0]][p[1]] == Tile.EMPTY) {
+            if (!p) break;
+            const [px, py] = p;
+            if (tileAt(grid, px, py) === Tile.EMPTY) {
                 landSize--;
-                grid[p[0]][p[1]] = Tile.DIRT;
-                list.push(p);
+                grid[px]![py] = Tile.DIRT;
 
-                DIR.forEach((d) => {
-                    let nx = p[0] + d[0];
-                    let ny = p[1] + d[1];
-                    if (grid[nx][ny] == 0 && this.isIn(nx, ny)) {
+                for (const [dx, dy] of DIR) {
+                    const nx = px + dx;
+                    const ny = py + dy;
+                    if (this.isIn(nx, ny) && tileAt(grid, nx, ny) === Tile.EMPTY) {
                         near.push([nx, ny]);
                     }
-                });
-
-                // NEW FOYER
-                if (Utils.randInt(this.rng, 0, 2) == 0 && (landSize == 30 || landSize == 45 || landSize == 50)) {
-                    let p = this.randomPos();
-                    near.push([p.x, p.y]);
                 }
 
+                // NEW FOYER
+                if (Utils.randInt(this.rng, 0, 2) === 0 && (landSize === 30 || landSize === 45 || landSize === 50)) {
+                    const pos = this.randomPos();
+                    near.push([pos.x, pos.y]);
+                }
             }
         }
         // TODO ether generation
@@ -99,28 +105,21 @@ class IslandBuilder {
     }
 
     generateName(): string {
-        if (this.availableNames.length == 0) {
+        if (this.availableNames.length === 0) {
             this.nameRefill++;
-            this.availableNames = [...Lang.ISLANDS];
-            for (let name of this.availableNames) {
-                name += " " + this.nameRefill;
-            }
+            this.availableNames = Lang.ISLANDS.map((name) => `${name} ${this.nameRefill}`);
         }
-        let nameIdx = Utils.randInt(this.rng, 0, this.availableNames.length - 1);
-        let name = this.availableNames[nameIdx];
-        this.availableNames.splice(nameIdx, 1);
-        return name;
+        const nameIdx = Utils.randInt(this.rng, 0, this.availableNames.length - 1);
+        const [name] = this.availableNames.splice(nameIdx, 1);
+        return name ?? "Unnamed island";
     }
 
     generate(x: number, y: number): Island {
-        let seed = Utils.randSeed(this.rng);
-        let island = new Island(this.nextId++, seed, x, y);
+        const seed = Utils.randSeed(this.rng);
+        const island = new Island(this.nextId++, seed, x, y);
         island.name = this.generateName();
         island.grid = this.generateIslandGrid();
-
         return island;
-
-
     }
 }
 
@@ -128,14 +127,14 @@ class Island {
     seed: string;
     rng: PRNG;
     id: number;
-    name: string = "Unamed island";
+    name: string = "Unnamed island";
     x: number;
     y: number;
     owner: Player | null = null;
 
     // constructions
-    fleet: Fleet | null;
-    grid: number[][];
+    fleet: Fleet | null = null;
+    grid: Tile[][] = emptyGrid();
 
     yard: Production[] = [];
     isProducing: boolean = false;
@@ -146,86 +145,52 @@ class Island {
     placedBuildings: PlacedBuilding[] = [];
 
     // resources
-    population: number;
-    food: number;
-    attack: number;
-    defense: number;
-    view: number;
+    population: number = 0;
+    food: number = 0;
+    attack: number = 0;
+    defense: number = 0;
+    view: number = 0;
 
-    lastPopulationGain: number = 0;
+    /** Game tick of the last population change (growth or colonisation) */
+    lastPopulationGainTick: number = 0;
 
-    constructor(
-        id: number,
-        seed: string,
-        x: number,
-        y: number,
-    ) {
+    constructor(id: number, seed: string, x: number, y: number) {
         this.seed = seed;
         this.rng = seedrandom(seed);
         this.id = id;
-
         this.x = x;
         this.y = y;
-        this.population = 0;
-        this.food = 0;
-        this.attack = 0;
-        this.defense = 0;
-        this.view = 0;
-
-        this.fleet = null;
-
-        // init grid
-        this.grid = [];
-        for (let i = 0; i < ISLAND_GRID_MAX; i++) {
-            this.grid[i] = [];
-            for (let j = 0; j < ISLAND_GRID_MAX; j++) {
-                this.grid[i][j] = 0;
-            }
-        }
     }
 
+    /**
+     * Full island state. Only meant for the island owner.
+     */
     getIslandInfo(): IslandInfo {
         let owner: PlayerInfo | null = null;
         if (this.owner) {
             owner = {
                 id: this.owner.id,
                 name: this.owner.profile.name,
-                status: this.owner.status
+                status: this.owner.status,
             };
         }
 
-        let yard = this.yard.map((p, idx) => {
-            let construct: DataConstruct = {
-                type: BuildingType.ARCHIMORTAR,
+        const yard = this.yard.map((p): DataConstruct => {
+            const construct: DataConstruct = {
+                type: p.type,
                 counter: {
                     start: p.start,
-                    end: p.start + p.duration
-                }
-            }
+                    end: p.start + p.duration,
+                },
+            };
             if (p instanceof BuildingProduction) {
-                construct = {
-                    type: p.type,
-                    counter: {
-                        start: p.start,
-                        end: p.start + p.duration
-                    },
-                    x: p.x,
-                    y: p.y
-                }
-            }
-            if (p instanceof ShipProduction) {
-                construct = {
-                    type: p.type,
-                    counter: {
-                        start: p.start,
-                        end: p.start + p.duration
-                    }
-                };
+                construct.x = p.x;
+                construct.y = p.y;
             }
             return construct;
         });
 
-        let islandInfo: IslandInfo = {
+        return {
             type: "islands",
             id: this.id.toString(),
             attributes: {
@@ -242,19 +207,17 @@ class Island {
                 fleet: this.fleet,
                 owner: owner,
                 events: [],
-                yard: yard
-            }
-        }
-
-
-        // TODO: copy other fields
-
-        return islandInfo;
+                yard: yard,
+            },
+        };
     }
 
+    /**
+     * Island state visible to anyone: position, shape and owner.
+     * TODO: reveal buildings and fleets according to fog of war
+     */
     getPublicIslandInfo(): IslandInfo {
-
-        let islandInfo: IslandInfo = {
+        return {
             type: "islands",
             id: this.id.toString(),
             attributes: {
@@ -267,51 +230,55 @@ class Island {
                 defense: 0,
                 grid: this.grid,
                 availableConstructions: [],
-                placedBuildings: this.placedBuildings,
-                fleet: this.fleet,
-                owner: null,
+                placedBuildings: [],
+                fleet: null,
+                owner: this.owner
+                    ? { id: this.owner.id, name: this.owner.profile.name, status: this.owner.status }
+                    : null,
                 events: [],
-                yard: []
-            }
-        }
-
-        return islandInfo;
+                yard: [],
+            },
+        };
     }
 
+    /**
+     * @returns whether the island has a completed building of this type
+     */
     hasBuilding(building: BuildingType): boolean {
-        for (let b of this.placedBuildings) {
-            if (b.type == building && b.progress == 1) {
-                return true;
-            }
-        }
-        return false;
+        return this.placedBuildings.some((b) => b.type === building && b.progress >= 1);
+    }
+
+    /**
+     * @returns whether this type is built, being built or waiting in the yard
+     */
+    hasOrPlansBuilding(building: BuildingType): boolean {
+        return (
+            this.placedBuildings.some((b) => b.type === building) ||
+            this.yard.some((p) => p instanceof BuildingProduction && p.type === building)
+        );
     }
 
     getBuildingAt(x: number, y: number): PlacedBuilding | null {
-        for (let building of this.placedBuildings) {
-            if (building.x == x && building.y == y) {
+        for (const building of this.placedBuildings) {
+            if (buildingFootprint(building.x, building.y, building.size).some((t) => t.x === x && t.y === y)) {
                 return building;
-            }
-
-            if (building.size == 2) {
-                if (building.x + 1 == x && building.y - 1 == y) {
-                    return building;
-                }
-                if (building.x == x && building.y - 1 == y) {
-                    return building;
-                }
-                if (building.x + 1 == x && building.y == y) {
-                    return building;
-                }
             }
         }
         return null;
     }
 
-    startBuildingConstruction(type: BuildingType, x: number, y: number) {
-
+    /**
+     * @returns the queued (not yet placed) building production covering this tile, if any
+     */
+    getQueuedBuildingAt(x: number, y: number, sizeOf: (type: BuildingType) => number): BuildingProduction | null {
+        for (const p of this.yard) {
+            if (!(p instanceof BuildingProduction) || p.start !== -1) continue;
+            if (buildingFootprint(p.x, p.y, sizeOf(p.type)).some((t) => t.x === x && t.y === y)) {
+                return p;
+            }
+        }
+        return null;
     }
-
 }
 export { IslandBuilder };
 export default Island;

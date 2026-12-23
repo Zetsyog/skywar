@@ -1,0 +1,44 @@
+{
+  description = "OpenSkyWar development environment";
+
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    flake-utils.url = "github:numtide/flake-utils";
+  };
+
+  outputs =
+    {
+      nixpkgs,
+      flake-utils,
+      ...
+    }:
+    flake-utils.lib.eachDefaultSystem (
+      system:
+      let
+        pkgs = nixpkgs.legacyPackages.${system};
+        nodejs = pkgs.nodejs_24;
+      in
+      {
+        devShells.default = pkgs.mkShell {
+          packages = [
+            nodejs
+            pkgs.typescript-language-server
+            pkgs.git
+          ];
+
+          shellHook = ''
+            export PATH="$PWD/node_modules/.bin:$PATH"
+            if [[ $- == *i* ]]; then
+              echo "OpenSkyWar devshell - node $(node --version)"
+              echo "  npm install      install all workspaces"
+              echo "  npm run dev      start server (:3000) and client (:5173)"
+              echo "  npm test         run unit tests"
+              echo "  npm run check    typecheck + lint + test"
+            fi
+          '';
+        };
+
+        formatter = pkgs.nixfmt-rfc-style;
+      }
+    );
+}

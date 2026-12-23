@@ -1,35 +1,8 @@
 {
-  "compilerOptions": {
-    "target": "es2016", /* Set the JavaScript language version for emitted JavaScript and include compatible library declarations. */
-    "module": "commonjs", /* Specify what module code is generated. */
-    "outDir": "./dist", /* Specify an output folder for all emitted files. */
-    "baseUrl": "./", /* Specify the base directory to resolve non-relative module names. */
-    "paths": {
-      "Common/*": [
-        "../common/src/*",
-        "dist/common/src/*"
-      ],
-      "Server/*": [
-        "src/*",
-        "dist/src/*"
-      ],
-      "*": [
-        "node_modules/*"
-      ]
+    "extends": "../tsconfig.base.json",
+    "compilerOptions": {
+        "types": ["node"],
+        "noEmit": true
     },
-    "esModuleInterop": true, /* Emit additional JavaScript to ease support for importing CommonJS modules. This enables 'allowSyntheticDefaultImports' for type compatibility. */
-    "forceConsistentCasingInFileNames": true, /* Ensure that casing is correct in imports. */
-    "strict": true, /* Enable all strict type-checking options. */
-    "noImplicitAny": true,
-    "moduleResolution": "node",
-    "sourceMap": true,
-  },
-  "files": [
-    "src/index.ts"
-  ],
-  "include": [
-    "src/**/*",
-    "src/*",
-    "../common/src/*",
-  ]
+    "include": ["src", "test", "vitest.config.ts"]
 }
