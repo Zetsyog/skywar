@@ -1,28 +1,29 @@
+import { BuildingType } from "@skywar/common";
 import { describe, expect, it } from "vitest";
-import { NEVER } from "../src/GameLogic.ts";
-import { createGame } from "./helpers.ts";
+import { NEVER, islandModifiers, populationGrowTime, produceResources } from "../src/rules/index.ts";
+import { placeFinished, setupGame } from "./helpers.ts";
 
 describe("population growth", () => {
     it("never grows without spare food", () => {
-        const { logic } = createGame();
-        expect(logic.getPopulationGrowTime(1, 1)).toBe(NEVER);
+        const { game } = setupGame();
+        expect(populationGrowTime(game.config, 1, 1)).toBe(NEVER);
     });
 
     it("grows after the grow time, counted in ticks", () => {
-        const { logic, game, island } = createGame();
-        logic.config.TIME_FACTOR = 1;
-        island.food = 5;
+        const { game, player, island } = setupGame();
+        game.config.TIME_FACTOR = 1;
+        placeFinished(island, BuildingType.TOWNHALL, 12, 12); // 5 food
         island.population = 1;
-        island.dirty = false; // keep food as set (no buildings to recompute it from)
-        const growTime = logic.getPopulationGrowTime(5, 1); // 240 / 4 = 60 ticks
+        expect(islandModifiers(island).food).toBe(5);
+        const growTime = populationGrowTime(game.config, 5, 1); // 240 / 4 = 60 ticks
 
         expect(growTime).toBe(60);
         for (let i = 0; i < growTime; i++) {
-            logic.produceResources(game, island.owner!, island);
+            produceResources(game, player, island);
             game.currentTime++;
         }
         expect(island.population).toBe(1);
-        logic.produceResources(game, island.owner!, island);
+        produceResources(game, player, island);
         expect(island.population).toBe(2);
     });
 });

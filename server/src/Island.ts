@@ -1,21 +1,16 @@
 import {
-    BuildingType,
     ISLAND_GRID_MAX,
+    Lang,
     Tile,
     buildingFootprint,
+    buildingSize,
     tileAt,
-    type ConstructionOrder,
-    type DataConstruct,
-    type Fleet,
-    type IslandInfo,
+    type BuildingType,
     type PlacedBuilding,
-    type PlayerInfo,
 } from "@skywar/common";
-import { Lang } from "@skywar/common";
 import seedrandom, { type PRNG } from "seedrandom";
 
-import type Player from "./Player.ts";
-import { BuildingProduction, type Production } from "./Production.ts";
+import type { BuildingProduction, Island } from "./state.ts";
 import { Utils } from "./Utils.ts";
 
 export const DIR = [
@@ -29,7 +24,7 @@ function emptyGrid(): Tile[][] {
     return Array.from({ length: ISLAND_GRID_MAX }, () => Array<Tile>(ISLAND_GRID_MAX).fill(Tile.EMPTY));
 }
 
-class IslandBuilder {
+export class IslandBuilder {
     rng: PRNG;
     availableNames: string[];
     nameRefill: number = 0;
@@ -116,169 +111,59 @@ class IslandBuilder {
 
     generate(x: number, y: number): Island {
         const seed = Utils.randSeed(this.rng);
-        const island = new Island(this.nextId++, seed, x, y);
-        island.name = this.generateName();
-        island.grid = this.generateIslandGrid();
-        return island;
+        const name = this.generateName();
+        return {
+            id: this.nextId++,
+            seed,
+            name,
+            x,
+            y,
+            ownerId: null,
+            grid: this.generateIslandGrid(),
+            yard: [],
+            placedBuildings: [],
+            fleet: null,
+            population: 0,
+            lastPopulationGainTick: 0,
+        };
     }
 }
 
-class Island {
-    seed: string;
-    rng: PRNG;
-    id: number;
-    name: string = "Unnamed island";
-    x: number;
-    y: number;
-    owner: Player | null = null;
-
-    // constructions
-    fleet: Fleet | null = null;
-    grid: Tile[][] = emptyGrid();
-
-    yard: Production[] = [];
-    isProducing: boolean = false;
-    dirty: boolean = false;
-
-    availableConstructions: ConstructionOrder[] = [];
-
-    placedBuildings: PlacedBuilding[] = [];
-
-    // resources
-    population: number = 0;
-    food: number = 0;
-    attack: number = 0;
-    defense: number = 0;
-    view: number = 0;
-
-    /** Game tick of the last population change (growth or colonisation) */
-    lastPopulationGainTick: number = 0;
-
-    constructor(id: number, seed: string, x: number, y: number) {
-        this.seed = seed;
-        this.rng = seedrandom(seed);
-        this.id = id;
-        this.x = x;
-        this.y = y;
-    }
-
-    /**
-     * Full island state. Only meant for the island owner.
-     */
-    getIslandInfo(): IslandInfo {
-        let owner: PlayerInfo | null = null;
-        if (this.owner) {
-            owner = {
-                id: this.owner.id,
-                name: this.owner.profile.name,
-                status: this.owner.status,
-            };
-        }
-
-        const yard = this.yard.map((p): DataConstruct => {
-            const construct: DataConstruct = {
-                type: p.type,
-                counter: {
-                    start: p.start,
-                    end: p.start + p.duration,
-                },
-            };
-            if (p instanceof BuildingProduction) {
-                construct.x = p.x;
-                construct.y = p.y;
-            }
-            return construct;
-        });
-
-        return {
-            type: "islands",
-            id: this.id.toString(),
-            attributes: {
-                name: this.name,
-                x: this.x,
-                y: this.y,
-                population: this.population,
-                food: this.food,
-                attack: this.attack,
-                defense: this.defense,
-                grid: this.grid,
-                availableConstructions: this.availableConstructions,
-                placedBuildings: this.placedBuildings,
-                fleet: this.fleet,
-                owner: owner,
-                events: [],
-                yard: yard,
-            },
-        };
-    }
-
-    /**
-     * Island state visible to anyone: position, shape and owner.
-     * TODO: reveal buildings and fleets according to fog of war
-     */
-    getPublicIslandInfo(): IslandInfo {
-        return {
-            type: "islands",
-            id: this.id.toString(),
-            attributes: {
-                name: this.name,
-                x: this.x,
-                y: this.y,
-                population: 0,
-                food: 0,
-                attack: 0,
-                defense: 0,
-                grid: this.grid,
-                availableConstructions: [],
-                placedBuildings: [],
-                fleet: null,
-                owner: this.owner
-                    ? { id: this.owner.id, name: this.owner.profile.name, status: this.owner.status }
-                    : null,
-                events: [],
-                yard: [],
-            },
-        };
-    }
-
-    /**
-     * @returns whether the island has a completed building of this type
-     */
-    hasBuilding(building: BuildingType): boolean {
-        return this.placedBuildings.some((b) => b.type === building && b.progress >= 1);
-    }
-
-    /**
-     * @returns whether this type is built, being built or waiting in the yard
-     */
-    hasOrPlansBuilding(building: BuildingType): boolean {
-        return (
-            this.placedBuildings.some((b) => b.type === building) ||
-            this.yard.some((p) => p instanceof BuildingProduction && p.type === building)
-        );
-    }
-
-    getBuildingAt(x: number, y: number): PlacedBuilding | null {
-        for (const building of this.placedBuildings) {
-            if (buildingFootprint(building.x, building.y, building.size).some((t) => t.x === x && t.y === y)) {
-                return building;
-            }
-        }
-        return null;
-    }
-
-    /**
-     * @returns the queued (not yet placed) building production covering this tile, if any
-     */
-    getQueuedBuildingAt(x: number, y: number, sizeOf: (type: BuildingType) => number): BuildingProduction | null {
-        for (const p of this.yard) {
-            if (!(p instanceof BuildingProduction) || p.start !== -1) continue;
-            if (buildingFootprint(p.x, p.y, sizeOf(p.type)).some((t) => t.x === x && t.y === y)) {
-                return p;
-            }
-        }
-        return null;
-    }
+/**
+ * @returns whether the island has a completed building of this type
+ */
+export function hasBuilding(island: Island, type: BuildingType): boolean {
+    return island.placedBuildings.some((b) => b.type === type && b.progress >= 1);
 }
-export { IslandBuilder };
-export default Island;
+
+/**
+ * @returns whether this type is built, being built or waiting in the yard
+ */
+export function hasOrPlansBuilding(island: Island, type: BuildingType): boolean {
+    return (
+        island.placedBuildings.some((b) => b.type === type) ||
+        island.yard.some((p) => p.kind === "building" && p.type === type)
+    );
+}
+
+export function getBuildingAt(island: Island, x: number, y: number): PlacedBuilding | null {
+    for (const building of island.placedBuildings) {
+        if (buildingFootprint(building.x, building.y, building.size).some((t) => t.x === x && t.y === y)) {
+            return building;
+        }
+    }
+    return null;
+}
+
+/**
+ * @returns the queued (not yet placed) building production covering this tile, if any
+ */
+export function getQueuedBuildingAt(island: Island, x: number, y: number): BuildingProduction | null {
+    for (const p of island.yard) {
+        if (p.kind !== "building" || p.start !== -1) continue;
+        if (buildingFootprint(p.x, p.y, buildingSize(p.type)).some((t) => t.x === x && t.y === y)) {
+            return p;
+        }
+    }
+    return null;
+}

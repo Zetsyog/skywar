@@ -1,43 +1,34 @@
-import { BuildingType, GameStatus, Race, Tile } from "@skywar/common";
-import { registerOriginalBuildings } from "../src/BuildingLogic.ts";
-import { GameLogic } from "../src/GameLogic.ts";
+import { BuildingType, GameStatus, Race, Tile, buildingSize } from "@skywar/common";
+import { addPlayer, attachIslandToPlayer, getIsland, setStatus } from "../src/Game.ts";
 import GameManager from "../src/GameManager.ts";
-import type Island from "../src/Island.ts";
-import Player, { PlayerProfile } from "../src/Player.ts";
-import { registerOriginalShips } from "../src/ShipLogic.ts";
+import { createConfig, type GameConfig, type Island } from "../src/state.ts";
 
-export function createLogic(): GameLogic {
-    const logic = new GameLogic();
-    logic.config.TIME_FACTOR = 0.01;
-    registerOriginalBuildings(logic);
-    registerOriginalShips(logic);
-    return logic;
+export function createTestConfig(): GameConfig {
+    return createConfig({ TIME_FACTOR: 0.01 });
 }
 
 /**
  * A game where player 0 owns island 0, whose grid is entirely land
  * (so placement tests do not depend on the generated shape).
  */
-export function createGame(material = 1000, ether = 1000) {
-    const logic = createLogic();
-    const manager = new GameManager(logic, 1);
+export function setupGame(material = 1000, ether = 1000) {
+    const manager = new GameManager(createTestConfig(), 1);
     const game = manager.startGame("test-seed");
-    const player = new Player(0, Race.RACE0, new PlayerProfile("Tester"));
+    const player = addPlayer(game, "Tester", Race.RACE0);
     player.material = material;
     player.ether = ether;
-    game.players.push(player);
-    game.attachIslandToPlayer(0, 0);
-    game.setStatus(GameStatus.PLAY);
-    const island = game.getIsland(0)!;
+    attachIslandToPlayer(game, player.id, 0);
+    setStatus(game, GameStatus.PLAY);
+    const island = getIsland(game, 0)!;
     island.grid = island.grid.map((col) => col.map(() => Tile.DIRT));
-    return { logic, manager, game, player, island };
+    return { manager, game, player, island };
 }
 
 /** Place a finished building directly, bypassing the queue */
-export function placeFinished(island: Island, type: BuildingType, x: number, y: number, size = 1) {
+export function placeFinished(island: Island, type: BuildingType, x: number, y: number) {
     island.placedBuildings.push({
         type,
-        size,
+        size: buildingSize(type),
         x,
         y,
         id: 1000 + island.placedBuildings.length,
@@ -45,5 +36,4 @@ export function placeFinished(island: Island, type: BuildingType, x: number, y: 
         maxLife: 1,
         progress: 1,
     });
-    island.dirty = true;
 }

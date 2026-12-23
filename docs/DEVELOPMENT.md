@@ -46,41 +46,41 @@ CI (`.github/workflows/ci.yml`) also runs `npm run format:check` and `npm run bu
 
 ### Add or change a building
 
-1. If the type is new, add it to `BuildingType` in `common/src/Data.ts`. If it covers 2×2 tiles, also add it to
-   `Construction.isBig`.
-2. Register its stats in `registerOriginalBuildings` (`server/src/BuildingLogic.ts`):
+1. If the type is new, add it to `BuildingType` in `common/src/Data.ts`.
+2. Add its stats to the table in `common/src/rules/buildings.ts`. Fields you leave out take the defaults of
+   `building()`. The position in the list is the position in the build menu.
 
     ```ts
-    logic.registerBuilding(
-        builder
-            .new(Race.RACE0, BuildingType.ARCHIMORTAR, BuildingCategory.SPECIAL)
-            .size(2)
-            .life(200)
-            .baseBuildTime(500)
-            .cost({ material: 900, ether: 400, population: 0 })
-            .addBuildingRequirement(BuildingType.FACTORY)
-            .build(),
-    );
+    building({
+        race: RACE0,
+        type: B.ARCHIMORTAR,
+        category: C.SPECIAL,
+        size: 2,
+        life: 200,
+        baseBuildTime: 500,
+        cost: { material: 900, ether: 400, population: 0 },
+        buildingRequirements: [B.FACTORY],
+    }),
     ```
 
     Take the values from the original definitions in `archive/com/Race0.hx` (the example above is the Archimortar
-    from there). Special abilities, such as the Archimortar shooting at nearby islands, need code of their own in
-    `GameLogic`.
+    from there). Special abilities, such as the Archimortar shooting at nearby islands, need code of their own in a
+    module under `server/src/rules/`.
 
 3. Add the sprites: `client/public/assets/building/<type>.png` (build menu icon) and
    `client/public/assets/island/buildings/<type>.png` (island view).
 
-Ships follow the same steps with `ShipType`, `registerOriginalShips` in `server/src/ShipLogic.ts`, and the images
+Ships follow the same steps with `ShipType`, the table in `common/src/rules/ships.ts`, and the images
 in `client/public/assets/ship/square/` and `ship/icon/ic_<type>.png`.
 
-Currently registered: the 21 Race0 buildings except Archimortar, and the 10 Race0 ships. No Race1 content yet.
+Currently defined: the 21 Race0 buildings except Archimortar, and the 10 Race0 ships. No Race1 content yet.
 
 ### Add an API endpoint
 
 1. If it takes a body, add a zod schema to `common/src/Requests.ts` and export its type.
 2. Add the route in `GameManager.initRouter()`. Routes under `/:gid` already have `res.locals.game` and
    `res.locals.player` set; read them with `locals(res)`.
-3. Put the rule itself in `GameLogic`, not in the route.
+3. Put the rule itself in a module under `server/src/rules/`, not in the route.
 4. Add the client call in `client/src/Remote.ts`.
 5. Add a test in `server/test/api.test.ts` and document the endpoint in [API.md](API.md).
 
@@ -91,15 +91,15 @@ declare its props in the `PixiElements` interface there, as is done for `Viewpor
 
 ## Tests
 
-| Where                     | What                                                                        |
-| ------------------------- | --------------------------------------------------------------------------- |
-| `server/test/`            | Rules (production queue, placement, population), world generation, HTTP API |
-| `client/src/**/*.test.ts` | Pure client helpers (isometric math, time)                                  |
-| `common/test/`            | Request schemas                                                             |
+| Where                     | What                                                                                          |
+| ------------------------- | --------------------------------------------------------------------------------------------- |
+| `server/test/`            | Rules (production queue, placement, population), state round trip, world generation, HTTP API |
+| `client/src/**/*.test.ts` | Pure client helpers (isometric math, time)                                                    |
+| `common/test/`            | Request schemas                                                                               |
 
 Run them with `npm test`, or `npx vitest` inside a workspace for watch mode.
 
-`server/test/helpers.ts` provides `createGame()`, which builds a game where player 0 owns island 0 and that island
+`server/test/helpers.ts` provides `setupGame()`, which builds a game where player 0 owns island 0 and that island
 is entirely land, so placement tests don't depend on the generated shape. `placeFinished()` adds a completed building
 without going through the queue.
 

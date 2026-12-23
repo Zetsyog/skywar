@@ -1,27 +1,22 @@
 import { GameStatus } from "@skywar/common";
 import { createApp } from "./app.ts";
-import { registerOriginalBuildings } from "./BuildingLogic.ts";
 import { serverConfig } from "./config.ts";
-import { GameLogic } from "./GameLogic.ts";
+import { setStatus } from "./Game.ts";
 import GameManager from "./GameManager.ts";
 import { getLogger } from "./logger.ts";
-import { registerOriginalShips } from "./ShipLogic.ts";
+import { createConfig } from "./state.ts";
 
 const logger = getLogger("server");
 
-const gameLogic = new GameLogic();
-gameLogic.config.TICK_DURATION = serverConfig.tickDuration;
-gameLogic.config.TIME_FACTOR = serverConfig.timeFactor;
-if (serverConfig.devSeed) {
-    gameLogic.config.START_MATERIAL = 9999;
-    gameLogic.config.START_ETHER = 9999;
-}
-registerOriginalBuildings(gameLogic);
-registerOriginalShips(gameLogic);
+const gameConfig = createConfig({
+    TICK_DURATION: serverConfig.tickDuration,
+    TIME_FACTOR: serverConfig.timeFactor,
+    ...(serverConfig.devSeed && { START_MATERIAL: 9999, START_ETHER: 9999 }),
+});
 
-const manager = new GameManager(gameLogic, 10);
+const manager = new GameManager(gameConfig, 10);
 const game = manager.startGame(serverConfig.seed, { devSeed: serverConfig.devSeed });
-game.setStatus(GameStatus.PLAY);
+setStatus(game, GameStatus.PLAY);
 
 const app = createApp(manager, { clientOrigin: serverConfig.clientOrigin });
 const server = app.listen(serverConfig.port, () => {

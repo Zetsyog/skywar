@@ -1,12 +1,12 @@
 import { BuildRequestSchema, GameStatus, Race, ShipType } from "@skywar/common";
 import { Router, type Request, type Response } from "express";
 import { StatusCodes } from "http-status-codes";
-import { Game } from "./Game.ts";
-import type { GameLogic } from "./GameLogic.ts";
-import { HttpError, Network } from "./Network.ts";
-import Player, { PlayerProfile } from "./Player.ts";
-import WorldGenerator from "./WorldGenerator.ts";
+import { addPlayer, attachIslandToPlayer, createGame, getIsland, getPlayer } from "./Game.ts";
 import { getLogger } from "./logger.ts";
+import { HttpError, Network } from "./Network.ts";
+import { addShipToIsland, enqueueBuildingOrder, enqueueShipOrder, tick } from "./rules/index.ts";
+import type { Game, GameConfig, Player } from "./state.ts";
+import { gameView, islandView } from "./views.ts";
 
 const logger = getLogger("GameManager");
 
@@ -35,7 +35,7 @@ function parseId(raw: string | undefined, what: string): number {
 function resolvePlayer(req: Request, game: Game): Player {
     const header = req.header("x-player-id");
     const playerId = header === undefined ? 0 : parseId(header, "player");
-    const player = game.getPlayer(playerId);
+    const player = getPlayer(game, playerId);
     if (!player) {
         throw new HttpError(StatusCodes.UNAUTHORIZED, "Not logged in", "Cannot find any player with the given id");
     }
@@ -48,16 +48,16 @@ export interface StartGameOptions {
 }
 
 export default class GameManager {
-    logic: GameLogic;
+    /** Config given to every new game */
+    config: GameConfig;
     poolSize: number;
     games = new Map<number, Game>();
     router: Router = Router();
-    worldGenerator = new WorldGenerator();
     private nextGameId = 0;
     private timer: NodeJS.Timeout | undefined;
 
-    constructor(logic: GameLogic, poolSize: number) {
-        this.logic = logic;
+    constructor(config: GameConfig, poolSize: number) {
+        this.config = config;
         this.poolSize = poolSize;
         this.initRouter();
     }
@@ -77,13 +77,13 @@ export default class GameManager {
         // game info
         this.router.get("/:gid", (_req, res) => {
             const { game, player } = locals(res);
-            Network.sendOkResponseWithData(res, game.getGameInfo(player));
+            Network.sendOkResponseWithData(res, gameView(game, player));
         });
 
         // island info
         this.router.get("/:gid/island/:id", (req, res) => {
             const { game, player } = locals(res);
-            const island = game.getIsland(parseId(req.params.id, "island"));
+            const island = getIsland(game, parseId(req.params.id, "island"));
             if (!island) {
                 throw new HttpError(
                     StatusCodes.NOT_FOUND,
@@ -91,8 +91,7 @@ export default class GameManager {
                     "Cannot find any island with the given id",
                 );
             }
-            const info = island.owner === player ? island.getIslandInfo() : island.getPublicIslandInfo();
-            Network.sendOkResponseWithData(res, info);
+            Network.sendOkResponseWithData(res, islandView(game, island, player));
         });
 
         // start a construction
@@ -105,16 +104,9 @@ export default class GameManager {
             }
             const order = parsed.data;
             if (order.kind === "building") {
-                this.logic.enqueueBuildingConstructionOrder(
-                    game,
-                    player.id,
-                    order.islandId,
-                    order.type,
-                    order.x,
-                    order.y,
-                );
+                enqueueBuildingOrder(game, player.id, order.islandId, order.type, order.x, order.y);
             } else {
-                this.logic.enqueueShipConstructionOrder(game, player.id, order.islandId, order.type);
+                enqueueShipOrder(game, player.id, order.islandId, order.type);
             }
             Network.sendEmptyOkResponse(res);
         });
@@ -128,7 +120,7 @@ export default class GameManager {
         for (const game of this.games.values()) {
             if (game.status !== GameStatus.PLAY) continue;
             try {
-                this.logic.update(game);
+                tick(game);
             } catch (e) {
                 logger.error(
                     "game %d: tick %d failed: %s",
@@ -145,7 +137,7 @@ export default class GameManager {
      * the wall clock so they do not drift, and missed ticks are caught up.
      */
     start() {
-        const tickMs = this.logic.config.TICK_DURATION * 1000;
+        const tickMs = this.config.TICK_DURATION * 1000;
         const origin = Date.now();
         let ticks = 0;
         const loop = () => {
@@ -167,39 +159,31 @@ export default class GameManager {
     startGame(seed: string, options: StartGameOptions = {}): Game {
         if (this.games.size >= this.poolSize) throw new Error("Game pool is full");
 
-        const game = new Game(this.nextGameId++, seed, this.logic.config.TICK_DURATION);
-        const { islands, mapHeight, mapWidth } = this.worldGenerator.generate(game.rng, this.logic.config);
-        game.islands = islands;
-        game.mapHeight = mapHeight;
-        game.mapWidth = mapWidth;
-
+        const game = createGame(this.nextGameId++, seed, { ...this.config });
         if (options.devSeed) {
-            this.seedDevGame(game);
+            seedDevGame(game);
         }
 
         this.games.set(game.id, game);
-        logger.info("game %d started (seed %s, %d islands)", game.id, seed, islands.length);
+        logger.info("game %d started (seed %s, %d islands)", game.id, seed, game.islands.length);
         return game;
-    }
-
-    /**
-     * Dev-only bootstrap: fake players, player 0 owns island 0 with a fleet.
-     */
-    private seedDevGame(game: Game) {
-        for (let i = 0; i < 5; i++) {
-            const player = new Player(i, Race.RACE0, new PlayerProfile("Player " + i));
-            player.material = this.logic.config.START_MATERIAL;
-            player.ether = this.logic.config.START_ETHER;
-            game.players.push(player);
-        }
-        game.attachIslandToPlayer(0, 0);
-        const home = game.getIsland(0);
-        if (home) {
-            for (let i = 0; i < 30; i++) this.logic.addShipToIsland(game, home, ShipType.APICOPTER);
-        }
     }
 
     getGame(id: number): Game | undefined {
         return this.games.get(id);
+    }
+}
+
+/**
+ * Dev-only bootstrap: fake players, player 0 owns island 0 with a fleet.
+ */
+function seedDevGame(game: Game) {
+    for (let i = 0; i < 5; i++) {
+        addPlayer(game, "Player " + i, Race.RACE0);
+    }
+    attachIslandToPlayer(game, 0, 0);
+    const home = getIsland(game, 0);
+    if (home) {
+        for (let i = 0; i < 30; i++) addShipToIsland(game, home, ShipType.APICOPTER);
     }
 }

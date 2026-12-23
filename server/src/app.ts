@@ -2,7 +2,8 @@ import cors from "cors";
 import express, { type ErrorRequestHandler, type Express } from "express";
 import { StatusCodes } from "http-status-codes";
 import type GameManager from "./GameManager.ts";
-import { GameRuleError, HttpError, Network } from "./Network.ts";
+import { HttpError, Network } from "./Network.ts";
+import { GameRuleError } from "./rules/index.ts";
 import { getLogger } from "./logger.ts";
 
 const logger = getLogger("http");

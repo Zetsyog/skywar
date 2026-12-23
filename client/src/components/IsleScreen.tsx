@@ -1,5 +1,6 @@
 import { Application } from "@pixi/react";
 import {
+    buildingSize,
     Construction,
     ISLAND_GRID_MAX,
     Tile,
@@ -50,7 +51,7 @@ function Bar({ x, y, width, color, alpha }: { x: number; y: number; width: numbe
 }
 
 function Building({ x, y, type, progress }: { x: number; y: number; type: BuildingType; progress: number }) {
-    const big = Construction.isBig(type);
+    const big = buildingSize(type) === 2;
     let spriteName: string = type;
     if (progress < 1) {
         spriteName = (progress === 0 ? "planned_" : "progress_") + (big ? "2x2" : "1x1");

@@ -4,7 +4,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.ts";
 import { GameStatus } from "@skywar/common";
 import GameManager from "../src/GameManager.ts";
-import { createLogic } from "./helpers.ts";
+import { setStatus } from "../src/Game.ts";
+import { createTestConfig } from "./helpers.ts";
 
 interface Doc {
     data: { type: string; attributes: { islands: unknown[]; yard: unknown[]; fleet: unknown } };
@@ -15,8 +16,8 @@ let server: Server;
 let base: string;
 
 beforeAll(async () => {
-    const manager = new GameManager(createLogic(), 1);
-    manager.startGame("api-test", { devSeed: true }).setStatus(GameStatus.PLAY);
+    const manager = new GameManager(createTestConfig(), 1);
+    setStatus(manager.startGame("api-test", { devSeed: true }), GameStatus.PLAY);
     server = createApp(manager).listen(0);
     await new Promise((resolve) => server.once("listening", resolve));
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;

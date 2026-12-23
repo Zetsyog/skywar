@@ -112,28 +112,6 @@ export namespace Construction {
     export function isShip(value: string): value is ShipType {
         return Object.values(ShipType).includes(value as ShipType);
     }
-
-    /**
-     * A big building is a building that takes 2 tiles on the island
-     * when placed
-     * @param value
-     * @returns whether the value is a big building
-     */
-    export function isBig(value: BuildingType): boolean {
-        switch (value) {
-            case BuildingType.TOWNHALL:
-            case BuildingType.QUARRY:
-            case BuildingType.FIELD:
-            case BuildingType.UNIVERSITY:
-            case BuildingType.LABORATORY:
-            case BuildingType.FACTORY:
-            case BuildingType.ARCHIMORTAR:
-            case BuildingType.FORT:
-                return true;
-            // TODO race1
-        }
-        return false;
-    }
 }
 
 /**
@@ -371,20 +349,15 @@ export interface ShipCapacity {
  * Represents a ship that has been built
  * TODO: update built ships when logic is updated (new techno, new building, etc.)
  */
-export class Unit {
+export interface Unit {
     id: number;
     type: ShipType;
-    life: number = 0;
-    maxLife: number = 0;
-    power: number = 0;
-    armor: number = 0;
-    speed: number = 0;
-    range: number = 0;
-
-    constructor(id: number, type: ShipType) {
-        this.id = id;
-        this.type = type;
-    }
+    life: number;
+    maxLife: number;
+    power: number;
+    armor: number;
+    speed: number;
+    range: number;
 }
 
 /**
@@ -394,14 +367,9 @@ export class Unit {
  * A fleet is either on an island or traveling
  * from an island to another
  */
-export class Fleet {
+export interface Fleet {
     owner_id: number;
     units: Unit[];
-
-    constructor(owner_id: number) {
-        this.owner_id = owner_id;
-        this.units = [];
-    }
 }
 
 export enum MissionType {

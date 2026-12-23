@@ -51,8 +51,8 @@ The client reads `VITE_API_URL` (default `/api/game/0`) and `VITE_DEBUG_ISLAND=1
 ## Project layout
 
 ```
-common/   @skywar/common: types, enums and request schemas shared by client and server
-server/   @skywar/server: game rules (GameLogic), world generation, REST API
+common/   @skywar/common: types, enums, building/ship tables and request schemas shared by client and server
+server/   @skywar/server: game state and rules, world generation, REST API
 client/   @skywar/client: React UI, Pixi rendering; static assets in client/public
 archive/  original Motion Twin sources (reference only)
 docs/     architecture, HTTP API, development guide, audit

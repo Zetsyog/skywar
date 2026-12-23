@@ -1,114 +1,110 @@
-import { GameStatus, type GameInfo } from "@skywar/common";
+import { GameStatus, PlayerStatus, type Race } from "@skywar/common";
 import seedrandom from "seedrandom";
 import { getLogger } from "./logger.ts";
-import type Island from "./Island.ts";
-import type { Player } from "./Player.ts";
+import type { Game, GameConfig, Island, Player } from "./state.ts";
+import { generateWorld } from "./WorldGenerator.ts";
 
 const logger = getLogger("Game");
 
-export class Game {
-    /* Unique id of this game in the manager */
-    id: number;
-    /* Rng seed for this game */
-    seed: string;
-    /* Players in this game */
-    players: Player[] = [];
-    /* Islands in this game */
-    islands: Island[] = [];
-    /* Random number generator */
-    rng: seedrandom.PRNG;
-    /* Game status */
-    status: GameStatus = GameStatus.INSTALL;
-    /* Timestamp (ms) of the first tick */
-    startTime: number = 0;
+/**
+ * Create a game and generate its world. Deterministic for a given seed and config.
+ */
+export function createGame(id: number, seed: string, config: GameConfig): Game {
+    const rng = seedrandom(seed, { state: true });
+    const { islands, mapWidth, mapHeight } = generateWorld(rng, config);
+    return {
+        id,
+        seed,
+        config,
+        rngState: rng.state(),
+        status: GameStatus.INSTALL,
+        startTime: 0,
+        mapWidth,
+        mapHeight,
+        currentTime: 0,
+        nextUnitId: 0,
+        nextBuildingId: 0,
+        players: [],
+        islands,
+    };
+}
 
-    /* Map size */
-    mapWidth: number = 0;
-    mapHeight: number = 0;
+/**
+ * Run fn with the game's random generator, then save the generator's state
+ * back into the game, so the sequence carries on after a save and restore.
+ */
+export function withRng<T>(game: Game, fn: (rng: seedrandom.PRNG) => T): T {
+    const rng = seedrandom("", { state: game.rngState });
+    const result = fn(rng);
+    game.rngState = rng.state();
+    return result;
+}
 
-    /* Tick duration in seconds */
-    tickDuration: number;
-    /* Clock time in tick */
-    currentTime: number = 0;
+export function newUnitId(game: Game): number {
+    return game.nextUnitId++;
+}
 
-    /* Id counters, scoped to this game */
-    private nextUnitId = 0;
-    private nextBuildingId = 0;
+export function newBuildingId(game: Game): number {
+    return game.nextBuildingId++;
+}
 
-    constructor(id: number, seed: string, tickDuration: number) {
-        this.id = id;
-        this.seed = seed;
-        this.rng = seedrandom(this.seed);
-        this.tickDuration = tickDuration;
+export function setStatus(game: Game, status: GameStatus) {
+    // TODO: check allowed transitions
+    game.status = status;
+}
+
+export function getIsland(game: Game, id: number): Island | undefined {
+    return game.islands.find((island) => island.id === id);
+}
+
+export function getPlayer(game: Game, id: number): Player | undefined {
+    return game.players.find((player) => player.id === id);
+}
+
+export function ownerOf(game: Game, island: Island): Player | undefined {
+    return island.ownerId === null ? undefined : getPlayer(game, island.ownerId);
+}
+
+export function ownedIslands(game: Game, playerId: number): Island[] {
+    return game.islands.filter((island) => island.ownerId === playerId);
+}
+
+/**
+ * Add a player with the starting resources of the game's config
+ */
+export function addPlayer(game: Game, name: string, race: Race): Player {
+    const player: Player = {
+        id: game.players.length,
+        name,
+        race,
+        status: PlayerStatus.ALIVE,
+        material: game.config.START_MATERIAL,
+        ether: game.config.START_ETHER,
+        maxUnit: 0,
+        researchBonus: 0,
+    };
+    game.players.push(player);
+    return player;
+}
+
+/**
+ * Set player as owner of given island
+ */
+export function attachIslandToPlayer(game: Game, playerId: number, islandId: number): boolean {
+    const player = getPlayer(game, playerId);
+    const island = getIsland(game, islandId);
+    if (!player || !island) {
+        logger.warn("cannot attach island %d to player %d", islandId, playerId);
+        return false;
     }
 
-    newUnitId(): number {
-        return this.nextUnitId++;
+    if (island.ownerId !== null) {
+        logger.warn("island %d already has an owner", islandId);
+        return false;
     }
 
-    newBuildingId(): number {
-        return this.nextBuildingId++;
-    }
-
-    /**
-     * Set game status
-     */
-    setStatus(status: GameStatus) {
-        // TODO: check allowed transitions
-        this.status = status;
-    }
-
-    getIsland(id: number): Island | undefined {
-        return this.islands.find((island) => island.id === id);
-    }
-
-    getPlayer(id: number): Player | undefined {
-        return this.players.find((player) => player.id === id);
-    }
-
-    /**
-     * Set player as owner of given island
-     */
-    attachIslandToPlayer(playerId: number, islandId: number): boolean {
-        const player = this.getPlayer(playerId);
-        const island = this.getIsland(islandId);
-        if (!player || !island) {
-            logger.warn("cannot attach island %d to player %d", islandId, playerId);
-            return false;
-        }
-
-        if (island.owner != null) {
-            logger.warn("island %d already has an owner", islandId);
-            return false;
-        }
-
-        island.owner = player;
-        island.population = 1;
-        island.lastPopulationGainTick = this.currentTime;
-        island.dirty = true;
-        player.ownedIslands.push(island);
-
-        return true;
-    }
-
-    getGameInfo(player: Player): GameInfo {
-        return {
-            type: "games",
-            id: this.id.toString(),
-            attributes: {
-                status: this.status,
-                players: this.players.map((p) => ({ id: p.id, name: p.profile.name, status: p.status })),
-                islands: this.islands.map((i) => (i.owner === player ? i.getIslandInfo() : i.getPublicIslandInfo())),
-                playerResources: {
-                    material: player.material,
-                    ether: player.ether,
-                },
-                mapWidth: this.mapWidth,
-                mapHeight: this.mapHeight,
-                tickDuration: this.tickDuration,
-                currentTime: this.currentTime,
-                startTime: this.startTime,
-            },
-        };
-    }
+    island.ownerId = player.id;
+    island.population = 1;
+    island.lastPopulationGainTick = game.currentTime;
+    return true;
 }

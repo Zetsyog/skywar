@@ -1,0 +1,50 @@
+import { BuildingType, GameStatus, ShipType, Tile } from "@skywar/common";
+import { describe, expect, it } from "vitest";
+import { setStatus, withRng } from "../src/Game.ts";
+import GameManager from "../src/GameManager.ts";
+import { enqueueBuildingOrder, enqueueShipOrder, tick } from "../src/rules/index.ts";
+import type { Game } from "../src/state.ts";
+import { createTestConfig } from "./helpers.ts";
+
+function devGame(): Game {
+    const manager = new GameManager({ ...createTestConfig(), START_MATERIAL: 9999, START_ETHER: 9999 }, 1);
+    const game = manager.startGame("state-test", { devSeed: true });
+    setStatus(game, GameStatus.PLAY);
+    const home = game.islands[0]!;
+    home.grid = home.grid.map((col) => col.map(() => Tile.DIRT));
+    return game;
+}
+
+const roundTrip = (game: Game): Game => JSON.parse(JSON.stringify(game)) as Game;
+
+/** Everything but the wall clock timestamp */
+const comparable = (game: Game) => ({ ...game, startTime: 0 });
+
+describe("game state", () => {
+    it("survives a JSON round trip mid-game and keeps evolving the same way", () => {
+        const game = devGame();
+        enqueueBuildingOrder(game, 0, 0, BuildingType.TOWNHALL, 12, 12);
+        enqueueBuildingOrder(game, 0, 0, BuildingType.WORKSHOP, 15, 15);
+        for (let i = 0; i < 4; i++) tick(game);
+
+        const copy = roundTrip(game);
+        expect(comparable(copy)).toEqual(comparable(game));
+
+        for (const g of [game, copy]) {
+            for (let i = 0; i < 10; i++) tick(g);
+            enqueueShipOrder(g, 0, 0, ShipType.APICOPTER);
+            for (let i = 0; i < 10; i++) tick(g);
+        }
+        expect(comparable(copy)).toEqual(comparable(game));
+        expect(game.islands[0]!.yard.length + game.islands[0]!.placedBuildings.length).toBeGreaterThan(0);
+    });
+
+    it("carries the random sequence across a save and restore", () => {
+        const game = devGame();
+        withRng(game, (rng) => rng.quick());
+        const copy = roundTrip(game);
+        expect(withRng(copy, (rng) => [rng.quick(), rng.quick()])).toEqual(
+            withRng(game, (rng) => [rng.quick(), rng.quick()]),
+        );
+    });
+});

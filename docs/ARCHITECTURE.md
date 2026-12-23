@@ -13,7 +13,7 @@ sends orders. Every order is validated again on the server.
 
 ```
 ┌──────────── client (browser) ────────────┐        ┌──────────────── server (Node) ────────────────┐
-│ App ── usePolling ──► Remote.ts ─────────┼─HTTP──►│ app.ts ─► GameManager.router ─► GameLogic     │
+│ App ── usePolling ──► Remote.ts ─────────┼─HTTP──►│ app.ts ─► GameManager.router ─► rules         │
 │  │                                       │  /api  │                │                    │         │
 │  ├─ MapScreen  (Pixi, pixi-viewport)     │        │                ▼                    ▼         │
 │  ├─ IsleScreen (Pixi)                    │        │        Map<id, Game> ── Island, Player        │
@@ -29,6 +29,8 @@ Imported by both sides as `@skywar/common`.
 - `Data.ts`: enums (`BuildingType`, `ShipType`, `Race`, `GameStatus`, ...), the JSON:API resource shapes
   (`GameInfo`, `IslandInfo`), `Unit`, `Fleet`, and the grid helpers (`inGrid`, `tileAt`, `buildingFootprint`,
   `getMinMaxGrid`).
+- `rules/`: the stats of every building and ship, as data tables (`BUILDINGS`, `SHIPS`, `getBuildingDef`,
+  `getShipDef`, `buildingSize`). The server applies them; the client can read them to show costs and sizes.
 - `Requests.ts`: zod schemas for request bodies. The server validates with them; the client uses the inferred types.
 - `Lang.ts`: island names.
 
@@ -45,18 +47,29 @@ the condition and uses `common/dist`, which `npm run build` creates first.
 | `logger.ts`                         | Winston setup; `getLogger(module)`.                                                               |
 | `app.ts`                            | Express app: JSON body parsing, optional CORS, routes, 404, and the error handler.                |
 | `GameManager.ts`                    | Holds the running games, defines the `/game` routes, runs the tick loop.                          |
-| `GameLogic.ts`                      | The rules: placement checks, production queue, resources, population. Holds no per-game state.    |
-| `BuildingLogic.ts`, `ShipLogic.ts`  | Stats of every building and ship, registered into `GameLogic` at startup.                         |
-| `Game.ts`, `Island.ts`, `Player.ts` | Game state. `Island` also builds the JSON views sent to clients.                                  |
-| `Production.ts`                     | Items of an island's build queue (the "yard").                                                    |
+| `state.ts`                          | The game state types (`Game`, `Island`, `Player`, `Production`) and `GameConfig`.                 |
+| `Game.ts`, `Island.ts`, `Player.ts` | Small helpers over the state: lookups, id counters, `withRng`, island queries, payments.          |
+| `rules/`                            | The rules, one module per system: `placement`, `production`, `economy`; `tick()` in `index.ts`.   |
+| `views.ts`                          | What each player may see: turns the state into the `GameInfo` / `IslandInfo` documents.           |
 | `WorldGenerator.ts`                 | Island layout and island shapes, ported from the original game. Deterministic for a given seed.   |
-| `Network.ts`                        | `HttpError`, `GameRuleError` and JSON:API response helpers.                                       |
+| `Network.ts`                        | `HttpError` and JSON:API response helpers.                                                        |
 
 ### State and rules
 
-`GameLogic` is created once and shared by every game. It holds the configuration (`GameConfig`) and the registered
-building and ship stats. Everything that changes during a game lives on `Game`, `Island` or `Player`, including the
-id counters. Keep it that way: rules in `GameLogic`, state on the game objects.
+The game state (`server/src/state.ts`) is **plain data**: interfaces, no classes, no cycles. Objects refer to each
+other by id (`island.ownerId`), the build queue is a union tagged by `kind`, and each game carries its own
+`GameConfig`. A game can be saved with `JSON.stringify` and restored with `JSON.parse`; `server/test/state.test.ts`
+checks that a restored game keeps evolving exactly like the original. To keep it that way:
+
+- Do not store values that can be computed. Island food, attack, defense and view (`islandModifiers`) and the
+  constructions an island can order (`availableConstructions`) are derived when needed.
+- Do not keep a live random generator. Use `withRng(game, rng => ...)`, which restores the generator from
+  `game.rngState` and saves it back.
+- Building and ship stats come from the tables in `@skywar/common`, never from the state.
+
+The rules (`server/src/rules/`) are functions that take the game and change it. They hold no state of their own.
+Each system has its own module; new systems (fleet movement, combat) go in new modules and get called from
+`tick()`.
 
 ### Time
 
@@ -73,12 +86,11 @@ The client turns ticks into real time with `startTime + tick * tickDuration * 10
 
 ### One tick
 
-For every island with a living owner, `GameLogic.update(game)`:
+For every island with a living owner, `tick(game)` (in `rules/index.ts`):
 
 1. advances the production queue (`updateProductionQueue`);
-2. if the island is marked `dirty`, recomputes the constructions it can build and its modifiers (food, attack,
-   defense, view);
-3. adds the island's resource income to its owner and grows the population when its grow time has passed.
+2. adds the island's resource income to its owner and grows the population when its grow time has passed
+   (`produceResources`).
 
 It then increments `currentTime`.
 
@@ -86,7 +98,7 @@ It then increments `currentTime`.
 
 Each island has a queue (`island.yard`) of `BuildingProduction` and `ShipProduction` items.
 
-- **When an order is queued** (`enqueue*ConstructionOrder`), all rules are checked: placement (land under every
+- **When an order is queued** (`enqueueBuildingOrder`, `enqueueShipOrder`), all rules are checked: placement (land under every
   tile, no overlap with built _or queued_ buildings, uniqueness), required buildings, resources and population. A
   refusal throws a `GameRuleError`, which the API returns as a 400 with the reason.
 - **When the order reaches the head of the queue**, the start conditions (required buildings, resources, population)
@@ -97,8 +109,9 @@ Each island has a queue (`island.yard`) of `BuildingProduction` and `ShipProduct
 
 ### Visibility
 
-`Island.getIslandInfo()` is the full view and is only sent to the island's owner. Everyone else gets
-`getPublicIslandInfo()`: position, shape, name and owner. A real fog of war based on `island.view` is still to do.
+Clients never receive the state itself, only views built in `views.ts`. `fullIslandView` is only sent to the
+island's owner. Everyone else gets `publicIslandView`: position, shape, name and owner. A real fog of war based on
+the island's view range is still to do, and belongs in `views.ts`.
 
 ### Players
 
