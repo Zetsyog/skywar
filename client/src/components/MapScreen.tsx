@@ -492,6 +492,7 @@ export function MapScreen() {
                 key={`island-${selectedIsland.id}`}
                 units={stationed.units}
                 technologies={technologies}
+                targetPercents={gameInfo.attributes.playerResources.targetPercents}
                 options={options}
                 onOptionsChange={setOptions}
                 mode={mode}
@@ -511,6 +512,7 @@ export function MapScreen() {
                 key={`travel-${travel.id.toString()}`}
                 units={travel.units}
                 technologies={technologies}
+                targetPercents={gameInfo.attributes.playerResources.targetPercents}
                 options={travel.options}
                 onOptionsChange={(changed) => {
                     void order(() => remote.modifyTravel(travel.id, changed));

@@ -1,5 +1,7 @@
 import { useState } from "react";
 import {
+    BUILDING_CATEGORY_TEXTS,
+    BuildingCategory,
     fleetRange,
     fleetSpeed,
     ShipCapacityType,
@@ -30,6 +32,8 @@ export interface FleetInfoPanelProps {
     units: UnitInfo[];
     /** The owner's technologies, for the range and speed */
     technologies: Technology[];
+    /** The chance of each target priority, by rank: as many priorities as percents can be set */
+    targetPercents: number[];
     options: TravelOptions;
     onOptionsChange: (options: TravelOptions) => void;
     mode: FleetPanelMode;
@@ -100,6 +104,63 @@ function ObjectiveSelector({
     );
 }
 
+const CATEGORIES: readonly BuildingCategory[] = Object.values(BuildingCategory).filter(
+    (c): c is BuildingCategory => typeof c === "number",
+);
+
+/**
+ * What the fleet hits first once no ship defends the island: a building category or the
+ * inhabitants per rank, each with its chance (archive/client/jeu/src/inter/pan/Fleet.hx displayObjectives)
+ */
+function PrioritySelector({
+    options,
+    percents,
+    onChange,
+}: {
+    options: TravelOptions;
+    percents: readonly number[];
+    onChange: (options: TravelOptions) => void;
+}) {
+    const { priorities } = options;
+    function toggle(category: BuildingCategory) {
+        if (priorities.includes(category)) {
+            onChange({ ...options, priorities: priorities.filter((p) => p !== category) });
+        } else if (priorities.length < percents.length) {
+            onChange({ ...options, priorities: [...priorities, category] });
+        }
+    }
+    return (
+        <div className="priority-selector">
+            <p className="priority-title">
+                {percents.length === 0 ? "Targets: chosen at random" : "Targets to strike first"}
+            </p>
+            {percents.length > 0 && (
+                <ul>
+                    {CATEGORIES.map((category) => {
+                        const rank = priorities.indexOf(category);
+                        const text = BUILDING_CATEGORY_TEXTS[category];
+                        return (
+                            <li key={category}>
+                                <button
+                                    className={rank >= 0 ? "active" : ""}
+                                    aria-pressed={rank >= 0}
+                                    title={`Strike ${text.description}`}
+                                    onClick={() => {
+                                        toggle(category);
+                                    }}
+                                >
+                                    {text.name}{" "}
+                                    <span className="percent">{rank >= 0 ? `${String(percents[rank])}%` : "-"}</span>
+                                </button>
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
+        </div>
+    );
+}
+
 function ActionButton({
     label,
     disabled = false,
@@ -121,7 +182,14 @@ function ActionButton({
  * an island, call back for a fleet in flight. Mount it with a key per fleet so the
  * selection resets when another fleet is shown.
  */
-export function FleetInfoPanel({ units, technologies, options, onOptionsChange, mode }: FleetInfoPanelProps) {
+export function FleetInfoPanel({
+    units,
+    technologies,
+    targetPercents,
+    options,
+    onOptionsChange,
+    mode,
+}: FleetInfoPanelProps) {
     // ids of the ships not selected; every ship starts selected
     const [unselected, setUnselected] = useState<ReadonlySet<number>>(() => new Set());
     const canSelect = mode.kind === "stationed";
@@ -158,6 +226,7 @@ export function FleetInfoPanel({ units, technologies, options, onOptionsChange, 
                 {`Range ${fleetRange(selected, technologies).toString()} · Speed ${fleetSpeed(selected, technologies).toString()}`}
             </p>
             <ObjectiveSelector options={options} hasColonist={hasColonist} onChange={onOptionsChange} />
+            <PrioritySelector options={options} percents={targetPercents} onChange={onOptionsChange} />
             <div className="fleet-actions">
                 {mode.kind === "stationed" ? (
                     <>

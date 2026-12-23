@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ShipType, Technology, type TravelOptions, type UnitInfo } from "@skywar/common";
+import { BuildingCategory, ShipType, Technology, type TravelOptions, type UnitInfo } from "@skywar/common";
 import { FleetInfoPanel, type FleetPanelMode } from "../src/components/FleetInfoPanel.tsx";
 import { unitInfo } from "./fixtures.ts";
 
@@ -26,18 +26,21 @@ function renderPanel({
     mode = stationed(),
     options = ONE_WAY,
     technologies = [],
+    targetPercents = [],
     onOptionsChange = vi.fn(),
 }: {
     units?: UnitInfo[];
     mode?: FleetPanelMode;
     options?: TravelOptions;
     technologies?: Technology[];
+    targetPercents?: number[];
     onOptionsChange?: (options: TravelOptions) => void;
 } = {}) {
     render(
         <FleetInfoPanel
             units={units}
             technologies={technologies}
+            targetPercents={targetPercents}
             options={options}
             onOptionsChange={onOptionsChange}
             mode={mode}
@@ -186,5 +189,29 @@ describe("FleetInfoPanel in flight", () => {
         renderPanel({ mode: { kind: "travel", canCancel: true, onCancel: vi.fn() } });
         await userEvent.click(screen.getByRole("img", { name: "drakkar" }));
         expect(shipIcon("drakkar")).toHaveClass("selected");
+    });
+});
+
+describe("FleetInfoPanel target priorities", () => {
+    it("says targets are random while the player has no priority to set", () => {
+        renderPanel();
+        expect(screen.getByText("Targets: chosen at random")).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /Townhall/ })).toBeNull();
+    });
+
+    it("adds a category as the next priority, with the chance of its rank", async () => {
+        const { onOptionsChange } = renderPanel({ targetPercents: [60] });
+        await userEvent.click(screen.getByRole("button", { name: /Townhall/ }));
+        expect(onOptionsChange).toHaveBeenCalledWith({ ...ONE_WAY, priorities: [BuildingCategory.MAIN] });
+    });
+
+    it("shows the chance of a chosen priority, removes it on a click and adds none past the percents", async () => {
+        const options = { ...ONE_WAY, priorities: [BuildingCategory.DEFENSE] };
+        const { onOptionsChange } = renderPanel({ targetPercents: [60], options });
+        expect(screen.getByRole("button", { name: /Defence/ })).toHaveTextContent("60%");
+        await userEvent.click(screen.getByRole("button", { name: /Townhall/ }));
+        expect(onOptionsChange).not.toHaveBeenCalled();
+        await userEvent.click(screen.getByRole("button", { name: /Defence/ }));
+        expect(onOptionsChange).toHaveBeenCalledWith({ ...ONE_WAY, priorities: [] });
     });
 });

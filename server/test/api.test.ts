@@ -325,3 +325,30 @@ describe("HTTP API: fleets", () => {
         }
     });
 });
+
+describe("HTTP API: fights", () => {
+    it("serves the history of a fight to its players only", async () => {
+        const started = await startServer();
+        const game = started.manager.getGame(0)!;
+        game.fights.push({
+            id: 3,
+            tick: 0,
+            islandId: 1,
+            attackerId: 0,
+            defenderId: 1,
+            units: [],
+            buildings: [],
+            history: [{ kind: "destroy", actors: [{ kind: "population" }] }],
+        });
+        const res = await fetch(started.base + "/game/0/fight/3");
+        const doc = (await res.json()) as { data: { type: string; attributes: { history: unknown[] } } };
+        expect(res.status).toBe(200);
+        expect(doc.data.type).toBe("fights");
+        expect(doc.data.attributes.history).toHaveLength(1);
+
+        const outsider = await fetch(started.base + "/game/0/fight/3", { headers: { "x-player-id": "2" } });
+        expect(outsider.status).toBe(404);
+        expect((await fetch(started.base + "/game/0/fight/9")).status).toBe(404);
+        started.server.close();
+    });
+});

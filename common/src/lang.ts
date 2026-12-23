@@ -1,4 +1,4 @@
-import { BuildingType, isBuildingType, ShipType } from "./data.ts";
+import { BuildingCategory, BuildingType, isBuildingType, ShipType } from "./data.ts";
 
 /** Names given to generated islands, from the original game */
 export const ISLAND_NAMES: readonly string[] = [
@@ -120,3 +120,30 @@ export const SHIP_NAMES: Readonly<Partial<Record<ShipType, string>>> = {
 export function constructionName(type: BuildingType | ShipType): string {
     return (isBuildingType(type) ? BUILDING_TEXTS[type]?.name : SHIP_NAMES[type]) ?? type;
 }
+
+/**
+ * What each building category targets, translated from `Lang.BUILDING_TYPE_DESC` in archive/com/Lang.hx,
+ * with a short name for the target priorities of a fleet
+ */
+export const BUILDING_CATEGORY_TEXTS: Readonly<Record<BuildingCategory, ConstructionText>> = {
+    [BuildingCategory.RESOURCE]: {
+        name: "Resources",
+        description: "the buildings that produce material and ether",
+    },
+    [BuildingCategory.FOOD]: { name: "Food", description: "the buildings that produce food" },
+    [BuildingCategory.CONSTRUCTION]: {
+        name: "Construction",
+        description: "the buildings used to build units",
+    },
+    [BuildingCategory.TECHNO]: { name: "Research", description: "the buildings that speed up research" },
+    [BuildingCategory.DEFENSE]: {
+        name: "Defence",
+        description: "the offensive buildings, and the buildings that add to the island's attack or defence",
+    },
+    [BuildingCategory.POPULATION]: { name: "Population", description: "the island's inhabitants" },
+    [BuildingCategory.MAIN]: { name: "Townhall", description: "the seat of the enemy commander" },
+    [BuildingCategory.SPECIAL]: {
+        name: "Special",
+        description: "the repair buildings, and the buildings that give particular bonuses",
+    },
+};

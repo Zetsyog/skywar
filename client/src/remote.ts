@@ -3,6 +3,7 @@ import type {
     DemolishRequest,
     DestroyUnitsRequest,
     DropRequest,
+    FightInfo,
     GameInfo,
     IslandInfo,
     TravelOptions,
@@ -55,6 +56,13 @@ export const remote = {
 
     getIslandInfo(id: number, signal?: AbortSignal): Promise<IslandInfo> {
         return request<IslandInfo>(`/island/${id}`, { signal: signal ?? null });
+    },
+
+    /**
+     * The history of a fight the player took part in
+     */
+    getFight(id: number, signal?: AbortSignal): Promise<FightInfo> {
+        return request<FightInfo>(`/fight/${id.toString()}`, { signal: signal ?? null });
     },
 
     /**

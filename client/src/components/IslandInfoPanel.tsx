@@ -5,6 +5,7 @@ import {
     isShipType,
     IslandNewsKind,
     MAX_SHIP_ORDER,
+    type AttackSummary,
     type BuildingType,
     type ConstructionOrder,
     type DataConstruct,
@@ -19,6 +20,7 @@ import { useGame } from "../gameContext.ts";
 import { geyserLacks } from "../lacks.ts";
 import { constructionTimeLeft, formatDuration } from "../time.ts";
 import { ConstructionOrderBtn } from "./ConstructionOrderBtn.tsx";
+import { FightReport } from "./FightReport.tsx";
 
 type Panel = "activity" | "ship" | "queue";
 
@@ -225,10 +227,22 @@ function newsText(news: IslandNews, players: readonly PlayerInfo[]): string {
     }
 }
 
-/** What happened on the island, newest first */
+/** What happened on the island, newest first; an attack opens its report */
 function NewsList({ events }: { events: IslandNews[] }) {
     const { gameInfo } = useGame();
-    const { startTime, tickDuration } = gameInfo.attributes;
+    const { startTime, tickDuration, players } = gameInfo.attributes;
+    const [report, setReport] = useState<AttackSummary | null>(null);
+    if (report) {
+        return (
+            <FightReport
+                attack={report}
+                players={players}
+                onClose={() => {
+                    setReport(null);
+                }}
+            />
+        );
+    }
     if (events.length === 0) return <p className="news-empty">Nothing happened yet</p>;
     return (
         <ul className="news">
@@ -238,7 +252,17 @@ function NewsList({ events }: { events: IslandNews[] }) {
                 .map(({ news, key }) => (
                     <li key={key}>
                         <time>{new Date(startTime + news.tick * tickDuration * 1000).toLocaleTimeString()}</time>{" "}
-                        {newsText(news, gameInfo.attributes.players)}
+                        {newsText(news, players)}
+                        {(news.kind === IslandNewsKind.ATTACK || news.kind === IslandNewsKind.ARCHIMORTAR) && (
+                            <button
+                                className="report-btn"
+                                onClick={() => {
+                                    setReport(news.attack);
+                                }}
+                            >
+                                Report
+                            </button>
+                        )}
                     </li>
                 ))}
         </ul>

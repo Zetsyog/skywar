@@ -65,6 +65,7 @@ export function gameInfo(attributes: Partial<GameInfo["attributes"]> = {}): Game
                 maxUnits: 20,
                 income: { material: 7, ether: 1 },
                 technologies: [],
+                targetPercents: [],
             },
             travels: [],
             travelTicksPerUnit: 30,

@@ -170,6 +170,7 @@ describe("game view", () => {
             maxUnits: 20,
             income: { material: 7, ether: 0 },
             technologies: [],
+            targetPercents: [],
         });
         expect(gameView(game, rival).attributes.playerResources).toEqual({
             material: 11,
@@ -178,6 +179,7 @@ describe("game view", () => {
             maxUnits: 0,
             income: { material: 0, ether: 0 },
             technologies: [],
+            targetPercents: [],
         });
     });
 

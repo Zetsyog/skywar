@@ -369,6 +369,8 @@ export interface GameInfo extends ResourceObject {
             income: { material: number; ether: number };
             /** Researched technologies: they change ship stats */
             technologies: Technology[];
+            /** The chance of each target priority of a fleet, by rank, highest first */
+            targetPercents: number[];
         };
         /** Fleets in flight the player can see: their own for now */
         travels: TravelInfo[];

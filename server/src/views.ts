@@ -26,6 +26,7 @@ import {
     maxUnits,
     playerUnits,
     productionDuration,
+    targetPercents,
     travelTicksPerUnit,
     unitStats,
 } from "./rules/index.ts";
@@ -203,6 +204,7 @@ export function gameView(game: Game, viewer: Player): GameInfo {
                 maxUnits: maxUnits(game, viewer),
                 income,
                 technologies: [...viewer.technologies],
+                targetPercents: targetPercents(viewer),
             },
             // TODO(phase-6): enemy travels inside the view range of the viewer's islands
             travels: game.travels.filter((t) => t.ownerId === viewer.id).map((t) => travelView(viewer, t)),

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BuildingType, IslandNewsKind, ShipType, Tile, type ConstructionOrder } from "@skywar/common";
 import { IslandInfoPanel, stackYard } from "../src/components/IslandInfoPanel.tsx";
+import { remote } from "../src/remote.ts";
 import { construct, gameInfo, islandInfo } from "./fixtures.ts";
 import { renderWithGame } from "./renderWithGame.tsx";
 
@@ -213,6 +214,56 @@ describe("IslandInfoPanel", () => {
         renderPanel({ islandInfo: islandInfo({ events: [{ tick: 4, kind: IslandNewsKind.COLONIZE, playerId: 0 }] }) });
         await userEvent.click(screen.getByRole("img", { name: "Activity" }));
         expect(document.querySelector(".news li")).toHaveTextContent(/Tester takes control of the island$/);
+    });
+
+    it("opens the report of an attack with its fight history", async () => {
+        const attack = {
+            fightId: 7,
+            attackerId: 0,
+            defenderId: null,
+            attackerDamage: 15,
+            defenderDamage: 0,
+            towerDamage: 0,
+            attackerLosses: [],
+            defenderLosses: [ShipType.APICOPTER],
+            buildingDamage: 0,
+            yardDamage: 0,
+            buildingLosses: [],
+            populationDamage: 0,
+            populationLosses: 2,
+        };
+        const getFight = vi.spyOn(remote, "getFight").mockResolvedValue({
+            type: "fights",
+            id: "7",
+            attributes: {
+                tick: 5,
+                islandId: 0,
+                attackerId: 0,
+                defenderId: 1,
+                units: [
+                    { id: 1, type: ShipType.DRAKKAR, ownerId: 0, life: 60, maxLife: 60, isAttacker: true },
+                    { id: 2, type: ShipType.APICOPTER, ownerId: 1, life: 15, maxLife: 20, isAttacker: false },
+                ],
+                buildings: [],
+                history: [
+                    {
+                        kind: "assault",
+                        assaults: [{ source: { kind: "unit", id: 1 }, target: { kind: "unit", id: 2 }, damage: 15 }],
+                    },
+                    { kind: "destroy", actors: [{ kind: "unit", id: 2 }] },
+                ],
+            },
+        });
+        renderPanel({ islandInfo: islandInfo({ events: [{ tick: 5, kind: IslandNewsKind.ATTACK, attack }] }) });
+        await userEvent.click(screen.getByRole("img", { name: "Activity" }));
+        expect(document.querySelector(".news li")).toHaveTextContent(/Tester attacks the island/);
+        await userEvent.click(screen.getByRole("button", { name: "Report" }));
+        expect(screen.getByText("1 Apicopter")).toBeInTheDocument();
+        expect(await screen.findByText("Drakkar #1 hits Apicopter #2 for 15")).toBeInTheDocument();
+        expect(screen.getByText("Destroyed: Apicopter #2")).toBeInTheDocument();
+        expect(getFight).toHaveBeenCalledWith(7, expect.anything());
+        await userEvent.click(screen.getByRole("button", { name: "Close the report" }));
+        expect(screen.getByRole("button", { name: "Report" })).toBeInTheDocument();
     });
 
     it("says when nothing happened yet", async () => {
