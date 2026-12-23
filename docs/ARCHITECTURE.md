@@ -92,6 +92,7 @@ Each system has its own module; new systems go in new modules and get called fro
 | `combat/`       | Fights (`resolver.ts`), target tables, razing, sieges, unit statuses, the Archimortar, fight logs.    |
 | `lifecycle.ts`  | Join, settle, give up, player death, end of game and ranking.                                         |
 | `research.ts`   | Research rate, queue, once-only technology effects, switches and saved orders.                        |
+| `chat.ts`       | Chat messages: the channel bitmask of the readers; who reads what is decided in `views.ts`.           |
 
 ### Fleets and travels
 

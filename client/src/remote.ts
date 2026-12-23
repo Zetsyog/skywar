@@ -1,5 +1,7 @@
 import type {
     BuildRequest,
+    ChatMessage,
+    ChatWriteRequest,
     DemolishRequest,
     DestroyUnitsRequest,
     DropRequest,
@@ -229,5 +231,20 @@ export const remote = {
      */
     async destroyUnits(order: DestroyUnitsRequest): Promise<void> {
         await request<unknown>("/units/destroy", { method: "POST", body: JSON.stringify(order) });
+    },
+
+    /**
+     * @returns the chat messages the player can read, oldest first: only those after `since` when given
+     */
+    getChat(since?: number, signal?: AbortSignal): Promise<ChatMessage[]> {
+        const query = since === undefined ? "" : `?since=${since.toString()}`;
+        return request<ChatMessage[]>(`/chat${query}`, { signal: signal ?? null });
+    },
+
+    /**
+     * Write in the chat, to the players of the channel. Rejects with an ApiError if refused.
+     */
+    async writeChat(order: ChatWriteRequest): Promise<void> {
+        await request<unknown>("/chat", { method: "POST", body: JSON.stringify(order) });
     },
 };

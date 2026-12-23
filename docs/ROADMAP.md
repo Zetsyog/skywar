@@ -7,8 +7,8 @@ Today the game has world generation with ether geysers, island grids, building p
 cancel and reorder, demolition, building effects, the unit limit, resource income per cycle, population growth and
 starvation, fleets that travel between islands, colonisation and scrapping, fights with reports, joining, settling,
 giving up and the end of a game, and research, for Race0 (Skatch) only. The Race0 tables match the archive. The
-client has the screens of the original except race choice and chat, with an animated fight replay, display settings
-and updates pushed by the server.
+client has the screens of the original except race choice, with an animated fight replay, display settings, the
+chat, tooltips and updates pushed by the server.
 
 ## Sources and gaps in the archive
 
@@ -238,18 +238,28 @@ Phase 8 added the rest:
 - **Settings** (`_ParamFlag`, [`Param.hx`](../archive/client/jeu/src/Param.hx)), opened by a button or Esc and kept
   in the browser, with the original's defaults: in-game help (hints on the navigation, island counters and tabs),
   quick links (all islands or own only), yard total time, island names and unit life on the map. The technology
-  mask and ship stacking flags are left out (ships are always stacked, unknown technologies are greyed out), and
-  the chat flags wait for the chat (Phase 9).
+  mask and ship stacking flags are left out (ships are always stacked, unknown technologies are greyed out). The
+  chat flags (time, name, readers) came with the chat.
 - **Push updates** ([AUDIT.md](AUDIT.md) item 3.9): `GET /game/:gid/events` streams a message after each tick and
   each accepted order; the client refetches then, and polls only every 30 s while the stream is open.
 
-Left for later: choosing a race in the lobby (Phase 7), the chat panel (Phase 9).
+Left for later: choosing a race in the lobby (Phase 7).
+
+Matching the screenshots of the original (`docs/original-client/screenshots/`) then added:
+
+- **Tooltips** (`Inter.makeHint`): one hint box that follows the mouse, kept inside the screen. The in-game help
+  shows only while that setting is on; descriptions, ship stats, what a construction lacks and live times always
+  show.
+- **Cycle slider** (`Inter.mcSlider`): the knob on the bottom bar crosses its rail once per cycle; its hint gives the
+  time left.
 
 ## Phase 9 (late): social and site features
 
-- **Chat** ([`mod/Chat.hx`](../archive/client/jeu/src/inter/mod/Chat.hx), `ChatGet`, `ChatWrite(message, canal)`):
-  the channel is a bitmask of players, so a message goes to everyone or to chosen players. Display options for time
-  and names.
+- **Chat** (done) ([`mod/Chat.hx`](../archive/client/jeu/src/inter/mod/Chat.hx), `ChatGet`,
+  `ChatWrite(message, canal)`): the channel is a bitmask of players, so a message goes to everyone or to chosen
+  players; the server keeps every message (`GET` and `POST /game/:gid/chat`). The diplomacy screen has a frame
+  per player whose speech bubble adds or removes them (ctrl-click: only them, or everyone), the log with time,
+  readers and sender as the settings say, and a nav button that blinks on unread messages. Avatars are left out.
 - **AI players** ([`BotMap.hx`](../archive/web/src/BotMap.hx)): a unit power score, a danger map, choosing an island
   to colonise, the shortest path between islands within range. Only this map analysis is in the archive; the bot's
   decisions have to be designed.

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { GameStatus, PlayerStatus, technologyName } from "@skywar/common";
 import { asset } from "../assets.ts";
+import { hasUnreadChat } from "../chat.ts";
 import { useGame, type Screen } from "../gameContext.ts";
 import { BAR_HELP, SCREEN_HELP } from "../help.ts";
 import { useHint } from "../hint.ts";
@@ -11,11 +12,13 @@ import { HintTitle } from "./HintTitle.tsx";
 import { SettingsPanel } from "./SettingsPanel.tsx";
 
 function NavigationButton({ name }: { name: Screen }) {
-    const { currentScreen, setCurrentScreen } = useGame();
+    const { currentScreen, setCurrentScreen, gameInfo } = useGame();
     const help = SCREEN_HELP[name];
     const hint = useHint(<HintTitle title={help.title}>{help.text}</HintTitle>);
     const classNames = ["nav-main-btn"];
     if (currentScreen === name) classNames.push("active");
+    // A message the player has not seen yet (Inter.hx checkChatWarning)
+    else if (name === "chat" && hasUnreadChat(gameInfo.id, gameInfo.attributes.lastChatId)) classNames.push("unread");
     return (
         <button
             id={`nav-main-${name}`}

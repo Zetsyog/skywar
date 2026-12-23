@@ -55,6 +55,46 @@ async function post(path: string, body: unknown, at = base) {
     return { status: res.status, json: (await res.json()) as Doc };
 }
 
+describe("HTTP API: chat", () => {
+    async function write(body: unknown, playerId = "0") {
+        const res = await fetch(base + "/game/0/chat", {
+            method: "POST",
+            headers: { "content-type": "application/json", "x-player-id": playerId },
+            body: JSON.stringify(body),
+        });
+        return res.status;
+    }
+
+    async function read(playerId: string, since?: number) {
+        const query = since === undefined ? "" : `?since=${since.toString()}`;
+        const res = await fetch(base + "/game/0/chat" + query, { headers: { "x-player-id": playerId } });
+        return {
+            status: res.status,
+            messages: ((await res.json()) as { data: { text: string; from: number }[] }).data,
+        };
+    }
+
+    it("sends a message to the players of its channel, and lists what each player can read", async () => {
+        expect(await write({ text: "hello all", channel: 0b11 })).toBe(200);
+        expect(await write({ text: "only me", channel: 0 })).toBe(200);
+        const mine = await read("0");
+        expect(mine.messages.map((m) => m.text)).toEqual(["hello all", "only me"]);
+        expect((await read("1")).messages.map((m) => m.text)).toEqual(["hello all"]);
+        expect((await read("0", 0)).messages.map((m) => m.text)).toEqual(["only me"]);
+    });
+
+    it("refuses an empty or too long message, a bad channel and a bad since", async () => {
+        expect(await write({ text: "  ", channel: 1 })).toBe(400);
+        expect(await write({ text: "x".repeat(151), channel: 1 })).toBe(400);
+        expect(await write({ text: "hi", channel: -1 })).toBe(400);
+        expect((await read("0", -2)).status).toBe(400);
+    });
+
+    it("refuses an unknown player", async () => {
+        expect(await write({ text: "hi", channel: 1 }, "99")).toBe(401);
+    });
+});
+
 describe("HTTP API: reading", () => {
     it("answers the health check", async () => {
         const res = await fetch(base + "/health");

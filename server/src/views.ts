@@ -6,6 +6,7 @@ import {
     GameEventKind,
     GameStatus,
     IslandNewsKind,
+    type ChatMessage,
     type Counter,
     type GameEvent,
     type DataConstruct,
@@ -23,6 +24,7 @@ import {
 import { getPlayer, ownedIslands, ownerOf } from "./game.ts";
 import { fleetOf } from "./island.ts";
 import {
+    channelBit,
     constructionOrders,
     cycleTicks,
     isPaused,
@@ -301,10 +303,22 @@ export function gameView(game: Game, viewer: Player | undefined): GameInfo {
             mapHeight: game.mapHeight,
             tickDuration: game.config.TICK_DURATION,
             cycleTicks: cycleTicks(game.config),
+            lastChatId: viewer ? (chatView(game, viewer).at(-1)?.id ?? null) : null,
             currentTime: game.currentTime,
             startTime: game.startTime,
         },
     };
+}
+
+/**
+ * @returns the chat messages the player can read, oldest first: theirs, and those whose channel holds them;
+ * only those after `sinceId` when given
+ */
+export function chatView(game: Game, viewer: Player, sinceId = -1): ChatMessage[] {
+    const bit = channelBit(viewer.id);
+    return game.chat
+        .filter((m) => m.id > sinceId && (m.from === viewer.id || (m.channel & bit) !== 0))
+        .map((m) => ({ ...m }));
 }
 
 /**

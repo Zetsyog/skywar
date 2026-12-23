@@ -1,0 +1,195 @@
+import { useEffect, useLayoutEffect, useRef, useState, type SyntheticEvent } from "react";
+import { MAX_CHAT_LENGTH, PlayerStatus, Race, type ChatMessage, type PlayerInfo } from "@skywar/common";
+import { inChannel, loadChannel, markChatRead, saveChannel, toggleChannel } from "../chat.ts";
+import { cssColor, playerColor } from "../colors.ts";
+import { useGame } from "../gameContext.ts";
+import { useHint } from "../hint.ts";
+import { usePolling } from "../hooks/usePolling.ts";
+import { ApiError, remote } from "../remote.ts";
+
+/** Colour of the time of a message, per race (Chat.hx display) */
+const TIME_COLORS: Readonly<Record<Race, string>> = { [Race.RACE0]: "#C07700", [Race.RACE1]: "#00CCDD" };
+
+/** A scroll this close to the bottom counts as at the bottom, in pixels */
+const BOTTOM_SLACK = 8;
+
+/** @returns "HH:MM", in local time */
+function clockTime(timeMs: number): string {
+    const date = new Date(timeMs);
+    return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
+/** The frame of a player, with the speech bubble that adds them to the channel or removes them (Chat.hx initAvatars) */
+function PlayerFrame({
+    player,
+    isSelf,
+    talking,
+    onToggle,
+}: {
+    player: PlayerInfo;
+    isSelf: boolean;
+    talking: boolean;
+    onToggle: (solo: boolean) => void;
+}) {
+    const hint = useHint(
+        isSelf
+            ? null
+            : `${talking ? "Stop writing to" : "Write to"} ${player.name} (ctrl+click: only them, or everyone)`,
+    );
+    const gone = player.status !== PlayerStatus.ALIVE;
+    const side = player.id % 2 === 0 ? "left" : "right";
+    return (
+        <div
+            className={`chat-player ${side}${gone ? " gone" : ""}`}
+            style={{ top: 18 + Math.floor(player.id / 2) * 106, color: cssColor(playerColor(player.id)) }}
+        >
+            <div className="chat-avatar">
+                <button
+                    className={"chat-talk" + (talking ? " on" : "")}
+                    aria-label={`Write to ${player.name}`}
+                    aria-pressed={talking}
+                    disabled={isSelf}
+                    {...hint}
+                    onClick={(e) => {
+                        onToggle(e.ctrlKey || e.metaKey);
+                    }}
+                />
+                <span className="chat-name">{player.name}</span>
+            </div>
+            <div className="chat-frags" aria-label={`${player.frags.toString()} frag(s)`}>
+                {"I".repeat(player.frags)}
+            </div>
+        </div>
+    );
+}
+
+/** A line of the log: time, who reads it, sender, text (Chat.hx display and getFrites) */
+function MessageLine({ message, players }: { message: ChatMessage; players: readonly PlayerInfo[] }) {
+    const { settings, gameInfo } = useGame();
+    const sender = players.find((p) => p.id === message.from);
+    const me = players.find((p) => p.id === gameInfo.attributes.playerId);
+    const readers = players.filter((p) => p.id !== message.from && inChannel(message.channel, p.id));
+    return (
+        <li style={{ color: cssColor(playerColor(message.from)) }}>
+            {settings.chatTime && (
+                <span className="chat-time" style={{ color: TIME_COLORS[me?.race ?? Race.RACE0] }}>
+                    [{clockTime(message.time)}]{" "}
+                </span>
+            )}
+            {settings.chatChannel && (
+                <span className="chat-readers" aria-label={`To ${readers.map((p) => p.name).join(", ")}`}>
+                    {readers.map((p) => (
+                        <b key={p.id} style={{ color: cssColor(playerColor(p.id)) }}>
+                            |
+                        </b>
+                    ))}
+                </span>
+            )}
+            {settings.chatName && <b className="chat-sender"> {sender?.name ?? "?"}&gt; </b>}
+            <span className="chat-text">{message.text}</span>
+        </li>
+    );
+}
+
+/**
+ * The diplomacy screen (archive/client/jeu/src/inter/mod/Chat.hx): the players on both sides, the messages
+ * in the middle, and the field to write in under them. A player's speech bubble adds them to the readers
+ * of the next messages, or removes them.
+ */
+export function ChatScreen() {
+    const { gameInfo, notify, revision, pollIntervalMs } = useGame();
+    const gameId = gameInfo.id;
+    const { players, playerId } = gameInfo.attributes;
+    const selfId = playerId ?? 0;
+    const [messages, setMessages] = useState<ChatMessage[]>([]);
+    const [channel, setChannel] = useState(() => loadChannel(gameId));
+    const [text, setText] = useState("");
+    const lastId = useRef(-1);
+    const log = useRef<HTMLOListElement>(null);
+    const atBottom = useRef(true);
+
+    const refreshChat = usePolling(
+        async (signal) => {
+            const fresh = await remote.getChat(lastId.current >= 0 ? lastId.current : undefined, signal);
+            const last = fresh.at(-1);
+            if (!last) return;
+            lastId.current = last.id;
+            setMessages((current) => [...current, ...fresh.filter((m) => !current.some((c) => c.id === m.id))]);
+        },
+        pollIntervalMs,
+        [revision],
+    );
+
+    const newest = messages.at(-1)?.id;
+    useEffect(() => {
+        if (newest !== undefined) markChatRead(gameId, newest);
+    }, [gameId, newest]);
+
+    // Follow new messages, unless the player has scrolled up to read older ones
+    useLayoutEffect(() => {
+        const element = log.current;
+        if (element && atBottom.current) element.scrollTop = element.scrollHeight;
+    }, [newest]);
+
+    const changeChannel = (next: number) => {
+        setChannel(next);
+        saveChannel(gameId, next);
+    };
+
+    const send = (e: SyntheticEvent) => {
+        e.preventDefault();
+        const trimmed = text.trim();
+        if (!trimmed) return;
+        setText("");
+        atBottom.current = true;
+        remote
+            .writeChat({ text: trimmed, channel })
+            .catch((err: unknown) => {
+                notify(err instanceof ApiError ? err.message : "Cannot reach the server");
+            })
+            .finally(refreshChat);
+    };
+
+    const others = players.map((p) => p.id).filter((id) => id !== selfId);
+
+    return (
+        <div className="screen" id="chat-screen">
+            {players.map((player) => (
+                <PlayerFrame
+                    key={player.id}
+                    player={player}
+                    isSelf={player.id === selfId}
+                    talking={player.id === selfId || inChannel(channel, player.id)}
+                    onToggle={(solo) => {
+                        changeChannel(toggleChannel(channel, player.id, others, selfId, solo));
+                    }}
+                />
+            ))}
+            <ol
+                className="chat-log"
+                ref={log}
+                aria-label="Messages"
+                onScroll={(e) => {
+                    const element = e.currentTarget;
+                    atBottom.current = element.scrollHeight - element.scrollTop - element.clientHeight <= BOTTOM_SLACK;
+                }}
+            >
+                {messages.map((message) => (
+                    <MessageLine key={message.id} message={message} players={players} />
+                ))}
+            </ol>
+            <form className="chat-input" onSubmit={send}>
+                <input
+                    type="text"
+                    aria-label="Message"
+                    placeholder="enter your text here"
+                    maxLength={MAX_CHAT_LENGTH}
+                    value={text}
+                    onChange={(e) => {
+                        setText(e.target.value);
+                    }}
+                />
+            </form>
+        </div>
+    );
+}

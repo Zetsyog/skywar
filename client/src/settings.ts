@@ -15,6 +15,12 @@ export interface Settings {
     islandInfoOnMap: boolean;
     /** Life bars under the ships on the map (`PAR_DISPLAY_UNIT_LIFE`) */
     unitLifeOnMap: boolean;
+    /** The time of each chat message (`PAR_CHAT_TIME`) */
+    chatTime: boolean;
+    /** The sender's name before each chat message (`PAR_CHAT_PSEUDO`) */
+    chatName: boolean;
+    /** Who reads each chat message, as a coloured bar per player (`PAR_CHAT_CANAL`) */
+    chatChannel: boolean;
 }
 
 export type SettingKey = keyof Settings;
@@ -27,6 +33,9 @@ export const DEFAULT_SETTINGS: Settings = {
     yardTotalTime: false,
     islandInfoOnMap: true,
     unitLifeOnMap: false,
+    chatTime: true,
+    chatName: true,
+    chatChannel: true,
 };
 
 /** The settings panel, by section (archive/com/Lang.hx PARAM_SECTION and PARAMS) */
@@ -45,6 +54,14 @@ export const SETTING_SECTIONS: readonly { title: string; settings: readonly { ke
         settings: [
             { key: "islandInfoOnMap", label: "Show the island names on the map" },
             { key: "unitLifeOnMap", label: "Show the life of the units on the map" },
+        ],
+    },
+    {
+        title: "Diplomacy",
+        settings: [
+            { key: "chatTime", label: "Show the time of the messages" },
+            { key: "chatName", label: "Show the name of the sender" },
+            { key: "chatChannel", label: "Show who reads the messages" },
         ],
     },
 ];

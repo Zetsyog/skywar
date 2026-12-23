@@ -26,11 +26,13 @@ export function createGame(id: number, seed: string, config: GameConfig): Game {
         nextBuildingId: 0,
         nextTravelId: 0,
         nextFightId: 0,
+        nextChatId: 0,
         players: [],
         islands,
         travels: [],
         fights: [],
         events: [],
+        chat: [],
     };
     // The world is installed: the game waits for its players
     setStatus(game, GameStatus.WAIT);

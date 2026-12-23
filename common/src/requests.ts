@@ -189,3 +189,17 @@ export const ResearchModelsRequestSchema = z.object({
 });
 
 export type ResearchModelsRequest = z.infer<typeof ResearchModelsRequestSchema>;
+
+/** Longest chat message (archive/client/jeu/src/inter/mod/Chat.hx `maxChars`) */
+export const MAX_CHAT_LENGTH = 150;
+
+/**
+ * Body of POST /game/:gid/chat (`ChatWrite(msg, canal)`): the channel is a bitmask of the player ids who
+ * read the message
+ */
+export const ChatWriteRequestSchema = z.object({
+    text: z.string().trim().min(1).max(MAX_CHAT_LENGTH),
+    channel: z.number().int().min(0),
+});
+
+export type ChatWriteRequest = z.infer<typeof ChatWriteRequestSchema>;

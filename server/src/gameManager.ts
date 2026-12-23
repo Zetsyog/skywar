@@ -6,6 +6,7 @@ import {
     buildingFootprint,
     buildingSize,
     BuildRequestSchema,
+    ChatWriteRequestSchema,
     DemolishRequestSchema,
     DestroyUnitsRequestSchema,
     DropRequestSchema,
@@ -41,6 +42,7 @@ import {
     enqueueBuildingOrder,
     enqueueShipOrder,
     giveUp,
+    writeChat,
     joinGame,
     modifyTravel,
     saveResearchModels,
@@ -52,7 +54,7 @@ import {
     tick,
 } from "./rules/index.ts";
 import type { Game, GameConfig, Island, Player } from "./state.ts";
-import { fightView, gameView, islandView } from "./views.ts";
+import { chatView, fightView, gameView, islandView } from "./views.ts";
 
 const logger = getLogger("GameManager");
 
@@ -217,6 +219,20 @@ export class GameManager {
             const { game, player } = playerLocals(res);
             const order = parseBody(EnableTechnologyRequestSchema, req.body);
             enableTechnology(game, player.id, order.technology, order.enabled);
+            sendEmptyOk(res);
+        });
+
+        // chat: the messages the player can read, after `since` when given
+        this.router.get("/:gid/chat", (req, res) => {
+            const { game, player } = playerLocals(res);
+            const since = typeof req.query.since === "string" ? parseId(req.query.since, "message") : -1;
+            sendOk(res, chatView(game, player, since));
+        });
+
+        this.router.post("/:gid/chat", (req, res) => {
+            const { game, player } = playerLocals(res);
+            const order = parseBody(ChatWriteRequestSchema, req.body);
+            writeChat(game, player.id, order.text, order.channel, Date.now());
             sendEmptyOk(res);
         });
 

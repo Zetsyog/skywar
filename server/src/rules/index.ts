@@ -10,6 +10,7 @@ import { updateResearch } from "./research.ts";
 import { updateTravels } from "./travel.ts";
 
 export * from "./buildings.ts";
+export * from "./chat.ts";
 export * from "./combat/index.ts";
 export * from "./economy.ts";
 export * from "./effects.ts";

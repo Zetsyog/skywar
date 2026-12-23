@@ -413,6 +413,8 @@ export interface GameInfo extends ResourceObject {
         tickDuration: number;
         /** Ticks per cycle: income and per-cycle effects come on the ticks that are multiples of it */
         cycleTicks: number;
+        /** Id of the latest chat message the player can read, null when there is none */
+        lastChatId: number | null;
         /** Current time in tick */
         currentTime: number;
         /** Start datetime (in ms) */
@@ -703,4 +705,19 @@ export function getMinMaxGrid(grid: Grid): { min: { x: number; y: number }; max:
 export function getGridCenterTile(grid: Grid): { x: number; y: number } {
     const { min, max } = getMinMaxGrid(grid);
     return { x: Math.floor((min.x + max.x) / 2), y: Math.floor((min.y + max.y) / 2) };
+}
+
+/**
+ * A chat message (`DataMsg` in archive/com/Datas.hx). The channel is a bitmask of player ids: bit `1 << id` is
+ * set for each player who can read it, the sender included.
+ */
+export interface ChatMessage {
+    /** Increasing in its game */
+    id: number;
+    /** The sender's player id */
+    from: number;
+    channel: number;
+    text: string;
+    /** When it was sent, as a timestamp in ms */
+    time: number;
 }

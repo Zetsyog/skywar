@@ -64,6 +64,7 @@ The game as seen by the player: a `GameInfo` resource.
 | `events`       | Game events: `isle_won`, `isle_razed`, `frag`, `give_up`, and your `search_done`     |
 | `tickDuration` | Seconds per tick                                                                     |
 | `cycleTicks`   | Ticks per cycle: income and per-cycle effects come on ticks that are multiples of it |
+| `lastChatId`   | Id of the latest chat message you can read, `null` when there is none                |
 | `currentTime`  | Current tick                                                                         |
 | `startTime`    | Timestamp (ms) of tick 0. Tick `t` happens at `startTime + t·tickDuration·1000`      |
 
@@ -156,6 +157,24 @@ inhabitant. The game starts when it has `playersMax` players and they have all s
 ```json
 { "islandId": 3, "x": 12, "y": 12 }
 ```
+
+### `GET /game/:gid/chat`
+
+The chat messages you can read, oldest first: yours, and those whose channel holds you. With `?since=<id>`, only
+those after that message. Each is a `ChatMessage`:
+
+```json
+{ "id": 4, "from": 1, "channel": 7, "text": "Hello", "time": 1766450723483 }
+```
+
+`channel` is a bitmask of player ids: bit `1 << id` is set for each player who reads the message, the sender included.
+`time` is when it was sent (ms). The server keeps every message of the game.
+
+### `POST /game/:gid/chat`
+
+Write in the chat (`ChatWrite`): `{"text": "Hello", "channel": 255}`. The text is trimmed and has 1 to 150
+characters. The channel keeps only the bits of the game's players, and always gets yours. Like every accepted order,
+it pushes an update to the game's event streams.
 
 ### `POST /game/:gid/giveup`
 

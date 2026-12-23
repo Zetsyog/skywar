@@ -8,6 +8,7 @@
  */
 import type seedrandom from "seedrandom";
 import type {
+    ChatMessage,
     BuildingType,
     Cost,
     FightBuilding,
@@ -250,6 +251,7 @@ export interface Game {
     nextBuildingId: number;
     nextTravelId: number;
     nextFightId: number;
+    nextChatId: number;
     players: Player[];
     islands: Island[];
     travels: Travel[];
@@ -257,4 +259,6 @@ export interface Game {
     fights: FightRecord[];
     /** What happened in the game, oldest first */
     events: GameEvent[];
+    /** Every chat message of the game, oldest first */
+    chat: ChatMessage[];
 }

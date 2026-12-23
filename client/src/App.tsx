@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { GameStatus, type GameInfo } from "@skywar/common";
+import { ChatScreen } from "./components/ChatScreen.tsx";
 import { HintLayer } from "./components/HintLayer.tsx";
 import { IsleScreen } from "./components/IsleScreen.tsx";
 import { LobbyScreen } from "./components/LobbyScreen.tsx";
@@ -128,6 +129,7 @@ export function App() {
                     {currentScreen === "map" && <MapScreen />}
                     {currentScreen === "isle" && <IsleScreen key={ctx.islandId} islandId={ctx.islandId} />}
                     {currentScreen === "research" && <ResearchScreen />}
+                    {currentScreen === "chat" && <ChatScreen />}
                     <Overlay />
                     {notice && <div id="notice">{notice}</div>}
                 </HintLayer>
