@@ -1,5 +1,21 @@
 --- a/Api.hx
 +++ b/Api.hx
+@@ -273,13 +273,13 @@
+ 					_ships:ships,
+ 					_travels:travels,
+ 					_planets:planets,
+-					_players:[],
++					_players:devGenPlayers(),
+ 				},
+ 				_tecModels:[],
+ 
+ 				_plMax:8,
+ 
+-				_status:devGenStatus( {_start:900000.0,_end:1020000.0} ),
++				_status:devStatus = devGenStatus( {_start:900000.0,_end:1020000.0} ),
+ 
+ 				_urlImg:"../img/",
+ 
 @@ -339,7 +339,7 @@
  		#if prod
  		request(_ServerRequest.FightGet(id));
@@ -18,7 +34,80 @@
  		#end
  
  	}
-@@ -526,7 +526,7 @@
+@@ -440,8 +440,9 @@
+ 		request(_ServerRequest.YardSwap(pid, id, id2), onConfirm);
+ 		#else
+ 			var pl = Game.me.getPlanet(pid);
++			var o = pl.yard[id];
+ 			pl.yard.splice(id,1);
+-			//
++			pl.yard.insert(id2,o);
+ 			var dp = devGenPlanet(pid);
+ 			haxe.Timer.delay( callback(receiveDataPlanet,dp,null,onConfirm), Std.random(FAKE_LAG) );
+ 		#end
+@@ -452,7 +453,15 @@
+ 	static public function enableTec( t:_Tec, enabled:Bool, onConfirm ){
+ 		haxe.Firebug.trace("enableTec "+t+" "+enabled);
+ 		Inter.me.initLoading();
++		#if prod
+ 		request(_ServerRequest.EnableTec(t, enabled), onConfirm);
++		#else
++		var a = devStatus._disabledTec.copy();
++		a.remove(t);
++		if( !enabled ) a.push(t);
++		devStatus._disabledTec = a;
++		haxe.Timer.delay( callback(receiveStatus, devStatus, onConfirm), Std.random(FAKE_LAG) );
++		#end
+ 	}
+ 
+ 	//  Change la position de la recherche [id] vers l'index [id2]
+@@ -461,23 +470,35 @@
+ 		#if prod
+ 		request(_ServerRequest.SearchSwap(id, id2), onConfirm);
+ 		#else
+-		var status = devGenStatus(null);
+-
+-		var res = Game.me.research;
+-		var tec = res[id];
+-		var tec2 = res[id2];
+-		res[id] = tec2;
+-		res[id2] = tec;
+-
+-		status._research = res;
+-		haxe.Timer.delay( callback(receiveStatus, status, onConfirm), Std.random(FAKE_LAG));
++		var res = devStatus._research.copy();
++		var o = res[id];
++		res.splice(id,1);
++		res.insert(id2,o);
++		devStatus._research = devRunFirstResearch(res);
++		haxe.Timer.delay( callback(receiveStatus, devStatus, onConfirm), Std.random(FAKE_LAG));
+ 		#end
+ 	}
+ 
+ 	// Donne un nouvel ordre pour les technos non finies
+ 	static public function loadTechnoOrder( a:Array<_Tec>, onConfirm:Void->Void ){
+ 		Inter.me.initLoading();
++		#if prod
+ 		request(_ServerRequest.SearchOrder(a), onConfirm);
++		#else
++		var rest = devStatus._research.copy();
++		var res = [];
++		for( t in a ){
++			for( r in rest ){
++				if( r._type == t ){
++					res.push(r);
++					rest.remove(r);
++					break;
++				}
++			}
++		}
++		devStatus._research = devRunFirstResearch(res.concat(rest));
++		haxe.Timer.delay( callback(receiveStatus, devStatus, onConfirm), Std.random(FAKE_LAG));
++		#end
+ 	}
+ 
+ 	// rase le batiment [bid] de la planète [pid]
+@@ -526,7 +547,7 @@
  			}
  
  
@@ -27,7 +116,7 @@
  		#end
  	}
  
-@@ -535,7 +535,7 @@
+@@ -535,7 +556,7 @@
  		#if prod
  			request(_ServerRequest.ModifyTravel(travelId, fst));
  		#else
@@ -36,7 +125,71 @@
  		#end
  	}
  
-@@ -803,6 +803,7 @@
+@@ -594,14 +615,20 @@
+ 
+ 	static public function next(isleId, onConfirm:Void->Void){
+ 		Inter.me.initLoading();
++		#if prod
+ 		request(_ServerRequest.Next(isleId), onConfirm);
++		#else
++		haxe.Timer.delay( callback(confirm, onConfirm), Std.random(FAKE_LAG) );
++		#end
+ 		// null return World
+ 		// X return Planet
+ 	}
+ 
+ 	static public function saveTecModels(){
++		#if prod
+ 		Inter.me.initLoading();
+ 		request(_ServerRequest.SaveTecModels(Param.tecModels));
++		#end
+ 	}
+ 
+ 	// SERVEUR --> CLIENT
+@@ -675,6 +702,42 @@
+ 	// DEV ONLY
+ 	#if prod
+ 	#else
++	static var devStatus : DataStatus;
++
++	// Only the research at the head of the queue runs: give it the timer, keeping its progress.
++	static function devRunFirstResearch( a:Array<DataResearch> ){
++		var res = [];
++		for( r in a ){
++			var c = null;
++			if( res.length == 0 ){
++				var length = 1100000.0;
++				var start = Game.me.now() - r._progress*length;
++				c = { _start:start, _end:start+length };
++			}
++			res.push({ _type:r._type, _counter:c, _progress:r._progress });
++		}
++		return res;
++	}
++
++	static function devGenPlayers(){
++		var a = [];
++		for( i in 0...8 ){
++			var o:DataPlayer = {
++				_id:i,
++				_skin:null,
++				_color:i,
++				_race:Game.me.raceId,
++				_name:"Joueur "+(i+1),
++				_tec:[],
++				_tprio:[],
++				_status:ALIVE,
++				_frags:0,
++			};
++			a.push(o);
++		}
++		return a;
++	}
++
+ 	static function devGenBlankPlanet(pid){
+ 		var data:DataPlanet = {
+ 			_id:pid,
+@@ -803,6 +866,7 @@
  		return {
  			_tickMaterial:21,
  			_tickEther:5,
