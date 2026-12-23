@@ -75,15 +75,15 @@ these checks cannot become false later.
 
 ## 5. Tooling and repo hygiene
 
-| #   | Problem                                                                                                                         | Status                                                             |
-| --- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| 5.1 | No dev environment (Node not even installed).                                                                                   | **fixed**: `flake.nix` devshell (Node 24) and `.envrc`             |
-| 5.2 | No client lockfile; junk dependencies (`npm`, `install`, `@types/pixi.js`, generators); runtime deps listed as devDependencies. | **fixed**: npm workspaces, one root lockfile                       |
-| 5.3 | `common/` had no `package.json` and borrowed its dependencies from its consumers.                                               | **fixed**: `@skywar/common` workspace package                      |
-| 5.4 | Server path aliases needed `tsconfig-paths` at runtime, so the `npm run build` output did not run.                              | **fixed**: workspace imports; `dist/` runs with plain `node`       |
-| 5.5 | Stack from 2023: webpack 5, React 18, Pixi 7, Express 4, ts-node.                                                               | **fixed**: Vite 8, React 19, Pixi 8, @pixi/react 9, Express 5, tsx |
-| 5.6 | No tests, lint, formatting or CI.                                                                                               | **fixed**: Vitest (29 tests), ESLint 10, Prettier, GitHub Actions  |
-| 5.7 | `archive/` (27 MB of `.fla`/`.swf`) is tracked even though `.gitignore` lists it.                                               | open: move it to Git LFS or a separate repo                        |
+| #   | Problem                                                                                                                         | Status                                                                                                       |
+| --- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| 5.1 | No dev environment (Node not even installed).                                                                                   | **fixed**: `flake.nix` devshell (Node 24) and `.envrc`                                                       |
+| 5.2 | No client lockfile; junk dependencies (`npm`, `install`, `@types/pixi.js`, generators); runtime deps listed as devDependencies. | **fixed**: npm workspaces, one root lockfile                                                                 |
+| 5.3 | `common/` had no `package.json` and borrowed its dependencies from its consumers.                                               | **fixed**: `@skywar/common` workspace package                                                                |
+| 5.4 | Server path aliases needed `tsconfig-paths` at runtime, so the `npm run build` output did not run.                              | **fixed**: workspace imports; `dist/` runs with plain `node`                                                 |
+| 5.5 | Stack from 2023: webpack 5, React 18, Pixi 7, Express 4, ts-node.                                                               | **fixed**: Vite 8, React 19, Pixi 8, @pixi/react 9, Express 5, tsx                                           |
+| 5.6 | No tests, lint, formatting or CI.                                                                                               | **fixed**: Vitest and Playwright, ESLint 10 (strict, type-checked), Prettier, GitHub Actions, coverage floor |
+| 5.7 | `archive/` (27 MB of `.fla`/`.swf`) is tracked even though `.gitignore` lists it.                                               | open: move it to Git LFS or a separate repo                                                                  |
 
 TypeScript is pinned to 6.0 because `typescript-eslint` does not support TypeScript 7 yet.
 

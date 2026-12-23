@@ -1,8 +1,8 @@
 # HTTP API
 
 The server speaks JSON, in [JSON:API](https://jsonapi.org/) style documents: successful responses wrap their content
-in `data`, errors are returned in an `errors` array. The types below are defined in `common/src/Data.ts` and
-`common/src/Requests.ts`.
+in `data`, errors are returned in an `errors` array. The types below are defined in `common/src/data.ts` and
+`common/src/requests.ts`.
 
 Base URL: `http://localhost:3000` (in the browser, through the dev proxy: `/api`).
 

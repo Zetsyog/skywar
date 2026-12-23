@@ -70,8 +70,8 @@ Differences between [`common/src/rules/`](../common/src/rules) and
 
 - **Ether geysers.** At the end of `Tools.buildIsle` ([`Tools.hx`](../archive/com/Tools.hx)), `1 + type` land tiles
   outside the 3×3 centre become geysers. Buildings with `requiresEtherSource` must stand on a geyser; other buildings
-  cannot (`SLOT_NOT_ETHER`, `Lang.LACK_GEYSER`). Files: `common/src/Data.ts` (new `Tile.ETHER`),
-  `server/src/Island.ts`, `server/src/rules/placement.ts`, the client terrain layer (sprite
+  cannot (`SLOT_NOT_ETHER`, `Lang.LACK_GEYSER`). Files: `common/src/data.ts` (new `Tile.ETHER`),
+  `server/src/worldGenerator.ts`, `server/src/rules/placement.ts`, the client terrain layer (sprite
   `client/public/assets/island/buildings/ether.png` exists).
 - **Building effects as hooks.** Add optional rule functions per building in a new `server/src/rules/effects.ts`
   instead of more `if` chains:
@@ -108,7 +108,7 @@ Differences between [`common/src/rules/`](../common/src/rules) and
 Sources: [`Protocol.hx`](../archive/com/Protocol.hx), `DataTravel` and `FleetStatus` in
 [`Datas.hx`](../archive/com/Datas.hx), [`inter/pan/Fleet.hx`](../archive/client/jeu/src/inter/pan/Fleet.hx),
 [`inter/Map.hx`](../archive/client/jeu/src/inter/Map.hx), `Tools.getTravelTime`. `Mission` in
-`common/src/Data.ts` is a start.
+`common/src/data.ts` is a start.
 
 - **State**: `game.travels[]` with owner, units, origin, destination, start and end tick, options
   `{ oneShot, autoColonize, priorities[] }` and attributes (`FA_LAUNCHED`, `FA_GOLEMISSARY`). Units in a travel are
@@ -180,7 +180,7 @@ replayed and tested.
 
 ## Phase 4: game lifecycle and players
 
-- **Game status** `INSTALL → WAIT → PLAY → END` (`_GameMode`). `setStatus` in `server/src/Game.ts` has a TODO for
+- **Game status** `INSTALL → WAIT → PLAY → END` (`_GameMode`). `setStatus` in `server/src/game.ts` has a TODO for
   the allowed transitions.
 - **Joining**: a player picks a race, then a start island and the townhall's tile (`StartThere(island, x, y)`;
   errors `ISLE_HAS_OWNER`, `ALREADY_SETTLED`; reply `Settled`). **Inferred**: the game starts when it has `_plMax`

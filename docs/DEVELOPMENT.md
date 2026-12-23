@@ -23,30 +23,24 @@ Set `VITE_DEBUG_ISLAND=1` (for example in `client/.env.local`) to draw the tile 
 ## Before you push
 
 ```sh
-npm run check          # typecheck + lint + tests, the same as CI
+npm run check          # typecheck + lint + unit tests with coverage, the same as CI
 npm run format         # Prettier
+npm run test:e2e       # browser tests, in the Nix devshell (also run by CI)
 ```
 
-CI (`.github/workflows/ci.yml`) also runs `npm run format:check` and `npm run build`.
+CI (`.github/workflows/ci.yml`) also runs `npm run format:check` and `npm run build`, and on pull requests checks
+that commit messages follow Conventional Commits.
 
 ## Code conventions
 
-- **ESM everywhere.** Relative imports keep their `.ts`/`.tsx` extension (`import { Game } from "./Game.ts"`); the
-  build rewrites them. Import shared code from `@skywar/common`, never by relative path.
-- **Type-only imports** use `import type` or inline `type` (`verbatimModuleSyntax` is on).
-- **Strict indexing.** `noUncheckedIndexedAccess` is on: `array[i]` may be `undefined`. For island grids, use
-  `tileAt(grid, x, y)` from `common`, which treats out-of-grid coordinates as void.
-- **Logging** on the server goes through `getLogger("Module")` with printf-style placeholders:
-  `logger.debug("island %d: started %s", island.id, type)`. Arguments without a placeholder are dropped.
-- **Errors.** In route handlers, throw `HttpError` for HTTP problems and `GameRuleError` when a game rule refuses an
-  order. The error handler in `app.ts` turns both into JSON:API responses; anything else becomes a 500.
-- **Durations are in ticks.** Multiply by `TIME_FACTOR` where the original game used a base time.
+The rules for naming, modules, types, game state, errors, logging, comments, tests and commits are in
+[CONVENTIONS.md](CONVENTIONS.md). Most of them are enforced by `npm run lint`.
 
 ## Common tasks
 
 ### Add or change a building
 
-1. If the type is new, add it to `BuildingType` in `common/src/Data.ts`.
+1. If the type is new, add it to `BuildingType` in `common/src/data.ts`.
 2. Add its stats to the table in `common/src/rules/buildings.ts`. Fields you leave out take the defaults of
    `building()`. The position in the list is the position in the build menu.
 
@@ -77,11 +71,11 @@ Currently defined: the 21 Race0 buildings except Archimortar, and the 10 Race0 s
 
 ### Add an API endpoint
 
-1. If it takes a body, add a zod schema to `common/src/Requests.ts` and export its type.
+1. If it takes a body, add a zod schema to `common/src/requests.ts` and export its type.
 2. Add the route in `GameManager.initRouter()`. Routes under `/:gid` already have `res.locals.game` and
    `res.locals.player` set; read them with `locals(res)`.
 3. Put the rule itself in a module under `server/src/rules/`, not in the route.
-4. Add the client call in `client/src/Remote.ts`.
+4. Add the client call in `client/src/remote.ts`.
 5. Add a test in `server/test/api.test.ts` and document the endpoint in [API.md](API.md).
 
 ### Add a Pixi element type
@@ -91,19 +85,46 @@ declare its props in the `PixiElements` interface there, as is done for `Viewpor
 
 ## Tests
 
-| Where                     | What                                                                                          |
-| ------------------------- | --------------------------------------------------------------------------------------------- |
-| `server/test/`            | Rules (production queue, placement, population), state round trip, world generation, HTTP API |
-| `client/src/**/*.test.ts` | Pure client helpers (isometric math, time)                                                    |
-| `common/test/`            | Request schemas                                                                               |
+| Where          | What                                                                                     | Tools                              |
+| -------------- | ---------------------------------------------------------------------------------------- | ---------------------------------- |
+| `server/test/` | Rules (production, placement, economy), views, tick loop, config, world, state, HTTP API | Vitest                             |
+| `common/test/` | Data tables (invariants, sprites, parity with the archive), grid helpers, schemas        | Vitest                             |
+| `client/test/` | Hooks, `remote.ts`, DOM panels, isometric and time helpers                               | Vitest, Testing Library, happy-dom |
+| `e2e/`         | The whole game in Chromium: map, island screen, build orders, refusals                   | Playwright                         |
 
-Run them with `npm test`, or `npx vitest` inside a workspace for watch mode.
+```sh
+npm test                      # every workspace, with coverage for server and common
+npx vitest                    # inside a workspace: watch mode
+npm run test:e2e              # starts a server on :3100 and a client on :5174, then runs Playwright
+npx playwright test --ui      # interactive E2E runner
+```
 
-`server/test/helpers.ts` provides `setupGame()`, which builds a game where player 0 owns island 0 and that island
-is entirely land, so placement tests don't depend on the generated shape. `placeFinished()` adds a completed building
-without going through the queue.
+Helpers:
 
-The API tests start the Express app on a random port and call it with `fetch`.
+- `server/test/helpers.ts`: `setupGame()` builds a game where player 0 owns island 0 and that island is entirely
+  land, so placement tests don't depend on the generated shape. `placeFinished()` adds a completed building without
+  going through the queue.
+- `client/test/fixtures.ts`: `gameInfo()` and `islandInfo()` build the JSON:API documents a component receives;
+  `client/test/renderWithGame.tsx` renders inside a `GameContext` with mock callbacks.
+- `e2e/helpers.ts`: `openBuildMenu(page, x, y)` clicks a tile of the island canvas; `getGame` and `getIsland` read
+  the state through the API, because a canvas cannot be read as DOM.
+
+Some tests are worth knowing about:
+
+- `server/test/world.test.ts` pins the world generated from the default seed with a hash. It changes only when world
+  generation changes on purpose; update the snapshot (`npx vitest -u`) in that case only.
+- `common/test/tables.test.ts` compares the building and ship tables with the original values in
+  `common/test/fixtures/archiveRace0.ts`. The differences still to fix (ROADMAP Phase 0) are listed there and run as
+  `it.fails`: fixing one makes its test fail, as a reminder to remove it from the list.
+- The API tests start the Express app on a random port and call it with `fetch`.
+
+**Coverage.** `npm test` fails if coverage of `server/src` or `common/src` goes below the thresholds in their
+`vitest.config.ts`. The HTML report is in `<workspace>/coverage/`.
+
+**E2E browsers.** The Nix devshell provides Chromium (`PLAYWRIGHT_BROWSERS_PATH`). The `@playwright/test` version in
+`package.json` must match nixpkgs' `playwright-driver`; check it with
+`nix eval --raw --inputs-from . nixpkgs#playwright-driver.version` after updating `flake.lock`. Without Nix, run
+`npx playwright install chromium` once.
 
 ## Configuration
 

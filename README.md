@@ -25,14 +25,15 @@ Tip: `http://localhost:5173/?screen=isle&island=0` opens an island directly.
 
 ### Commands
 
-| Command          | What it does                                                    |
-| ---------------- | --------------------------------------------------------------- |
-| `npm run dev`    | Start the server (watch mode) and the client                    |
-| `npm test`       | Unit and API tests (Vitest)                                     |
-| `npm run check`  | Typecheck, lint and test (what CI runs)                         |
-| `npm run format` | Format with Prettier                                            |
-| `npm run build`  | Build common, server (`server/dist`) and client (`client/dist`) |
-| `npm start`      | Run the built server in production mode                         |
+| Command            | What it does                                                    |
+| ------------------ | --------------------------------------------------------------- |
+| `npm run dev`      | Start the server (watch mode) and the client                    |
+| `npm test`         | Unit, component and API tests with coverage (Vitest)            |
+| `npm run test:e2e` | Browser tests of the whole game (Playwright, Chromium)          |
+| `npm run check`    | Typecheck, lint and test (what CI runs)                         |
+| `npm run format`   | Format with Prettier                                            |
+| `npm run build`    | Build common, server (`server/dist`) and client (`client/dist`) |
+| `npm start`        | Run the built server in production mode                         |
 
 ### Configuration
 
@@ -45,7 +46,8 @@ The client reads `VITE_API_URL` (default `/api/game/0`) and `VITE_DEBUG_ISLAND=1
 
 - [Architecture](docs/ARCHITECTURE.md): how client, server and common fit together; ticks; the production queue
 - [HTTP API](docs/API.md): endpoints, payloads, errors
-- [Development guide](docs/DEVELOPMENT.md): conventions, adding buildings/ships/endpoints, tests, configuration
+- [Development guide](docs/DEVELOPMENT.md): setup, adding buildings/ships/endpoints, tests, configuration
+- [Code conventions](docs/CONVENTIONS.md): the rules every change follows, and how they are enforced
 - [Audit](docs/AUDIT.md): code review and infrastructure roadmap
 - [Roadmap](docs/ROADMAP.md): missing gameplay features, compared with the original sources
 
@@ -56,7 +58,7 @@ common/   @skywar/common: types, enums, building/ship tables and request schemas
 server/   @skywar/server: game state and rules, world generation, REST API
 client/   @skywar/client: React UI, Pixi rendering; static assets in client/public
 archive/  original Motion Twin sources (reference only)
-docs/     architecture, HTTP API, development guide, audit
+docs/     architecture, HTTP API, development guide, conventions, audit, roadmap
 ```
 
 ## Todo

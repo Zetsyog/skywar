@@ -13,7 +13,7 @@ sends orders. Every order is validated again on the server.
 
 ```
 ┌──────────── client (browser) ────────────┐        ┌──────────────── server (Node) ────────────────┐
-│ App ── usePolling ──► Remote.ts ─────────┼─HTTP──►│ app.ts ─► GameManager.router ─► rules         │
+│ App ── usePolling ──► remote.ts ─────────┼─HTTP──►│ app.ts ─► GameManager.router ─► rules         │
 │  │                                       │  /api  │                │                    │         │
 │  ├─ MapScreen  (Pixi, pixi-viewport)     │        │                ▼                    ▼         │
 │  ├─ IsleScreen (Pixi)                    │        │        Map<id, Game> ── Island, Player        │
@@ -26,13 +26,13 @@ sends orders. Every order is validated again on the server.
 
 Imported by both sides as `@skywar/common`.
 
-- `Data.ts`: enums (`BuildingType`, `ShipType`, `Race`, `GameStatus`, ...), the JSON:API resource shapes
+- `data.ts`: enums (`BuildingType`, `ShipType`, `Race`, `GameStatus`, ...), the JSON:API resource shapes
   (`GameInfo`, `IslandInfo`), `Unit`, `Fleet`, and the grid helpers (`inGrid`, `tileAt`, `buildingFootprint`,
   `getMinMaxGrid`).
 - `rules/`: the stats of every building and ship, as data tables (`BUILDINGS`, `SHIPS`, `getBuildingDef`,
   `getShipDef`, `buildingSize`). The server applies them; the client can read them to show costs and sizes.
-- `Requests.ts`: zod schemas for request bodies. The server validates with them; the client uses the inferred types.
-- `Lang.ts`: island names.
+- `requests.ts`: zod schemas for request bodies. The server validates with them; the client uses the inferred types.
+- `lang.ts`: island names (`ISLAND_NAMES`).
 
 The package exports a custom `source` condition that points at the TypeScript files. Dev tools (tsx, Vite, Vitest,
 `tsc --noEmit`) use it, so changes in `common` show up without a build step. The server's production build ignores
@@ -46,13 +46,14 @@ the condition and uses `common/dist`, which `npm run build` creates first.
 | `config.ts`                         | Environment variables, each with a default.                                                       |
 | `logger.ts`                         | Winston setup; `getLogger(module)`.                                                               |
 | `app.ts`                            | Express app: JSON body parsing, optional CORS, routes, 404, and the error handler.                |
-| `GameManager.ts`                    | Holds the running games, defines the `/game` routes, runs the tick loop.                          |
+| `gameManager.ts`                    | Holds the running games, defines the `/game` routes, runs the tick loop.                          |
 | `state.ts`                          | The game state types (`Game`, `Island`, `Player`, `Production`) and `GameConfig`.                 |
-| `Game.ts`, `Island.ts`, `Player.ts` | Small helpers over the state: lookups, id counters, `withRng`, island queries, payments.          |
+| `game.ts`, `island.ts`, `player.ts` | Small helpers over the state: lookups, id counters, `withRng`, island queries, payments.          |
 | `rules/`                            | The rules, one module per system: `placement`, `production`, `economy`; `tick()` in `index.ts`.   |
 | `views.ts`                          | What each player may see: turns the state into the `GameInfo` / `IslandInfo` documents.           |
-| `WorldGenerator.ts`                 | Island layout and island shapes, ported from the original game. Deterministic for a given seed.   |
-| `Network.ts`                        | `HttpError` and JSON:API response helpers.                                                        |
+| `worldGenerator.ts`                 | Island layout and island shapes, ported from the original game. Deterministic for a given seed.   |
+| `random.ts`                         | `randInt` and `randSeed` over a seeded generator.                                                 |
+| `network.ts`                        | `HttpError` and JSON:API response helpers (`sendOk`, `sendError`).                                |
 
 ### State and rules
 
@@ -82,7 +83,7 @@ catch up. Each game updates inside its own `try/catch`, so a bug in one game log
 server.
 
 The client turns ticks into real time with `startTime + tick * tickDuration * 1000` (see
-`client/src/components/Utils.ts`).
+`client/src/time.ts`).
 
 ### One tick
 
@@ -115,7 +116,7 @@ the island's view range is still to do, and belongs in `views.ts`.
 
 ### Players
 
-There is no authentication yet. `resolvePlayer` in `GameManager.ts` reads the `X-Player-Id` header and defaults to
+There is no authentication yet. `resolvePlayer` in `gameManager.ts` reads the `X-Player-Id` header and defaults to
 player 0. With `DEV_SEED`, the server creates five players, gives player 0 the first island and 30 apicopters, and
 sets the starting resources to 9999.
 
@@ -126,14 +127,16 @@ sets the starting resources to 9999.
 | `index.tsx`                 | Entry point; imports `pixi.ts`, then renders `App`.                                  |
 | `pixi.ts`                   | Registers the Pixi classes usable as JSX (`<pixiSprite>`, `<viewport>`, ...).        |
 | `App.tsx`                   | Polls the game info every tick and provides `GameContext`; switches between screens. |
-| `GameContext.ts`            | Context type and the `useGame()` hook.                                               |
-| `Remote.ts`                 | API calls. Errors become `ApiError` with the server's message.                       |
+| `gameContext.ts`            | Context type and the `useGame()` hook.                                               |
+| `remote.ts`                 | API calls. Errors become `ApiError` with the server's message.                       |
 | `hooks/usePolling.ts`       | Runs a task now, then again after each completion; aborts on unmount.                |
 | `assets.ts`                 | `asset(path)` URL helper and the `useTexture(url)` hook.                             |
 | `components/MapScreen.tsx`  | World map: islands, fleets, fleet target selection.                                  |
 | `components/IsleScreen.tsx` | Isometric island view, tile selection, build orders.                                 |
 | `components/*Panel.tsx`     | DOM side panels (island info, build menus, fleet).                                   |
-| `components/Utils.ts`       | Isometric conversions (`tileToPixelCoord`, `pixelToTileCoord`) and time helpers.     |
+| `components/iso.ts`         | Isometric conversions (`tileToPixelCoord`, `pixelToTileCoord`).                      |
+| `time.ts`                   | Ticks to time left (`constructionTimeLeft`) and `formatDuration`.                    |
+| `env.d.ts`                  | Types of the `VITE_*` environment variables.                                         |
 
 Rendering uses `@pixi/react`: Pixi objects are JSX elements prefixed with `pixi` (`<pixiSprite>`,
 `<pixiGraphics draw={...}>`). An element only works if its class is registered in `pixi.ts`. Pixi 8 needs textures
