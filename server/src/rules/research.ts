@@ -11,6 +11,7 @@ import {
     getTechnologyDef,
     MAX_PLAYER_NAME,
     MAX_RESEARCH_MODELS,
+    researchTicks,
     SHIELD_DRAKKAR_LIFE,
     ShipStatus,
     ShipType,
@@ -22,7 +23,7 @@ import {
 import { addGameEvent, ownedIslands } from "../game.ts";
 import { fleetOf } from "../island.ts";
 import { getLogger } from "../logger.ts";
-import type { Game, Player, ResearchModel, Unit } from "../state.ts";
+import type { Game, GameConfig, Player, ResearchModel, Unit } from "../state.ts";
 import { NEVER } from "./economy.ts";
 import { GameRuleError } from "./errors.ts";
 import { requirePlayer } from "./fleet.ts";
@@ -77,13 +78,19 @@ export function researchRate(game: Game, player: Player): number {
 }
 
 /**
+ * @returns the ticks per unit of research time in the technology table
+ */
+export function researchTicksPerTime(config: GameConfig): number {
+    return config.TIME_FACTOR * config.SEARCH_TIME_RATIO;
+}
+
+/**
  * @returns how long the player takes to research the technology, in ticks, at the current rate
  */
 export function researchDuration(game: Game, player: Player, technology: Technology): number {
     const def = getTechnologyDef(technology);
     if (!def) return NEVER;
-    const { TIME_FACTOR, SEARCH_TIME_RATIO } = game.config;
-    return Math.max(1, Math.round(def.time * TIME_FACTOR * SEARCH_TIME_RATIO * researchRate(game, player)));
+    return researchTicks(def.time, researchTicksPerTime(game.config), researchRate(game, player));
 }
 
 function playerUnitsEverywhere(game: Game, player: Player): Unit[] {

@@ -142,6 +142,7 @@ describe("leaving", () => {
         const info = (id: number, status: PlayerStatus, frags: number, power: number) => ({
             id,
             name: "",
+            race: Race.RACE0,
             status,
             frags,
             power,

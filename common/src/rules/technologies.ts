@@ -126,3 +126,12 @@ export function canBeDisabled(type: Technology): boolean {
 
 /** Saved research orders per race (archive/client/jeu/src/inter/mod/Tec.hx MODEL_MAX) */
 export const MAX_RESEARCH_MODELS = 12;
+
+/**
+ * @returns how many ticks a research of this table time takes (inferred), at least 1
+ * @param ticksPerTime ticks per unit of table time (TIME_FACTOR × SEARCH_TIME_RATIO)
+ * @param rate the player's research rate, below 1 when faster
+ */
+export function researchTicks(time: number, ticksPerTime: number, rate: number): number {
+    return Math.max(1, Math.round(time * ticksPerTime * rate));
+}

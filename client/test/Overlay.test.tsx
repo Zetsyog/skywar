@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GameStatus } from "@skywar/common";
+import { GameStatus, Technology } from "@skywar/common";
 import { Overlay } from "../src/components/Overlay.tsx";
 import { remote } from "../src/remote.ts";
 import { gameInfo, PLAYER } from "./fixtures.ts";
@@ -35,6 +35,19 @@ describe("Overlay", () => {
             "title",
             "Income per cycle: 7 material, 1 ether",
         );
+    });
+
+    it("shows the current research and its progress", () => {
+        renderWithGame(<Overlay />);
+        expect(document.getElementById("research-indicator")).toHaveTextContent("No research");
+    });
+
+    it("names the technology being researched", () => {
+        const research = [{ technology: Technology.SHIELDS, progress: 0.256, counter: { start: 0, end: 10 } }];
+        renderWithGame(<Overlay />, {
+            gameInfo: gameInfo({ playerResources: { ...resources(0, 0), research } }),
+        });
+        expect(document.getElementById("research-indicator")).toHaveTextContent("Side shields 25%");
     });
 
     it("marks the unit limit when it is reached", () => {

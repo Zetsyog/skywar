@@ -33,6 +33,7 @@ import {
     ranking,
     researchDuration,
     researchRate,
+    researchTicksPerTime,
     targetPercents,
     travelTicksPerUnit,
     unitStats,
@@ -40,7 +41,14 @@ import {
 import type { FightRecord, Fleet, Game, Island, Player, Travel, Unit } from "./state.ts";
 
 function playerInfo(player: Player): PlayerInfo {
-    return { id: player.id, name: player.name, status: player.status, frags: player.frags, power: player.power };
+    return {
+        id: player.id,
+        name: player.name,
+        race: player.race,
+        status: player.status,
+        frags: player.frags,
+        power: player.power,
+    };
 }
 
 function ownerInfo(game: Game, island: Island): PlayerInfo | null {
@@ -272,6 +280,7 @@ export function gameView(game: Game, viewer: Player | undefined): GameInfo {
                 ? game.travels.filter((t) => t.ownerId === viewer.id).map((t) => travelView(viewer, t))
                 : [],
             travelTicksPerUnit: travelTicksPerUnit(game.config),
+            researchTicksPerTime: researchTicksPerTime(game.config),
             mapWidth: game.mapWidth,
             mapHeight: game.mapHeight,
             tickDuration: game.config.TICK_DURATION,

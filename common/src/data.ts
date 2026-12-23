@@ -353,6 +353,7 @@ export enum GameStatus {
 export interface PlayerInfo {
     id: number;
     name: string;
+    race: Race;
     status: PlayerStatus;
     /** Townhalls destroyed */
     frags: number;
@@ -406,6 +407,8 @@ export interface GameInfo extends ResourceObject {
         travels: TravelInfo[];
         /** Ticks to fly one distance unit at speed 1, for `travelDuration` */
         travelTicksPerUnit: number;
+        /** Ticks per unit of research time in the technology table, for `researchTicks` */
+        researchTicksPerTime: number;
         /** Tick duration in seconds */
         tickDuration: number;
         /** Current time in tick */

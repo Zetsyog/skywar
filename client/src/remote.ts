@@ -5,7 +5,9 @@ import type {
     DropRequest,
     FightInfo,
     JoinRequest,
+    ResearchModelInfo,
     SettleRequest,
+    Technology,
     GameInfo,
     IslandInfo,
     TravelOptions,
@@ -167,6 +169,34 @@ export const remote = {
      */
     async dropColonists(order: DropRequest): Promise<void> {
         await request<unknown>("/drop", { method: "POST", body: JSON.stringify(order) });
+    },
+
+    /**
+     * Replace the research queue, first researched first. Rejects with an ApiError if refused.
+     */
+    async setResearchOrder(list: Technology[]): Promise<void> {
+        await request<unknown>("/research", { method: "PUT", body: JSON.stringify({ list }) });
+    },
+
+    /**
+     * Swap two places of the research queue. Rejects with an ApiError if refused.
+     */
+    async swapResearch(a: number, b: number): Promise<void> {
+        await request<unknown>("/research/swap", { method: "POST", body: JSON.stringify({ a, b }) });
+    },
+
+    /**
+     * Switch a researched technology on or off. Rejects with an ApiError if refused.
+     */
+    async enableTechnology(technology: Technology, enabled: boolean): Promise<void> {
+        await request<unknown>("/technology", { method: "POST", body: JSON.stringify({ technology, enabled }) });
+    },
+
+    /**
+     * Replace the saved research orders. Rejects with an ApiError if refused.
+     */
+    async saveResearchModels(models: ResearchModelInfo[]): Promise<void> {
+        await request<unknown>("/research/models", { method: "PUT", body: JSON.stringify({ models }) });
     },
 
     /**

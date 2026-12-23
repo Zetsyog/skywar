@@ -1,4 +1,4 @@
-import { GameStatus, PlayerStatus } from "@skywar/common";
+import { GameStatus, PlayerStatus, technologyName } from "@skywar/common";
 import { asset } from "../assets.ts";
 import { useGame, type Screen } from "../gameContext.ts";
 import { ApiError, remote } from "../remote.ts";
@@ -49,7 +49,8 @@ function ResourceIndicator({ amount, id }: { amount: number; id: string }) {
 /** Units against the unit limit, and what the player's islands earn each cycle */
 function StatusIndicator() {
     const { gameInfo } = useGame();
-    const { units, maxUnits, income } = gameInfo.attributes.playerResources;
+    const { units, maxUnits, income, research } = gameInfo.attributes.playerResources;
+    const current = research[0];
     return (
         <div id="status-indicator">
             <span id="units-indicator" className={units >= maxUnits ? "full" : ""} title="Units / unit limit">
@@ -60,6 +61,11 @@ function StatusIndicator() {
                 title={`Income per cycle: ${income.material.toString()} material, ${income.ether.toString()} ether`}
             >
                 Income +{income.material} / +{income.ether}
+            </span>
+            <span id="research-indicator" title="Current research">
+                {current
+                    ? `${technologyName(current.technology)} ${Math.floor(current.progress * 100).toString()}%`
+                    : "No research"}
             </span>
         </div>
     );

@@ -29,7 +29,7 @@ describe("island view", () => {
         expect(view.yard).toHaveLength(1);
         expect(view.fleets[0]?.units).toHaveLength(1);
         expect(view.availableConstructions.length).toBeGreaterThan(0);
-        expect(view.owner).toEqual({ id: owner.id, name: owner.name, status: owner.status, frags: 0, power: 0 });
+        expect(view.owner).toEqual({ id: owner.id, name: owner.name, race: owner.race, status: owner.status, frags: 0, power: 0 });
     });
 
     it("shows unit stats as the owner's technologies make them", () => {
@@ -99,7 +99,7 @@ describe("island view", () => {
             x: island.x,
             y: island.y,
             grid: island.grid,
-            owner: { id: owner.id, name: owner.name, status: owner.status, frags: 0, power: 0 },
+            owner: { id: owner.id, name: owner.name, race: owner.race, status: owner.status, frags: 0, power: 0 },
             population: 0,
             food: 0,
             attack: 0,
@@ -214,6 +214,7 @@ describe("game view", () => {
             },
         ]);
         expect(view.travelTicksPerUnit).toBeCloseTo(10 * game.config.TIME_FACTOR * 3);
+        expect(view.researchTicksPerTime).toBeCloseTo(game.config.TIME_FACTOR);
         expect(gameView(game, rival).attributes.travels).toEqual([]);
     });
 

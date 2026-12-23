@@ -4,6 +4,7 @@ import {
     getShipDef,
     ISLAND_GRID_MAX,
     PlayerStatus,
+    Race,
     Tile,
     type DataConstruct,
     type GameInfo,
@@ -13,7 +14,7 @@ import {
     type UnitInfo,
 } from "@skywar/common";
 
-export const PLAYER: PlayerInfo = { id: 0, name: "Tester", status: PlayerStatus.ALIVE, frags: 0, power: 0 };
+export const PLAYER: PlayerInfo = { id: 0, name: "Tester", race: Race.RACE0, status: PlayerStatus.ALIVE, frags: 0, power: 0 };
 
 /** A grid whose 3×3 centre is land */
 export function smallGrid(): Tile[][] {
@@ -76,6 +77,7 @@ export function gameInfo(attributes: Partial<GameInfo["attributes"]> = {}): Game
             },
             travels: [],
             travelTicksPerUnit: 30,
+            researchTicksPerTime: 1,
             tickDuration: 5,
             currentTime: 0,
             startTime: 1_000_000,

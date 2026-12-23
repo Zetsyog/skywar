@@ -4,6 +4,7 @@ import { IsleScreen } from "./components/IsleScreen.tsx";
 import { LobbyScreen } from "./components/LobbyScreen.tsx";
 import { MapScreen } from "./components/MapScreen.tsx";
 import { Overlay } from "./components/Overlay.tsx";
+import { ResearchScreen } from "./components/ResearchScreen.tsx";
 import { GameContext, tickInterval, type GameContextType, type Screen } from "./gameContext.ts";
 import { usePolling } from "./hooks/usePolling.ts";
 import { remote } from "./remote.ts";
@@ -90,6 +91,7 @@ export function App() {
             <GameContext value={ctx}>
                 {currentScreen === "map" && <MapScreen />}
                 {currentScreen === "isle" && <IsleScreen key={islandId} islandId={islandId} />}
+                {currentScreen === "research" && <ResearchScreen />}
                 <Overlay />
                 {notice && <div id="notice">{notice}</div>}
             </GameContext>
