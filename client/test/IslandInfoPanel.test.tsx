@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BuildingType, ShipType, type ConstructionOrder } from "@skywar/common";
 import { IslandInfoPanel } from "../src/components/IslandInfoPanel.tsx";
-import { gameInfo, islandInfo } from "./fixtures.ts";
+import { construct, gameInfo, islandInfo } from "./fixtures.ts";
 import { renderWithGame } from "./renderWithGame.tsx";
 
 const order = (type: ConstructionOrder["type"], material: number): ConstructionOrder => ({
@@ -11,6 +11,7 @@ const order = (type: ConstructionOrder["type"], material: number): ConstructionO
     cost: { material, ether: 0, population: 0 },
     timeCost: 100,
     inQueue: 0,
+    lacks: [],
 });
 
 const island = islandInfo({
@@ -71,7 +72,7 @@ describe("IslandInfoPanel", () => {
         vi.useFakeTimers({ now: 1_000_000 });
         const game = gameInfo({ startTime: 1_000_000, tickDuration: 5 });
         const started = islandInfo({
-            yard: [{ type: BuildingType.WEAVER, counter: { start: 0, end: 30 } }], // 30 ticks of 5 s
+            yard: [construct(BuildingType.WEAVER, { started: true })], // 30 ticks of 5 s
         });
         renderWithGame(
             <IslandInfoPanel
@@ -93,8 +94,8 @@ describe("IslandInfoPanel", () => {
     it("shows the build menu icon of each queued building and ship", () => {
         const queued = islandInfo({
             yard: [
-                { type: BuildingType.WEAVER, counter: { start: 0, end: 30 } },
-                { type: ShipType.APICOPTER, counter: { start: -1, end: 9 } },
+                construct(BuildingType.WEAVER, { started: true }),
+                construct(ShipType.APICOPTER, { counter: { start: -1, end: 9 } }),
             ],
         });
         renderPanel({ islandInfo: queued });
@@ -109,7 +110,7 @@ describe("IslandInfoPanel", () => {
     });
 
     it("shows the full duration of a construction that has not started", () => {
-        const waiting = islandInfo({ yard: [{ type: BuildingType.WEAVER, counter: { start: -1, end: 59 } }] });
+        const waiting = islandInfo({ yard: [construct(BuildingType.WEAVER, { counter: { start: -1, end: 59 } })] });
         renderPanel({ islandInfo: waiting });
         expect(screen.getByText("0h 5m 0s").closest(".construct")).toHaveClass("waiting");
     });

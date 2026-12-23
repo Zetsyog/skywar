@@ -1,7 +1,22 @@
-import { Tile, buildingFootprint, getBuildingDef, tileAt, type BuildingType } from "@skywar/common";
+import { Tile, buildingFootprint, getBuildingDef, tileAt, type BuildingDef, type BuildingType } from "@skywar/common";
 import { ownedIslands } from "../game.ts";
 import { getBuildingAt, getQueuedBuildingAt, hasOrPlansBuilding } from "../island.ts";
 import type { Game, Island, Player } from "../state.ts";
+
+/**
+ * @returns which uniqueness rule an order of this building breaks: "player" when the player already has or plans
+ * one of a building unique per player, "island" for one unique per island, null when neither
+ */
+export function brokenUniqueness(
+    game: Game,
+    player: Player,
+    island: Island,
+    def: BuildingDef,
+): "player" | "island" | null {
+    if (def.isUnique && ownedIslands(game, player.id).some((i) => hasOrPlansBuilding(i, def.type))) return "player";
+    if (def.isUniquePerIsland && hasOrPlansBuilding(island, def.type)) return "island";
+    return null;
+}
 
 /**
  * Placement rules, checked when the order is queued. Queued buildings
@@ -37,11 +52,12 @@ export function checkBuildingPlacement(
         if (getQueuedBuildingAt(island, t.x, t.y) !== null) return "A building is already planned here";
     }
 
-    if (def.isUnique && ownedIslands(game, player.id).some((i) => hasOrPlansBuilding(i, type)))
-        return "This building is unique and you already have one";
-
-    if (def.isUniquePerIsland && hasOrPlansBuilding(island, type))
-        return "This building is unique per island and this island already has one";
-
-    return null;
+    switch (brokenUniqueness(game, player, island, def)) {
+        case "player":
+            return "This building is unique and you already have one";
+        case "island":
+            return "This building is unique per island and this island already has one";
+        case null:
+            return null;
+    }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BuildingType, IslandNewsKind, Race, ShipType } from "@skywar/common";
+import { BuildingType, IslandNewsKind, Race, ShipType, Technology } from "@skywar/common";
 import { addPlayer } from "../src/game.ts";
 import { addShipToIsland, enqueueBuildingOrder, productionDuration, tick } from "../src/rules/index.ts";
 import { gameView, islandView } from "../src/views.ts";
@@ -29,6 +29,49 @@ describe("island view", () => {
         expect(view.fleet?.units).toHaveLength(1);
         expect(view.availableConstructions.length).toBeGreaterThan(0);
         expect(view.owner).toEqual({ id: owner.id, name: owner.name, status: owner.status });
+    });
+
+    it("lists every construction of the player's race with what it lacks", () => {
+        const { game, owner, island } = setup();
+        const orders = islandView(game, island, owner).attributes.availableConstructions;
+        const byType = new Map(orders.map((o) => [o.type, o]));
+        expect(byType.get(BuildingType.FIELD)?.lacks).toEqual([]);
+        // already built, and unique
+        expect(byType.get(BuildingType.TOWNHALL)?.lacks).toEqual([{ kind: "unique" }]);
+        expect(byType.get(BuildingType.WINDMILL)?.lacks).toEqual([{ kind: "building", building: BuildingType.WEAVER }]);
+        expect(byType.get(BuildingType.CANON)?.lacks).toEqual([
+            { kind: "technology", technology: Technology.CANON_POWDER },
+        ]);
+        expect(byType.get(ShipType.APICOPTER)?.lacks).toEqual([{ kind: "building", building: BuildingType.WORKSHOP }]);
+        expect(orders.some((o) => o.type === BuildingType.TEMPLE)).toBe(false);
+    });
+
+    it("lists missing resources, population and the unit limit", () => {
+        const { game, owner, island } = setup();
+        placeFinished(island, BuildingType.WORKSHOP, 30, 30);
+        owner.material = 10;
+        owner.ether = 0;
+        island.population = 0;
+        let orders = islandView(game, island, owner).attributes.availableConstructions;
+        expect(orders.find((o) => o.type === BuildingType.FIELD)?.lacks).toEqual([
+            { kind: "resources", missing: { material: 5, ether: 0, population: 0 } },
+            { kind: "population" },
+        ]);
+        island.placedBuildings = island.placedBuildings.filter((b) => b.type !== BuildingType.TOWNHALL);
+        orders = islandView(game, island, owner).attributes.availableConstructions;
+        expect(orders.find((o) => o.type === ShipType.APICOPTER)?.lacks).toContainEqual({ kind: "unitLimit" });
+    });
+
+    it("tells which yard items are started, paused and how far they are", () => {
+        const { game, owner, island } = setup();
+        game.config.TIME_FACTOR = 1; // long enough to stay in progress
+        tick(game);
+        let [weaver] = islandView(game, island, owner).attributes.yard;
+        expect(weaver).toMatchObject({ started: true, paused: false, x: 20, y: 20 });
+        expect(weaver!.progress).toBeGreaterThan(0);
+        island.population = 0;
+        [weaver] = islandView(game, island, owner).attributes.yard;
+        expect(weaver!.paused).toBe(true);
     });
 
     it("shows other players only the position, shape, name and owner", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BuildRequestSchema } from "../src/requests.ts";
+import { BuildRequestSchema, YardCancelRequestSchema, YardSwapRequestSchema } from "../src/requests.ts";
 
 describe("BuildRequestSchema", () => {
     it("accepts a building at coordinate 0", () => {
@@ -20,5 +20,28 @@ describe("BuildRequestSchema", () => {
 
     it("accepts a ship order", () => {
         expect(BuildRequestSchema.safeParse({ kind: "ship", islandId: 2, type: "apicopter" }).success).toBe(true);
+    });
+});
+
+describe("ship count", () => {
+    it("accepts 1 to 99 ships in one order", () => {
+        const order = { kind: "ship", islandId: 0, type: "apicopter" };
+        expect(BuildRequestSchema.safeParse({ ...order, count: 99 }).success).toBe(true);
+        expect(BuildRequestSchema.safeParse({ ...order, count: 0 }).success).toBe(false);
+        expect(BuildRequestSchema.safeParse({ ...order, count: 100 }).success).toBe(false);
+        expect(BuildRequestSchema.safeParse({ ...order, count: 2.5 }).success).toBe(false);
+    });
+});
+
+describe("yard requests", () => {
+    it("validates a cancel", () => {
+        expect(YardCancelRequestSchema.safeParse({ islandId: 0, index: 2 }).success).toBe(true);
+        expect(YardCancelRequestSchema.safeParse({ islandId: 0, index: 2, group: true }).success).toBe(true);
+        expect(YardCancelRequestSchema.safeParse({ islandId: 0, index: -1 }).success).toBe(false);
+    });
+
+    it("validates a swap", () => {
+        expect(YardSwapRequestSchema.safeParse({ islandId: 0, index: 2, dest: 0 }).success).toBe(true);
+        expect(YardSwapRequestSchema.safeParse({ islandId: 0, index: 2 }).success).toBe(false);
     });
 });

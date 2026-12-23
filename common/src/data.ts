@@ -205,7 +205,23 @@ export interface ConstructionOrder {
     cost: Cost;
     timeCost: number;
     inQueue: number;
+    /** Why it cannot be ordered now; empty when it can */
+    lacks: Lack[];
 }
+
+/**
+ * A reason why a construction cannot be ordered, from `_Lack` in archive/com/Datas.hx.
+ * Conditions on the tile (void, taken, geyser) depend on where it is placed and are not listed.
+ */
+export type Lack =
+    | { kind: "building"; building: BuildingType }
+    | { kind: "technology"; technology: Technology }
+    /** How much of each resource is missing */
+    | { kind: "resources"; missing: Cost }
+    /** Unique (per player or per island) and already built or planned */
+    | { kind: "unique" }
+    | { kind: "unitLimit" }
+    | { kind: "population" };
 
 /**
  * Holds information about a construction in progress
@@ -214,6 +230,12 @@ export interface ConstructionOrder {
 export interface DataConstruct {
     type: ShipType | BuildingType;
     counter: Counter;
+    /** Started (and paid for); a started item moved down the queue keeps its progress */
+    started: boolean;
+    /** Started but stopped: the island has nobody, or a required building or technology was lost */
+    paused: boolean;
+    /** From 0 to 1 */
+    progress: number;
     x?: number;
     y?: number;
 }

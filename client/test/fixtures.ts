@@ -3,6 +3,7 @@ import {
     ISLAND_GRID_MAX,
     PlayerStatus,
     Tile,
+    type DataConstruct,
     type GameInfo,
     type IslandInfo,
     type PlayerInfo,
@@ -63,5 +64,18 @@ export function gameInfo(attributes: Partial<GameInfo["attributes"]> = {}): Game
             startTime: 1_000_000,
             ...attributes,
         },
+    };
+}
+
+/** A yard item: started ones have a counter from tick 0, queued ones start at -1 */
+export function construct(type: DataConstruct["type"], attributes: Partial<DataConstruct> = {}): DataConstruct {
+    const started = attributes.started ?? false;
+    return {
+        type,
+        counter: started ? { start: 0, end: 30 } : { start: -1, end: 29 },
+        started,
+        paused: false,
+        progress: 0,
+        ...attributes,
     };
 }

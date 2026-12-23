@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { BuildingType, type DataConstruct } from "@skywar/common";
+import { BuildingType } from "@skywar/common";
 import { constructionTimeLeft, formatDuration } from "../src/time.ts";
-import { gameInfo } from "./fixtures.ts";
+import { construct as yardItem, gameInfo } from "./fixtures.ts";
 
 describe("construction time", () => {
     const game = gameInfo({ startTime: 1_000_000, tickDuration: 5 });
 
     it("converts ticks to milliseconds", () => {
-        const construct: DataConstruct = { type: BuildingType.FARM, counter: { start: 0, end: 10 } };
+        const construct = yardItem(BuildingType.FARM, { started: true, counter: { start: 0, end: 10 } });
         expect(constructionTimeLeft(game, construct, 1_000_000)).toBe(50_000);
         expect(constructionTimeLeft(game, construct, 1_020_000)).toBe(30_000);
     });

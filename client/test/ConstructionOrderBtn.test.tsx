@@ -9,6 +9,7 @@ const order: ConstructionOrder = {
     cost: { material: 200, ether: 80, population: 0 },
     timeCost: 200,
     inQueue: 0,
+    lacks: [],
 };
 
 describe("ConstructionOrderBtn", () => {

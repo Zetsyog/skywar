@@ -9,24 +9,29 @@ import {
     getShipDef,
     type BuildingDef,
     type ConstructionOrder,
+    type Cost,
+    type Lack,
     type ShipDef,
     type ShipType,
     type Unit,
 } from "@skywar/common";
-import { getIsland, getPlayer, newBuildingId, newUnitId } from "../game.ts";
+import { getIsland, getPlayer, newBuildingId, newUnitId, ownerOf } from "../game.ts";
 import { hasBuilding } from "../island.ts";
 import { getLogger } from "../logger.ts";
-import { canAfford, pay } from "../player.ts";
+import { canAfford, pay, refund } from "../player.ts";
 import type { Game, GameConfig, Island, Player, Production } from "../state.ts";
 import { NEVER, populationBuildBonus } from "./economy.ts";
 import { GameRuleError } from "./errors.ts";
-import { checkBuildingPlacement } from "./placement.ts";
+import { brokenUniqueness, checkBuildingPlacement } from "./placement.ts";
 import { hasRoomForShip } from "./units.ts";
 
 const logger = getLogger("production");
 
 /** Ship build time multiplier per finished Factory (`Factory.SHIP_PRODUCTION_FACTOR`) */
 export const FACTORY_SHIP_FACTOR = 0.9;
+
+/** Most items of a yard that may be started at once (archive/web/src/Yard.hx swapProduction) */
+export const MAX_STARTED_PRODUCTIONS = 3;
 
 export function requirementsMet(island: Island, def: BuildingDef | ShipDef): boolean {
     return def.buildingRequirements.every((req) => hasBuilding(island, req));
@@ -83,6 +88,24 @@ export function checkShip(game: Game, player: Player, island: Island, type: Ship
 }
 
 /**
+ * @returns whether a started production may go on: it pauses while a building or
+ * technology it requires is missing (archive/web/src/Yard.hx canStillBuildCurrentProduction)
+ */
+export function canStillBuild(player: Player, island: Island, production: Production): boolean {
+    const def = production.kind === "building" ? getBuildingDef(production.type) : getShipDef(production.type);
+    return def !== undefined && requirementsMet(island, def) && technologiesMet(player, def);
+}
+
+/**
+ * @returns whether a started production is stopped: the island has nobody, or it lost a requirement
+ */
+export function isPaused(game: Game, island: Island, production: Production): boolean {
+    if (!production.started) return false;
+    const owner = ownerOf(game, island);
+    return island.population === 0 || !owner || !canStillBuild(owner, island, production);
+}
+
+/**
  * @returns the build time of a building on an island, in ticks, before the population bonus
  */
 export function buildingBuildTime(config: GameConfig, island: Island, def: BuildingDef): number {
@@ -131,18 +154,73 @@ export function productionDuration(game: Game, island: Island, production: Produ
     return Math.max(1, Math.round(populationBuildBonus(island.population) * islandTime));
 }
 
+/** @returns [lack] when `missing` is true, otherwise no lack */
+function lackIf(missing: boolean, lack: Lack): Lack[] {
+    return missing ? [lack] : [];
+}
+
+function missingResources(player: Player, cost: Cost): Lack[] {
+    const missing: Cost = {
+        material: Math.max(0, cost.material - player.material),
+        ether: Math.max(0, cost.ether - player.ether),
+        population: 0,
+    };
+    return lackIf(missing.material > 0 || missing.ether > 0, { kind: "resources", missing });
+}
+
 /**
- * Buildings and ships whose required buildings and technologies the player has on the island
+ * @returns why a building cannot be ordered on the island now, whatever the tile (`BuildingLogic.requirementsMet`)
  */
-export function availableConstructions(player: Player, island: Island): ConstructionOrder[] {
-    return [...BUILDINGS, ...SHIPS]
-        .filter((def) => requirementsMet(island, def) && technologiesMet(player, def))
-        .map((def) => ({
-            type: def.type,
-            cost: { ...def.cost },
-            timeCost: def.baseBuildTime,
-            inQueue: island.yard.filter((p) => p.type === def.type).length,
-        }));
+export function buildingLacks(game: Game, player: Player, island: Island, def: BuildingDef): Lack[] {
+    return [
+        ...def.buildingRequirements
+            .filter((req) => !hasBuilding(island, req))
+            .map((building): Lack => ({ kind: "building", building })),
+        ...def.technologyRequirements
+            .filter((tech) => !player.technologies.includes(tech))
+            .map((technology): Lack => ({ kind: "technology", technology })),
+        ...lackIf(brokenUniqueness(game, player, island, def) !== null, { kind: "unique" }),
+        ...missingResources(player, def.cost),
+        ...lackIf(island.population <= def.cost.population, { kind: "population" }),
+    ];
+}
+
+/**
+ * @returns why a ship cannot be ordered on the island now
+ */
+export function shipLacks(game: Game, player: Player, island: Island, def: ShipDef): Lack[] {
+    return [
+        ...def.buildingRequirements
+            .filter((req) => !hasBuilding(island, req))
+            .map((building): Lack => ({ kind: "building", building })),
+        ...def.technologyRequirements
+            .filter((tech) => !player.technologies.includes(tech))
+            .map((technology): Lack => ({ kind: "technology", technology })),
+        ...missingResources(player, def.cost),
+        ...lackIf(!hasRoomForShip(game, player, def.type), { kind: "unitLimit" }),
+    ];
+}
+
+/**
+ * Every building and ship of the player's race, each with what it lacks to be
+ * ordered on the island now, for the build menus
+ */
+export function constructionOrders(game: Game, player: Player, island: Island): ConstructionOrder[] {
+    const order = (def: BuildingDef | ShipDef, lacks: Lack[]): ConstructionOrder => ({
+        type: def.type,
+        cost: { ...def.cost },
+        timeCost: def.baseBuildTime,
+        inQueue: island.yard.filter((p) => p.type === def.type).length,
+        lacks,
+    });
+    return [
+        ...BUILDINGS.filter((def) => def.race === player.race).map((def) =>
+            order(def, buildingLacks(game, player, island, def)),
+        ),
+        ...SHIPS.filter((def) => def.race === player.race).map((def) =>
+            order(def, shipLacks(game, player, island, def)),
+        ),
+    ];
 }
 
 function getOwnedIsland(game: Game, playerId: number, islandId: number): { player: Player; island: Island } {
@@ -150,7 +228,7 @@ function getOwnedIsland(game: Game, playerId: number, islandId: number): { playe
     if (!player) throw new GameRuleError("Player not found");
     const island = getIsland(game, islandId);
     if (!island) throw new GameRuleError("Island not found");
-    if (island.ownerId !== player.id) throw new GameRuleError("You must own the island to start construction on it");
+    if (island.ownerId !== player.id) throw new GameRuleError("You must own the island to do this");
     return { player, island };
 }
 
@@ -183,43 +261,49 @@ export function enqueueBuildingOrder(
         progress: 0,
         cost: { ...def.cost },
     });
-    if (!island.yard[0]?.started) startNextProduction(game, island);
+    startNextProduction(game, island);
 }
 
 /**
- * Add a ship construction order to the queue.
+ * Add `count` ships to the queue in one order (`BuildShip(n)`). The order is
+ * checked once; each ship is checked again when it starts.
  * @throws GameRuleError if the order is refused
  */
-export function enqueueShipOrder(game: Game, playerId: number, islandId: number, type: ShipType) {
+export function enqueueShipOrder(game: Game, playerId: number, islandId: number, type: ShipType, count = 1) {
     const { player, island } = getOwnedIsland(game, playerId, islandId);
     if (!isShipType(type)) throw new GameRuleError("Invalid ship type");
+    if (!Number.isInteger(count) || count < 1) throw new GameRuleError("Invalid number of ships");
 
     const def = getShipDef(type);
     if (!def) throw new GameRuleError(`Unknown ship type ${type}`);
     const reason = checkShip(game, player, island, type);
     if (reason) throw new GameRuleError(reason);
 
-    island.yard.push({
-        kind: "ship",
-        type,
-        started: false,
-        progress: 0,
-        cost: { ...def.cost },
-    });
-    if (!island.yard[0]?.started) startNextProduction(game, island);
+    for (let i = 0; i < count; i++) {
+        island.yard.push({
+            kind: "ship",
+            type,
+            started: false,
+            progress: 0,
+            cost: { ...def.cost },
+        });
+    }
+    startNextProduction(game, island);
 }
 
 /**
  * Try to start the production at the head of the queue.
  * Resources are paid when production starts. If the head item cannot be
  * built yet (not enough resources, requirements lost) it stays queued and
- * is retried on the next tick.
- * @returns whether the production started
+ * is retried on the next tick. A head that was started before (and moved
+ * back) is not paid for again.
+ * @returns whether the head production is started
  */
 export function startNextProduction(game: Game, island: Island): boolean {
-    const player = island.ownerId === null ? undefined : getPlayer(game, island.ownerId);
+    const player = ownerOf(game, island);
     const production = island.yard[0];
     if (!player || !production) return false;
+    if (production.started) return true;
 
     const reason =
         production.kind === "building"
@@ -254,27 +338,27 @@ export function startNextProduction(game: Game, island: Island): boolean {
 /**
  * Advance the production queue of an island by one tick: start the head item
  * if needed, add one tick of progress at the current duration, and finish it
- * when done. Nothing progresses while the island has nobody. A finished ship
- * waits at the head of the queue until the island has its population cost.
+ * when done. Nothing progresses while the island has nobody or while the head
+ * lacks a required building or technology. A finished ship waits at the head
+ * of the queue until the island has its population cost.
  */
 export function updateProductionQueue(game: Game, island: Island) {
-    if (island.ownerId === null) return;
+    const player = ownerOf(game, island);
+    if (!player) return;
 
     const production = island.yard[0];
     if (!production) return;
 
-    if (!production.started && !startNextProduction(game, island)) {
-        return;
-    }
+    if (!startNextProduction(game, island)) return;
 
-    if (production.progress < 1 && island.population > 0) {
+    if (production.progress < 1 && !isPaused(game, island, production)) {
         const next = production.progress + 1 / productionDuration(game, island, production);
         // 1/d added d times can fall just short of 1
         production.progress = next >= 1 - 1e-9 ? 1 : next;
     }
 
     if (production.kind === "building") {
-        const building = island.placedBuildings.find((b) => b.x === production.x && b.y === production.y);
+        const building = findPlacedBuilding(island, production.x, production.y);
         if (building) {
             building.progress = Math.max(0.01, production.progress);
             building.life = Math.floor(building.maxLife * building.progress);
@@ -282,6 +366,7 @@ export function updateProductionQueue(game: Game, island: Island) {
     }
 
     if (production.progress < 1) return;
+    // archive/web/src/Yard.hx computeProduction
     if (production.kind === "ship") {
         if (island.population < production.cost.population) return;
         island.population -= production.cost.population;
@@ -289,6 +374,89 @@ export function updateProductionQueue(game: Game, island: Island) {
     }
     island.yard.shift();
     // the next item starts at once, as in Yard.computeProduction
+    startNextProduction(game, island);
+}
+
+/**
+ * @returns the building under construction or built with this anchor
+ */
+function findPlacedBuilding(island: Island, x: number, y: number) {
+    return island.placedBuildings.find((b) => b.x === x && b.y === y);
+}
+
+/**
+ * @returns the first and last index cancelled by a cancel at `index`: with `group`,
+ * the run of not yet started ships of the same type around it, as the yard panel
+ * stacks them (archive/client/jeu/src/inter/pan/Yard.hx)
+ */
+function cancelRange(yard: Production[], index: number, group: boolean): [number, number] {
+    const target = yard[index];
+    if (!group || target?.kind !== "ship" || target.started) return [index, index];
+    const stacks = (p: Production | undefined) => p?.kind === "ship" && !p.started && p.type === target.type;
+    let first = index;
+    let last = index;
+    while (stacks(yard[first - 1])) first--;
+    while (stacks(yard[last + 1])) last++;
+    return [first, last];
+}
+
+/**
+ * Cancel an item of the yard, or with `group` its whole stack. A started item
+ * gives back its full cost, and its units since they are derived from the yard;
+ * a building under construction is removed from the island.
+ * Port of archive/web/src/Yard.hx cancelProduction.
+ * @throws GameRuleError if the order is refused
+ */
+export function cancelProduction(game: Game, playerId: number, islandId: number, index: number, group = false) {
+    const { player, island } = getOwnedIsland(game, playerId, islandId);
+    if (!Number.isInteger(index) || index < 0 || index >= island.yard.length) {
+        throw new GameRuleError("There is no construction at this place in the yard");
+    }
+
+    const [first, last] = cancelRange(island.yard, index, group);
+    const cancelled = island.yard.splice(first, last - first + 1);
+    for (const production of cancelled) {
+        if (!production.started) continue;
+        refund(player, production.cost);
+        if (production.kind === "building") {
+            const building = findPlacedBuilding(island, production.x, production.y);
+            if (building && building.progress < 1) {
+                island.placedBuildings = island.placedBuildings.filter((b) => b !== building);
+            }
+        }
+    }
+    logger.debug("island %d: cancelled %d item(s) from %d", island.id, cancelled.length, first);
+    if (first === 0) startNextProduction(game, island);
+}
+
+/**
+ * Move an item of the yard to another place. Started items keep their
+ * progress, but at most MAX_STARTED_PRODUCTIONS items may be started: a move
+ * that would start one more is refused.
+ * Port of archive/web/src/Yard.hx swapProduction.
+ * @throws GameRuleError if the order is refused
+ */
+export function swapProduction(game: Game, playerId: number, islandId: number, index: number, dest: number) {
+    const { island } = getOwnedIsland(game, playerId, islandId);
+    const { yard } = island;
+    if (!Number.isInteger(index) || index < 0 || index >= yard.length || !Number.isInteger(dest) || dest < 0) {
+        throw new GameRuleError("There is no construction at this place in the yard");
+    }
+    const target = Math.min(dest, yard.length - 1);
+    if (target === index) return;
+
+    const reordered = [...yard];
+    const [moved] = reordered.splice(index, 1);
+    if (!moved) return;
+    reordered.splice(target, 0, moved);
+
+    // Datas.hx MAX_STARTED_PROD_LIMIT_REACHED: the new head would be one more started item
+    const started = yard.filter((p) => p.started).length;
+    if (started >= MAX_STARTED_PRODUCTIONS && reordered[0]?.started === false) {
+        throw new GameRuleError(`At most ${MAX_STARTED_PRODUCTIONS} constructions can be in progress at once`);
+    }
+
+    island.yard = reordered;
     startNextProduction(game, island);
 }
 

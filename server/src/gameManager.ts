@@ -1,10 +1,25 @@
 import { Router, type Request, type Response } from "express";
 import { StatusCodes } from "http-status-codes";
-import { BuildRequestSchema, GameStatus, Race, ShipType } from "@skywar/common";
+import { type ZodType } from "zod";
+import {
+    BuildRequestSchema,
+    GameStatus,
+    Race,
+    ShipType,
+    YardCancelRequestSchema,
+    YardSwapRequestSchema,
+} from "@skywar/common";
 import { addPlayer, attachIslandToPlayer, createGame, getIsland, getPlayer } from "./game.ts";
 import { getLogger } from "./logger.ts";
 import { HttpError, sendEmptyOk, sendOk } from "./network.ts";
-import { addShipToIsland, enqueueBuildingOrder, enqueueShipOrder, tick } from "./rules/index.ts";
+import {
+    addShipToIsland,
+    cancelProduction,
+    enqueueBuildingOrder,
+    enqueueShipOrder,
+    swapProduction,
+    tick,
+} from "./rules/index.ts";
 import type { Game, GameConfig, Player } from "./state.ts";
 import { gameView, islandView } from "./views.ts";
 
@@ -25,6 +40,19 @@ function parseId(raw: string | undefined, what: string): number {
         throw new HttpError(StatusCodes.BAD_REQUEST, `Invalid ${what} id`, `${what} id must be a non-negative integer`);
     }
     return id;
+}
+
+/**
+ * Validate a request body against its schema.
+ * @throws HttpError 400 listing every problem
+ */
+function parseBody<T>(schema: ZodType<T>, body: unknown): T {
+    const parsed = schema.safeParse(body);
+    if (!parsed.success) {
+        const detail = parsed.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; ");
+        throw new HttpError(StatusCodes.BAD_REQUEST, "Invalid request body", detail);
+    }
+    return parsed.data;
 }
 
 /**
@@ -97,17 +125,28 @@ export class GameManager {
         // start a construction
         this.router.post("/:gid/build", (req, res) => {
             const { game, player } = locals(res);
-            const parsed = BuildRequestSchema.safeParse(req.body);
-            if (!parsed.success) {
-                const detail = parsed.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; ");
-                throw new HttpError(StatusCodes.BAD_REQUEST, "Invalid request body", detail);
-            }
-            const order = parsed.data;
+            const order = parseBody(BuildRequestSchema, req.body);
             if (order.kind === "building") {
                 enqueueBuildingOrder(game, player.id, order.islandId, order.type, order.x, order.y);
             } else {
-                enqueueShipOrder(game, player.id, order.islandId, order.type);
+                enqueueShipOrder(game, player.id, order.islandId, order.type, order.count);
             }
+            sendEmptyOk(res);
+        });
+
+        // cancel a construction, or its stack of ships
+        this.router.post("/:gid/yard/cancel", (req, res) => {
+            const { game, player } = locals(res);
+            const order = parseBody(YardCancelRequestSchema, req.body);
+            cancelProduction(game, player.id, order.islandId, order.index, order.group);
+            sendEmptyOk(res);
+        });
+
+        // move a construction in the yard
+        this.router.post("/:gid/yard/swap", (req, res) => {
+            const { game, player } = locals(res);
+            const order = parseBody(YardSwapRequestSchema, req.body);
+            swapProduction(game, player.id, order.islandId, order.index, order.dest);
             sendEmptyOk(res);
         });
     }

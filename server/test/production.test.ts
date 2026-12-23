@@ -3,16 +3,20 @@ import { BuildingType, ShipType, Technology, getBuildingDef, getShipDef } from "
 import { hasBuilding } from "../src/island.ts";
 import {
     GameRuleError,
+    MAX_STARTED_PRODUCTIONS,
     NEVER,
     addShipToIsland,
-    availableConstructions,
     buildingBuildTime,
+    cancelProduction,
+    constructionOrders,
     enqueueBuildingOrder,
     enqueueShipOrder,
+    isPaused,
     maxUnits,
     playerUnits,
     productionDuration,
     shipBuildTime,
+    swapProduction,
     tick,
 } from "../src/rules/index.ts";
 import { placeFinished, setupGame } from "./helpers.ts";
@@ -240,7 +244,7 @@ describe("population costs", () => {
 });
 
 describe("technology requirements", () => {
-    it("refuses buildings and ships whose technology the player lacks, and hides them", () => {
+    it("refuses buildings and ships whose technology the player lacks, and lists the technology as a lack", () => {
         const { game, player, island } = setupGame(10_000, 10_000);
         player.technologies.push(Technology.COMMUNICATION);
         placeFinished(island, BuildingType.WEAVER, 12, 12);
@@ -251,14 +255,15 @@ describe("technology requirements", () => {
         expect(() => {
             enqueueShipOrder(game, 0, 0, ShipType.BOMBER);
         }).toThrow("Missing required technologies");
-        const types = () => availableConstructions(player, island).map((c) => c.type);
-        expect(types()).not.toContain(BuildingType.CANON);
-        expect(types()).not.toContain(ShipType.BOMBER);
-        expect(types()).toContain(ShipType.BALLOON);
+        const lacks = (type: BuildingType | ShipType) =>
+            constructionOrders(game, player, island).find((c) => c.type === type)?.lacks;
+        expect(lacks(BuildingType.CANON)).toEqual([{ kind: "technology", technology: Technology.CANON_POWDER }]);
+        expect(lacks(ShipType.BOMBER)).toEqual([{ kind: "technology", technology: Technology.CANON_POWDER }]);
+        expect(lacks(ShipType.BALLOON)).toEqual([]);
 
         player.technologies.push(Technology.CANON_POWDER);
-        expect(types()).toContain(BuildingType.CANON);
-        expect(types()).toContain(ShipType.BOMBER);
+        expect(lacks(BuildingType.CANON)).toEqual([]);
+        expect(lacks(ShipType.BOMBER)).toEqual([]);
         enqueueBuildingOrder(game, 0, 0, BuildingType.CANON, 10, 10);
         enqueueShipOrder(game, 0, 0, ShipType.BOMBER);
         expect(island.yard).toHaveLength(2);
@@ -328,8 +333,7 @@ describe("unit limit", () => {
         addShipToIsland(game, island, ShipType.BALLOON); // population 5
         expect(playerUnits(game, player)).toBe(6);
 
-        enqueueShipOrder(game, 0, 0, ShipType.BALLOON);
-        enqueueShipOrder(game, 0, 0, ShipType.BALLOON);
+        enqueueShipOrder(game, 0, 0, ShipType.BALLOON, 2);
         // only the started one counts
         expect(playerUnits(game, player)).toBe(11);
     });
@@ -363,7 +367,7 @@ describe("unit limit", () => {
         const { game, player, island } = shipyard();
         island.fleet = null;
         for (let i = 0; i < 18; i++) addShipToIsland(game, island, ShipType.APICOPTER);
-        for (let i = 0; i < 3; i++) enqueueShipOrder(game, 0, 0, ShipType.APICOPTER);
+        enqueueShipOrder(game, 0, 0, ShipType.APICOPTER, 3);
         expect(island.yard.map((p) => p.started)).toEqual([true, false, false]);
         expect(playerUnits(game, player)).toBe(19);
 
@@ -372,5 +376,183 @@ describe("unit limit", () => {
         expect(island.fleet!.units).toHaveLength(20);
         expect(island.yard).toHaveLength(1);
         expect(island.yard[0]!.started).toBe(false);
+    });
+
+    it("gives the units of a cancelled ship back", () => {
+        const { game, player } = shipyard();
+        enqueueShipOrder(game, 0, 0, ShipType.BALLOON);
+        const units = playerUnits(game, player);
+        cancelProduction(game, 0, 0, 0);
+        expect(playerUnits(game, player)).toBe(units - 5);
+    });
+});
+
+describe("ordering several ships", () => {
+    it("queues count ships in one order, paid one at a time", () => {
+        const { game, player, island } = shipyard();
+        const material = player.material;
+        enqueueShipOrder(game, 0, 0, ShipType.APICOPTER, 5);
+        expect(island.yard).toHaveLength(5);
+        expect(island.yard.every((p) => p.type === ShipType.APICOPTER)).toBe(true);
+        expect(player.material).toBe(material - getShipDef(ShipType.APICOPTER)!.cost.material);
+    });
+
+    it("refuses a count that is not a positive integer", () => {
+        const { game } = shipyard();
+        expect(() => {
+            enqueueShipOrder(game, 0, 0, ShipType.APICOPTER, 0);
+        }).toThrow("Invalid number of ships");
+        expect(() => {
+            enqueueShipOrder(game, 0, 0, ShipType.APICOPTER, 1.5);
+        }).toThrow("Invalid number of ships");
+    });
+});
+
+describe("cancelling a production", () => {
+    it("refunds a started item and starts the next one", () => {
+        const { game, player, island } = shipyard();
+        const apicopter = getShipDef(ShipType.APICOPTER)!;
+        const material = player.material;
+        enqueueShipOrder(game, 0, 0, ShipType.APICOPTER, 2);
+        expect(player.material).toBe(material - apicopter.cost.material);
+
+        cancelProduction(game, 0, 0, 0);
+        // refunded, then the next one started and paid
+        expect(player.material).toBe(material - apicopter.cost.material);
+        expect(island.yard).toHaveLength(1);
+        expect(island.yard[0]!.started).toBe(true);
+    });
+
+    it("refunds nothing for an item that has not started", () => {
+        const { game, player, island } = shipyard();
+        enqueueShipOrder(game, 0, 0, ShipType.APICOPTER, 2);
+        const material = player.material;
+        cancelProduction(game, 0, 0, 1);
+        expect(player.material).toBe(material);
+        expect(island.yard).toHaveLength(1);
+    });
+
+    it("removes a building under construction from the island", () => {
+        const { game, player, island } = shipyard();
+        const material = player.material;
+        enqueueBuildingOrder(game, 0, 0, BuildingType.FIELD, 10, 10);
+        expect(island.placedBuildings.some((b) => b.type === BuildingType.FIELD)).toBe(true);
+
+        cancelProduction(game, 0, 0, 0);
+        expect(island.placedBuildings.some((b) => b.type === BuildingType.FIELD)).toBe(false);
+        expect(player.material).toBe(material);
+        // the tile is free again
+        enqueueBuildingOrder(game, 0, 0, BuildingType.FIELD, 10, 10);
+    });
+
+    it("cancels the whole stack of queued ships of the same type with group", () => {
+        const { game, island } = shipyard();
+        enqueueShipOrder(game, 0, 0, ShipType.APICOPTER, 3); // the first one starts
+        enqueueShipOrder(game, 0, 0, ShipType.BALLOON);
+        enqueueShipOrder(game, 0, 0, ShipType.APICOPTER, 2);
+
+        cancelProduction(game, 0, 0, 1, true);
+        expect(island.yard.map((p) => [p.type, p.started])).toEqual([
+            [ShipType.APICOPTER, true],
+            [ShipType.BALLOON, false],
+            [ShipType.APICOPTER, false],
+            [ShipType.APICOPTER, false],
+        ]);
+
+        cancelProduction(game, 0, 0, 0, true); // a started item is never part of a stack
+        expect(island.yard).toHaveLength(3);
+        expect(island.yard[0]).toMatchObject({ type: ShipType.BALLOON, started: true });
+    });
+
+    it("refuses an index outside the yard", () => {
+        const { game } = shipyard();
+        expect(() => {
+            cancelProduction(game, 0, 0, 0);
+        }).toThrow("There is no construction at this place in the yard");
+    });
+});
+
+describe("reordering the yard", () => {
+    it("moves an item, starting the new head and keeping the progress of the old one", () => {
+        const { game, island } = shipyard();
+        game.config.TIME_FACTOR = 1;
+        enqueueShipOrder(game, 0, 0, ShipType.APICOPTER);
+        enqueueShipOrder(game, 0, 0, ShipType.BALLOON);
+        tick(game);
+        const progress = island.yard[0]!.progress;
+        expect(progress).toBeGreaterThan(0);
+
+        swapProduction(game, 0, 0, 1, 0);
+        expect(island.yard.map((p) => [p.type, p.started])).toEqual([
+            [ShipType.BALLOON, true],
+            [ShipType.APICOPTER, true],
+        ]);
+        expect(island.yard[1]!.progress).toBe(progress);
+
+        // moving it back does not charge it again
+        const material = game.players[0]!.material;
+        swapProduction(game, 0, 0, 1, 0);
+        expect(game.players[0]!.material).toBe(material);
+        expect(island.yard[0]!.progress).toBe(progress);
+    });
+
+    it("clamps the destination to the end of the yard", () => {
+        const { game, island } = shipyard();
+        enqueueShipOrder(game, 0, 0, ShipType.APICOPTER);
+        enqueueShipOrder(game, 0, 0, ShipType.BALLOON);
+        enqueueBuildingOrder(game, 0, 0, BuildingType.FIELD, 10, 10);
+        swapProduction(game, 0, 0, 1, 99);
+        expect(island.yard.map((p) => p.type)).toEqual([ShipType.APICOPTER, BuildingType.FIELD, ShipType.BALLOON]);
+    });
+
+    it(`refuses to start more than ${MAX_STARTED_PRODUCTIONS} items`, () => {
+        const { game, island } = shipyard();
+        enqueueShipOrder(game, 0, 0, ShipType.APICOPTER, 4);
+        swapProduction(game, 0, 0, 1, 0); // 2 started
+        swapProduction(game, 0, 0, 2, 0); // 3 started
+        expect(island.yard.filter((p) => p.started)).toHaveLength(3);
+
+        expect(() => {
+            swapProduction(game, 0, 0, 3, 0);
+        }).toThrow(/At most 3/);
+        // moving the head down is refused too when the item behind it has not started
+        swapProduction(game, 0, 0, 3, 1);
+        expect(island.yard.map((p) => p.started)).toEqual([true, false, true, true]);
+        expect(() => {
+            swapProduction(game, 0, 0, 0, 3);
+        }).toThrow(/At most 3/);
+        // started items can still be reordered
+        swapProduction(game, 0, 0, 2, 0);
+        expect(island.yard.filter((p) => p.started)).toHaveLength(3);
+    });
+
+    it("refuses an index outside the yard", () => {
+        const { game } = shipyard();
+        enqueueShipOrder(game, 0, 0, ShipType.APICOPTER);
+        expect(() => {
+            swapProduction(game, 0, 0, 3, 0);
+        }).toThrow("There is no construction at this place in the yard");
+    });
+});
+
+describe("pausing a production", () => {
+    it("pauses a started item whose required building is lost, and resumes it when rebuilt", () => {
+        const { game, island } = shipyard();
+        game.config.TIME_FACTOR = 1;
+        enqueueShipOrder(game, 0, 0, ShipType.APICOPTER);
+        tick(game);
+        const production = island.yard[0]!;
+        const progress = production.progress;
+        const workshop = island.placedBuildings.find((b) => b.type === BuildingType.WORKSHOP)!;
+
+        island.placedBuildings = island.placedBuildings.filter((b) => b !== workshop);
+        expect(isPaused(game, island, production)).toBe(true);
+        for (let i = 0; i < 10; i++) tick(game);
+        expect(production.progress).toBe(progress);
+
+        island.placedBuildings.push(workshop);
+        expect(isPaused(game, island, production)).toBe(false);
+        tick(game);
+        expect(production.progress).toBeGreaterThan(progress);
     });
 });

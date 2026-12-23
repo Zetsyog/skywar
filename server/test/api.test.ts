@@ -1,11 +1,11 @@
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { BuildingType, GameStatus } from "@skywar/common";
+import { BuildingType, GameStatus, ShipType } from "@skywar/common";
 import { createApp, type AppOptions } from "../src/app.ts";
-import { setStatus } from "../src/game.ts";
+import { getIsland, setStatus } from "../src/game.ts";
 import { GameManager } from "../src/gameManager.ts";
-import { createTestConfig } from "./helpers.ts";
+import { createTestConfig, placeFinished } from "./helpers.ts";
 
 interface Doc {
     data: {
@@ -46,8 +46,8 @@ async function get(path: string, headers: Record<string, string> = {}) {
     return { status: res.status, json: (await res.json()) as Doc };
 }
 
-async function post(path: string, body: unknown) {
-    const res = await fetch(base + path, {
+async function post(path: string, body: unknown, at = base) {
+    const res = await fetch(at + path, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: typeof body === "string" ? body : JSON.stringify(body),
@@ -143,6 +143,56 @@ describe("HTTP API: orders", () => {
         const { json } = await get("/game/0/island/0");
         const types = [...json.data.attributes.yard, ...json.data.attributes.placedBuildings].map((c) => c.type);
         expect(types).toContain(BuildingType.FIELD);
+    });
+});
+
+describe("HTTP API: yard", () => {
+    /** A fresh game whose island 0 has a townhall, a workshop and a field, and people */
+    async function yardServer() {
+        const started = await startServer();
+        const island = getIsland(started.manager.getGame(0)!, 0)!;
+        placeFinished(island, BuildingType.TOWNHALL, 30, 30);
+        placeFinished(island, BuildingType.WORKSHOP, 26, 26);
+        placeFinished(island, BuildingType.FIELD, 24, 24);
+        island.population = 10;
+        return { ...started, island };
+    }
+
+    it("queues several ships, cancels a stack and reorders the yard", async () => {
+        const { server: yard, base: at, island } = await yardServer();
+        try {
+            const order = { kind: "ship", islandId: 0, type: "apicopter", count: 3 };
+            expect((await post("/game/0/build", order, at)).status).toBe(200);
+            expect(island.yard).toHaveLength(3);
+
+            const swap = await post("/game/0/yard/swap", { islandId: 0, index: 2, dest: 0 }, at);
+            expect(swap.status).toBe(200);
+            expect(island.yard.filter((p) => p.started)).toHaveLength(2);
+
+            const cancel = await post("/game/0/yard/cancel", { islandId: 0, index: 2, group: true }, at);
+            expect(cancel.status).toBe(200);
+            expect(island.yard.map((p) => p.type)).toEqual([ShipType.APICOPTER, ShipType.APICOPTER]);
+        } finally {
+            yard.close();
+        }
+    });
+
+    it("validates the bodies", async () => {
+        for (const [path, body] of [
+            ["/game/0/yard/cancel", { islandId: 0 }],
+            ["/game/0/yard/swap", { islandId: 0, index: -1, dest: 0 }],
+            ["/game/0/build", { kind: "ship", islandId: 0, type: "apicopter", count: 0 }],
+        ] as const) {
+            const res = await post(path, body);
+            expect(res.status).toBe(400);
+            expect(res.json.errors[0]?.title).toBe("Invalid request body");
+        }
+    });
+
+    it("reports a refused cancel as 400", async () => {
+        const res = await post("/game/0/yard/cancel", { islandId: 0, index: 50 });
+        expect(res.status).toBe(400);
+        expect(res.json.errors[0]?.detail).toMatch(/no construction/);
     });
 });
 

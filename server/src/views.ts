@@ -5,7 +5,8 @@
 import type { DataConstruct, Fleet, GameInfo, IslandInfo, PlayerInfo } from "@skywar/common";
 import { ownedIslands, ownerOf } from "./game.ts";
 import {
-    availableConstructions,
+    constructionOrders,
+    isPaused,
     islandIncome,
     islandModifiers,
     maxUnits,
@@ -41,7 +42,13 @@ function yardView(game: Game, island: Island): DataConstruct[] {
             const end = game.currentTime + Math.ceil((1 - p.progress) * duration);
             counter = { start: end - duration, end };
         }
-        const construct: DataConstruct = { type: p.type, counter };
+        const construct: DataConstruct = {
+            type: p.type,
+            counter,
+            started: p.started,
+            paused: isPaused(game, island, p),
+            progress: p.progress,
+        };
         if (p.kind === "building") {
             construct.x = p.x;
             construct.y = p.y;
@@ -68,7 +75,7 @@ export function fullIslandView(game: Game, island: Island): IslandInfo {
             attack,
             defense,
             grid: island.grid,
-            availableConstructions: owner ? availableConstructions(owner, island) : [],
+            availableConstructions: owner ? constructionOrders(game, owner, island) : [],
             placedBuildings: island.placedBuildings.map((b) => ({ ...b })),
             fleet: fleetView(island),
             owner: owner ? playerInfo(owner) : null,
