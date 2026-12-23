@@ -1,11 +1,16 @@
-import { getBuildingDef, IslandNewsKind, type Income, type IslandModifier } from "@skywar/common";
+import { BuildingType, getBuildingDef, IslandNewsKind, type Income, type IslandModifier } from "@skywar/common";
+import { hasBuilding } from "../island.ts";
 import { getLogger } from "../logger.ts";
 import type { Game, GameConfig, Island, Player } from "../state.ts";
+import { extraIncome } from "./effects.ts";
 
 const logger = getLogger("economy");
 
 /** Used as "never" for durations expressed in ticks */
 export const NEVER = 1_000_000_000;
+
+/** Food added by a Windmill for each Field on its island (archive/com/Race0.hx WindMill.BONUS) */
+export const WINDMILL_FIELD_FOOD = 2;
 
 /**
  * @returns the length of a cycle in ticks (the original TICK = 10 × TIME_FACTOR), at least 1
@@ -22,7 +27,9 @@ export function isCycleTick(game: Game): boolean {
 }
 
 /**
- * Food, attack, defense and view granted by the island's finished buildings
+ * Food, attack, defense and view granted by the island's finished buildings.
+ * A Windmill adds food per Field: derived here, where the original updated it
+ * in WindMill.built / destroyed and Field.built / destroyed.
  */
 export function islandModifiers(island: Island): IslandModifier {
     const total: IslandModifier = { food: 0, attack: 0, defense: 0, view: 0 };
@@ -35,15 +42,20 @@ export function islandModifiers(island: Island): IslandModifier {
         total.defense += mod.defense;
         total.view += mod.view;
     }
+    if (hasBuilding(island, BuildingType.WINDMILL)) {
+        const fields = island.placedBuildings.filter((b) => b.type === BuildingType.FIELD && b.progress >= 1).length;
+        total.food += fields * WINDMILL_FIELD_FOOD;
+    }
     return total;
 }
 
 /**
- * Resources produced by the island every cycle
+ * Resources produced by the island every cycle for its owner: the table income
+ * of its finished buildings plus their effects (effects.ts)
  */
-export function islandIncome(island: Island): Income {
+export function islandIncome(owner: Player, island: Island): Income {
     // TODO(phase-5): player modifiers
-    const income: Income = { material: 0, ether: 0 };
+    const income = extraIncome(owner, island);
     for (const building of island.placedBuildings) {
         if (building.progress < 1) continue;
         const def = getBuildingDef(building.type);
@@ -90,7 +102,7 @@ export function populationBuildBonus(people: number): number {
  */
 export function produceIncome(game: Game, owner: Player, island: Island) {
     const { config } = game;
-    const income = islandIncome(island);
+    const income = islandIncome(owner, island);
     owner.material = Math.min(owner.material + income.material, config.MAX_RESOURCE);
     owner.ether = Math.min(owner.ether + income.ether, config.MAX_RESOURCE);
 }

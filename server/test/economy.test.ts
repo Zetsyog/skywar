@@ -20,20 +20,20 @@ const quarry = getBuildingDef(BuildingType.QUARRY)!;
 
 describe("island income", () => {
     it("adds the income of every finished building", () => {
-        const { island } = setupGame();
+        const { player, island } = setupGame();
         placeFinished(island, BuildingType.TOWNHALL, 12, 12);
         placeFinished(island, BuildingType.QUARRY, 20, 20);
-        expect(islandIncome(island)).toEqual({
+        expect(islandIncome(player, island)).toEqual({
             material: townhall.tickResources.material + quarry.tickResources.material,
             ether: 0,
         });
     });
 
     it("ignores buildings under construction", () => {
-        const { island } = setupGame();
+        const { player, island } = setupGame();
         placeFinished(island, BuildingType.TOWNHALL, 12, 12);
         island.placedBuildings[0]!.progress = 0.99;
-        expect(islandIncome(island)).toEqual({ material: 0, ether: 0 });
+        expect(islandIncome(player, island)).toEqual({ material: 0, ether: 0 });
         expect(islandModifiers(island).food).toBe(0);
     });
 
