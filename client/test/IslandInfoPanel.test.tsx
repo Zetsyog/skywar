@@ -209,6 +209,12 @@ describe("IslandInfoPanel", () => {
         expect(items[2]).toHaveTextContent(/An inhabitant starved$/);
     });
 
+    it("names the player who colonised the island", async () => {
+        renderPanel({ islandInfo: islandInfo({ events: [{ tick: 4, kind: IslandNewsKind.COLONIZE, playerId: 0 }] }) });
+        await userEvent.click(screen.getByRole("img", { name: "Activity" }));
+        expect(document.querySelector(".news li")).toHaveTextContent(/Tester takes control of the island$/);
+    });
+
     it("says when nothing happened yet", async () => {
         renderPanel();
         await userEvent.click(screen.getByRole("img", { name: "Activity" }));

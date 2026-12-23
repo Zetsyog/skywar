@@ -380,6 +380,8 @@ export enum IslandNewsKind {
     STARVATION = "starvation",
     NEW_BUILDING = "new_building",
     NEW_SHIP = "new_ship",
+    /** A player landed a colonist and took the island */
+    COLONIZE = "colonize",
 }
 
 interface IslandNewsBase {
@@ -401,10 +403,16 @@ export interface NewShipNews extends IslandNewsBase {
     ship: ShipType;
 }
 
+export interface ColonizeNews extends IslandNewsBase {
+    kind: IslandNewsKind.COLONIZE;
+    /** The new owner */
+    playerId: number;
+}
+
 /**
  * Something that happened on an island, shown to its owner (`_NewsType` in archive/com/Datas.hx)
  */
-export type IslandNews = StarvationNews | NewBuildingNews | NewShipNews;
+export type IslandNews = StarvationNews | NewBuildingNews | NewShipNews | ColonizeNews;
 
 /**
  * Information about an island

@@ -10,6 +10,7 @@ export * from "./buildings.ts";
 export * from "./economy.ts";
 export * from "./effects.ts";
 export * from "./errors.ts";
+export * from "./fleet.ts";
 export * from "./placement.ts";
 export * from "./production.ts";
 export * from "./travel.ts";

@@ -10,6 +10,7 @@ import {
     type DataConstruct,
     type IslandInfo,
     type IslandNews,
+    type PlayerInfo,
     type ShipType,
     type Tile,
 } from "@skywar/common";
@@ -201,7 +202,7 @@ function YardList({
     );
 }
 
-function newsText(news: IslandNews): string {
+function newsText(news: IslandNews, players: readonly PlayerInfo[]): string {
     switch (news.kind) {
         case IslandNewsKind.STARVATION:
             return "An inhabitant starved";
@@ -209,6 +210,11 @@ function newsText(news: IslandNews): string {
             return `${constructionName(news.building)} built`;
         case IslandNewsKind.NEW_SHIP:
             return `${constructionName(news.ship)} built`;
+        case IslandNewsKind.COLONIZE: {
+            // Lang.hx COLONIZE
+            const name = players.find((p) => p.id === news.playerId)?.name ?? "A player";
+            return `${name} takes control of the island`;
+        }
     }
 }
 
@@ -225,7 +231,7 @@ function NewsList({ events }: { events: IslandNews[] }) {
                 .map(({ news, key }) => (
                     <li key={key}>
                         <time>{new Date(startTime + news.tick * tickDuration * 1000).toLocaleTimeString()}</time>{" "}
-                        {newsText(news)}
+                        {newsText(news, gameInfo.attributes.players)}
                     </li>
                 ))}
         </ul>

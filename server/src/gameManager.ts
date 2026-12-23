@@ -224,7 +224,7 @@ export class GameManager {
 }
 
 /**
- * Dev-only bootstrap: fake players, player 0 owns island 0 with a fleet.
+ * Dev-only bootstrap: fake players, player 0 owns island 0 with a fleet and a colonist.
  */
 function seedDevGame(game: Game) {
     for (let i = 0; i < 5; i++) {
@@ -233,7 +233,9 @@ function seedDevGame(game: Game) {
     attachIslandToPlayer(game, 0, 0);
     const home = getIsland(game, 0);
     if (home) {
-        // Fewer than a townhall's unit limit (20), so ships can be built once it stands
+        // 15 units, fewer than a townhall's unit limit (20), so ships can be built once it stands.
+        // The Balloon can colonise a free island.
         for (let i = 0; i < 10; i++) addShipToIsland(game, home, ShipType.APICOPTER);
+        addShipToIsland(game, home, ShipType.BALLOON);
     }
 }

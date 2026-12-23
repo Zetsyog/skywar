@@ -33,13 +33,12 @@ describe("game manager", () => {
         expect(m.getGame(2)).toBeUndefined();
     });
 
-    it("seeds a dev game with players, a home island and a fleet", () => {
+    it("seeds a dev game with players, a home island, a fleet and a colonist", () => {
         const game = manager().startGame("dev", { devSeed: true });
         expect(game.players).toHaveLength(5);
         expect(game.islands[0]!.ownerId).toBe(0);
         const units = game.islands[0]!.fleets[0]!.units;
-        expect(units).toHaveLength(10);
-        expect(units.every((u) => u.type === ShipType.APICOPTER)).toBe(true);
+        expect(units.map((u) => u.type)).toEqual([...Array<ShipType>(10).fill(ShipType.APICOPTER), ShipType.BALLOON]);
     });
 
     it("only advances games that are being played", () => {

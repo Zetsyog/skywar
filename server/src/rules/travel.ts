@@ -20,6 +20,7 @@ import { addUnits, hasBuilding, removeUnits } from "../island.ts";
 import { getLogger } from "../logger.ts";
 import type { Game, GameConfig, Island, Player, Travel, Unit } from "../state.ts";
 import { GameRuleError } from "./errors.ts";
+import { colonize, isColonist, requireIsland, requirePlayer, stationedUnits } from "./fleet.ts";
 import { unitStats } from "./units.ts";
 
 const logger = getLogger("travel");
@@ -53,18 +54,6 @@ export function travelTime(
     return travelDuration(mapDistance(from, to), arrivalSpeed(speed, toOwnWatchTower), travelTicksPerUnit(game.config));
 }
 
-function requireIsland(game: Game, id: number): Island {
-    const island = getIsland(game, id);
-    if (!island) throw new GameRuleError("Island not found");
-    return island;
-}
-
-function requirePlayer(game: Game, id: number): Player {
-    const player = getPlayer(game, id);
-    if (!player) throw new GameRuleError("Player not found");
-    return player;
-}
-
 /**
  * @returns the travel, if it is the player's
  * @throws GameRuleError otherwise (`TRAVEL_NOT_FOUND`)
@@ -73,24 +62,6 @@ function ownTravel(game: Game, playerId: number, travelId: number): Travel {
     const travel = game.travels.find((t) => t.id === travelId);
     if (travel?.ownerId !== playerId) throw new GameRuleError("Travel not found");
     return travel;
-}
-
-/**
- * Check that the player may send these units from this island (`StartTravel` errors
- * UNIT_NOT_FOUND, UNIT_IS_TRAVELING, UNIT_NOT_THERE, NO_UNIT_SELECTED).
- * @throws GameRuleError if one is not there
- */
-export function checkStationedUnits(game: Game, playerId: number, island: Island, unitIds: readonly number[]) {
-    if (unitIds.length === 0) throw new GameRuleError("Select at least one unit");
-    if (new Set(unitIds).size !== unitIds.length) throw new GameRuleError("A unit is selected twice");
-    const own = new Set(island.fleets.find((f) => f.ownerId === playerId)?.units.map((u) => u.id));
-    for (const id of unitIds) {
-        if (own.has(id)) continue;
-        if (game.travels.some((t) => t.ownerId === playerId && t.units.some((u) => u.id === id))) {
-            throw new GameRuleError(`Unit ${id.toString()} is travelling`);
-        }
-        throw new GameRuleError(`Unit ${id.toString()} is not one of your units on this island`);
-    }
 }
 
 /**
@@ -110,15 +81,11 @@ export function startTravel(
     const player = requirePlayer(game, playerId);
     const island = requireIsland(game, islandId);
     const dest = requireIsland(game, destId);
-    checkStationedUnits(game, player.id, island, unitIds);
+    const units = stationedUnits(game, player.id, island, unitIds);
     if (dest.id === island.id) throw new GameRuleError("The fleet is already on this island");
 
     // TODO(phase-7): FleetAttribute.LAUNCHED for Hoplites and Goliaths leaving an island with a Golem launcher
     const attributes: FleetAttribute[] = [];
-    const selected = new Set(unitIds);
-    const units = island.fleets
-        .flatMap((f) => (f.ownerId === player.id ? f.units : []))
-        .filter((u) => selected.has(u.id));
     const range = fleetRange(fleetMembers(player, units, attributes), player.technologies);
     const distance = mapDistance(island, dest);
     if (distance > range) {
@@ -216,22 +183,30 @@ function station(game: Game, travel: Travel, island: Island) {
 }
 
 /**
+ * Land the fleet's first colonist on the free island it reached (Resolver.doColonization)
+ */
+function autoColonize(game: Game, travel: Travel, island: Island) {
+    if (island.ownerId !== null) return;
+    const owner = getPlayer(game, travel.ownerId);
+    const colonist = owner && travel.units.find((u) => isColonist(owner, u));
+    if (owner && colonist) colonize(game, owner, island, [colonist]);
+}
+
+/**
  * A fleet reaches its destination:
  * - on its owner's island, it joins the fleet there;
  * - on an occupied island, it fights. If it does not win, it goes back to its origin while
  *   the owner still holds it, and otherwise stays there, so it does not fly back and forth.
  *   A continuous attack (not oneShot) should fight again every cycle: until Phase 3 there is
  *   no fight to win, so both kinds go back;
- * - on a free island, it stays there.
+ * - on a free island, it stays there. With auto-colonise, its first colonist lands.
  */
 function arrive(game: Game, travel: Travel) {
     const island = getIsland(game, travel.destId);
-    if (!island)
-        throw new Error(
-            `travel ${travel.id.toString()} goes to island ${travel.destId.toString()}, which does not exist`,
-        );
+    if (!island) throw new Error(`travel ${travel.id.toString()} goes to an island that does not exist`);
     if (island.ownerId === travel.ownerId || !isOccupied(island, travel.ownerId)) {
         station(game, travel, island);
+        if (travel.options.autoColonize) autoColonize(game, travel, island);
         return;
     }
     const won = resolveFight(game, travel, island);
