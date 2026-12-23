@@ -7,6 +7,7 @@ export default defineConfig({
     ssr: { resolve: { conditions: ["source"] } },
     test: {
         include: ["test/**/*.test.{ts,tsx}"],
-        environment: "node",
+        environment: "happy-dom",
+        setupFiles: ["test/setup.ts"],
     },
 });
