@@ -67,7 +67,7 @@ function QueuedConstruct({ construct }: { construct: DataConstruct }) {
 
     return (
         <div className={"construct" + (waiting ? " waiting" : "")}>
-            <img className="bg" src={asset("ui/race0/panel/cadre_chantier.png")} />
+            <img className="bg" alt="" src={asset("ui/race0/panel/cadre_chantier.png")} />
             <span className="time-left">{formatDuration(ms)}</span>
             <div className="progress-bar"></div>
         </div>
@@ -125,7 +125,7 @@ export function IslandInfoPanel({
         );
     }
 
-    const tab = (id: string, value: Panel, image: string) => (
+    const tab = (id: string, value: Panel, image: string, label: string) => (
         <li
             id={id}
             className={currentPanel === value ? "active" : ""}
@@ -133,7 +133,7 @@ export function IslandInfoPanel({
                 changePanel(value);
             }}
         >
-            <img src={asset(`ui/race0/panel/${image}`)} />
+            <img alt={label} src={asset(`ui/race0/panel/${image}`)} />
         </li>
     );
 
@@ -147,9 +147,9 @@ export function IslandInfoPanel({
                 <li id="defense">{islandInfo.attributes.defense}</li>
             </ul>
             <ul className="nav-panel">
-                {tab("activity", "activity", "yard_activity.png")}
-                {tab("ship", "ship", "yard_ship.png")}
-                {tab("yard", "queue", "yard_building.png")}
+                {tab("activity", "activity", "yard_activity.png", "Activity")}
+                {tab("ship", "ship", "yard_ship.png", "Ships")}
+                {tab("yard", "queue", "yard_building.png", "Yard")}
             </ul>
             <div className="yard-content">{panel}</div>
         </div>

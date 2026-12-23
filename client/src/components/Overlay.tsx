@@ -8,6 +8,7 @@ function NavigationButton({ name }: { name: Screen }) {
     return (
         <button
             id={`nav-main-${name}`}
+            aria-label={name}
             className={classNames.join(" ")}
             onClick={() => {
                 setCurrentScreen(name);
@@ -49,16 +50,16 @@ export function Overlay() {
     return (
         <div id="overlay">
             <div id="topbar">
-                <img src={asset("ui/race0/border/top.png")} />
+                <img alt="" src={asset("ui/race0/border/top.png")} />
             </div>
             <div id="sidebar-left">
-                <img src={asset("ui/race0/border/left.png")} />
+                <img alt="" src={asset("ui/race0/border/left.png")} />
             </div>
             <div id="sidebar-right">
-                <img src={asset("ui/race0/border/right.png")} />
+                <img alt="" src={asset("ui/race0/border/right.png")} />
             </div>
             <div id="bottombar">
-                <img src={asset("ui/race0/border/bot.png")} />
+                <img alt="" src={asset("ui/race0/border/bot.png")} />
                 <NavigationBar />
                 <ResourceIndicator amount={resources.material} id="materials-indicator" />
                 <ResourceIndicator amount={resources.ether} id="ether-indicator" />

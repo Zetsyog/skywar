@@ -17,8 +17,8 @@ export function ConstructionOrderBtn({
                 onSelect(order);
             }}
         >
-            <img className="cadre" src={asset("ui/race0/panel/cadre_construction.png")} />
-            <img className="img" src={img} />
+            <img className="cadre" alt="" src={asset("ui/race0/panel/cadre_construction.png")} />
+            <img className="img" alt={order.type} src={img} />
             <ul className="cost">
                 {order.cost.material > 0 && (
                     <li className="material">

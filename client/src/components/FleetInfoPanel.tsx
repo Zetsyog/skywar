@@ -6,7 +6,7 @@ function ShipIcon({ unit, selected, onClick }: { unit: Unit; selected: boolean; 
     const lifeProgress = unit.maxLife > 0 ? unit.life / unit.maxLife : 0;
     return (
         <div className={"ship-icon" + (selected ? " selected" : "")} onClick={onClick}>
-            <img className="icon" src={asset(`ship/square/${unit.type}.png`)} />
+            <img className="icon" alt={unit.type} src={asset(`ship/square/${unit.type}.png`)} />
             <div className="life-bar">
                 <div className="progress" style={{ width: `${lifeProgress * 100}%` }}></div>
                 <span className="life-bar-text">{`${unit.life} / ${unit.maxLife}`}</span>
