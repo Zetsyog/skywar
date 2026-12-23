@@ -13,7 +13,7 @@
     "scripts": {
         "build": "tsc -p tsconfig.build.json",
         "typecheck": "tsc -p tsconfig.build.json --noEmit && tsc -p tsconfig.json",
-        "test": "vitest run"
+        "test": "vitest run --coverage"
     },
     "dependencies": {
         "ts-json-api": "^1.2.0",

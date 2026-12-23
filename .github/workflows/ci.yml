@@ -14,9 +14,47 @@ jobs:
             - uses: DeterminateSystems/magic-nix-cache-action@main
             - name: Install dependencies
               run: nix develop -c npm ci
-            - name: Typecheck, lint, test
+            - name: Typecheck, lint, test with coverage
               run: nix develop -c npm run check
             - name: Format
               run: nix develop -c npm run format:check
             - name: Build
               run: nix develop -c npm run build
+
+    e2e:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: DeterminateSystems/nix-installer-action@main
+            - uses: DeterminateSystems/magic-nix-cache-action@main
+            - name: Install dependencies
+              run: nix develop -c npm ci
+            - name: End-to-end tests (Chromium from the devshell)
+              run: nix develop -c npm run test:e2e
+            - name: Upload the report
+              if: failure()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: playwright-report
+                  path: |
+                      playwright-report/
+                      test-results/
+                  retention-days: 7
+
+    commits:
+        if: github.event_name == 'pull_request'
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+            - uses: DeterminateSystems/nix-installer-action@main
+            - uses: DeterminateSystems/magic-nix-cache-action@main
+            - name: Install dependencies
+              run: nix develop -c npm ci
+            - name: Check commit messages (Conventional Commits)
+              run: >-
+                  nix develop -c npx commitlint
+                  --from ${{ github.event.pull_request.base.sha }}
+                  --to ${{ github.event.pull_request.head.sha }}
+                  --verbose
