@@ -45,7 +45,7 @@ export function unitCost(type: ShipType): number {
 }
 
 /**
- * @returns the units of a player: its ships, plus the ships being built.
+ * @returns the units of a player: its ships, stationed or travelling, plus the ships being built.
  * As in the original, a ship counts from the moment its production starts (Yard.startNextProduction).
  */
 export function playerUnits(game: Game, player: Player): number {
@@ -53,7 +53,10 @@ export function playerUnits(game: Game, player: Player): number {
     for (const island of game.islands) {
         for (const unit of fleetOf(island, player.id)?.units ?? []) units += unitCost(unit.type);
     }
-    // TODO(phase-2): units travelling
+    for (const travel of game.travels) {
+        if (travel.ownerId !== player.id) continue;
+        for (const unit of travel.units) units += unitCost(unit.type);
+    }
     for (const island of ownedIslands(game, player.id)) {
         for (const production of island.yard) {
             if (production.kind === "ship" && production.started) units += unitCost(production.type);

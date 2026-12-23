@@ -2,11 +2,18 @@ import { describe, expect, it } from "vitest";
 import {
     FleetAttribute,
     ShipCapacityType,
+    ShipStatus,
     ShipType,
     Technology,
+    arrivalSpeed,
     effectiveShipStats,
+    fleetRange,
+    fleetSpeed,
     getShipDef,
     hasCapacity,
+    mapDistance,
+    travelDuration,
+    type FleetMember,
     type ShipDef,
     type ShipStats,
 } from "../src/index.ts";
@@ -129,5 +136,71 @@ describe("hasCapacity", () => {
         const balloon = effectiveShipStats(getShipDef(S.BALLOON)!, []);
         expect(hasCapacity(balloon, Cap.COLONIZATION)).toBe(true);
         expect(hasCapacity(balloon, Cap.STEALTH)).toBe(false);
+    });
+});
+
+function member(type: ShipType, technologies: Technology[] = [], status: ShipStatus[] = []): FleetMember {
+    return { type, status, ...effectiveShipStats(getShipDef(type)!, technologies) };
+}
+
+describe("fleetRange", () => {
+    it("is the shortest range of the fleet", () => {
+        // Apicopter 300, Drakkar 400
+        expect(fleetRange([member(S.APICOPTER), member(S.DRAKKAR)], [])).toBe(300);
+    });
+
+    it("is 0 for no unit", () => {
+        expect(fleetRange([], [])).toBe(0);
+    });
+
+    it("lets Balloons and Bombers use the best range of the fleet with WINCH", () => {
+        // Balloon 300, Ghost 600, Drakkar 400
+        const units = [member(S.BALLOON), member(S.GHOST), member(S.DRAKKAR)];
+        expect(fleetRange(units, [])).toBe(300);
+        expect(fleetRange(units, [T.WINCH])).toBe(400);
+    });
+});
+
+describe("fleetSpeed", () => {
+    it("is the speed of the slowest unit", () => {
+        expect(fleetSpeed([member(S.APICOPTER), member(S.DRAKKAR)], [])).toBe(100);
+    });
+
+    it("is 0 for no unit", () => {
+        expect(fleetSpeed([], [])).toBe(0);
+    });
+
+    it("halves the speed of a unit with Parasite", () => {
+        expect(fleetSpeed([member(S.CONDOR, [], [ShipStatus.PARASITE])], [])).toBe(150);
+        expect(fleetSpeed([member(S.CONDOR, [], [ShipStatus.POISON])], [])).toBe(300);
+    });
+
+    it("lets Balloons and Bombers use the best speed of the fleet with WINCH", () => {
+        // Bomber 100, Condor 300, Harpie 200
+        const units = [member(S.BOMBER), member(S.CONDOR), member(S.HARPIE)];
+        expect(fleetSpeed(units, [])).toBe(100);
+        expect(fleetSpeed(units, [T.WINCH])).toBe(200);
+    });
+});
+
+describe("travel time", () => {
+    it("is faster towards one's own island with a Watch tower", () => {
+        expect(arrivalSpeed(100, true)).toBe(130);
+        expect(arrivalSpeed(155, true)).toBe(201);
+        expect(arrivalSpeed(100, false)).toBe(100);
+    });
+
+    it("is distance / speed × ticks per unit, rounded, at least 1", () => {
+        expect(travelDuration(200, 100, 30)).toBe(60);
+        expect(travelDuration(250, 300, 3)).toBe(3);
+        expect(travelDuration(1, 300, 3)).toBe(1);
+    });
+
+    it("refuses a fleet without speed", () => {
+        expect(() => travelDuration(100, 0, 30)).toThrow("a fleet without speed cannot travel");
+    });
+
+    it("measures straight distances on the map", () => {
+        expect(mapDistance({ x: 10, y: 20 }, { x: 40, y: 60 })).toBe(50);
     });
 });

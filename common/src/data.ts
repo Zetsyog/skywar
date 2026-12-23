@@ -524,6 +524,21 @@ export interface FleetInfo {
 }
 
 /**
+ * What a travelling fleet does when it arrives (`FleetStatus` in archive/com/Datas.hx)
+ */
+export interface TravelOptions {
+    /**
+     * One way ("aller simple"): the fleet comes back if the island is occupied. Otherwise
+     * ("aller retour") it attacks again every cycle while the island is occupied.
+     */
+    oneShot: boolean;
+    /** A colonist lands on the destination if nobody holds it */
+    autoColonize: boolean;
+    /** Building categories to hit first, in order (used by the fights, Phase 3) */
+    priorities: BuildingCategory[];
+}
+
+/**
  * Bounding box of the non-void tiles of an island grid
  */
 export function getMinMaxGrid(grid: Grid): { min: { x: number; y: number }; max: { x: number; y: number } } {

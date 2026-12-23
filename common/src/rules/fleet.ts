@@ -3,7 +3,7 @@
  * technologies and by the fleet's attributes. Units do not store them, so a
  * new technology applies at once to every unit.
  */
-import { FleetAttribute, ShipCapacityType, ShipType, Technology, type ShipCapacity } from "../data.ts";
+import { FleetAttribute, ShipCapacityType, ShipStatus, ShipType, Technology, type ShipCapacity } from "../data.ts";
 import type { ShipDef } from "./types.ts";
 
 /** archive/com/ShipLogic.hx */
@@ -150,4 +150,76 @@ export function effectiveShipStats(
  */
 export function hasCapacity(stats: ShipStats, kind: ShipCapacityType): boolean {
     return stats.capacities.some((c) => c.kind === kind);
+}
+
+/** Speed multiplier towards one's own island with a Watch tower (archive/com/GamePlay.hx WATCH_TOWER_COEF) */
+export const WATCH_TOWER_COEF = 1.3;
+
+/** What the fleet rules need to know about a unit: its type, statuses and effective speed and range */
+export interface FleetMember {
+    type: ShipType;
+    status: readonly ShipStatus[];
+    speed: number;
+    range: number;
+}
+
+/** Ships that WINCH lets keep up with the best ship of their fleet */
+const WINCHED: readonly ShipType[] = [S.BALLOON, S.BOMBER];
+
+/** @returns the best value of the fleet for WINCHED ships when the owner has WINCH, otherwise the unit's own */
+function withWinch(
+    units: readonly FleetMember[],
+    technologies: readonly Technology[],
+    value: (unit: FleetMember) => number,
+): number[] {
+    const hasWinch = technologies.includes(Technology.WINCH);
+    const fleetBest = Math.max(0, ...units.map(value));
+    return units.map((unit) => (hasWinch && WINCHED.includes(unit.type) ? fleetBest : value(unit)));
+}
+
+/**
+ * @returns how far the fleet can fly: its shortest range, 0 for no unit.
+ * With WINCH, Balloons and Bombers have the best range of the fleet
+ * (archive/client/jeu/src/inter/pan/Fleet.hx getRanges).
+ */
+export function fleetRange(units: readonly FleetMember[], technologies: readonly Technology[]): number {
+    if (units.length === 0) return 0;
+    const range = (u: FleetMember) => u.range;
+    return Math.min(...withWinch(units, technologies, range));
+}
+
+/**
+ * @returns the fleet's speed: the speed of its slowest unit, 0 for no unit. Parasite
+ * halves a unit's speed. With WINCH, Balloons and Bombers have the best speed of the
+ * fleet (archive/client/jeu/src/inter/pan/Fleet.hx getSpeeds).
+ */
+export function fleetSpeed(units: readonly FleetMember[], technologies: readonly Technology[]): number {
+    if (units.length === 0) return 0;
+    const speed = (u: FleetMember) => (u.status.includes(ShipStatus.PARASITE) ? Math.round(u.speed / 2) : u.speed);
+    return Math.min(...withWinch(units, technologies, speed));
+}
+
+/**
+ * @returns the speed of a fleet towards an island: faster towards one's own island with
+ * a Watch tower (archive/client/jeu/src/inter/Map.hx rollOverMove)
+ */
+export function arrivalSpeed(speed: number, toOwnWatchTower: boolean): number {
+    return toOwnWatchTower ? Math.floor(speed * WATCH_TOWER_COEF) : speed;
+}
+
+/**
+ * @returns the length of a travel in ticks, at least 1 (archive/com/Tools.hx getTravelTime).
+ * `ticksPerUnit` is the ticks to fly one distance unit at speed 1: a cycle in ticks
+ * times TRAVEL_TIME_RATIO, given by the server.
+ */
+export function travelDuration(distance: number, speed: number, ticksPerUnit: number): number {
+    if (speed <= 0) throw new Error("a fleet without speed cannot travel");
+    return Math.max(1, Math.round((distance / speed) * ticksPerUnit));
+}
+
+/**
+ * @returns the distance between two points of the world map
+ */
+export function mapDistance(a: { x: number; y: number }, b: { x: number; y: number }): number {
+    return Math.hypot(b.x - a.x, b.y - a.y);
 }

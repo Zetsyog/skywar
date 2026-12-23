@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BuildingType, GameStatus, ShipType, Tile } from "@skywar/common";
 import { setStatus, withRng } from "../src/game.ts";
 import { GameManager } from "../src/gameManager.ts";
-import { enqueueBuildingOrder, enqueueShipOrder, tick } from "../src/rules/index.ts";
+import { enqueueBuildingOrder, enqueueShipOrder, startTravel, tick } from "../src/rules/index.ts";
 import type { Game } from "../src/state.ts";
 import { createTestConfig } from "./helpers.ts";
 
@@ -37,6 +37,24 @@ describe("game state", () => {
         }
         expect(comparable(copy)).toEqual(comparable(game));
         expect(game.islands[0]!.yard.length + game.islands[0]!.placedBuildings.length).toBeGreaterThan(0);
+    });
+
+    it("survives a JSON round trip halfway through a travel", () => {
+        const game = devGame();
+        game.config.TIME_FACTOR = 1;
+        const [home, dest] = game.islands;
+        dest!.x = home!.x + 200;
+        dest!.y = home!.y;
+        const units = home!.fleets[0]!.units.slice(0, 3).map((u) => u.id);
+        startTravel(game, 0, home!.id, units, dest!.id, { oneShot: true, autoColonize: false, priorities: [] });
+        for (let i = 0; i < 10; i++) tick(game);
+
+        const copy = roundTrip(game);
+        expect(comparable(copy)).toEqual(comparable(game));
+        for (const g of [game, copy]) for (let i = 0; i < 30; i++) tick(g);
+        expect(comparable(copy)).toEqual(comparable(game));
+        expect(game.travels).toEqual([]);
+        expect(dest!.fleets[0]!.units.map((u) => u.id)).toEqual(units);
     });
 
     it("carries the random sequence across a save and restore", () => {

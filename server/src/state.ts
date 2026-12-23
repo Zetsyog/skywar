@@ -10,6 +10,7 @@ import type seedrandom from "seedrandom";
 import type {
     BuildingType,
     Cost,
+    FleetAttribute,
     GameStatus,
     IslandNews,
     PlacedBuilding,
@@ -20,6 +21,7 @@ import type {
     ShipType,
     Technology,
     Tile,
+    TravelOptions,
 } from "@skywar/common";
 
 export interface GameConfig {
@@ -57,7 +59,7 @@ export function createConfig(overrides: Partial<GameConfig> = {}): GameConfig {
         TIME_UNITS_PER_CYCLE: 10,
         BUILDING_BTIME_RATIO: 1.0,
         SHIP_BTIME_RATIO: 1.0,
-        TRAVEL_TIME_RATIO: 1.0,
+        TRAVEL_TIME_RATIO: 3,
         SEARCH_TIME_RATIO: 1.0,
         POPULATION_GROW_TIME_RATIO: 1.0,
         START_MATERIAL: 100,
@@ -107,6 +109,28 @@ export interface Unit {
 export interface Fleet {
     ownerId: number;
     units: Unit[];
+}
+
+/**
+ * A fleet flying between two islands (`db.Travel`, `DataTravel` in archive/com/Datas.hx).
+ * Its units are in no island fleet while it flies.
+ */
+export interface Travel {
+    /** Unique in its game */
+    id: number;
+    ownerId: number;
+    units: Unit[];
+    /** Island the fleet was sent from: where it goes back when it turns back */
+    originId: number;
+    /** The current leg goes from startId to destId, from startTick to endTick */
+    startId: number;
+    destId: number;
+    startTick: number;
+    endTick: number;
+    /** On its way back to the origin: it cannot be cancelled */
+    isReturning: boolean;
+    options: TravelOptions;
+    attributes: FleetAttribute[];
 }
 
 interface ProductionBase {
@@ -175,6 +199,8 @@ export interface Game {
     currentTime: number;
     nextUnitId: number;
     nextBuildingId: number;
+    nextTravelId: number;
     players: Player[];
     islands: Island[];
+    travels: Travel[];
 }

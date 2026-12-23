@@ -24,8 +24,10 @@ export function createGame(id: number, seed: string, config: GameConfig): Game {
         currentTime: 0,
         nextUnitId: 0,
         nextBuildingId: 0,
+        nextTravelId: 0,
         players: [],
         islands,
+        travels: [],
     };
 }
 
@@ -46,6 +48,10 @@ export function newUnitId(game: Game): number {
 
 export function newBuildingId(game: Game): number {
     return game.nextBuildingId++;
+}
+
+export function newTravelId(game: Game): number {
+    return game.nextTravelId++;
 }
 
 export function setStatus(game: Game, status: GameStatus) {
