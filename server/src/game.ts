@@ -1,5 +1,5 @@
 import seedrandom from "seedrandom";
-import { GameStatus, PlayerStatus, type GameEvent, type Race } from "@skywar/common";
+import { GameStatus, PlayerStatus, TECHNOLOGIES, type GameEvent, type Race } from "@skywar/common";
 import { getLogger } from "./logger.ts";
 import type { Game, GameConfig, Island, Player } from "./state.ts";
 import { generateWorld } from "./worldGenerator.ts";
@@ -112,7 +112,8 @@ export function ownedIslands(game: Game, playerId: number): Island[] {
 }
 
 /**
- * Add a player with the starting resources of the game's config
+ * Add a player with the starting resources of the game's config.
+ * Every technology of its race is queued, in the research screen order.
  */
 export function addPlayer(game: Game, name: string, race: Race): Player {
     const player: Player = {
@@ -126,7 +127,10 @@ export function addPlayer(game: Game, name: string, race: Race): Player {
         frags: 0,
         technologies: [],
         disabledTechnologies: [],
-        research: [],
+        research: TECHNOLOGIES.filter((def) => def.race === race).map((def) => ({
+            technology: def.type,
+            progress: 0,
+        })),
         researchModels: [],
     };
     game.players.push(player);

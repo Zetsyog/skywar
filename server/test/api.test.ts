@@ -439,7 +439,7 @@ describe("HTTP API: research", () => {
         const at = base + "/game/0";
         expect(await send(at, "PUT", "/research", { list: ["NOPE"] })).toBe(400);
         expect(await send(at, "PUT", "/research", { list: [Technology.DANGREN_HERITAGE] })).toBe(400);
-        expect(await send(at, "POST", "/research/swap", { a: 5, b: 6 })).toBe(400);
+        expect(await send(at, "POST", "/research/swap", { a: 100, b: 101 })).toBe(400);
         expect(await send(at, "POST", "/technology", { technology: Technology.SHIELDS, enabled: true })).toBe(400);
         expect(await send(at, "PUT", "/research/models", { models: [{ name: "", technologies: [] }] })).toBe(400);
     });

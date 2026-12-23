@@ -161,7 +161,8 @@ Leave the game. Your islands stay as they are, but nothing grows or is built the
 ### `PUT /game/:gid/research`
 
 Replace the research queue, first researched first. Each technology once, of your race and not yet known; one that
-stays in the queue keeps its progress.
+stays in the queue keeps its progress. A player starts with every technology of its race queued, in the order of
+the technology table.
 
 ```json
 { "list": ["shields", "vrille"] }

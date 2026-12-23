@@ -163,6 +163,8 @@ describe("island view", () => {
 describe("game view", () => {
     it("shows each player their own resources only", () => {
         const { game, owner, rival } = setup();
+        owner.research = [];
+        rival.research = [];
         expect(gameView(game, owner).attributes.playerResources).toEqual({
             material: owner.material,
             ether: 400,

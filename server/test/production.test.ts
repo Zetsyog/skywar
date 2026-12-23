@@ -322,6 +322,8 @@ function shipyard(material = 10_000, ether = 10_000) {
     placeFinished(setup.island, BuildingType.WORKSHOP, 26, 26);
     placeFinished(setup.island, BuildingType.WEAVER, 24, 24);
     setup.island.population = 10;
+    // no research completes during the test
+    setup.player.research = [];
     return setup;
 }
 

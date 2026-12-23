@@ -9,6 +9,7 @@ import {
     ShipStatus,
     ShipType,
     Technology,
+    TECHNOLOGIES,
 } from "@skywar/common";
 import { addPlayer, newUnitId } from "../src/game.ts";
 import { addUnits, fleetOf } from "../src/island.ts";
@@ -80,6 +81,14 @@ describe("research rate", () => {
 });
 
 describe("research queue", () => {
+    it("starts with every technology of the player's race, in the research screen order", () => {
+        const { game } = setupGame();
+        const dangren = addPlayer(game, "Dangren", Race.RACE1);
+        const expected = TECHNOLOGIES.filter((def) => def.race === Race.RACE1).map((def) => def.type);
+        expect(dangren.research.map((r) => r.technology)).toEqual(expected);
+        expect(dangren.research.every((r) => r.progress === 0)).toBe(true);
+    });
+
     it("researches the head of the queue, then the next one", () => {
         const { game, player } = setupGame();
         setResearchOrder(game, player.id, [Technology.SHIELDS, Technology.VRILLE]);
