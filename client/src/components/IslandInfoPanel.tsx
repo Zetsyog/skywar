@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 import {
     constructionName,
     isBuildingType,
@@ -14,6 +14,7 @@ import {
 import { asset } from "../assets.ts";
 import { useGame, useHelp } from "../gameContext.ts";
 import { ISLAND_HELP, TAB_HELP } from "../help.ts";
+import { useClock } from "../hooks/useClock.ts";
 import { geyserLacks } from "../lacks.ts";
 import { constructionTimeLeft, formatDuration, yardTotalTime } from "../time.ts";
 import { ConstructionOrderBtn } from "./ConstructionOrderBtn.tsx";
@@ -92,20 +93,6 @@ export function stackYard(yard: DataConstruct[]): YardEntry[] {
         }
     });
     return entries;
-}
-
-/** The wall clock, updated every second */
-function useClock(): number {
-    const [now, setNow] = useState(() => Date.now());
-    useEffect(() => {
-        const timer = setInterval(() => {
-            setNow(Date.now());
-        }, 1000);
-        return () => {
-            clearInterval(timer);
-        };
-    }, []);
-    return now;
 }
 
 /** "Total time", under the yard (`PAR_DISPLAY_YARD_TOTAL_TIME`, Lang.hx END_CONSTRUCT) */

@@ -841,48 +841,141 @@ body {
     pointer-events: auto;
 }
 
+/* Research: an 8-column grid of icons (archive Tec.hx), rows alternating direction */
 #research-screen {
+    --research-line: rgb(120 240 230 / 75%);
+
     position: absolute;
     inset: 40px 40px 80px;
-    overflow-y: auto;
-    padding: 16px 32px;
-    font-family: Verdana, sans-serif;
-    font-size: 13px;
-    color: #e8dcb5;
-    background: #2a1d0b;
-}
-
-#research-screen ul,
-#research-screen ol {
-    padding-left: 20px;
-}
-
-#research-screen li {
     display: flex;
-    gap: 8px;
-    align-items: baseline;
-    margin: 4px 0;
+    align-items: center;
+    justify-content: center;
+    overflow: auto;
 }
 
-#research-screen .research-queue li {
+/* Race0 (Skatch): the sky of the map; Race1 (Dangren): a teal board (archive screenshot05) */
+#research-screen.race0 {
+    background: url("../assets/background/map.png") center / cover;
+}
+
+#research-screen.race1 {
+    background: radial-gradient(ellipse at center, #11807a, #0a5652);
+}
+
+#research-screen .research-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(8, var(--slot));
+    grid-auto-rows: var(--slot);
+    gap: var(--gap);
+    margin: auto;
+    padding: 12px 56px;
+}
+
+#research-screen .research-line {
+    position: absolute;
+    top: 12px;
+    left: 56px;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+}
+
+#research-screen .research-line polyline {
+    fill: none;
+    stroke: var(--research-line);
+    stroke-width: 2;
+}
+
+#research-screen .research-slot {
+    position: relative;
+    width: var(--slot);
+    height: var(--slot);
+    padding: 0;
+    border: none;
+    background: #1fa79e;
+    box-shadow: 0 0 0 2px var(--research-line);
+    overflow: hidden;
+}
+
+#research-screen .research-slot img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+#research-screen button.research-slot {
+    cursor: pointer;
+}
+
+/* Queued: grey icon blended into the sky colour (Tec.hx: Filt.grey, blendMode overlay) */
+#research-screen .research-slot.queued {
     cursor: grab;
 }
 
-#research-screen .research-queue li.dragged {
-    opacity: 0.5;
+#research-screen .research-slot.queued > img:first-child {
+    filter: grayscale(1);
+    mix-blend-mode: overlay;
 }
 
-#research-screen .technology-label {
-    flex: 1;
+#research-screen .research-slot .research-progress {
+    mask-image: conic-gradient(#000 var(--progress), transparent 0);
 }
 
-#research-screen .technology-description,
-#research-screen .empty {
-    color: #b8a77f;
+#research-screen .research-slot.dragged {
+    opacity: 0.4;
+}
+
+#research-screen .research-slot.target {
+    box-shadow: 0 0 0 3px #fff;
 }
 
 #research-screen .research-time {
-    white-space: nowrap;
+    position: absolute;
+    right: 0;
+    bottom: 3px;
+    left: 0;
+    font: bold 10px Verdana, sans-serif;
+    color: #fff;
+    text-align: center;
+    text-shadow:
+        0 0 2px #000,
+        0 0 2px #000;
+    pointer-events: none;
+}
+
+#research-screen .research-presets {
+    position: absolute;
+    right: 10px;
+    bottom: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+#research-screen .research-presets button {
+    width: 30px;
+    height: 30px;
+    padding: 2px;
+    border: none;
+    background: none;
+    cursor: pointer;
+}
+
+#research-screen .research-presets button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+#research-screen .research-presets svg {
+    fill: none;
+    stroke: var(--research-line);
+    stroke-width: 1.8;
+    stroke-linejoin: round;
 }
 
 #research-indicator {

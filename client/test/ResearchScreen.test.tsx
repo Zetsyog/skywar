@@ -1,8 +1,8 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Technology, type GameInfo } from "@skywar/common";
-import { ResearchScreen } from "../src/components/ResearchScreen.tsx";
+import { ResearchScreen, slotCell } from "../src/components/ResearchScreen.tsx";
 import { ApiError, remote } from "../src/remote.ts";
 import { gameInfo } from "./fixtures.ts";
 import { renderWithGame } from "./renderWithGame.tsx";
@@ -19,81 +19,122 @@ function withResources(resources: Partial<Resources>) {
 }
 
 const QUEUE: Partial<Resources> = {
+    technologies: [Technology.PARACHUTE],
     research: [
         { technology: Technology.SHIELDS, progress: 0.5, counter: { start: 0, end: 360 } },
         { technology: Technology.VRILLE, progress: 0, counter: { start: -1, end: 359 } },
     ],
 };
 
+function slots() {
+    return [...document.querySelectorAll<HTMLElement>(".research-slot")];
+}
+
+describe("slotCell", () => {
+    it("lays rows out left to right, then right to left", () => {
+        expect(slotCell(0)).toEqual({ row: 0, column: 0 });
+        expect(slotCell(7)).toEqual({ row: 0, column: 7 });
+        expect(slotCell(8)).toEqual({ row: 1, column: 7 });
+        expect(slotCell(15)).toEqual({ row: 1, column: 0 });
+        expect(slotCell(16)).toEqual({ row: 2, column: 0 });
+    });
+});
+
 describe("ResearchScreen", () => {
-    it("lists the technologies of the player's race that are left, fastest first", () => {
-        renderWithGame(<ResearchScreen />, { gameInfo: withResources({ technologies: [Technology.PARACHUTE] }) });
-        const available = document.querySelector(".available-technologies")!;
-        expect(within(available as HTMLElement).queryByText("Parachute")).toBeNull();
-        expect(within(available as HTMLElement).queryByText("Dangren heritage")).toBeNull();
-        expect(screen.getByText("Nothing is being researched.")).toBeInTheDocument();
-        expect(screen.getByText("Research speed ×1.00")).toBeInTheDocument();
-    });
-
-    it("adds a technology at the end of the queue", async () => {
-        const order = vi.spyOn(remote, "setResearchOrder").mockResolvedValue();
-        const { ctx } = renderWithGame(<ResearchScreen />, { gameInfo: withResources(QUEUE) });
-        await userEvent.click(screen.getByRole("button", { name: "Research Escort" }));
-        expect(order).toHaveBeenCalledWith([Technology.SHIELDS, Technology.VRILLE, Technology.ESCORT]);
-        await vi.waitFor(() => {
-            expect(ctx.refreshGame).toHaveBeenCalled();
-        });
-    });
-
-    it("shows the queue, moves and removes its items", async () => {
-        const swap = vi.spyOn(remote, "swapResearch").mockResolvedValue();
-        const order = vi.spyOn(remote, "setResearchOrder").mockResolvedValue();
+    it("shows the known technologies, then the queue, as icons only", () => {
         renderWithGame(<ResearchScreen />, { gameInfo: withResources(QUEUE) });
-        expect(document.querySelector(".research-queue li")).toHaveTextContent("50%");
-        expect(screen.getAllByRole("button", { name: /up$/ })[0]).toBeDisabled();
-        await userEvent.click(screen.getAllByRole("button", { name: /down$/ })[0]!);
-        expect(swap).toHaveBeenCalledWith(0, 1);
-        await userEvent.click(screen.getAllByRole("button", { name: /^Remove/ })[0]!);
-        expect(order).toHaveBeenCalledWith([Technology.VRILLE]);
+        expect(slots().map((slot) => slot.getAttribute("aria-label"))).toEqual(["Parachute", "Side shields", "Drill"]);
+        expect(slots().map((slot) => slot.className)).toEqual([
+            "research-slot known",
+            "research-slot queued current",
+            "research-slot queued",
+        ]);
+        expect(screen.queryByRole("heading")).toBeNull();
+        expect(slots()[1]!.title).toContain("Side shields");
+    });
+
+    it("takes the background of the player's race", () => {
+        renderWithGame(<ResearchScreen />, { gameInfo: withResources(QUEUE) });
+        expect(document.getElementById("research-screen")).toHaveClass("race0");
+    });
+
+    it("shows the progress and the time left of the current research only", () => {
+        vi.spyOn(Date, "now").mockReturnValue(1_000_000 + 180 * 5 * 1000);
+        renderWithGame(<ResearchScreen />, { gameInfo: withResources(QUEUE) });
+        const [, current, next] = slots();
+        expect(current!.querySelector(".research-time")).toHaveTextContent("0h 15m 0s");
+        expect(current!.querySelector<HTMLElement>(".research-progress")!.style.getPropertyValue("--progress")).toBe(
+            "180deg",
+        );
+        expect(next!.querySelector(".research-time")).toBeNull();
     });
 
     it("reorders the queue by dragging", () => {
         const order = vi.spyOn(remote, "setResearchOrder").mockResolvedValue();
         renderWithGame(<ResearchScreen />, { gameInfo: withResources(QUEUE) });
-        const [first, second] = document.querySelectorAll(".research-queue li");
-        fireEvent.dragStart(second!);
-        fireEvent.dragOver(first!);
-        fireEvent.drop(first!);
+        const [, shields, vrille] = slots();
+        fireEvent.dragStart(vrille!);
+        fireEvent.dragOver(shields!);
+        fireEvent.drop(shields!);
         expect(order).toHaveBeenCalledWith([Technology.VRILLE, Technology.SHIELDS]);
     });
 
-    it("switches ESCORT off", async () => {
-        const enable = vi.spyOn(remote, "enableTechnology").mockResolvedValue();
-        renderWithGame(<ResearchScreen />, { gameInfo: withResources({ technologies: [Technology.ESCORT] }) });
-        await userEvent.click(screen.getByRole("checkbox", { name: "Active" }));
-        expect(enable).toHaveBeenCalledWith(Technology.ESCORT, false);
+    it("moves a technology dropped on a known one to the head of the queue", () => {
+        const order = vi.spyOn(remote, "setResearchOrder").mockResolvedValue();
+        renderWithGame(<ResearchScreen />, { gameInfo: withResources(QUEUE) });
+        const [parachute, , vrille] = slots();
+        fireEvent.dragStart(vrille!);
+        fireEvent.dragOver(parachute!);
+        fireEvent.drop(parachute!);
+        expect(order).toHaveBeenCalledWith([Technology.VRILLE, Technology.SHIELDS]);
     });
 
-    it("saves the queue, loads and deletes a saved order", async () => {
-        const save = vi.spyOn(remote, "saveResearchModels").mockResolvedValue();
+    it("does not let known technologies be dragged", () => {
         const order = vi.spyOn(remote, "setResearchOrder").mockResolvedValue();
-        const model = { name: "Old", technologies: [Technology.PARACHUTE, Technology.ESCORT] };
-        renderWithGame(<ResearchScreen />, {
-            gameInfo: withResources({ ...QUEUE, technologies: [Technology.PARACHUTE], researchModels: [model] }),
+        renderWithGame(<ResearchScreen />, { gameInfo: withResources(QUEUE) });
+        const [parachute, shields] = slots();
+        expect(parachute!.getAttribute("draggable")).toBeNull();
+        fireEvent.dragStart(parachute!);
+        fireEvent.drop(shields!);
+        expect(order).not.toHaveBeenCalled();
+    });
+
+    it("switches ESCORT off and on", async () => {
+        const enable = vi.spyOn(remote, "enableTechnology").mockResolvedValue();
+        const { ctx } = renderWithGame(<ResearchScreen />, {
+            gameInfo: withResources({ technologies: [Technology.ESCORT] }),
         });
-        await userEvent.type(screen.getByRole("textbox", { name: "Name of the saved order" }), "New");
-        await userEvent.click(screen.getByRole("button", { name: "Save the queue" }));
-        expect(save).toHaveBeenCalledWith([model, { name: "New", technologies: [Technology.SHIELDS, Technology.VRILLE] }]);
-        await userEvent.click(screen.getByRole("button", { name: "Load" }));
-        expect(order).toHaveBeenCalledWith([Technology.ESCORT]);
-        await userEvent.click(screen.getByRole("button", { name: "Delete Old" }));
-        expect(save).toHaveBeenLastCalledWith([]);
+        await userEvent.click(screen.getByRole("button", { name: "Switch off Escort" }));
+        expect(enable).toHaveBeenCalledWith(Technology.ESCORT, false);
+        await vi.waitFor(() => {
+            expect(ctx.refreshGame).toHaveBeenCalled();
+        });
+    });
+
+    it("marks a switched off technology", () => {
+        renderWithGame(<ResearchScreen />, {
+            gameInfo: withResources({
+                technologies: [Technology.ESCORT],
+                disabledTechnologies: [Technology.ESCORT],
+            }),
+        });
+        const escort = screen.getByRole("button", { name: "Switch on Escort" });
+        expect(escort.querySelector(".research-disabled")).not.toBeNull();
+    });
+
+    it("has save and load preset buttons, not working yet", () => {
+        renderWithGame(<ResearchScreen />, { gameInfo: withResources(QUEUE) });
+        expect(screen.getByRole("button", { name: "Save preset" })).toBeDisabled();
+        expect(screen.getByRole("button", { name: "Load preset" })).toBeDisabled();
     });
 
     it("reports a refused order", async () => {
         vi.spyOn(remote, "setResearchOrder").mockRejectedValue(new ApiError(400, "Order refused", "No"));
-        const { ctx } = renderWithGame(<ResearchScreen />);
-        await userEvent.click(screen.getByRole("button", { name: "Research Escort" }));
+        const { ctx } = renderWithGame(<ResearchScreen />, { gameInfo: withResources(QUEUE) });
+        const [, shields, vrille] = slots();
+        fireEvent.dragStart(vrille!);
+        fireEvent.dragOver(shields!);
+        fireEvent.drop(shields!);
         await vi.waitFor(() => {
             expect(ctx.notify).toHaveBeenCalledWith("No");
         });

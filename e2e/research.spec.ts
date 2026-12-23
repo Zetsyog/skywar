@@ -5,15 +5,15 @@ test.beforeEach(({ page }) => {
     failOnPageErrors(page);
 });
 
-test("queues a technology and shows it as the current research", async ({ page }) => {
+test("starts with the queue full, and reorders it by dragging", async ({ page }) => {
     await page.goto("/?screen=research");
-    const screen = page.locator("#research-screen");
-    await expect(screen.getByRole("heading", { name: "Research" })).toBeVisible();
+    const queued = page.locator("#research-screen .research-slot.queued");
+    await expect(queued.first()).toHaveClass(/current/);
+    expect(await queued.count()).toBeGreaterThan(2);
 
-    await screen.getByRole("button", { name: "Research Escort" }).click();
-    await expect(screen.locator(".research-queue")).toContainText("Escort");
-    await expect(page.locator("#research-indicator")).toContainText("Escort");
-
-    await screen.getByRole("button", { name: "Remove Escort" }).click();
-    await expect(screen.getByText("Nothing is being researched.")).toBeVisible();
+    const moved = queued.nth(2);
+    const name = (await moved.getAttribute("aria-label"))!;
+    await moved.dragTo(queued.first());
+    await expect(queued.first()).toHaveAttribute("aria-label", name);
+    await expect(page.locator("#research-indicator")).toContainText(name);
 });
