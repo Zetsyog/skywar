@@ -185,6 +185,8 @@ export function isShipType(value: string): value is ShipType {
 export enum Tile {
     EMPTY = 0,
     DIRT = 1,
+    /** Land with an ether geyser: buildings that need an ether source stand here, and only them */
+    ETHER = 2,
 }
 
 export interface Counter {

@@ -60,14 +60,18 @@ function randomPosInShape(rng: PRNG): { x: number; y: number } {
 }
 
 /**
- * Grow an island's land from its centre, with an occasional new growth point.
- * Port of archive/com/Tools.hx buildIsle (without the ether geysers yet).
+ * Grow an island's land from its centre, with an occasional new growth point,
+ * then turn 1 to 3 land tiles outside the centre into ether geysers.
+ * Port of archive/com/Tools.hx buildIsle.
  */
 export function generateIslandGrid(rng: PRNG, centerMin = 11, centerMax = 14): Tile[][] {
     const grid = emptyGrid();
-    const type = randInt(rng, 0, 3);
+    // seed.random(3) in the original: 0 to 2
+    const type = randInt(rng, 0, 2);
     let landSize = 47 - type * 8;
     const near: [number, number][] = [];
+    /** Land tiles, in the order they were placed */
+    const land: [number, number][] = [];
 
     const first: [number, number][] = [];
     for (let x = centerMin; x < centerMax; x++) {
@@ -90,6 +94,7 @@ export function generateIslandGrid(rng: PRNG, centerMin = 11, centerMax = 14): T
         if (column && tileAt(grid, px, py) === Tile.EMPTY) {
             landSize--;
             column[py] = Tile.DIRT;
+            land.push([px, py]);
 
             for (const [dx, dy] of DIRECTIONS) {
                 const nx = px + dx;
@@ -106,7 +111,15 @@ export function generateIslandGrid(rng: PRNG, centerMin = 11, centerMax = 14): T
             }
         }
     }
-    // TODO(phase-1): ether geysers
+    // Ether sources: 1 + type geysers, never in the centre
+    const candidates = land.filter(([x, y]) => !(x >= centerMin && x < centerMax && y >= centerMin && y < centerMax));
+    for (let i = 0; i < 1 + type && candidates.length > 0; i++) {
+        const [geyser] = candidates.splice(randInt(rng, 0, candidates.length - 1), 1);
+        if (geyser) {
+            const column = grid[geyser[0]];
+            if (column) column[geyser[1]] = Tile.ETHER;
+        }
+    }
     return grid;
 }
 

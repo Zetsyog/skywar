@@ -26,6 +26,11 @@ export function checkBuildingPlacement(
         return "Cannot build on void";
     }
 
+    // archive/com/BuildingLogic.hx requiresEtherSource, Datas.hx SLOT_NOT_ETHER, Lang.hx LACK_GEYSER
+    const onGeyser = footprint.map((t) => tileAt(island.grid, t.x, t.y) === Tile.ETHER);
+    if (def.requiresEtherSource && !onGeyser.every(Boolean)) return "This building must stand on an ether geyser";
+    if (!def.requiresEtherSource && onGeyser.some(Boolean)) return "Cannot build on an ether geyser";
+
     // Nothing built or queued on the covered tiles
     for (const t of footprint) {
         if (getBuildingAt(island, t.x, t.y) !== null) return "There is already a building here";

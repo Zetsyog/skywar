@@ -94,3 +94,26 @@ describe("building placement", () => {
         expect(checkBuildingPlacement(game, player, other, BuildingType.QUARRY, 12, 12)).toBeNull();
     });
 });
+
+describe("ether geysers", () => {
+    it("puts buildings that need an ether source on a geyser, and only there", () => {
+        const { game, player, island } = setupGame();
+        island.grid[7]![7] = Tile.ETHER;
+        expect(checkBuildingPlacement(game, player, island, BuildingType.PUMP, 8, 8)).toBe(
+            "This building must stand on an ether geyser",
+        );
+        expect(checkBuildingPlacement(game, player, island, BuildingType.PUMP, 7, 7)).toBeNull();
+        expect(checkBuildingPlacement(game, player, island, BuildingType.FOUNDRY, 7, 7)).toBeNull();
+    });
+
+    it("keeps other buildings off geysers, even with one tile of their footprint", () => {
+        const { game, player, island } = setupGame();
+        island.grid[13]![11] = Tile.ETHER; // (x+1, y-1) of an anchor at (12, 12)
+        expect(checkBuildingPlacement(game, player, island, BuildingType.FARM, 13, 11)).toBe(
+            "Cannot build on an ether geyser",
+        );
+        expect(checkBuildingPlacement(game, player, island, BuildingType.TOWNHALL, 12, 12)).toBe(
+            "Cannot build on an ether geyser",
+        );
+    });
+});

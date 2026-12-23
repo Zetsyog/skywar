@@ -27,7 +27,7 @@ describe("world generation", () => {
         // Update it only for an intended change of world generation.
         const world = generateWorld(seedrandom("skywardabest"), createConfig());
         const hash = createHash("sha256").update(JSON.stringify(world)).digest("hex");
-        expect(hash).toMatchInlineSnapshot(`"627dfb22a2be8ba1acd2497b9113706f13a1f911ba4551514fe0f45b4e0abc25"`);
+        expect(hash).toMatchInlineSnapshot(`"1f94a92d03c88d30ccf11a33e8d146bd19db9e189188d95a70d79999eb9a4694"`);
     });
 
     it("creates MAX_ISLANDS * 2 + 1 islands with unique names", () => {
@@ -55,16 +55,36 @@ describe("world generation", () => {
         expect(outside).toEqual([]);
     });
 
-    it("gives every island between 23 and 47 land tiles", () => {
-        // landSize = 47 - type * 8 with type in [0, 3]
+    it("gives every island between 31 and 47 land tiles", () => {
+        // landSize = 47 - type * 8 with type in [0, 2]
         const rng = seedrandom("sizes");
         for (let i = 0; i < 50; i++) {
             const land = generateIslandGrid(rng)
                 .flat()
                 .filter((t) => t !== Tile.EMPTY).length;
-            expect(land).toBeGreaterThanOrEqual(23);
+            expect(land).toBeGreaterThanOrEqual(31);
             expect(land).toBeLessThanOrEqual(47);
         }
+    });
+
+    it("puts 1 to 3 ether geysers on every island, on land outside the centre", () => {
+        const rng = seedrandom("geysers");
+        const counts = new Set<number>();
+        for (let i = 0; i < 50; i++) {
+            const grid = generateIslandGrid(rng);
+            const geysers: [number, number][] = [];
+            grid.forEach((column, x) => {
+                column.forEach((tile, y) => {
+                    if (tile === Tile.ETHER) geysers.push([x, y]);
+                });
+            });
+            counts.add(geysers.length);
+            for (const [x, y] of geysers) {
+                expect(x >= 11 && x < 14 && y >= 11 && y < 14).toBe(false);
+            }
+        }
+        // 1 + type, with type in [0, 2]
+        expect([...counts].sort()).toEqual([1, 2, 3]);
     });
 
     it("numbers islands from 0, unowned and empty", () => {
