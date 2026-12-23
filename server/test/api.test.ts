@@ -14,7 +14,7 @@ interface Doc {
             islands: unknown[];
             yard: { type: string }[];
             placedBuildings: { type: string }[];
-            fleet: unknown;
+            fleets: unknown[];
         };
     };
     errors: { status: string; title: string; detail: string }[];
@@ -71,12 +71,12 @@ describe("HTTP API: reading", () => {
     it("hides other players' islands details", async () => {
         const { json } = await get("/game/0/island/1", { "x-player-id": "0" });
         expect(json.data.attributes.yard).toEqual([]);
-        expect(json.data.attributes.fleet).toBeNull();
+        expect(json.data.attributes.fleets).toEqual([]);
     });
 
     it("shows the player their own island's fleet", async () => {
         const { json } = await get("/game/0/island/0", { "x-player-id": "0" });
-        expect(json.data.attributes.fleet).not.toBeNull();
+        expect(json.data.attributes.fleets).toHaveLength(1);
     });
 
     it("returns 404 for unknown games and islands", async () => {

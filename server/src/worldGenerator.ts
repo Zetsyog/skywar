@@ -149,7 +149,7 @@ function generateIsland(gen: IslandGenerator, x: number, y: number): Island {
         yard: [],
         placedBuildings: [],
         ruins: [],
-        fleet: null,
+        fleets: [],
         population: 0,
         lastPopulationGainTick: 0,
         news: [],

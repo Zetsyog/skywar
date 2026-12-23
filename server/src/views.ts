@@ -4,6 +4,7 @@
  */
 import type { DataConstruct, FleetInfo, GameInfo, IslandInfo, PlayerInfo, UnitInfo } from "@skywar/common";
 import { getPlayer, ownedIslands, ownerOf } from "./game.ts";
+import { fleetOf } from "./island.ts";
 import {
     constructionOrders,
     isPaused,
@@ -30,8 +31,7 @@ function unitView(owner: Player, unit: Unit): UnitInfo {
     return { id: unit.id, type: unit.type, life: unit.life, status: [...unit.status], ...stats };
 }
 
-function fleetView(game: Game, fleet: Fleet | null): FleetInfo | null {
-    if (!fleet) return null;
+function fleetView(game: Game, fleet: Fleet): FleetInfo {
     const owner = getPlayer(game, fleet.ownerId);
     if (!owner) throw new Error(`fleet owner ${fleet.ownerId.toString()} is not a player`);
     return { ownerId: owner.id, units: fleet.units.map((u) => unitView(owner, u)) };
@@ -86,7 +86,7 @@ export function fullIslandView(game: Game, island: Island): IslandInfo {
             availableConstructions: owner ? constructionOrders(game, owner, island) : [],
             placedBuildings: island.placedBuildings.map((b) => ({ ...b })),
             ruins: island.ruins.map((r) => ({ ...r })),
-            fleet: fleetView(game, island.fleet),
+            fleets: island.fleets.map((fleet) => fleetView(game, fleet)),
             owner: owner ? playerInfo(owner) : null,
             events: island.news.map((n) => ({ ...n })),
             yard: yardView(game, island),
@@ -95,10 +95,11 @@ export function fullIslandView(game: Game, island: Island): IslandInfo {
 }
 
 /**
- * Island state visible to anyone: position, shape and owner.
+ * Island state visible to anyone: position, shape and owner, plus the viewer's own units there.
  * TODO(phase-6): reveal buildings and fleets according to fog of war
  */
-export function publicIslandView(game: Game, island: Island): IslandInfo {
+export function publicIslandView(game: Game, island: Island, viewer: Player): IslandInfo {
+    const own = fleetOf(island, viewer.id);
     return {
         type: "islands",
         id: island.id.toString(),
@@ -114,7 +115,7 @@ export function publicIslandView(game: Game, island: Island): IslandInfo {
             availableConstructions: [],
             placedBuildings: [],
             ruins: [],
-            fleet: null,
+            fleets: own ? [fleetView(game, own)] : [],
             owner: ownerInfo(game, island),
             events: [],
             yard: [],
@@ -126,7 +127,7 @@ export function publicIslandView(game: Game, island: Island): IslandInfo {
  * The island as seen by a player: full view for the owner, public view for everyone else.
  */
 export function islandView(game: Game, island: Island, viewer: Player): IslandInfo {
-    return island.ownerId === viewer.id ? fullIslandView(game, island) : publicIslandView(game, island);
+    return island.ownerId === viewer.id ? fullIslandView(game, island) : publicIslandView(game, island, viewer);
 }
 
 export function gameView(game: Game, viewer: Player): GameInfo {
@@ -141,6 +142,7 @@ export function gameView(game: Game, viewer: Player): GameInfo {
         id: game.id.toString(),
         attributes: {
             status: game.status,
+            playerId: viewer.id,
             players: game.players.map(playerInfo),
             islands: game.islands.map((island) => islandView(game, island, viewer)),
             playerResources: {

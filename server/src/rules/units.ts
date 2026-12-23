@@ -14,6 +14,7 @@ import {
     type ShipType,
 } from "@skywar/common";
 import { ownedIslands } from "../game.ts";
+import { fleetOf } from "../island.ts";
 import type { Game, Player, Unit } from "../state.ts";
 
 /**
@@ -50,9 +51,7 @@ export function unitCost(type: ShipType): number {
 export function playerUnits(game: Game, player: Player): number {
     let units = 0;
     for (const island of game.islands) {
-        if (island.fleet?.ownerId === player.id) {
-            for (const unit of island.fleet.units) units += unitCost(unit.type);
-        }
+        for (const unit of fleetOf(island, player.id)?.units ?? []) units += unitCost(unit.type);
     }
     // TODO(phase-2): units travelling
     for (const island of ownedIslands(game, player.id)) {

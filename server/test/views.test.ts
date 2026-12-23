@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BuildingType, IslandNewsKind, Race, ShipCapacityType, ShipType, Technology } from "@skywar/common";
 import { addPlayer } from "../src/game.ts";
+import { addUnits } from "../src/island.ts";
 import { addShipToIsland, enqueueBuildingOrder, productionDuration, tick } from "../src/rules/index.ts";
 import { gameView, islandView } from "../src/views.ts";
 import { placeFinished, setupGame } from "./helpers.ts";
@@ -26,7 +27,7 @@ describe("island view", () => {
         expect(view.food).toBe(5);
         expect(view.placedBuildings.map((b) => b.type)).toEqual([BuildingType.TOWNHALL, BuildingType.WEAVER]);
         expect(view.yard).toHaveLength(1);
-        expect(view.fleet?.units).toHaveLength(1);
+        expect(view.fleets[0]?.units).toHaveLength(1);
         expect(view.availableConstructions.length).toBeGreaterThan(0);
         expect(view.owner).toEqual({ id: owner.id, name: owner.name, status: owner.status, power: 0 });
     });
@@ -34,7 +35,7 @@ describe("island view", () => {
     it("shows unit stats as the owner's technologies make them", () => {
         const { game, owner, island } = setup();
         owner.technologies.push(Technology.HELICE, Technology.PARACHUTE);
-        const [unit] = islandView(game, island, owner).attributes.fleet!.units;
+        const [unit] = islandView(game, island, owner).attributes.fleets[0]!.units;
         expect(unit).toMatchObject({ type: ShipType.APICOPTER, life: 20, maxLife: 20, speed: 300, range: 300 });
         expect(unit!.capacities).toEqual([{ kind: ShipCapacityType.COLONIZATION, n: 0 }]);
         expect(unit!.status).toEqual([]);
@@ -106,7 +107,7 @@ describe("island view", () => {
             availableConstructions: [],
             placedBuildings: [],
             ruins: [],
-            fleet: null,
+            fleets: [],
             events: [],
             yard: [],
         });
@@ -134,13 +135,28 @@ describe("island view", () => {
         expect(islandView(game, island, rival).attributes.events).toEqual([]);
     });
 
+    it("shows every fleet to the owner, and only their own units to a visitor", () => {
+        const { game, owner, rival, island } = setup();
+        addUnits(island, rival.id, [{ id: 99, type: ShipType.DRAKKAR, life: 60, status: [] }]);
+        const ownerView = islandView(game, island, owner).attributes.fleets;
+        expect(ownerView.map((f) => f.ownerId)).toEqual([owner.id, rival.id]);
+        const rivalView = islandView(game, island, rival).attributes.fleets;
+        expect(rivalView.map((f) => [f.ownerId, f.units.map((u) => u.id)])).toEqual([[rival.id, [99]]]);
+    });
+
+    it("tells each player who they are", () => {
+        const { game, owner, rival } = setup();
+        expect(gameView(game, owner).attributes.playerId).toBe(owner.id);
+        expect(gameView(game, rival).attributes.playerId).toBe(rival.id);
+    });
+
     it("gives copies, so changing a view does not change the game", () => {
         const { game, owner, island } = setup();
         const view = islandView(game, island, owner).attributes;
         view.placedBuildings[0]!.life = -1;
-        view.fleet!.units[0]!.life = -1;
+        view.fleets[0]!.units[0]!.life = -1;
         expect(island.placedBuildings[0]!.life).not.toBe(-1);
-        expect(island.fleet!.units[0]!.life).not.toBe(-1);
+        expect(island.fleets[0]!.units[0]!.life).not.toBe(-1);
     });
 });
 
@@ -168,7 +184,7 @@ describe("game view", () => {
         const view = gameView(game, rival);
         for (const island of view.attributes.islands) {
             expect(island.attributes.yard).toEqual([]);
-            expect(island.attributes.fleet).toBeNull();
+            expect(island.attributes.fleets).toEqual([]);
             expect(island.attributes.placedBuildings).toEqual([]);
             expect(island.attributes.population).toBe(0);
         }

@@ -47,6 +47,11 @@ function projectGrid(px: number, py: number, center: { x: number; y: number }): 
     return [rx * TILE_SIZE * 1.5, ry * (TILE_SIZE / 2) * 1.5];
 }
 
+/** @returns the player's own units on the island */
+function ownFleet(island: IslandInfo | undefined, playerId: number): FleetInfo | undefined {
+    return island?.attributes.fleets.find((fleet) => fleet.ownerId === playerId);
+}
+
 function islandPos(island: IslandInfo): [number, number] {
     return [island.attributes.x + MARGIN, island.attributes.y + MARGIN];
 }
@@ -58,12 +63,14 @@ function ShipIcon({ type, x, y, glowing }: { type: string; x: number; y: number;
 
 function Island({
     island,
+    playerId,
     onClick,
     onHover,
     onFleetSelected,
     isFleetGlowing,
 }: {
     island: IslandInfo;
+    playerId: number;
     onClick: (island: IslandInfo) => void;
     onHover: (island: IslandInfo, hovered: boolean) => void;
     onFleetSelected: (island: IslandInfo) => void;
@@ -94,7 +101,7 @@ function Island({
     );
 
     const [x, y] = islandPos(island);
-    const units = island.attributes.fleet?.units ?? [];
+    const units = ownFleet(island, playerId)?.units ?? [];
     const rows = Math.ceil(units.length / SHIP_NCOLS);
     const fleetWidth = Math.min(units.length, SHIP_NCOLS) * SHIP_ICON_LEN;
     const labelY = ((max.y + 1) * TILE_SIZE) / 2;
@@ -219,6 +226,7 @@ function WorldRenderer({
                     <Island
                         key={island.id}
                         island={island}
+                        playerId={gameInfo.attributes.playerId}
                         onClick={onIslandSelected}
                         onFleetSelected={onFleetSelected}
                         isFleetGlowing={selectedFleetIslandId === Number(island.id)}
@@ -239,7 +247,10 @@ export function MapScreen() {
 
     // Read the fleet from the latest game info so the panel stays up to date
     const selectedFleet: FleetInfo | null =
-        gameInfo.attributes.islands.find((i) => Number(i.id) === selectedFleetIslandId)?.attributes.fleet ?? null;
+        ownFleet(
+            gameInfo.attributes.islands.find((i) => Number(i.id) === selectedFleetIslandId),
+            gameInfo.attributes.playerId,
+        ) ?? null;
 
     return (
         <div className="screen" id="map-screen">

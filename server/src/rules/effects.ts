@@ -8,6 +8,7 @@
  * TODO(phase-7): Race1 hooks (Mine, Purification tank, Source, Forest, Temple, Stone forge, Magic tree, Fountain)
  */
 import { BuildingType, getBuildingDef, Technology, type Income } from "@skywar/common";
+import { fleetOf } from "../island.ts";
 import type { Game, Island, Player } from "../state.ts";
 import { unitStats } from "./units.ts";
 
@@ -40,8 +41,7 @@ const BUILDING_EFFECTS: Partial<Record<BuildingType, BuildingEffect>> = {
     [BuildingType.WORKSHOP]: {
         onCycle: (_game, owner, island) => {
             if (!owner.technologies.includes(Technology.RESTORE)) return;
-            if (island.fleet?.ownerId !== owner.id) return;
-            for (const unit of island.fleet.units) {
+            for (const unit of fleetOf(island, owner.id)?.units ?? []) {
                 const { maxLife } = unitStats(owner, unit);
                 if (unit.life >= maxLife) continue;
                 unit.life = Math.min(maxLife, unit.life + RESTORE_REPAIR);

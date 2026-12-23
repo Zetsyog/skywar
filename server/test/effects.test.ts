@@ -45,10 +45,10 @@ describe("extra income", () => {
 describe("per-cycle effects", () => {
     it("repairs the first damaged unit with a Workshop and RESTORE", () => {
         const { game, player, island } = setupGame();
-        island.fleet = null;
+        island.fleets = [];
         addShipToIsland(game, island, ShipType.APICOPTER);
         addShipToIsland(game, island, ShipType.APICOPTER);
-        const [first, second] = island.fleet!.units;
+        const [first, second] = island.fleets[0]!.units;
         const maxLife = getShipDef(ShipType.APICOPTER)!.life;
         first!.life = maxLife - 2;
         second!.life = 1;

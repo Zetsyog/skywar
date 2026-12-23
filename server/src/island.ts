@@ -1,5 +1,5 @@
 import { buildingFootprint, buildingSize, type BuildingType, type PlacedBuilding } from "@skywar/common";
-import type { BuildingProduction, Island } from "./state.ts";
+import type { BuildingProduction, Fleet, Island, Unit } from "./state.ts";
 
 /**
  * @returns whether the island has a completed building of this type
@@ -38,4 +38,41 @@ export function getQueuedBuildingAt(island: Island, x: number, y: number): Build
         }
     }
     return null;
+}
+
+/**
+ * @returns the units of a player on the island, if it has any
+ */
+export function fleetOf(island: Island, ownerId: number): Fleet | undefined {
+    return island.fleets.find((fleet) => fleet.ownerId === ownerId);
+}
+
+/**
+ * Station units of a player on the island, in its fleet there
+ */
+export function addUnits(island: Island, ownerId: number, units: readonly Unit[]) {
+    let fleet = fleetOf(island, ownerId);
+    if (!fleet) {
+        fleet = { ownerId, units: [] };
+        island.fleets.push(fleet);
+    }
+    fleet.units.push(...units);
+}
+
+/**
+ * Take units off the island, whoever owns them. A fleet left empty is removed.
+ * @returns the units taken, in the order of `ids`
+ */
+export function removeUnits(island: Island, ids: readonly number[]): Unit[] {
+    const removed: Unit[] = [];
+    for (const id of ids) {
+        for (const fleet of island.fleets) {
+            const index = fleet.units.findIndex((u) => u.id === id);
+            if (index < 0) continue;
+            removed.push(...fleet.units.splice(index, 1));
+            break;
+        }
+    }
+    island.fleets = island.fleets.filter((fleet) => fleet.units.length > 0);
+    return removed;
 }

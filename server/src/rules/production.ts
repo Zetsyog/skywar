@@ -18,7 +18,7 @@ import {
     type ShipType,
 } from "@skywar/common";
 import { getIsland, getPlayer, newBuildingId, newUnitId, ownerOf } from "../game.ts";
-import { hasBuilding } from "../island.ts";
+import { addUnits, hasBuilding } from "../island.ts";
 import { getLogger } from "../logger.ts";
 import { addPower, canAfford, pay, refund } from "../player.ts";
 import type { Game, GameConfig, Island, Player, Production, Unit } from "../state.ts";
@@ -498,6 +498,5 @@ export function addShipToIsland(game: Game, island: Island, type: ShipType) {
         logger.warn("cannot add a ship to unowned island %d", island.id);
         return;
     }
-    island.fleet ??= { ownerId: owner.id, units: [] };
-    island.fleet.units.push(createUnit(game, owner, def));
+    addUnits(island, owner.id, [createUnit(game, owner, def)]);
 }

@@ -150,8 +150,8 @@ export interface Island {
     placedBuildings: PlacedBuilding[];
     /** What is left of destroyed buildings */
     ruins: Ruin[];
-    /** Ships stationed on the island */
-    fleet: Fleet | null;
+    /** Ships stationed on the island: at most one fleet per player, never an empty one */
+    fleets: Fleet[];
     population: number;
     /** Tick of the last population change (growth, starvation or colonisation) */
     lastPopulationGainTick: number;

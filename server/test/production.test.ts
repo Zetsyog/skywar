@@ -43,7 +43,7 @@ describe("production queue", () => {
         placeFinished(island, BuildingType.WORKSHOP, 12, 12);
         island.population = 5;
         tick(game);
-        const shipsBefore = island.fleet?.units.length ?? 0;
+        const shipsBefore = island.fleets[0]?.units.length ?? 0;
 
         const apicopter = getShipDef(ShipType.APICOPTER)!;
         // Two affordable orders are accepted...
@@ -59,7 +59,7 @@ describe("production queue", () => {
         for (let i = 0; i < 200; i++) tick(game);
 
         // First ship delivered, second one still waiting and never started
-        expect(island.fleet!.units.length - shipsBefore).toBe(1);
+        expect(island.fleets[0]!.units.length - shipsBefore).toBe(1);
         expect(island.yard).toHaveLength(1);
         expect(island.yard[0]!.started).toBe(false);
     });
@@ -91,9 +91,9 @@ describe("production queue", () => {
 
     it("gives new ships to the island owner", () => {
         const { game, player, island } = setupGame();
-        island.fleet = null;
+        island.fleets = [];
         addShipToIsland(game, island, ShipType.APICOPTER);
-        expect(island.fleet!.ownerId).toBe(player.id);
+        expect(island.fleets[0]!.ownerId).toBe(player.id);
     });
 
     it("refuses a ship without its required building", () => {
@@ -191,7 +191,7 @@ describe("population costs", () => {
         for (let i = 0; i < duration; i++) tick(game);
 
         expect(island.yard).toHaveLength(0);
-        expect(island.fleet!.units.map((u) => u.type)).toContain(ShipType.APICOPTER);
+        expect(island.fleets[0]!.units.map((u) => u.type)).toContain(ShipType.APICOPTER);
         expect(island.population).toBe(5 - getShipDef(ShipType.APICOPTER)!.cost.population);
     });
 
@@ -201,18 +201,18 @@ describe("population costs", () => {
         placeFinished(island, BuildingType.WEAVER, 12, 12);
         island.population = 2; // a balloon needs 5
         enqueueShipOrder(game, 0, 0, ShipType.BALLOON);
-        const ships = island.fleet?.units.length ?? 0;
+        const ships = island.fleets[0]?.units.length ?? 0;
 
         for (let i = 0; i < 200; i++) tick(game);
         expect(island.yard[0]).toMatchObject({ type: ShipType.BALLOON, progress: 1 });
         expect(island.population).toBe(2);
-        expect(island.fleet?.units.length ?? 0).toBe(ships);
+        expect(island.fleets[0]?.units.length ?? 0).toBe(ships);
 
         island.population = 6;
         tick(game);
         expect(island.yard).toHaveLength(0);
         expect(island.population).toBe(1);
-        expect(island.fleet!.units).toHaveLength(ships + 1);
+        expect(island.fleets[0]!.units).toHaveLength(ships + 1);
     });
 
     it("needs more people than a building's population cost to start it", () => {
@@ -328,7 +328,7 @@ function shipyard(material = 10_000, ether = 10_000) {
 describe("unit limit", () => {
     it("counts the player's ships, at least 1 each, and the ships being built", () => {
         const { game, player, island } = shipyard();
-        island.fleet = null;
+        island.fleets = [];
         addShipToIsland(game, island, ShipType.APICOPTER); // population 1
         addShipToIsland(game, island, ShipType.BALLOON); // population 5
         expect(playerUnits(game, player)).toBe(6);
@@ -354,7 +354,7 @@ describe("unit limit", () => {
 
     it("refuses a ship that would go over the limit", () => {
         const { game, island } = shipyard();
-        island.fleet = null;
+        island.fleets = [];
         for (let i = 0; i < 16; i++) addShipToIsland(game, island, ShipType.APICOPTER);
         expect(() => {
             enqueueShipOrder(game, 0, 0, ShipType.BALLOON);
@@ -365,7 +365,7 @@ describe("unit limit", () => {
 
     it("does not start a queued ship until there is room for it", () => {
         const { game, player, island } = shipyard();
-        island.fleet = null;
+        island.fleets = [];
         for (let i = 0; i < 18; i++) addShipToIsland(game, island, ShipType.APICOPTER);
         enqueueShipOrder(game, 0, 0, ShipType.APICOPTER, 3);
         expect(island.yard.map((p) => p.started)).toEqual([true, false, false]);
@@ -373,7 +373,7 @@ describe("unit limit", () => {
 
         for (let i = 0; i < 300; i++) tick(game);
         // 2 built, the last one waits for room
-        expect(island.fleet!.units).toHaveLength(20);
+        expect(island.fleets[0]!.units).toHaveLength(20);
         expect(island.yard).toHaveLength(1);
         expect(island.yard[0]!.started).toBe(false);
     });

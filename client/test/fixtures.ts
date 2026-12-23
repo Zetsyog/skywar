@@ -41,7 +41,7 @@ export function islandInfo(attributes: Partial<IslandInfo["attributes"]> = {}, i
             events: [],
             availableConstructions: [],
             yard: [],
-            fleet: null,
+            fleets: [],
             ...attributes,
         },
     };
@@ -53,6 +53,7 @@ export function gameInfo(attributes: Partial<GameInfo["attributes"]> = {}): Game
         id: "0",
         attributes: {
             status: GameStatus.PLAY,
+            playerId: PLAYER.id,
             players: [PLAYER],
             islands: [islandInfo()],
             mapWidth: 800,

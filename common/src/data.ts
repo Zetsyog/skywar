@@ -351,6 +351,8 @@ export interface GameInfo extends ResourceObject {
     id: string;
     attributes: {
         status: GameStatus;
+        /** The player this view was made for */
+        playerId: number;
         players: PlayerInfo[];
         islands: IslandInfo[];
         mapWidth: number;
@@ -429,7 +431,8 @@ export interface IslandInfo extends ResourceObject {
         availableConstructions: ConstructionOrder[];
         yard: DataConstruct[]; /* Construction queue */
 
-        fleet: FleetInfo | null;
+        /** One per player with units on the island, as far as the viewer may see */
+        fleets: FleetInfo[];
     };
 }
 
