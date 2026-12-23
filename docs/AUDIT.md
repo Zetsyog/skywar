@@ -89,13 +89,10 @@ TypeScript is pinned to 6.0 because `typescript-eslint` does not support TypeScr
 
 ## Roadmap
 
-In rough priority order:
+Gameplay features (fleets, combat, technologies, fog of war, Race1, ...) are listed in detail in
+[ROADMAP.md](ROADMAP.md). Infrastructure, in rough priority order:
 
 1. **Authentication**: sessions, then replace the `X-Player-Id` placeholder.
 2. **Persistence**: write the `Game` state (already plain JSON) to SQLite on each tick or on shutdown, and load it on start.
-3. **Fleet movement and colonisation**: `Mission` is already defined in `common/src/Data.ts`.
-4. **Combat**: port `archive/web/src/fight/Resolver.hx`.
-5. **Fog of war**: use the island view range (`islandModifiers`) to decide what `publicIslandView` reveals.
-6. **Push updates** over SSE instead of polling.
-7. Technologies, Race1, max-unit rules.
-8. `archive/` to Git LFS.
+3. **Push updates** over SSE instead of polling.
+4. `archive/` to Git LFS.

@@ -46,7 +46,8 @@ The client reads `VITE_API_URL` (default `/api/game/0`) and `VITE_DEBUG_ISLAND=1
 - [Architecture](docs/ARCHITECTURE.md): how client, server and common fit together; ticks; the production queue
 - [HTTP API](docs/API.md): endpoints, payloads, errors
 - [Development guide](docs/DEVELOPMENT.md): conventions, adding buildings/ships/endpoints, tests, configuration
-- [Audit](docs/AUDIT.md): code review and roadmap
+- [Audit](docs/AUDIT.md): code review and infrastructure roadmap
+- [Roadmap](docs/ROADMAP.md): missing gameplay features, compared with the original sources
 
 ## Project layout
 
@@ -60,19 +61,21 @@ docs/     architecture, HTTP API, development guide, audit
 
 ## Todo
 
-See [docs/AUDIT.md](docs/AUDIT.md) for the full roadmap.
+See [docs/ROADMAP.md](docs/ROADMAP.md) for the detailed list of missing gameplay features, and
+[docs/AUDIT.md](docs/AUDIT.md#roadmap) for infrastructure.
 
-- [ ] Authentication (replace the `X-Player-Id` dev header)
-- [ ] Persistence
-- [ ] Add ether tiles at generation
-- [ ] Building and ship stats as shared data tables
-- [ ] Colonisation mechanic (requires fleet)
-- [ ] Fleet movement mechanic
-- [ ] Fight mechanic
-- [ ] Technologies
-- [ ] Max unit mechanic
+- [ ] Phase 0: fix the data tables and core rules (cycles, population build bonus, starvation)
+- [ ] Phase 1: economy and yard (ether geysers, building effects, unit limit, cancel/reorder, demolish)
+- [ ] Phase 2: fleets and travel (missions, colonisation)
+- [ ] Phase 3: combat
+- [ ] Phase 4: game lifecycle (joining, start island, end of game)
+- [ ] Phase 5: technologies
+- [ ] Phase 6: fog of war
+- [ ] Phase 7: Race1
+- [ ] Phase 8: client screens
+- [ ] Phase 9: chat, bots, game modes, rankings and medals
+- [ ] Authentication, persistence, push updates
 - [ ] (Low prio) Dockerfile for prod deployment
-- [ ] (Low prio) Implement Race1
 - [x] Building placement constraints
 - [x] Multi-player aware API (per-player views)
 - [x] Logging with winston
