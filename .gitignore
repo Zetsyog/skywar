@@ -8,3 +8,6 @@ extracted/
 archive/
 .env
 .env.local
+test-results/
+playwright-report/
+coverage/

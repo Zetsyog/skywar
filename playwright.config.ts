@@ -1,0 +1,43 @@
+import { defineConfig, devices } from "@playwright/test";
+
+/** Ports used only by the end-to-end tests, so they can run next to `npm run dev` */
+const SERVER_PORT = 3100;
+const CLIENT_PORT = 5174;
+
+export default defineConfig({
+    testDir: "e2e",
+    // The specs share one game on one server, and the order changes its state
+    fullyParallel: false,
+    workers: 1,
+    forbidOnly: !!process.env.CI,
+    retries: 0,
+    reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
+    use: {
+        baseURL: `http://localhost:${CLIENT_PORT}`,
+        trace: "retain-on-failure",
+    },
+    projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+    webServer: [
+        {
+            command: "npx tsx --conditions=source src/index.ts",
+            cwd: "server",
+            url: `http://localhost:${SERVER_PORT}/health`,
+            env: {
+                PORT: String(SERVER_PORT),
+                DEV_SEED: "1",
+                TICK_DURATION: "1",
+                GAME_SEED: "e2e",
+                LOG_LEVEL: "warn",
+                LOG_DIR: "../test-results/logs",
+            },
+            reuseExistingServer: false,
+        },
+        {
+            command: `npx vite --port ${CLIENT_PORT} --strictPort`,
+            cwd: "client",
+            url: `http://localhost:${CLIENT_PORT}`,
+            env: { SKYWAR_API_TARGET: `http://localhost:${SERVER_PORT}` },
+            reuseExistingServer: false,
+        },
+    ],
+});

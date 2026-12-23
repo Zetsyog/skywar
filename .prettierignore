@@ -5,3 +5,6 @@ package-lock.json
 flake.lock
 logs/
 LICENSE.md
+test-results/
+playwright-report/
+**/coverage/

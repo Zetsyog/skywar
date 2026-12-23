@@ -26,6 +26,11 @@
             pkgs.git
           ];
 
+          # Browsers for the end-to-end tests. @playwright/test in package.json must stay at the same
+          # version as playwright-driver here (nix eval --inputs-from . nixpkgs#playwright-driver.version).
+          PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
+          PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
+
           shellHook = ''
             export PATH="$PWD/node_modules/.bin:$PATH"
             if [[ $- == *i* ]]; then
@@ -33,6 +38,7 @@
               echo "  npm install      install all workspaces"
               echo "  npm run dev      start server (:3000) and client (:5173)"
               echo "  npm test         run unit tests"
+              echo "  npm run test:e2e run browser tests"
               echo "  npm run check    typecheck + lint + test"
             fi
           '';
