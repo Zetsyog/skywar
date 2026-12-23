@@ -5,7 +5,7 @@ Each item names the file in [`archive/`](../archive) that defines the rule and t
 
 Today the game has world generation with ether geysers, island grids, building placement, a production queue with
 cancel and reorder, demolition, building effects, the unit limit, resource income per cycle, population growth and
-starvation, for Race0 (Skatch) only. The Race0 tables match the archive.
+starvation, fleets that travel between islands, colonisation and scrapping, for Race0 (Skatch) only. The Race0 tables match the archive.
 
 ## Sources and gaps in the archive
 
@@ -61,40 +61,37 @@ Left for later phases: the Race1 hooks (Mine, Purification tank, Source, Forest,
 Fountain) wait for the Race1 tables (Phase 7), and the Archimortar's `onCycle` hook for combat (Phase 3). The
 technology hooks work as soon as Phase 5 grants technologies.
 
-## Phase 2: fleets and travel
+## Phase 2: fleets and travel (done)
 
 Sources: [`Protocol.hx`](../archive/com/Protocol.hx), `DataTravel` and `FleetStatus` in
 [`Datas.hx`](../archive/com/Datas.hx), [`inter/pan/Fleet.hx`](../archive/client/jeu/src/inter/pan/Fleet.hx),
-[`inter/Map.hx`](../archive/client/jeu/src/inter/Map.hx), `Tools.getTravelTime`. `Mission` in
-`common/src/data.ts` is a start.
+[`inter/Map.hx`](../archive/client/jeu/src/inter/Map.hx), `Tools.getTravelTime`, `Resolver.doColonization`.
 
-- **State**: `game.travels[]` with owner, units, origin, destination, start and end tick, options
-  `{ oneShot, autoColonize, priorities[] }` and attributes (`FA_LAUNCHED`, `FA_GOLEMISSARY`). Units in a travel are
-  not in any island fleet. Units also get a `status` bitmask (Poison, Parasite).
-- **Effective ship stats**: one function `effectiveShipStats(def, technologies, attributes)`, a port of
-  `ShipLogic.applyUserTechnos` and `Tools.getShipCaracs`, used by travel, combat, the views and the client.
-- **Send a fleet** (`StartTravel(island, units, dest, options)`): the units must be yours, on that island and not
-  travelling. The fleet's range is the smallest range among the selected units; a farther destination is refused
-  (`FLEET_RANGE_TOO_SHORT`).
-- **Speed and travel time**:
-    - Fleet speed is the speed of the slowest unit. Parasite halves a unit's speed.
-    - WINCH: Balloons and Bombers use the speed and range of the best unit in the fleet.
-    - Travelling to your own island with a Watch tower: speed ×1.3 (`WATCH_TOWER_COEF`).
-    - Golem launcher (Race1): Hoplite and Goliath +100 speed, +200 range.
-    - Time = `distance / speed × TICK × TRAVEL_TIME_RATIO`, with `TRAVEL_TIME_RATIO = 3`.
-- **Change options in flight** (`ModifyTravel`).
-- **Cancel** (`CancelTravel`): the fleet turns back. Refused on the way back (`TRAVEL_CANCEL_ERROR_RETURN`) or if the
-  origin island is no longer yours (`TRAVEL_CANCEL_ERROR_ORIGIN`; the client warns about this before sending).
-- **Arrival (inferred)**: on your own island the units join its fleet. Anywhere else a fight starts (Phase 3). A
-  one-way fleet ("aller simple") goes home if it did not win. A continuous attack ("attaque continue") fights again
-  every cycle until it is destroyed or no defender is left. With auto-colonise, a colonist lands if it can.
-- **Land a colonist** (`Drop(island, units)`): on a free island where your fleet is stationed. The island becomes
-  yours, with the colonist's population cost as its population. Colonists: Balloon, Turtle, Skywalker, and Apicopter
-  with PARACHUTE.
-- **Scrap units** (`DestroyUnits(units)`).
-- **Files**: new `server/src/rules/travel.ts`, called from `tick()`. API: `POST /:gid/travel`,
-  `PATCH /:gid/travel/:id`, `DELETE /:gid/travel/:id`, `POST /:gid/drop`, `POST /:gid/units/destroy`. `gameView`
-  includes the travels the player may see (Phase 6).
+- **Unit stats are derived**: a unit stores its id, type, life and statuses (`status`: Poison, Parasite).
+  `effectiveShipStats(def, technologies, attributes)` in `common/src/rules/fleet.ts` ports
+  `ShipLogic.applyUserTechnos` and `Tools.getShipCaracs`; the views, travel and the client use it.
+  `GamePlay.TEC_VARNISH_BONUS` is not in the archive, so VARNISH adds 0 life for now.
+- **Several fleets per island** (`Island.fleets`, one per player). The owner sees them all; others see only their own.
+- **Travels** (`game.travels`): owner, units, origin, current leg (start and destination islands, start and end
+  ticks), `isReturning`, options `{ oneShot, autoColonize, priorities }` and attributes. Units in flight are in no
+  island fleet, and still count against the unit limit.
+- **Send** (`POST /:gid/travel`): units yours and on that island; the destination within the fleet's shortest range
+  (WINCH: Balloons and Bombers use the best range of the fleet). Speed is the slowest unit's (Parasite halves it;
+  WINCH as for range), ×1.3 towards your own island with a Watch tower. Time =
+  `distance / speed × TICK × TRAVEL_TIME_RATIO`, with `TRAVEL_TIME_RATIO = 3`.
+- **Change options** in flight (`PATCH /:gid/travel/:id`) and **call back** (`DELETE /:gid/travel/:id`): refused on
+  the way back or if the origin is no longer yours. **(inferred)** The fleet turns around where it is.
+- **Arrival (inferred)**: on your own island the units join its fleet; on a free island they stay, and with
+  auto-colonise the first colonist lands. On an occupied island `resolveFight` is a stub that never wins, so the fleet
+  goes back to its origin, or stays when the origin was lost (so it does not bounce between islands).
+- **Land colonists** (`POST /:gid/drop`): on a free island nobody else holds; every selected colonist lands, the
+  island is yours with their population cost as inhabitants, and a `colonize` news item names you.
+- **Scrap units** (`POST /:gid/units/destroy`): stationed units only, nothing refunded.
+- **Client**: the map's fleet panel and send mode (see Phase 8).
+
+Left for later phases: the fight on arrival and the continuous attack every cycle (Phase 3), target priorities in the
+client (Phase 3, where they matter), enemy travels in the game view (Phase 6), the Golem launcher's
+`FleetAttribute.LAUNCHED` and GOLEMISSARY (Phase 7).
 
 ## Phase 3: combat
 
@@ -216,9 +213,11 @@ The Flash panels in [`archive/client/jeu/src/inter/`](../archive/client/jeu/src/
   built and say why; island news in the Activity tab. Still to do: the total time of the yard.
 - **Map** ([`pan/Fleet.hx`](../archive/client/jeu/src/inter/pan/Fleet.hx),
   [`Map.hx`](../archive/client/jeu/src/inter/Map.hx)):
-    - Send a fleet: unit selection, range, travel time when hovering an island, one-way / continuous / auto-colonise
-      buttons (assets in `client/public/assets/ui/race0/panel/fleet`), target priorities, land a colonist, scrap.
-    - Travels drawn as lines with moving ships; cancel and change options.
+    - Done with Phase 2: unit selection with range and speed, the range and travel time when hovering an island,
+      one-way / continuous / auto-land buttons, land, scrap; travels drawn on their route with moving ships, call back
+      and change options.
+    - Still to do: target priorities (with Phase 3), a "next island" shortcut, centring the map on the player's
+      island.
 - **Research** screen: queue, saved orders, toggles.
 - **News**: the attacks panel per island ([`pan/War.hx`](../archive/client/jeu/src/inter/pan/War.hx)) and the fight
   replay ([`Fight.hx`](../archive/client/jeu/src/inter/Fight.hx), [`Fight2.hx`](../archive/client/jeu/src/inter/Fight2.hx);

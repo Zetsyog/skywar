@@ -68,7 +68,7 @@ See [docs/ROADMAP.md](docs/ROADMAP.md) for the detailed list of missing gameplay
 
 - [x] Phase 0: fix the data tables and core rules (cycles, population build bonus, starvation)
 - [x] Phase 1: economy and yard (ether geysers, building effects, unit limit, cancel/reorder, demolish)
-- [ ] Phase 2: fleets and travel (missions, colonisation)
+- [x] Phase 2: fleets and travel (send, call back, colonise, scrap)
 - [ ] Phase 3: combat
 - [ ] Phase 4: game lifecycle (joining, start island, end of game)
 - [ ] Phase 5: technologies

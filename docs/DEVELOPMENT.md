@@ -85,12 +85,12 @@ declare its props in the `PixiElements` interface there, as is done for `Viewpor
 
 ## Tests
 
-| Where          | What                                                                                     | Tools                              |
-| -------------- | ---------------------------------------------------------------------------------------- | ---------------------------------- |
-| `server/test/` | Rules (production, placement, economy), views, tick loop, config, world, state, HTTP API | Vitest                             |
-| `common/test/` | Data tables (invariants, sprites, parity with the archive), grid helpers, schemas        | Vitest                             |
-| `client/test/` | Hooks, `remote.ts`, DOM panels, isometric and time helpers                               | Vitest, Testing Library, happy-dom |
-| `e2e/`         | The whole game in Chromium: map, island screen, build orders, refusals, demolish, cancel | Playwright                         |
+| Where          | What                                                                                             | Tools                              |
+| -------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------- |
+| `server/test/` | Rules (production, placement, economy), views, tick loop, config, world, state, HTTP API         | Vitest                             |
+| `common/test/` | Data tables (invariants, sprites, parity with the archive), grid helpers, schemas                | Vitest                             |
+| `client/test/` | Hooks, `remote.ts`, DOM panels, isometric and time helpers                                       | Vitest, Testing Library, happy-dom |
+| `e2e/`         | The whole game in Chromium: map, fleets, island screen, build orders, refusals, demolish, cancel | Playwright                         |
 
 ```sh
 npm test                      # every workspace, with coverage for server and common
@@ -134,7 +134,7 @@ Server variables (put them in `server/.env`; see `server/.env.example`):
 | --------------- | -------------------------- | ------------------------------------------------------------ |
 | `PORT`          | 3000                       | HTTP port                                                    |
 | `CLIENT_ORIGIN` | unset                      | Origin allowed by CORS; unset sends no CORS headers          |
-| `DEV_SEED`      | 1 / 0                      | Fake players, starting fleet, 9999 resources                 |
+| `DEV_SEED`      | 1 / 0                      | Fake players, starting fleet with a Balloon, 9999 resources  |
 | `TICK_DURATION` | 5 / 60                     | Seconds per tick                                             |
 | `TIME_FACTOR`   | 0.01 / 1                   | Multiplier on every build and growth duration                |
 | `GAME_SEED`     | `skywardabest`             | World generation seed                                        |

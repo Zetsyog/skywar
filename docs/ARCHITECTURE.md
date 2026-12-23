@@ -27,10 +27,12 @@ sends orders. Every order is validated again on the server.
 Imported by both sides as `@skywar/common`.
 
 - `data.ts`: enums (`BuildingType`, `ShipType`, `Race`, `GameStatus`, ...), the JSON:API resource shapes
-  (`GameInfo`, `IslandInfo`), `Unit`, `Fleet`, and the grid helpers (`inGrid`, `tileAt`, `buildingFootprint`,
-  `getMinMaxGrid`).
+  (`GameInfo`, `IslandInfo`, `TravelInfo`), `UnitInfo`, `FleetInfo`, `TravelOptions`, and the grid helpers (`inGrid`,
+  `tileAt`, `buildingFootprint`, `getMinMaxGrid`).
 - `rules/`: the stats of every building and ship, as data tables (`BUILDINGS`, `SHIPS`, `getBuildingDef`,
-  `getShipDef`, `buildingSize`). The server applies them; the client can read them to show costs and sizes.
+  `getShipDef`, `buildingSize`), and the fleet rules both sides need: ship stats with technologies
+  (`effectiveShipStats`), fleet range and speed (`fleetRange`, `fleetSpeed`) and travel time (`travelDuration`). The
+  server applies them; the client reads them to show costs, sizes, range and travel times.
 - `requests.ts`: zod schemas for request bodies. The server validates with them; the client uses the inferred types.
 - `lang.ts`: island names (`ISLAND_NAMES`).
 
@@ -64,14 +66,14 @@ checks that a restored game keeps evolving exactly like the original. To keep it
 
 - Do not store values that can be computed. Island food, attack, defense and view (`islandModifiers`), income
   (`islandIncome`), a player's units and unit limit (`playerUnits`, `maxUnits`) and what an island can order
-  (`constructionOrders`) are derived when needed. Player power is stored, because it never goes down.
+  (`constructionOrders`) are derived when needed, and so are unit stats (`unitStats`): a unit stores only its id,
+  type, life and statuses. Player power is stored, because it never goes down.
 - Do not keep a live random generator. Use `withRng(game, rng => ...)`, which restores the generator from
   `game.rngState` and saves it back.
 - Building and ship stats come from the tables in `@skywar/common`, never from the state.
 
 The rules (`server/src/rules/`) are functions that take the game and change it. They hold no state of their own.
-Each system has its own module; new systems (fleet movement, combat) go in new modules and get called from
-`tick()`.
+Each system has its own module; new systems (combat) go in new modules and get called from `tick()`.
 
 | Module          | Rules                                                                                                |
 | --------------- | ---------------------------------------------------------------------------------------------------- |
@@ -79,8 +81,24 @@ Each system has its own module; new systems (fleet movement, combat) go in new m
 | `production.ts` | The yard: orders, start, progress, pause, cancel, reorder, lacks for the build menus.                |
 | `economy.ts`    | Cycles, island modifiers (Windmill included), income, population growth and starvation.              |
 | `effects.ts`    | Hooks per building type: extra income (Quarry, Pump) and per-cycle effects (Workshop, Fire station). |
-| `units.ts`      | The unit limit: units owned and being built, against the limit of the player's buildings.            |
+| `units.ts`      | Unit stats, and the unit limit: units owned, travelling and being built, against the limit.          |
 | `buildings.ts`  | Demolition and ruins.                                                                                |
+| `travel.ts`     | Fleets in flight: send, range and speed, call back, change orders, arrival.                          |
+| `fleet.ts`      | Orders to stationed units: land colonists (and auto-colonise), scrap.                                |
+
+### Fleets and travels
+
+An island holds one fleet per player with units there (`Island.fleets`); a fleet in flight is a `Travel` in
+`game.travels`, and its units are in no island fleet meanwhile. A travel's current leg runs from `startId` to
+`destId` between `startTick` and `endTick`; `originId` is where it goes back.
+
+- `startTravel` checks the units, the range (the shortest of the fleet, WINCH aside) and works out the leg's length:
+  `distance / speed × TIME_UNITS_PER_CYCLE × TIME_FACTOR × TRAVEL_TIME_RATIO` ticks, at least 1, with the speed of
+  the slowest unit (×1.3 towards the player's own island with a Watch tower).
+- `cancelTravel` turns the fleet around where it is: the new leg is set so that the drawn position does not jump.
+- On arrival, a fleet joins the fleet on its owner's island or stays on a free one, where auto-colonise lands its
+  first colonist. An island someone else owns or holds is a fight; until combat is ported the fleet never wins and
+  goes back to its origin (or stays, if the origin was lost).
 
 ### Time
 
@@ -97,7 +115,8 @@ The client turns ticks into real time with `startTime + tick * tickDuration * 10
 
 ### One tick
 
-For every island with a living owner, `tick(game)` (in `rules/index.ts`):
+`tick(game)` (in `rules/index.ts`) first lands every fleet whose travel leg ends this tick (`updateTravels`), then,
+for every island with a living owner:
 
 1. advances the production queue (`updateProductionQueue`);
 2. on the first tick of a cycle, adds the island's resource income to its owner (`produceIncome`), then runs the
@@ -144,8 +163,9 @@ the island's view range is still to do, and belongs in `views.ts`.
 ### Players
 
 There is no authentication yet. `resolvePlayer` in `gameManager.ts` reads the `X-Player-Id` header and defaults to
-player 0. With `DEV_SEED`, the server creates five players, gives player 0 the first island and 10 apicopters (below
-a townhall's unit limit of 20, so more ships can be built once it stands), and sets the starting resources to 9999.
+player 0. With `DEV_SEED`, the server creates five players, gives player 0 the first island, 10 Apicopters and a
+Balloon to colonise with (15 units, below a townhall's unit limit of 20, so more ships can be built once it stands),
+and sets the starting resources to 9999.
 
 ## client
 
@@ -158,7 +178,7 @@ a townhall's unit limit of 20, so more ships can be built once it stands), and s
 | `remote.ts`                 | API calls. Errors become `ApiError` with the server's message.                       |
 | `hooks/usePolling.ts`       | Runs a task now, then again after each completion; aborts on unmount.                |
 | `assets.ts`                 | `asset(path)` URL helper and the `useTexture(url)` hook.                             |
-| `components/MapScreen.tsx`  | World map: islands, fleets, fleet target selection.                                  |
+| `components/MapScreen.tsx`  | World map: islands, fleets, travels; picking a destination with range and time.      |
 | `components/IsleScreen.tsx` | Isometric island view (geysers, ruins), tile and building selection, orders.         |
 | `components/*Panel.tsx`     | DOM side panels: island info (yard, build menus, news), building details, fleet.     |
 | `lacks.ts`                  | Texts for why a construction cannot be ordered, and the geyser check of a tile.      |
