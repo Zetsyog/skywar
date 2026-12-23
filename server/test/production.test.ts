@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BuildingType, ShipType, Technology, getBuildingDef, getShipDef } from "@skywar/common";
+import { BuildingType, IslandNewsKind, ShipType, Technology, getBuildingDef, getShipDef } from "@skywar/common";
 import { hasBuilding } from "../src/island.ts";
 import {
     GameRuleError,
@@ -554,5 +554,23 @@ describe("pausing a production", () => {
         expect(isPaused(game, island, production)).toBe(false);
         tick(game);
         expect(production.progress).toBeGreaterThan(progress);
+    });
+});
+
+describe("finishing a production", () => {
+    it("adds island news and player power", () => {
+        const { game, player, island } = shipyard();
+        enqueueBuildingOrder(game, 0, 0, BuildingType.FIELD, 10, 10);
+        enqueueShipOrder(game, 0, 0, ShipType.APICOPTER);
+        for (let i = 0; i < 100 && island.yard.length > 0; i++) tick(game);
+
+        expect(island.news.map((n) => n.kind)).toEqual([IslandNewsKind.NEW_BUILDING, IslandNewsKind.NEW_SHIP]);
+        expect(island.news[0]).toMatchObject({ building: BuildingType.FIELD });
+        expect(island.news[1]).toMatchObject({ ship: ShipType.APICOPTER });
+        const field = getBuildingDef(BuildingType.FIELD)!.cost;
+        const apicopter = getShipDef(ShipType.APICOPTER)!.cost;
+        expect(player.power).toBe(
+            Math.round(field.material + 2.5 * field.ether) + Math.round(apicopter.material + 2.5 * apicopter.ether),
+        );
     });
 });

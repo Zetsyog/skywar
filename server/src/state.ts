@@ -15,6 +15,7 @@ import type {
     PlacedBuilding,
     PlayerStatus,
     Race,
+    Ruin,
     ShipType,
     Technology,
     Tile,
@@ -80,6 +81,11 @@ export interface Player {
     status: PlayerStatus;
     material: number;
     ether: number;
+    /**
+     * Score added to by everything the player finishes (`GamePlay.costToPower`).
+     * Stored: it never goes down, even when what was built is destroyed.
+     */
+    power: number;
     researchBonus: number;
     /** Researched technologies */
     technologies: Technology[];
@@ -129,6 +135,8 @@ export interface Island {
     yard: Production[];
     /** Finished buildings and buildings under construction */
     placedBuildings: PlacedBuilding[];
+    /** What is left of destroyed buildings */
+    ruins: Ruin[];
     /** Ships stationed on the island */
     fleet: Fleet | null;
     population: number;

@@ -241,6 +241,15 @@ export interface DataConstruct {
 }
 
 /**
+ * What is left of a destroyed building. Drawn on the island; it does not block building.
+ */
+export interface Ruin {
+    type: BuildingType;
+    x: number;
+    y: number;
+}
+
+/**
  * A placed building is a building that has been placed on an island
  * It can be a building in construction or a building already built
  */
@@ -329,6 +338,8 @@ export interface PlayerInfo {
     id: number;
     name: string;
     status: PlayerStatus;
+    /** Score that grows with everything the player builds (`GamePlay.costToPower`) */
+    power: number;
 }
 
 /**
@@ -365,16 +376,33 @@ export interface GameInfo extends ResourceObject {
 export enum IslandNewsKind {
     /** The island lost an inhabitant for lack of food */
     STARVATION = "starvation",
+    NEW_BUILDING = "new_building",
+    NEW_SHIP = "new_ship",
+}
+
+interface IslandNewsBase {
+    /** Tick at which it happened */
+    tick: number;
+}
+
+export interface StarvationNews extends IslandNewsBase {
+    kind: IslandNewsKind.STARVATION;
+}
+
+export interface NewBuildingNews extends IslandNewsBase {
+    kind: IslandNewsKind.NEW_BUILDING;
+    building: BuildingType;
+}
+
+export interface NewShipNews extends IslandNewsBase {
+    kind: IslandNewsKind.NEW_SHIP;
+    ship: ShipType;
 }
 
 /**
- * Something that happened on an island, shown to its owner
+ * Something that happened on an island, shown to its owner (`_NewsType` in archive/com/Datas.hx)
  */
-export interface IslandNews {
-    /** Tick at which it happened */
-    tick: number;
-    kind: IslandNewsKind;
-}
+export type IslandNews = StarvationNews | NewBuildingNews | NewShipNews;
 
 /**
  * Information about an island
@@ -395,6 +423,7 @@ export interface IslandInfo extends ResourceObject {
 
         grid: Tile[][];
         placedBuildings: PlacedBuilding[];
+        ruins: Ruin[];
 
         events: IslandNews[];
         availableConstructions: ConstructionOrder[];

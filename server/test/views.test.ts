@@ -28,7 +28,7 @@ describe("island view", () => {
         expect(view.yard).toHaveLength(1);
         expect(view.fleet?.units).toHaveLength(1);
         expect(view.availableConstructions.length).toBeGreaterThan(0);
-        expect(view.owner).toEqual({ id: owner.id, name: owner.name, status: owner.status });
+        expect(view.owner).toEqual({ id: owner.id, name: owner.name, status: owner.status, power: 0 });
     });
 
     it("lists every construction of the player's race with what it lacks", () => {
@@ -74,6 +74,13 @@ describe("island view", () => {
         expect(weaver!.paused).toBe(true);
     });
 
+    it("shows the owner the ruins", () => {
+        const { game, owner, rival, island } = setup();
+        island.ruins.push({ type: BuildingType.FARM, x: 3, y: 4 });
+        expect(islandView(game, island, owner).attributes.ruins).toEqual([{ type: BuildingType.FARM, x: 3, y: 4 }]);
+        expect(islandView(game, island, rival).attributes.ruins).toEqual([]);
+    });
+
     it("shows other players only the position, shape, name and owner", () => {
         const { game, owner, rival, island } = setup();
         const view = islandView(game, island, rival).attributes;
@@ -82,13 +89,14 @@ describe("island view", () => {
             x: island.x,
             y: island.y,
             grid: island.grid,
-            owner: { id: owner.id, name: owner.name, status: owner.status },
+            owner: { id: owner.id, name: owner.name, status: owner.status, power: 0 },
             population: 0,
             food: 0,
             attack: 0,
             defense: 0,
             availableConstructions: [],
             placedBuildings: [],
+            ruins: [],
             fleet: null,
             events: [],
             yard: [],

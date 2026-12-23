@@ -146,8 +146,8 @@ describe("HTTP API: orders", () => {
     });
 });
 
-describe("HTTP API: yard", () => {
-    /** A fresh game whose island 0 has a townhall, a workshop and a field, and people */
+describe("HTTP API: yard and demolish", () => {
+    /** A fresh game whose island 0 has a townhall, a workshop and a farm, and people */
     async function yardServer() {
         const started = await startServer();
         const island = getIsland(started.manager.getGame(0)!, 0)!;
@@ -177,10 +177,25 @@ describe("HTTP API: yard", () => {
         }
     });
 
+    it("demolishes a building", async () => {
+        const { server: yard, base: at, island } = await yardServer();
+        try {
+            expect((await post("/game/0/destroy", { islandId: 0, x: 24, y: 24 }, at)).status).toBe(200);
+            expect(island.placedBuildings.some((b) => b.type === BuildingType.FIELD)).toBe(false);
+
+            const townhall = await post("/game/0/destroy", { islandId: 0, x: 30, y: 30 }, at);
+            expect(townhall.status).toBe(400);
+            expect(townhall.json.errors[0]?.detail).toMatch(/townhall/);
+        } finally {
+            yard.close();
+        }
+    });
+
     it("validates the bodies", async () => {
         for (const [path, body] of [
             ["/game/0/yard/cancel", { islandId: 0 }],
             ["/game/0/yard/swap", { islandId: 0, index: -1, dest: 0 }],
+            ["/game/0/destroy", { islandId: 0, x: 40, y: 0 }],
             ["/game/0/build", { kind: "ship", islandId: 0, type: "apicopter", count: 0 }],
         ] as const) {
             const res = await post(path, body);

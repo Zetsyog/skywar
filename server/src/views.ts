@@ -16,7 +16,7 @@ import {
 import type { Game, Island, Player } from "./state.ts";
 
 function playerInfo(player: Player): PlayerInfo {
-    return { id: player.id, name: player.name, status: player.status };
+    return { id: player.id, name: player.name, status: player.status, power: player.power };
 }
 
 function ownerInfo(game: Game, island: Island): PlayerInfo | null {
@@ -77,6 +77,7 @@ export function fullIslandView(game: Game, island: Island): IslandInfo {
             grid: island.grid,
             availableConstructions: owner ? constructionOrders(game, owner, island) : [],
             placedBuildings: island.placedBuildings.map((b) => ({ ...b })),
+            ruins: island.ruins.map((r) => ({ ...r })),
             fleet: fleetView(island),
             owner: owner ? playerInfo(owner) : null,
             events: island.news.map((n) => ({ ...n })),
@@ -104,6 +105,7 @@ export function publicIslandView(game: Game, island: Island): IslandInfo {
             grid: island.grid,
             availableConstructions: [],
             placedBuildings: [],
+            ruins: [],
             fleet: null,
             owner: ownerInfo(game, island),
             events: [],

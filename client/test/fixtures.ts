@@ -9,7 +9,7 @@ import {
     type PlayerInfo,
 } from "@skywar/common";
 
-export const PLAYER: PlayerInfo = { id: 0, name: "Tester", status: PlayerStatus.ALIVE };
+export const PLAYER: PlayerInfo = { id: 0, name: "Tester", status: PlayerStatus.ALIVE, power: 0 };
 
 /** A grid whose 3×3 centre is land */
 export function smallGrid(): Tile[][] {
@@ -33,6 +33,7 @@ export function islandInfo(attributes: Partial<IslandInfo["attributes"]> = {}, i
             defense: 2,
             grid: smallGrid(),
             placedBuildings: [],
+            ruins: [],
             events: [],
             availableConstructions: [],
             yard: [],

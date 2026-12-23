@@ -1,7 +1,9 @@
 import {
     BuildingType,
+    buildingFootprint,
     isBuildingType,
     isShipType,
+    IslandNewsKind,
     Race,
     SHIPS,
     BUILDINGS,
@@ -18,7 +20,7 @@ import {
 import { getIsland, getPlayer, newBuildingId, newUnitId, ownerOf } from "../game.ts";
 import { hasBuilding } from "../island.ts";
 import { getLogger } from "../logger.ts";
-import { canAfford, pay, refund } from "../player.ts";
+import { addPower, canAfford, pay, refund } from "../player.ts";
 import type { Game, GameConfig, Island, Player, Production } from "../state.ts";
 import { NEVER, populationBuildBonus } from "./economy.ts";
 import { GameRuleError } from "./errors.ts";
@@ -327,6 +329,12 @@ export function startNextProduction(game: Game, island: Island): boolean {
             life: 0,
             progress: 0.01,
         });
+        // A new building clears the ruins it stands on
+        const footprint = buildingFootprint(production.x, production.y, def.size);
+        island.ruins = island.ruins.filter((ruin) => {
+            const covered = buildingFootprint(ruin.x, ruin.y, getBuildingDef(ruin.type)?.size ?? 1);
+            return !covered.some((r) => footprint.some((t) => t.x === r.x && t.y === r.y));
+        });
     }
 
     production.started = true;
@@ -371,7 +379,11 @@ export function updateProductionQueue(game: Game, island: Island) {
         if (island.population < production.cost.population) return;
         island.population -= production.cost.population;
         addShipToIsland(game, island, production.type);
+        island.news.push({ tick: game.currentTime, kind: IslandNewsKind.NEW_SHIP, ship: production.type });
+    } else {
+        island.news.push({ tick: game.currentTime, kind: IslandNewsKind.NEW_BUILDING, building: production.type });
     }
+    addPower(player, production.cost);
     island.yard.shift();
     // the next item starts at once, as in Yard.computeProduction
     startNextProduction(game, island);

@@ -1,4 +1,4 @@
-import type { Cost } from "@skywar/common";
+import { Race, type Cost } from "@skywar/common";
 import type { Player } from "./state.ts";
 
 export function canAfford(player: Player, cost: Cost): boolean {
@@ -17,4 +17,23 @@ export function pay(player: Player, cost: Cost) {
 export function refund(player: Player, cost: Cost) {
     player.material += cost.material;
     player.ether += cost.ether;
+}
+
+/**
+ * @returns the power a construction is worth (archive/com/GamePlay.hx costToPower)
+ */
+export function costToPower(race: Race, cost: Cost): number {
+    switch (race) {
+        case Race.RACE0:
+            return Math.round(cost.material + cost.ether * 2.5);
+        case Race.RACE1:
+            return Math.round(cost.material * 2 + cost.ether * 2);
+    }
+}
+
+/**
+ * Add a finished construction to the player's power (`GameUser.addPower`)
+ */
+export function addPower(player: Player, cost: Cost) {
+    player.power += costToPower(player.race, cost);
 }

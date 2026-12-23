@@ -80,6 +80,7 @@ export function addPlayer(game: Game, name: string, race: Race): Player {
         status: PlayerStatus.ALIVE,
         material: game.config.START_MATERIAL,
         ether: game.config.START_ETHER,
+        power: 0,
         researchBonus: 0,
         technologies: [],
     };

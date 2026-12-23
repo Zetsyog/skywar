@@ -3,6 +3,7 @@ import { StatusCodes } from "http-status-codes";
 import { type ZodType } from "zod";
 import {
     BuildRequestSchema,
+    DemolishRequestSchema,
     GameStatus,
     Race,
     ShipType,
@@ -15,6 +16,7 @@ import { HttpError, sendEmptyOk, sendOk } from "./network.ts";
 import {
     addShipToIsland,
     cancelProduction,
+    demolishBuilding,
     enqueueBuildingOrder,
     enqueueShipOrder,
     swapProduction,
@@ -147,6 +149,14 @@ export class GameManager {
             const { game, player } = locals(res);
             const order = parseBody(YardSwapRequestSchema, req.body);
             swapProduction(game, player.id, order.islandId, order.index, order.dest);
+            sendEmptyOk(res);
+        });
+
+        // demolish a building
+        this.router.post("/:gid/destroy", (req, res) => {
+            const { game, player } = locals(res);
+            const order = parseBody(DemolishRequestSchema, req.body);
+            demolishBuilding(game, player.id, order.islandId, order.x, order.y);
             sendEmptyOk(res);
         });
     }

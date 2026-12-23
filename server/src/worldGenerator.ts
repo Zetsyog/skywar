@@ -145,6 +145,7 @@ function generateIsland(gen: IslandGenerator, x: number, y: number): Island {
         grid: generateIslandGrid(gen.rng),
         yard: [],
         placedBuildings: [],
+        ruins: [],
         fleet: null,
         population: 0,
         lastPopulationGainTick: 0,

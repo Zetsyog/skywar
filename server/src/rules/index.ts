@@ -5,6 +5,7 @@ import { isCycleTick, produceIncome, updatePopulation } from "./economy.ts";
 import { runCycleEffects } from "./effects.ts";
 import { updateProductionQueue } from "./production.ts";
 
+export * from "./buildings.ts";
 export * from "./economy.ts";
 export * from "./effects.ts";
 export * from "./errors.ts";

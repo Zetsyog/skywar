@@ -61,3 +61,14 @@ export const YardSwapRequestSchema = z.object({
 });
 
 export type YardSwapRequest = z.infer<typeof YardSwapRequestSchema>;
+
+/**
+ * Body of POST /game/:gid/destroy: demolish the building covering a tile
+ */
+export const DemolishRequestSchema = z.object({
+    islandId,
+    x: coordinate,
+    y: coordinate,
+});
+
+export type DemolishRequest = z.infer<typeof DemolishRequestSchema>;
