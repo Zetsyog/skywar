@@ -80,7 +80,6 @@ export interface Player {
     status: PlayerStatus;
     material: number;
     ether: number;
-    maxUnit: number;
     researchBonus: number;
     /** Researched technologies */
     technologies: Technology[];

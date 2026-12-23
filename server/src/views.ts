@@ -3,8 +3,15 @@
  * documents sent to clients (types from @skywar/common). Fog of war belongs here.
  */
 import type { DataConstruct, Fleet, GameInfo, IslandInfo, PlayerInfo } from "@skywar/common";
-import { ownerOf } from "./game.ts";
-import { availableConstructions, islandModifiers, productionDuration } from "./rules/index.ts";
+import { ownedIslands, ownerOf } from "./game.ts";
+import {
+    availableConstructions,
+    islandIncome,
+    islandModifiers,
+    maxUnits,
+    playerUnits,
+    productionDuration,
+} from "./rules/index.ts";
 import type { Game, Island, Player } from "./state.ts";
 
 function playerInfo(player: Player): PlayerInfo {
@@ -106,6 +113,12 @@ export function islandView(game: Game, island: Island, viewer: Player): IslandIn
 }
 
 export function gameView(game: Game, viewer: Player): GameInfo {
+    const income = { material: 0, ether: 0 };
+    for (const island of ownedIslands(game, viewer.id)) {
+        const islandResources = islandIncome(viewer, island);
+        income.material += islandResources.material;
+        income.ether += islandResources.ether;
+    }
     return {
         type: "games",
         id: game.id.toString(),
@@ -116,6 +129,9 @@ export function gameView(game: Game, viewer: Player): GameInfo {
             playerResources: {
                 material: viewer.material,
                 ether: viewer.ether,
+                units: playerUnits(game, viewer),
+                maxUnits: maxUnits(game, viewer),
+                income,
             },
             mapWidth: game.mapWidth,
             mapHeight: game.mapHeight,

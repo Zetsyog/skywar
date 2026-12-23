@@ -21,6 +21,7 @@ import type { Game, GameConfig, Island, Player, Production } from "../state.ts";
 import { NEVER, populationBuildBonus } from "./economy.ts";
 import { GameRuleError } from "./errors.ts";
 import { checkBuildingPlacement } from "./placement.ts";
+import { hasRoomForShip } from "./units.ts";
 
 const logger = getLogger("production");
 
@@ -67,16 +68,17 @@ export function checkBuilding(
 }
 
 /**
- * Conditions to start a ship. Its population is only checked when it is finished.
+ * Conditions to start a ship (archive/com/ShipLogic.hx canBuild). Its population is only checked when it is finished.
  * @returns null when allowed, otherwise the reason it is refused
  */
-export function checkShip(player: Player, island: Island, type: ShipType): string | null {
+export function checkShip(game: Game, player: Player, island: Island, type: ShipType): string | null {
     const def = getShipDef(type);
     if (!def) return `Unknown ship type ${type}`;
     if (!requirementsMet(island, def)) return "Missing required buildings";
     if (!technologiesMet(player, def)) return "Missing required technologies";
     if (!canAfford(player, def.cost)) return "Not enough resources";
-    // TODO(phase-1): unit limit
+    // Lang.hx POP_LIMIT
+    if (!hasRoomForShip(game, player, type)) return "You have reached the maximum number of units";
     return null;
 }
 
@@ -194,7 +196,7 @@ export function enqueueShipOrder(game: Game, playerId: number, islandId: number,
 
     const def = getShipDef(type);
     if (!def) throw new GameRuleError(`Unknown ship type ${type}`);
-    const reason = checkShip(player, island, type);
+    const reason = checkShip(game, player, island, type);
     if (reason) throw new GameRuleError(reason);
 
     island.yard.push({
@@ -222,7 +224,7 @@ export function startNextProduction(game: Game, island: Island): boolean {
     const reason =
         production.kind === "building"
             ? checkBuildingStart(player, island, production.type)
-            : checkShip(player, island, production.type);
+            : checkShip(game, player, island, production.type);
     if (reason !== null) {
         logger.debug("island %d: cannot start %s yet: %s", island.id, production.type, reason);
         return false;

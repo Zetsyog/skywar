@@ -325,6 +325,11 @@ export interface GameInfo extends ResourceObject {
         playerResources: {
             material: number;
             ether: number;
+            /** Units owned or being built, counted against maxUnits */
+            units: number;
+            maxUnits: number;
+            /** Resources earned every cycle by all the player's islands */
+            income: { material: number; ether: number };
         };
         /** Tick duration in seconds */
         tickDuration: number;

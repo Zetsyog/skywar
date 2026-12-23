@@ -184,6 +184,7 @@ function seedDevGame(game: Game) {
     attachIslandToPlayer(game, 0, 0);
     const home = getIsland(game, 0);
     if (home) {
-        for (let i = 0; i < 30; i++) addShipToIsland(game, home, ShipType.APICOPTER);
+        // Fewer than a townhall's unit limit (20), so ships can be built once it stands
+        for (let i = 0; i < 10; i++) addShipToIsland(game, home, ShipType.APICOPTER);
     }
 }

@@ -10,6 +10,7 @@ export * from "./effects.ts";
 export * from "./errors.ts";
 export * from "./placement.ts";
 export * from "./production.ts";
+export * from "./units.ts";
 
 /**
  * Advance a game by one tick. Each system runs in turn on every island

@@ -9,6 +9,8 @@ import {
     buildingBuildTime,
     enqueueBuildingOrder,
     enqueueShipOrder,
+    maxUnits,
+    playerUnits,
     productionDuration,
     shipBuildTime,
     tick,
@@ -33,6 +35,7 @@ describe("production queue", () => {
 
     it("does not deliver a queued ship that could not be paid for (free production regression)", () => {
         const { game, player, island } = setupGame(1000, 1000);
+        player.technologies.push(Technology.COMMUNICATION); // room for ships, without a townhall's income
         placeFinished(island, BuildingType.WORKSHOP, 12, 12);
         island.population = 5;
         tick(game);
@@ -155,7 +158,8 @@ describe("production queue", () => {
     });
 
     it("keeps a ship waiting when its required building is lost", () => {
-        const { game, island } = setupGame(10_000, 10_000);
+        const { game, player, island } = setupGame(10_000, 10_000);
+        player.technologies.push(Technology.COMMUNICATION);
         placeFinished(island, BuildingType.WORKSHOP, 12, 12);
         island.population = 5;
         enqueueBuildingOrder(game, 0, 0, BuildingType.WEAVER, 10, 10);
@@ -188,7 +192,8 @@ describe("population costs", () => {
     });
 
     it("keeps a finished ship waiting until the island has its population cost", () => {
-        const { game, island } = setupGame();
+        const { game, player, island } = setupGame();
+        player.technologies.push(Technology.COMMUNICATION); // room for ships, without a townhall's food
         placeFinished(island, BuildingType.WEAVER, 12, 12);
         island.population = 2; // a balloon needs 5
         enqueueShipOrder(game, 0, 0, ShipType.BALLOON);
@@ -237,6 +242,7 @@ describe("population costs", () => {
 describe("technology requirements", () => {
     it("refuses buildings and ships whose technology the player lacks, and hides them", () => {
         const { game, player, island } = setupGame(10_000, 10_000);
+        player.technologies.push(Technology.COMMUNICATION);
         placeFinished(island, BuildingType.WEAVER, 12, 12);
         island.population = 5;
         expect(() => {
@@ -301,5 +307,70 @@ describe("build times", () => {
         const { game, island } = setupGame();
         game.config.TIME_FACTOR = 0.0001;
         expect(buildingBuildTime(game.config, island, getBuildingDef(BuildingType.FIELD)!)).toBe(1);
+    });
+});
+
+/** A game where player 0 can build Apicopters (Workshop) and Balloons (Weaver), with a townhall's unit limit */
+function shipyard(material = 10_000, ether = 10_000) {
+    const setup = setupGame(material, ether);
+    placeFinished(setup.island, BuildingType.TOWNHALL, 30, 30);
+    placeFinished(setup.island, BuildingType.WORKSHOP, 26, 26);
+    placeFinished(setup.island, BuildingType.WEAVER, 24, 24);
+    setup.island.population = 10;
+    return setup;
+}
+
+describe("unit limit", () => {
+    it("counts the player's ships, at least 1 each, and the ships being built", () => {
+        const { game, player, island } = shipyard();
+        island.fleet = null;
+        addShipToIsland(game, island, ShipType.APICOPTER); // population 1
+        addShipToIsland(game, island, ShipType.BALLOON); // population 5
+        expect(playerUnits(game, player)).toBe(6);
+
+        enqueueShipOrder(game, 0, 0, ShipType.BALLOON);
+        enqueueShipOrder(game, 0, 0, ShipType.BALLOON);
+        // only the started one counts
+        expect(playerUnits(game, player)).toBe(11);
+    });
+
+    it("sums the unit limit of finished buildings, adds COMMUNICATION and caps it at MAX_UNITS", () => {
+        const { game, player, island } = setupGame();
+        expect(maxUnits(game, player)).toBe(0);
+        placeFinished(island, BuildingType.TOWNHALL, 30, 30);
+        placeFinished(island, BuildingType.BARRACKS, 20, 20);
+        expect(maxUnits(game, player)).toBe(22);
+        island.placedBuildings[1]!.progress = 0.5;
+        expect(maxUnits(game, player)).toBe(20);
+        player.technologies.push(Technology.COMMUNICATION);
+        expect(maxUnits(game, player)).toBe(50);
+        game.config.MAX_UNITS = 40;
+        expect(maxUnits(game, player)).toBe(40);
+    });
+
+    it("refuses a ship that would go over the limit", () => {
+        const { game, island } = shipyard();
+        island.fleet = null;
+        for (let i = 0; i < 16; i++) addShipToIsland(game, island, ShipType.APICOPTER);
+        expect(() => {
+            enqueueShipOrder(game, 0, 0, ShipType.BALLOON);
+        }).toThrow("You have reached the maximum number of units");
+        enqueueShipOrder(game, 0, 0, ShipType.APICOPTER);
+        expect(island.yard).toHaveLength(1);
+    });
+
+    it("does not start a queued ship until there is room for it", () => {
+        const { game, player, island } = shipyard();
+        island.fleet = null;
+        for (let i = 0; i < 18; i++) addShipToIsland(game, island, ShipType.APICOPTER);
+        for (let i = 0; i < 3; i++) enqueueShipOrder(game, 0, 0, ShipType.APICOPTER);
+        expect(island.yard.map((p) => p.started)).toEqual([true, false, false]);
+        expect(playerUnits(game, player)).toBe(19);
+
+        for (let i = 0; i < 300; i++) tick(game);
+        // 2 built, the last one waits for room
+        expect(island.fleet!.units).toHaveLength(20);
+        expect(island.yard).toHaveLength(1);
+        expect(island.yard[0]!.started).toBe(false);
     });
 });

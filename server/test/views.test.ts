@@ -87,8 +87,20 @@ describe("island view", () => {
 describe("game view", () => {
     it("shows each player their own resources only", () => {
         const { game, owner, rival } = setup();
-        expect(gameView(game, owner).attributes.playerResources).toEqual({ material: owner.material, ether: 400 });
-        expect(gameView(game, rival).attributes.playerResources).toEqual({ material: 11, ether: 22 });
+        expect(gameView(game, owner).attributes.playerResources).toEqual({
+            material: owner.material,
+            ether: 400,
+            units: 1,
+            maxUnits: 20,
+            income: { material: 7, ether: 0 },
+        });
+        expect(gameView(game, rival).attributes.playerResources).toEqual({
+            material: 11,
+            ether: 22,
+            units: 0,
+            maxUnits: 0,
+            income: { material: 0, ether: 0 },
+        });
     });
 
     it("never leaks another player's yard, fleet or buildings", () => {

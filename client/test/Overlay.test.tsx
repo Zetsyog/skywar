@@ -6,16 +6,21 @@ import { gameInfo } from "./fixtures.ts";
 import { renderWithGame } from "./renderWithGame.tsx";
 
 const digits = (id: string) => document.getElementById(id)?.textContent;
+const resources = (material: number, ether: number) => ({
+    ...gameInfo().attributes.playerResources,
+    material,
+    ether,
+});
 
 describe("Overlay", () => {
     it("shows the player's resources on four digits", () => {
-        renderWithGame(<Overlay />, { gameInfo: gameInfo({ playerResources: { material: 120, ether: 7.9 } }) });
+        renderWithGame(<Overlay />, { gameInfo: gameInfo({ playerResources: resources(120, 7.9) }) });
         expect(digits("materials-indicator")).toBe("0120");
         expect(digits("ether-indicator")).toBe("0007");
     });
 
     it("keeps the last four digits of large amounts", () => {
-        renderWithGame(<Overlay />, { gameInfo: gameInfo({ playerResources: { material: 12345, ether: 0 } }) });
+        renderWithGame(<Overlay />, { gameInfo: gameInfo({ playerResources: resources(12345, 0) }) });
         expect(digits("materials-indicator")).toBe("2345");
     });
 

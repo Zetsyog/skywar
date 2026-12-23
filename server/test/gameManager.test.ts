@@ -38,7 +38,7 @@ describe("game manager", () => {
         expect(game.players).toHaveLength(5);
         expect(game.islands[0]!.ownerId).toBe(0);
         const units = game.islands[0]!.fleet!.units;
-        expect(units).toHaveLength(30);
+        expect(units).toHaveLength(10);
         expect(units.every((u) => u.type === ShipType.APICOPTER)).toBe(true);
     });
 
