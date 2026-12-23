@@ -2,7 +2,16 @@
  * What each player is allowed to see. Turns the game state into the
  * documents sent to clients (types from @skywar/common). Fog of war belongs here.
  */
-import type { DataConstruct, FleetInfo, GameInfo, IslandInfo, PlayerInfo, UnitInfo } from "@skywar/common";
+import type {
+    DataConstruct,
+    FleetAttribute,
+    FleetInfo,
+    GameInfo,
+    IslandInfo,
+    PlayerInfo,
+    TravelInfo,
+    UnitInfo,
+} from "@skywar/common";
 import { getPlayer, ownedIslands, ownerOf } from "./game.ts";
 import { fleetOf } from "./island.ts";
 import {
@@ -13,9 +22,10 @@ import {
     maxUnits,
     playerUnits,
     productionDuration,
+    travelTicksPerUnit,
     unitStats,
 } from "./rules/index.ts";
-import type { Fleet, Game, Island, Player, Unit } from "./state.ts";
+import type { Fleet, Game, Island, Player, Travel, Unit } from "./state.ts";
 
 function playerInfo(player: Player): PlayerInfo {
     return { id: player.id, name: player.name, status: player.status, power: player.power };
@@ -26,8 +36,8 @@ function ownerInfo(game: Game, island: Island): PlayerInfo | null {
     return owner ? playerInfo(owner) : null;
 }
 
-function unitView(owner: Player, unit: Unit): UnitInfo {
-    const stats = unitStats(owner, unit);
+function unitView(owner: Player, unit: Unit, attributes: readonly FleetAttribute[] = []): UnitInfo {
+    const stats = unitStats(owner, unit, attributes);
     return { id: unit.id, type: unit.type, life: unit.life, status: [...unit.status], ...stats };
 }
 
@@ -35,6 +45,21 @@ function fleetView(game: Game, fleet: Fleet): FleetInfo {
     const owner = getPlayer(game, fleet.ownerId);
     if (!owner) throw new Error(`fleet owner ${fleet.ownerId.toString()} is not a player`);
     return { ownerId: owner.id, units: fleet.units.map((u) => unitView(owner, u)) };
+}
+
+function travelView(owner: Player, travel: Travel): TravelInfo {
+    return {
+        id: travel.id,
+        ownerId: travel.ownerId,
+        units: travel.units.map((u) => unitView(owner, u, travel.attributes)),
+        originId: travel.originId,
+        startId: travel.startId,
+        destId: travel.destId,
+        move: { start: travel.startTick, end: travel.endTick },
+        isReturning: travel.isReturning,
+        options: { ...travel.options, priorities: [...travel.options.priorities] },
+        attributes: [...travel.attributes],
+    };
 }
 
 /**
@@ -151,7 +176,11 @@ export function gameView(game: Game, viewer: Player): GameInfo {
                 units: playerUnits(game, viewer),
                 maxUnits: maxUnits(game, viewer),
                 income,
+                technologies: [...viewer.technologies],
             },
+            // TODO(phase-6): enemy travels inside the view range of the viewer's islands
+            travels: game.travels.filter((t) => t.ownerId === viewer.id).map((t) => travelView(viewer, t)),
+            travelTicksPerUnit: travelTicksPerUnit(game.config),
             mapWidth: game.mapWidth,
             mapHeight: game.mapHeight,
             tickDuration: game.config.TICK_DURATION,

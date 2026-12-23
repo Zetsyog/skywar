@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
+import { BuildingCategory } from "../src/data.ts";
 import {
     BuildRequestSchema,
     DemolishRequestSchema,
+    DestroyUnitsRequestSchema,
+    DropRequestSchema,
+    MAX_UNITS,
+    TravelOptionsSchema,
+    TravelRequestSchema,
     YardCancelRequestSchema,
     YardSwapRequestSchema,
 } from "../src/requests.ts";
@@ -53,5 +59,37 @@ describe("yard and demolish requests", () => {
     it("validates a demolish", () => {
         expect(DemolishRequestSchema.safeParse({ islandId: 0, x: 39, y: 0 }).success).toBe(true);
         expect(DemolishRequestSchema.safeParse({ islandId: 0, x: 40, y: 0 }).success).toBe(false);
+    });
+});
+
+describe("TravelRequestSchema", () => {
+    const options = { oneShot: true, autoColonize: false, priorities: [BuildingCategory.DEFENSE] };
+
+    it("accepts units, a destination and options", () => {
+        expect(TravelRequestSchema.safeParse({ islandId: 0, units: [3, 4], destId: 2, options }).success).toBe(true);
+    });
+
+    it("rejects no unit, too many units and missing options", () => {
+        expect(TravelRequestSchema.safeParse({ islandId: 0, units: [], destId: 2, options }).success).toBe(false);
+        const many = Array.from({ length: MAX_UNITS + 1 }, (_, i) => i);
+        expect(TravelRequestSchema.safeParse({ islandId: 0, units: many, destId: 2, options }).success).toBe(false);
+        expect(TravelRequestSchema.safeParse({ islandId: 0, units: [1], destId: 2 }).success).toBe(false);
+    });
+
+    it("rejects unknown and repeated priorities", () => {
+        expect(TravelOptionsSchema.safeParse({ ...options, priorities: [42] }).success).toBe(false);
+        expect(
+            TravelOptionsSchema.safeParse({ ...options, priorities: [BuildingCategory.FOOD, BuildingCategory.FOOD] })
+                .success,
+        ).toBe(false);
+    });
+});
+
+describe("DropRequestSchema and DestroyUnitsRequestSchema", () => {
+    it("take a list of unit ids", () => {
+        expect(DropRequestSchema.safeParse({ islandId: 1, units: [7] }).success).toBe(true);
+        expect(DropRequestSchema.safeParse({ islandId: 1, units: [-1] }).success).toBe(false);
+        expect(DestroyUnitsRequestSchema.safeParse({ units: [7, 8] }).success).toBe(true);
+        expect(DestroyUnitsRequestSchema.safeParse({ units: [1.5] }).success).toBe(false);
     });
 });

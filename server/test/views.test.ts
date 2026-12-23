@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BuildingType, IslandNewsKind, Race, ShipCapacityType, ShipType, Technology } from "@skywar/common";
 import { addPlayer } from "../src/game.ts";
 import { addUnits } from "../src/island.ts";
-import { addShipToIsland, enqueueBuildingOrder, productionDuration, tick } from "../src/rules/index.ts";
+import { addShipToIsland, enqueueBuildingOrder, productionDuration, startTravel, tick } from "../src/rules/index.ts";
 import { gameView, islandView } from "../src/views.ts";
 import { placeFinished, setupGame } from "./helpers.ts";
 
@@ -169,6 +169,7 @@ describe("game view", () => {
             units: 1,
             maxUnits: 20,
             income: { material: 7, ether: 0 },
+            technologies: [],
         });
         expect(gameView(game, rival).attributes.playerResources).toEqual({
             material: 11,
@@ -176,7 +177,34 @@ describe("game view", () => {
             units: 0,
             maxUnits: 0,
             income: { material: 0, ether: 0 },
+            technologies: [],
         });
+    });
+
+    it("shows each player their own travels, with what the client needs to draw them", () => {
+        const { game, owner, rival, island } = setup();
+        const dest = game.islands[1]!;
+        dest.x = island.x + 100;
+        dest.y = island.y;
+        const options = { oneShot: true, autoColonize: false, priorities: [] };
+        const travel = startTravel(game, owner.id, island.id, [island.fleets[0]!.units[0]!.id], dest.id, options);
+        const view = gameView(game, owner).attributes;
+        expect(view.travels).toEqual([
+            {
+                id: travel.id,
+                ownerId: owner.id,
+                units: [expect.objectContaining({ type: ShipType.APICOPTER, speed: 200, range: 300 })],
+                originId: island.id,
+                startId: island.id,
+                destId: dest.id,
+                move: { start: travel.startTick, end: travel.endTick },
+                isReturning: false,
+                options,
+                attributes: [],
+            },
+        ]);
+        expect(view.travelTicksPerUnit).toBeCloseTo(10 * game.config.TIME_FACTOR * 3);
+        expect(gameView(game, rival).attributes.travels).toEqual([]);
     });
 
     it("never leaks another player's yard, fleet or buildings", () => {

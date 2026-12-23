@@ -1,8 +1,11 @@
 import { z } from "zod";
-import { BuildingType, ISLAND_GRID_MAX, ShipType } from "./data.ts";
+import { BuildingCategory, BuildingType, ISLAND_GRID_MAX, ShipType } from "./data.ts";
 
-/** Most ships one order may queue (the original's MAX_UNITS) */
-export const MAX_SHIP_ORDER = 99;
+/** Most units a player may have (the original's MAX_UNITS) */
+export const MAX_UNITS = 99;
+
+/** Most ships one order may queue */
+export const MAX_SHIP_ORDER = MAX_UNITS;
 
 const coordinate = z
     .number()
@@ -72,3 +75,50 @@ export const DemolishRequestSchema = z.object({
 });
 
 export type DemolishRequest = z.infer<typeof DemolishRequestSchema>;
+
+const unitId = z.number().int().min(0);
+
+/** Units given in one order: at least one, at most the most units a player may have */
+const unitIds = z.array(unitId).min(1).max(MAX_UNITS);
+
+/**
+ * What a fleet does when it arrives. `priorities` lists building categories, each once.
+ */
+export const TravelOptionsSchema = z.object({
+    oneShot: z.boolean(),
+    autoColonize: z.boolean(),
+    priorities: z
+        .array(z.enum(BuildingCategory))
+        .refine((list) => new Set(list).size === list.length, "each category may appear once"),
+});
+
+/**
+ * Body of POST /game/:gid/travel: send units from an island to another
+ */
+export const TravelRequestSchema = z.object({
+    islandId,
+    units: unitIds,
+    destId: islandId,
+    options: TravelOptionsSchema,
+});
+
+export type TravelRequest = z.infer<typeof TravelRequestSchema>;
+
+/**
+ * Body of POST /game/:gid/drop: land colonists on the free island where they stand
+ */
+export const DropRequestSchema = z.object({
+    islandId,
+    units: unitIds,
+});
+
+export type DropRequest = z.infer<typeof DropRequestSchema>;
+
+/**
+ * Body of POST /game/:gid/units/destroy: scrap stationed units
+ */
+export const DestroyUnitsRequestSchema = z.object({
+    units: unitIds,
+});
+
+export type DestroyUnitsRequest = z.infer<typeof DestroyUnitsRequestSchema>;

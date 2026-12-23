@@ -4,9 +4,13 @@ import { type ZodType } from "zod";
 import {
     BuildRequestSchema,
     DemolishRequestSchema,
+    DestroyUnitsRequestSchema,
+    DropRequestSchema,
     GameStatus,
     Race,
     ShipType,
+    TravelOptionsSchema,
+    TravelRequestSchema,
     YardCancelRequestSchema,
     YardSwapRequestSchema,
 } from "@skywar/common";
@@ -16,9 +20,14 @@ import { HttpError, sendEmptyOk, sendOk } from "./network.ts";
 import {
     addShipToIsland,
     cancelProduction,
+    cancelTravel,
     demolishBuilding,
+    destroyUnits,
+    dropColonists,
     enqueueBuildingOrder,
     enqueueShipOrder,
+    modifyTravel,
+    startTravel,
     swapProduction,
     tick,
 } from "./rules/index.ts";
@@ -157,6 +166,45 @@ export class GameManager {
             const { game, player } = locals(res);
             const order = parseBody(DemolishRequestSchema, req.body);
             demolishBuilding(game, player.id, order.islandId, order.x, order.y);
+            sendEmptyOk(res);
+        });
+
+        // send a fleet
+        this.router.post("/:gid/travel", (req, res) => {
+            const { game, player } = locals(res);
+            const order = parseBody(TravelRequestSchema, req.body);
+            startTravel(game, player.id, order.islandId, order.units, order.destId, order.options);
+            sendEmptyOk(res);
+        });
+
+        // change what a fleet in flight does when it arrives
+        this.router.patch("/:gid/travel/:id", (req, res) => {
+            const { game, player } = locals(res);
+            const options = parseBody(TravelOptionsSchema, req.body);
+            modifyTravel(game, player.id, parseId(req.params.id, "travel"), options);
+            sendEmptyOk(res);
+        });
+
+        // call a fleet back
+        this.router.delete("/:gid/travel/:id", (req, res) => {
+            const { game, player } = locals(res);
+            cancelTravel(game, player.id, parseId(req.params.id, "travel"));
+            sendEmptyOk(res);
+        });
+
+        // land colonists
+        this.router.post("/:gid/drop", (req, res) => {
+            const { game, player } = locals(res);
+            const order = parseBody(DropRequestSchema, req.body);
+            dropColonists(game, player.id, order.islandId, order.units);
+            sendEmptyOk(res);
+        });
+
+        // scrap units
+        this.router.post("/:gid/units/destroy", (req, res) => {
+            const { game, player } = locals(res);
+            const order = parseBody(DestroyUnitsRequestSchema, req.body);
+            destroyUnits(game, player.id, order.units);
             sendEmptyOk(res);
         });
     }

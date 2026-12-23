@@ -227,3 +227,101 @@ describe("HTTP API: CORS", () => {
         }
     });
 });
+
+describe("HTTP API: fleets", () => {
+    const options = { oneShot: true, autoColonize: false, priorities: [] };
+
+    /** A fresh dev game whose island 1 is free and 100 away from the home island */
+    async function fleetServer() {
+        const started = await startServer();
+        const game = started.manager.getGame(0)!;
+        const [home, free] = game.islands;
+        free!.x = home!.x + 100;
+        free!.y = home!.y;
+        const units = home!.fleets[0]!.units;
+        const apicopters = units.filter((u) => u.type === ShipType.APICOPTER).map((u) => u.id);
+        const balloon = units.find((u) => u.type === ShipType.BALLOON)!.id;
+        return { ...started, game, home: home!, free: free!, apicopters, balloon };
+    }
+
+    async function send(at: string, method: string, path: string, body?: unknown) {
+        const res = await fetch(at + path, {
+            method,
+            headers: { "content-type": "application/json" },
+            body: body === undefined ? null : JSON.stringify(body),
+        });
+        return { status: res.status, json: (await res.json()) as Doc };
+    }
+
+    it("sends a fleet, changes its orders and calls it back", async () => {
+        const { server: s, base: at, game, free, apicopters } = await fleetServer();
+        try {
+            const order = { islandId: 0, units: apicopters.slice(0, 2), destId: free.id, options };
+            expect((await post("/game/0/travel", order, at)).status).toBe(200);
+            const [travel] = game.travels;
+            expect(travel?.destId).toBe(free.id);
+
+            const info = (await (await fetch(at + "/game/0")).json()) as {
+                data: { attributes: { travels: { id: number; units: unknown[] }[] } };
+            };
+            expect(info.data.attributes.travels.map((t) => [t.id, t.units.length])).toEqual([[travel!.id, 2]]);
+
+            const patched = await send(at, "PATCH", `/game/0/travel/${travel!.id.toString()}`, {
+                ...options,
+                oneShot: false,
+            });
+            expect(patched.status).toBe(200);
+            expect(travel!.options.oneShot).toBe(false);
+
+            expect((await send(at, "DELETE", `/game/0/travel/${travel!.id.toString()}`)).status).toBe(200);
+            expect(travel!.isReturning).toBe(true);
+
+            const again = await send(at, "DELETE", `/game/0/travel/${travel!.id.toString()}`);
+            expect(again.status).toBe(400);
+            expect(again.json.errors[0]?.detail).toBe("This fleet is already on its way back");
+        } finally {
+            s.close();
+        }
+    });
+
+    it("lands a colonist and scraps a unit", async () => {
+        const { server: s, base: at, home, free, apicopters, balloon } = await fleetServer();
+        try {
+            free.fleets.push({ ownerId: 0, units: home.fleets[0]!.units.splice(-1, 1) });
+            expect((await post("/game/0/drop", { islandId: free.id, units: [balloon] }, at)).status).toBe(200);
+            expect(free.ownerId).toBe(0);
+
+            expect((await post("/game/0/units/destroy", { units: [apicopters[0]] }, at)).status).toBe(200);
+            expect(home.fleets[0]!.units).toHaveLength(apicopters.length - 1);
+        } finally {
+            s.close();
+        }
+    });
+
+    it("reports refused fleet orders as 400", async () => {
+        const { server: s, base: at, free } = await fleetServer();
+        try {
+            const res = await post("/game/0/drop", { islandId: free.id, units: [4242] }, at);
+            expect(res.status).toBe(400);
+            expect(res.json.errors[0]?.title).toBe("Order refused");
+            expect((await send(at, "DELETE", "/game/0/travel/77")).json.errors[0]?.detail).toBe("Travel not found");
+            expect((await send(at, "DELETE", "/game/0/travel/x")).status).toBe(400);
+        } finally {
+            s.close();
+        }
+    });
+
+    it("validates the bodies", async () => {
+        for (const [method, path, body] of [
+            ["POST", "/game/0/travel", { islandId: 0, units: [], destId: 1, options }],
+            ["POST", "/game/0/travel", { islandId: 0, units: [1], destId: 1 }],
+            ["PATCH", "/game/0/travel/0", { oneShot: true }],
+            ["POST", "/game/0/drop", { islandId: 0 }],
+            ["POST", "/game/0/units/destroy", { units: "all" }],
+        ] as const) {
+            const res = await send(base, method, path, body);
+            expect(res.status).toBe(400);
+            expect(res.json.errors[0]?.title).toBe("Invalid request body");
+        }
+    });
+});

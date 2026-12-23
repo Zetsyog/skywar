@@ -365,7 +365,13 @@ export interface GameInfo extends ResourceObject {
             maxUnits: number;
             /** Resources earned every cycle by all the player's islands */
             income: { material: number; ether: number };
+            /** Researched technologies: they change ship stats */
+            technologies: Technology[];
         };
+        /** Fleets in flight the player can see: their own for now */
+        travels: TravelInfo[];
+        /** Ticks to fly one distance unit at speed 1, for `travelDuration` */
+        travelTicksPerUnit: number;
         /** Tick duration in seconds */
         tickDuration: number;
         /** Current time in tick */
@@ -529,6 +535,25 @@ export interface UnitInfo {
 export interface FleetInfo {
     ownerId: number;
     units: UnitInfo[];
+}
+
+/**
+ * A fleet in flight. The current leg goes from island `startId` to `destId` during `move`
+ * (start and end ticks); the fleet is drawn in between.
+ */
+export interface TravelInfo {
+    id: number;
+    ownerId: number;
+    units: UnitInfo[];
+    /** Where it was sent from, and where it goes back */
+    originId: number;
+    startId: number;
+    destId: number;
+    move: Counter;
+    /** On its way back to `originId`: it cannot be cancelled */
+    isReturning: boolean;
+    options: TravelOptions;
+    attributes: FleetAttribute[];
 }
 
 /**

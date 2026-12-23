@@ -32,9 +32,12 @@ The game as seen by the player: a `GameInfo` resource.
         "id": "0",
         "attributes": {
             "status": 2,
+            "playerId": 0,
             "players": [{ "id": 0, "name": "Player 0", "status": 0 }],
             "islands": [/* IslandInfo: full view for your islands, public view for the others */],
             "playerResources": { "material": 9749, "ether": 9999 },
+            "travels": [/* TravelInfo: your fleets in flight */],
+            "travelTicksPerUnit": 0.3,
             "mapWidth": 946,
             "mapHeight": 1073,
             "tickDuration": 5,
@@ -48,6 +51,7 @@ The game as seen by the player: a `GameInfo` resource.
 | Field          | Meaning                                                                         |
 | -------------- | ------------------------------------------------------------------------------- |
 | `status`       | `GameStatus`: 0 install, 1 wait, 2 play, 3 end                                  |
+| `playerId`     | The player the view was made for                                                |
 | `tickDuration` | Seconds per tick                                                                |
 | `currentTime`  | Current tick                                                                    |
 | `startTime`    | Timestamp (ms) of tick 0. Tick `t` happens at `startTime + t·tickDuration·1000` |
@@ -56,17 +60,17 @@ The game as seen by the player: a `GameInfo` resource.
 
 One island: an `IslandInfo` resource. You get the full view of your own islands and the public view of the others.
 
-| Attribute                                 | Full view                                        | Public view |
-| ----------------------------------------- | ------------------------------------------------ | ----------- |
-| `name`, `x`, `y`, `grid`                  | yes                                              | yes         |
-| `owner`                                   | yes                                              | yes         |
-| `population`, `food`, `attack`, `defense` | yes                                              | 0           |
-| `placedBuildings`                         | built buildings and buildings under construction | `[]`        |
-| `ruins`                                   | what is left of destroyed buildings              | `[]`        |
-| `yard`                                    | build queue                                      | `[]`        |
-| `availableConstructions`                  | every construction of your race, with its lacks  | `[]`        |
-| `fleet`                                   | ships on the island                              | `null`      |
-| `events`                                  | island news, oldest first                        | `[]`        |
+| Attribute                                 | Full view                                          | Public view          |
+| ----------------------------------------- | -------------------------------------------------- | -------------------- |
+| `name`, `x`, `y`, `grid`                  | yes                                                | yes                  |
+| `owner`                                   | yes                                                | yes                  |
+| `population`, `food`, `attack`, `defense` | yes                                                | 0                    |
+| `placedBuildings`                         | built buildings and buildings under construction   | `[]`                 |
+| `ruins`                                   | what is left of destroyed buildings                | `[]`                 |
+| `yard`                                    | build queue                                        | `[]`                 |
+| `availableConstructions`                  | every construction of your race, with its lacks    | `[]`                 |
+| `fleets`                                  | every player's ships on the island, one fleet each | your own ships there |
+| `events`                                  | island news, oldest first                          | `[]`                 |
 
 `grid` is a 40×40 array indexed `grid[x][y]`: 0 is void, 1 is land, 2 is land with an ether geyser. Buildings that
 need an ether source (Pump, Foundry) stand on a geyser, and no other building may cover one.
@@ -82,11 +86,15 @@ list is empty. A lack is one of `{ kind: "building", building }`, `{ kind: "tech
 `{ kind: "resources", missing }` (a `Cost`), `{ kind: "unique" }`, `{ kind: "unitLimit" }` and
 `{ kind: "population" }`. Conditions that depend on the tile (void, taken, geyser) are not listed.
 
-`events` entries are `{ tick, kind }`, with `kind` one of `starvation`, `new_building` (with `building`) and
-`new_ship` (with `ship`).
+`events` entries are `{ tick, kind }`, with `kind` one of `starvation`, `new_building` (with `building`),
+`new_ship` (with `ship`) and `colonize` (with `playerId`, the new owner).
 
-`GameInfo.playerResources` also gives `units`, `maxUnits` and `income` (`{ material, ether }` per cycle for all your
-islands). Each `players` entry has `power`, a score that grows with everything the player finishes.
+Each `fleets` entry is `{ ownerId, units }`. A unit (`UnitInfo`) has `id`, `type`, `life`, `status` (`poison`,
+`parasite`) and its stats as its owner's technologies make them: `maxLife`, `power`, `armor`, `speed`, `range` and
+`capacities`.
+
+`GameInfo.playerResources` also gives `units` (built, travelling or being built), `maxUnits`, `income`
+(`{ material, ether }` per cycle for all your islands) and `technologies`. Each `players` entry has `power`, a score that grows with everything the player finishes.
 
 ### `POST /game/:gid/build`
 
@@ -136,6 +144,76 @@ cost with the RECYCLE technology. The townhall cannot be demolished.
 { "islandId": 0, "x": 12, "y": 12 }
 ```
 
+### Travels in `GET /game/:gid`
+
+`GameInfo.travels` lists your fleets in flight (other players' travels are not shown yet). Each `TravelInfo` has:
+
+| Field         | Meaning                                                                                  |
+| ------------- | ---------------------------------------------------------------------------------------- |
+| `id`          | Travel id, for `PATCH` and `DELETE /game/:gid/travel/:id`                                |
+| `units`       | The units in flight (`UnitInfo`)                                                         |
+| `originId`    | Island the fleet was sent from: where it goes back                                       |
+| `startId`     | Island the current leg starts from                                                       |
+| `destId`      | Island the current leg goes to                                                           |
+| `move`        | `{ start, end }` in ticks: the fleet is at `startId` at `start` and at `destId` at `end` |
+| `isReturning` | On its way back to `originId`; it cannot be called back                                  |
+| `options`     | `{ oneShot, autoColonize, priorities }`, as sent                                         |
+| `attributes`  | `golemissary`, `launched` (Race1)                                                        |
+
+A leg takes `max(1, round(distance / speed × travelTicksPerUnit))` ticks, where `speed` is the fleet's (its slowest
+unit; ×1.3 towards your own island with a Watch tower). `common` exports `fleetRange`, `fleetSpeed`, `arrivalSpeed`
+and `travelDuration` to compute it.
+
+### `POST /game/:gid/travel`
+
+Send units standing on an island to another island in range. The fleet flies at the speed of its slowest unit and as
+far as its shortest range.
+
+```json
+{
+    "islandId": 0,
+    "units": [3, 4, 5],
+    "destId": 6,
+    "options": { "oneShot": true, "autoColonize": false, "priorities": [] }
+}
+```
+
+- `units`: 1 to 99 unit ids, each yours and standing on `islandId`.
+- `options.oneShot`: one way: the fleet comes back if the island is occupied. `false` is a continuous attack.
+  Until fights are ported, a fleet that reaches an island someone else owns or holds always comes back (or stays
+  there if you lost the island it left from).
+- `options.autoColonize`: on a free island that nobody holds, the first colonist lands.
+- `options.priorities`: `BuildingCategory` numbers to hit first, each once (used by fights, later).
+
+On arrival at your own island the units join your fleet there; at a free island they stay.
+
+### `PATCH /game/:gid/travel/:id`
+
+Replace the `options` of one of your travels. The body is the options object.
+
+### `DELETE /game/:gid/travel/:id`
+
+Call a fleet back: it turns around where it is and flies back to `originId`. Refused on the way back or when you no
+longer own the origin.
+
+### `POST /game/:gid/drop`
+
+Land colonists on the free island where they stand. Every selected unit with the Colonization capacity (Balloon,
+Apicopter with PARACHUTE) lands and is gone; the island becomes yours, with their population cost as inhabitants.
+Selected units without Colonization stay. Refused if the island has an owner or another player's units stand there.
+
+```json
+{ "islandId": 6, "units": [12] }
+```
+
+### `POST /game/:gid/units/destroy`
+
+Scrap units that are yours and not travelling, wherever they stand. Nothing is refunded.
+
+```json
+{ "units": [3, 4] }
+```
+
 ## Errors
 
 ```json
@@ -151,14 +229,14 @@ cost with the RECYCLE technology. The townhall cannot be demolished.
 }
 ```
 
-| Status | `title`                                             | When                                                                 |
-| ------ | --------------------------------------------------- | -------------------------------------------------------------------- |
-| 400    | `Invalid request body` / `Invalid JSON`             | The body does not match the schema; `detail` lists the fields        |
-| 400    | `Order refused`                                     | A game rule refuses the order; `detail` gives the reason (see below) |
-| 400    | `Invalid game id` / `Invalid island id`             | An id is not a non-negative integer                                  |
-| 401    | `Not logged in`                                     | Unknown `X-Player-Id`                                                |
-| 404    | `Game not found` / `Island not found` / `Not found` | Unknown id or route                                                  |
-| 500    | `Internal error`                                    | Server bug; details go to the server log only                        |
+| Status | `title`                                                       | When                                                                 |
+| ------ | ------------------------------------------------------------- | -------------------------------------------------------------------- |
+| 400    | `Invalid request body` / `Invalid JSON`                       | The body does not match the schema; `detail` lists the fields        |
+| 400    | `Order refused`                                               | A game rule refuses the order; `detail` gives the reason (see below) |
+| 400    | `Invalid game id` / `Invalid island id` / `Invalid travel id` | An id is not a non-negative integer                                  |
+| 401    | `Not logged in`                                               | Unknown `X-Player-Id`                                                |
+| 404    | `Game not found` / `Island not found` / `Not found`           | Unknown id or route                                                  |
+| 500    | `Internal error`                                              | Server bug; details go to the server log only                        |
 
 Reasons given with `Order refused`:
 
@@ -174,3 +252,11 @@ Reasons given with `Order refused`:
 - `At most 3 constructions can be in progress at once`
 - `There is no building here` / `You cannot demolish your townhall: you would lose the game` /
   `This building is under construction: cancel it in the yard`
+- `Island not found` / `Player not found` / `Travel not found`
+- `Select at least one unit` / `A unit is selected twice`
+- `Unit N is travelling` / `Unit N is not one of your units on this island` / `Unit N is not one of your units`
+- `The fleet is already on this island`
+- `Your fleet cannot reach this island (range R, distance D)`
+- `This fleet is already on its way back` / `You no longer own the island this fleet left from`
+- `This island already has an owner` / `Another player's units hold this island` /
+  `None of the selected units can colonise`
