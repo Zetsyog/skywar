@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
-import { ShipType } from "@skywar/common";
-import { ApiError, remote } from "../src/remote.ts";
+import { Race, ShipType } from "@skywar/common";
+import { ApiError, forgetPlayer, remote, storedPlayerId } from "../src/remote.ts";
 import { gameInfo, islandInfo } from "./fixtures.ts";
 
 let fetchMock: Mock<typeof fetch>;
@@ -129,5 +129,25 @@ describe("remote", () => {
             title: "Bad Gateway",
             message: "Request failed with status 502",
         });
+    });
+});
+
+describe("remote: the player", () => {
+    afterEach(() => {
+        forgetPlayer();
+    });
+
+    it("keeps the id given when joining and sends it with every request", async () => {
+        reply(200, { data: { type: "players", id: "3", attributes: { playerId: 3 } } });
+        await expect(remote.join({ name: "Ada", race: Race.RACE0 })).resolves.toBe(3);
+        expect(storedPlayerId()).toBe(3);
+        reply(200, { data: [] });
+        await remote.settle({ islandId: 1, x: 12, y: 12 });
+        expect(new Headers(lastRequest().init.headers).get("X-Player-Id")).toBe("3");
+        reply(200, { data: [] });
+        await remote.giveUp();
+        expect(lastRequest().url).toBe("/api/game/0/giveup");
+        forgetPlayer();
+        expect(storedPlayerId()).toBeNull();
     });
 });

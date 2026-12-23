@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { GameInfo } from "@skywar/common";
+import { GameStatus, type GameInfo } from "@skywar/common";
 import { IsleScreen } from "./components/IsleScreen.tsx";
+import { LobbyScreen } from "./components/LobbyScreen.tsx";
 import { MapScreen } from "./components/MapScreen.tsx";
 import { Overlay } from "./components/Overlay.tsx";
 import { GameContext, tickInterval, type GameContextType, type Screen } from "./gameContext.ts";
@@ -68,6 +69,18 @@ export function App() {
         return (
             <div className="race0" id="App">
                 <div id="loading">{loadError ? `Cannot reach the server: ${loadError}` : "Loading..."}</div>
+            </div>
+        );
+    }
+
+    const { status, playerId } = ctx.gameInfo.attributes;
+    if (status === GameStatus.WAIT || playerId === null) {
+        return (
+            <div className="race0" id="App">
+                <GameContext value={ctx}>
+                    <LobbyScreen />
+                    {notice && <div id="notice">{notice}</div>}
+                </GameContext>
             </div>
         );
     }

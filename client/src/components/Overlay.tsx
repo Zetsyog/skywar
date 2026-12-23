@@ -1,5 +1,7 @@
+import { GameStatus, PlayerStatus } from "@skywar/common";
 import { asset } from "../assets.ts";
 import { useGame, type Screen } from "../gameContext.ts";
+import { ApiError, remote } from "../remote.ts";
 
 function NavigationButton({ name }: { name: Screen }) {
     const { currentScreen, setCurrentScreen } = useGame();
@@ -63,6 +65,52 @@ function StatusIndicator() {
     );
 }
 
+/** Leave the game, after a confirmation */
+function GiveUpButton() {
+    const { gameInfo, refreshGame, notify } = useGame();
+    const { playerId, players, status } = gameInfo.attributes;
+    const me = players.find((p) => p.id === playerId);
+    if (status !== GameStatus.PLAY || me?.status !== PlayerStatus.ALIVE) return null;
+    return (
+        <button
+            id="give-up-btn"
+            onClick={() => {
+                if (!window.confirm("Give up? You leave the game for good; your islands stay as they are.")) return;
+                remote
+                    .giveUp()
+                    .catch((err: unknown) => {
+                        notify(err instanceof ApiError ? err.message : "Cannot reach the server");
+                    })
+                    .finally(refreshGame);
+            }}
+        >
+            Give up
+        </button>
+    );
+}
+
+/** The final ranking, once the game is over (`GameEnded`) */
+function EndBanner() {
+    const { gameInfo } = useGame();
+    const { ranking, players } = gameInfo.attributes;
+    if (!ranking) return null;
+    return (
+        <div id="end-banner" role="dialog" aria-label="The game is over">
+            <h2>The game is over</h2>
+            <ol>
+                {ranking.map((id) => {
+                    const player = players.find((p) => p.id === id);
+                    return (
+                        <li key={id}>
+                            {player?.name ?? "?"} — {player?.frags ?? 0} frag(s), power {player?.power ?? 0}
+                        </li>
+                    );
+                })}
+            </ol>
+        </div>
+    );
+}
+
 export function Overlay() {
     const { gameInfo } = useGame();
     const resources = gameInfo.attributes.playerResources;
@@ -71,7 +119,9 @@ export function Overlay() {
             <div id="topbar">
                 <img alt="" src={asset("ui/race0/border/top.png")} />
                 <StatusIndicator />
+                <GiveUpButton />
             </div>
+            <EndBanner />
             <div id="sidebar-left">
                 <img alt="" src={asset("ui/race0/border/left.png")} />
             </div>

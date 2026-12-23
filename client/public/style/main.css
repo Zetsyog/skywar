@@ -718,3 +718,79 @@ body {
 .infoPanel .fight-history {
     padding-left: 18px;
 }
+
+/* Lobby */
+#lobby-screen {
+    padding: 40px;
+    font-family: Verdana, sans-serif;
+    color: #e8dcb5;
+    background: #2a1d0b;
+    min-height: 100vh;
+    box-sizing: border-box;
+}
+
+#lobby-screen .free-islands {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 0;
+    list-style: none;
+}
+
+#lobby-screen button.active {
+    background: #c9a25b;
+}
+
+.townhall-picker {
+    border-collapse: collapse;
+}
+
+.townhall-picker td {
+    width: 12px;
+    height: 12px;
+    padding: 0;
+}
+
+.townhall-picker .tile-dirt {
+    background: #7a5a2a;
+}
+
+.townhall-picker .tile-ether {
+    background: #4aa0c9;
+}
+
+.townhall-picker button {
+    width: 100%;
+    height: 100%;
+    border: none;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+.townhall-picker button:hover {
+    background: #e8dcb5;
+}
+
+/* Give up, end of game */
+#give-up-btn {
+    pointer-events: all;
+    position: absolute;
+    top: 6px;
+    right: 40px;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+#end-banner {
+    position: absolute;
+    top: 120px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 16px 32px;
+    background: #2a1d0bee;
+    border: 2px solid #c9a25b;
+    color: #e8dcb5;
+    font-family: Verdana, sans-serif;
+    pointer-events: auto;
+}

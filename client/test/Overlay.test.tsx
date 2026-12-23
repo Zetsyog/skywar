@@ -1,8 +1,10 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { GameStatus } from "@skywar/common";
 import { Overlay } from "../src/components/Overlay.tsx";
-import { gameInfo } from "./fixtures.ts";
+import { remote } from "../src/remote.ts";
+import { gameInfo, PLAYER } from "./fixtures.ts";
 import { renderWithGame } from "./renderWithGame.tsx";
 
 const digits = (id: string) => document.getElementById(id)?.textContent;
@@ -51,5 +53,36 @@ describe("Overlay", () => {
         const { ctx } = renderWithGame(<Overlay />);
         await userEvent.click(screen.getByRole("button", { name: "research" }));
         expect(ctx.setCurrentScreen).toHaveBeenCalledWith("research");
+    });
+});
+
+describe("Overlay: leaving and the end of the game", () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+        vi.unstubAllGlobals();
+    });
+
+    it("gives up after a confirmation", async () => {
+        const giveUp = vi.spyOn(remote, "giveUp").mockResolvedValue();
+        vi.stubGlobal("confirm", vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true));
+        const { ctx } = renderWithGame(<Overlay />);
+        await userEvent.click(screen.getByRole("button", { name: "Give up" }));
+        expect(giveUp).not.toHaveBeenCalled();
+        await userEvent.click(screen.getByRole("button", { name: "Give up" }));
+        expect(giveUp).toHaveBeenCalledTimes(1);
+        await vi.waitFor(() => {
+            expect(ctx.refreshGame).toHaveBeenCalled();
+        });
+    });
+
+    it("shows the ranking once the game is over, without the give up button", () => {
+        const bob = { ...PLAYER, id: 1, name: "Bob", frags: 2 };
+        renderWithGame(<Overlay />, {
+            gameInfo: gameInfo({ status: GameStatus.END, players: [PLAYER, bob], ranking: [1, 0] }),
+        });
+        expect(screen.queryByRole("button", { name: "Give up" })).toBeNull();
+        const items = screen.getByRole("dialog", { name: "The game is over" }).querySelectorAll("li");
+        expect(items[0]).toHaveTextContent("Bob — 2 frag(s)");
+        expect(items[1]).toHaveTextContent("Tester");
     });
 });

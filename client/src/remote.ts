@@ -4,6 +4,8 @@ import type {
     DestroyUnitsRequest,
     DropRequest,
     FightInfo,
+    JoinRequest,
+    SettleRequest,
     GameInfo,
     IslandInfo,
     TravelOptions,
@@ -32,9 +34,29 @@ interface ErrorDocument {
     errors?: { status?: string; title?: string; detail?: string }[];
 }
 
+/** Where the player id got when joining is kept, per game */
+const PLAYER_KEY = `skywar:player:${API_BASE}`;
+
+/**
+ * @returns the id of the player this browser joined the game as, if any
+ */
+export function storedPlayerId(): number | null {
+    const raw = window.localStorage.getItem(PLAYER_KEY);
+    const id = raw === null ? NaN : Number(raw);
+    return Number.isInteger(id) && id >= 0 ? id : null;
+}
+
+/** Forget the player, e.g. once their game is over */
+export function forgetPlayer() {
+    window.localStorage.removeItem(PLAYER_KEY);
+}
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const headers = new Headers(init.headers);
     headers.set("Content-Type", "application/json");
+    // TODO(audit-2.1): a real session instead of a player id the browser picks
+    const playerId = storedPlayerId();
+    if (playerId !== null) headers.set("X-Player-Id", playerId.toString());
     const response = await fetch(API_BASE + path, { ...init, headers });
     const body: unknown = await response.json().catch(() => null);
     const errors = (body as ErrorDocument | null)?.errors;
@@ -63,6 +85,32 @@ export const remote = {
      */
     getFight(id: number, signal?: AbortSignal): Promise<FightInfo> {
         return request<FightInfo>(`/fight/${id.toString()}`, { signal: signal ?? null });
+    },
+
+    /**
+     * Join the game; the new player id is kept for the next requests. Rejects with an ApiError if refused.
+     */
+    async join(order: JoinRequest): Promise<number> {
+        const player = await request<{ attributes: { playerId: number } }>("/join", {
+            method: "POST",
+            body: JSON.stringify(order),
+        });
+        window.localStorage.setItem(PLAYER_KEY, player.attributes.playerId.toString());
+        return player.attributes.playerId;
+    },
+
+    /**
+     * Take a start island, with the townhall on a tile. Rejects with an ApiError if refused.
+     */
+    async settle(order: SettleRequest): Promise<void> {
+        await request<unknown>("/settle", { method: "POST", body: JSON.stringify(order) });
+    },
+
+    /**
+     * Leave the game. Rejects with an ApiError if refused.
+     */
+    async giveUp(): Promise<void> {
+        await request<unknown>("/giveup", { method: "POST" });
     },
 
     /**

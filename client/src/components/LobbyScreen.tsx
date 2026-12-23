@@ -1,0 +1,166 @@
+import { useState } from "react";
+import {
+    BuildingType,
+    buildingFootprint,
+    buildingSize,
+    GameStatus,
+    getMinMaxGrid,
+    MAX_PLAYER_NAME,
+    Race,
+    Tile,
+    tileAt,
+    type IslandInfo,
+} from "@skywar/common";
+import { useGame } from "../gameContext.ts";
+import { ApiError, remote } from "../remote.ts";
+
+/** Enter a name and join the game */
+function JoinForm() {
+    const { refreshGame, notify } = useGame();
+    const [name, setName] = useState("");
+    return (
+        <form
+            className="join-form"
+            onSubmit={(event) => {
+                event.preventDefault();
+                remote
+                    .join({ name, race: Race.RACE0 })
+                    .catch((err: unknown) => {
+                        notify(err instanceof ApiError ? err.message : "Cannot reach the server");
+                    })
+                    .finally(refreshGame);
+            }}
+        >
+            <label>
+                Your name{" "}
+                <input
+                    value={name}
+                    maxLength={MAX_PLAYER_NAME}
+                    required
+                    onChange={(event) => {
+                        setName(event.target.value);
+                    }}
+                />
+            </label>
+            {/* TODO(phase-7): choose the Dangren */}
+            <p className="race">Race: Skatch</p>
+            <button type="submit">Join</button>
+        </form>
+    );
+}
+
+/** @returns whether a townhall anchored on the tile stands on land only */
+function fitsTownhall(island: IslandInfo, x: number, y: number): boolean {
+    return buildingFootprint(x, y, buildingSize(BuildingType.TOWNHALL)).every(
+        (t) => tileAt(island.attributes.grid, t.x, t.y) === Tile.DIRT,
+    );
+}
+
+/** The land of an island as a grid of tiles: a click puts the townhall there */
+function TownhallPicker({ island, onPick }: { island: IslandInfo; onPick: (x: number, y: number) => void }) {
+    const { min, max } = getMinMaxGrid(island.attributes.grid);
+    const rows = [];
+    for (let y = min.y; y <= max.y; y++) {
+        const cells = [];
+        for (let x = min.x; x <= max.x; x++) {
+            const tile = tileAt(island.attributes.grid, x, y);
+            const fits = fitsTownhall(island, x, y);
+            cells.push(
+                <td key={x} className={`tile tile-${Tile[tile].toLowerCase()}`}>
+                    {fits && (
+                        <button
+                            aria-label={`Townhall on ${x.toString()}, ${y.toString()}`}
+                            onClick={() => {
+                                onPick(x, y);
+                            }}
+                        />
+                    )}
+                </td>,
+            );
+        }
+        rows.push(<tr key={y}>{cells}</tr>);
+    }
+    return (
+        <table className="townhall-picker">
+            <tbody>{rows}</tbody>
+        </table>
+    );
+}
+
+/** Pick a free island, then the tile of its townhall */
+function SettleForm() {
+    const { gameInfo, refreshGame, notify } = useGame();
+    const [islandId, setIslandId] = useState<number | null>(null);
+    const free = gameInfo.attributes.islands.filter((i) => i.attributes.owner === null);
+    const island = free.find((i) => Number(i.id) === islandId);
+    return (
+        <div className="settle-form">
+            <h2>Choose your start island</h2>
+            <ul className="free-islands">
+                {free.map((i) => (
+                    <li key={i.id}>
+                        <button
+                            className={i === island ? "active" : ""}
+                            aria-pressed={i === island}
+                            onClick={() => {
+                                setIslandId(Number(i.id));
+                            }}
+                        >
+                            {i.attributes.name}
+                        </button>
+                    </li>
+                ))}
+            </ul>
+            {island && (
+                <>
+                    <p>Click where your townhall will stand</p>
+                    <TownhallPicker
+                        island={island}
+                        onPick={(x, y) => {
+                            remote
+                                .settle({ islandId: Number(island.id), x, y })
+                                .catch((err: unknown) => {
+                                    notify(err instanceof ApiError ? err.message : "Cannot reach the server");
+                                })
+                                .finally(refreshGame);
+                        }}
+                    />
+                </>
+            )}
+        </div>
+    );
+}
+
+/**
+ * Before the game: join, take a start island and wait for the other players
+ * (`StartThere`, `Lang.WAITING_PLAYERS`)
+ */
+export function LobbyScreen() {
+    const { gameInfo } = useGame();
+    const { playerId, players, playersMax, status, islands } = gameInfo.attributes;
+    const settled = playerId !== null && islands.some((i) => i.attributes.owner?.id === playerId);
+    let content;
+    if (status !== GameStatus.WAIT) {
+        content = <p>This game has already started.</p>;
+    } else if (playerId === null) {
+        content = <JoinForm />;
+    } else if (!settled) {
+        content = <SettleForm />;
+    } else {
+        content = <p>Waiting for the other players to choose their island...</p>;
+    }
+    return (
+        <div className="screen" id="lobby-screen">
+            <h1>OpenSkyWar</h1>
+            <p className="players-count">
+                Players: {players.length}/{playersMax}
+            </p>
+            <ul className="players">
+                {players.map((p) => (
+                    <li key={p.id}>{p.name}</li>
+                ))}
+            </ul>
+            {content}
+        </div>
+    );
+}
