@@ -16,7 +16,8 @@ import {
     type Tile,
 } from "@skywar/common";
 import { asset } from "../assets.ts";
-import { useGame } from "../gameContext.ts";
+import { useGame, useHelp } from "../gameContext.ts";
+import { ISLAND_HELP, TAB_HELP } from "../help.ts";
 import { geyserLacks } from "../lacks.ts";
 import { constructionTimeLeft, formatDuration } from "../time.ts";
 import { ConstructionOrderBtn } from "./ConstructionOrderBtn.tsx";
@@ -293,6 +294,7 @@ export function IslandInfoPanel({
     onDetailClosed: () => void;
 }) {
     const [currentPanel, setCurrentPanel] = useState<Panel>("queue");
+    const help = useHelp();
     const [shipCount, setShipCount] = useState(1);
 
     function changePanel(panel: Panel) {
@@ -353,6 +355,7 @@ export function IslandInfoPanel({
     const tab = (id: string, value: Panel, image: string, label: string) => (
         <li
             id={id}
+            title={help(TAB_HELP[value])}
             className={currentPanel === value ? "active" : ""}
             onClick={() => {
                 changePanel(value);
@@ -366,10 +369,18 @@ export function IslandInfoPanel({
         <div className="infoPanel" id="island-info-panel">
             <h1 className="isle-title">{islandInfo.attributes.name}</h1>
             <ul className="resources">
-                <li id="population">{islandInfo.attributes.population}</li>
-                <li id="food">{islandInfo.attributes.food}</li>
-                <li id="attack">{islandInfo.attributes.attack}</li>
-                <li id="defense">{islandInfo.attributes.defense}</li>
+                <li id="population" title={help(ISLAND_HELP.population)}>
+                    {islandInfo.attributes.population}
+                </li>
+                <li id="food" title={help(ISLAND_HELP.food)}>
+                    {islandInfo.attributes.food}
+                </li>
+                <li id="attack" title={help(ISLAND_HELP.attack)}>
+                    {islandInfo.attributes.attack}
+                </li>
+                <li id="defense" title={help(ISLAND_HELP.defense)}>
+                    {islandInfo.attributes.defense}
+                </li>
             </ul>
             <ul className="nav-panel">
                 {tab("activity", "activity", "yard_activity.png", "Activity")}

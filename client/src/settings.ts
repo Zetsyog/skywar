@@ -1,0 +1,89 @@
+/**
+ * Display settings of the player, kept in the browser
+ * (archive/client/jeu/src/Param.hx and `_ParamFlag` in archive/com/Datas.hx)
+ */
+export interface Settings {
+    /** Hints on the screens' controls (`PAR_IN_GAME_HELP`) */
+    inGameHelp: boolean;
+    /** Arrows to the islands nearby on the island screen (`PAR_FAST_LINK`) */
+    fastLinks: boolean;
+    /** Those arrows only for the player's own islands (`PAR_FAST_LINK_SELF`) */
+    fastLinksOwnOnly: boolean;
+    /** The time until the whole yard is done (`PAR_DISPLAY_YARD_TOTAL_TIME`) */
+    yardTotalTime: boolean;
+    /** Island names on the map (`PAR_DISPLAY_ISLAND_INFO`) */
+    islandInfoOnMap: boolean;
+    /** Life bars under the ships on the map (`PAR_DISPLAY_UNIT_LIFE`) */
+    unitLifeOnMap: boolean;
+}
+
+export type SettingKey = keyof Settings;
+
+/** archive/client/jeu/src/Param.hx initParams */
+export const DEFAULT_SETTINGS: Settings = {
+    inGameHelp: true,
+    fastLinks: false,
+    fastLinksOwnOnly: false,
+    yardTotalTime: false,
+    islandInfoOnMap: true,
+    unitLifeOnMap: false,
+};
+
+/** The settings panel, by section (archive/com/Lang.hx PARAM_SECTION and PARAMS) */
+export const SETTING_SECTIONS: readonly { title: string; settings: readonly { key: SettingKey; label: string }[] }[] = [
+    { title: "General", settings: [{ key: "inGameHelp", label: "Show the in-game help" }] },
+    {
+        title: "Island",
+        settings: [
+            { key: "fastLinks", label: "Show quick links to the islands nearby" },
+            { key: "fastLinksOwnOnly", label: "Quick links to my own islands only" },
+            { key: "yardTotalTime", label: "Show the total time of the yard" },
+        ],
+    },
+    {
+        title: "Map",
+        settings: [
+            { key: "islandInfoOnMap", label: "Show the island names on the map" },
+            { key: "unitLifeOnMap", label: "Show the life of the units on the map" },
+        ],
+    },
+];
+
+const STORAGE_KEY = "skywar:settings";
+
+/**
+ * @returns the stored settings; missing or invalid values take their default
+ */
+export function loadSettings(): Settings {
+    let stored: unknown = null;
+    try {
+        stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null");
+    } catch (err) {
+        console.warn("ignoring unreadable settings", err);
+    }
+    const settings = { ...DEFAULT_SETTINGS };
+    if (typeof stored !== "object" || stored === null) return settings;
+    for (const [key, value] of Object.entries(stored)) {
+        if (isSettingKey(key) && typeof value === "boolean") settings[key] = value;
+    }
+    return settings;
+}
+
+function isSettingKey(key: string): key is SettingKey {
+    return Object.hasOwn(DEFAULT_SETTINGS, key);
+}
+
+export function saveSettings(settings: Settings) {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+}
+
+/**
+ * @returns the settings with one flag changed, and the flags tied to it
+ * (archive/client/jeu/src/Param.hx toggleFlag)
+ */
+export function withSetting(settings: Settings, key: SettingKey, value: boolean): Settings {
+    const changed = { ...settings, [key]: value };
+    if (key === "fastLinks" && !value) changed.fastLinksOwnOnly = false;
+    if (key === "fastLinksOwnOnly" && value) changed.fastLinks = true;
+    return changed;
+}

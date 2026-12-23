@@ -2,6 +2,7 @@ import { render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { vi } from "vitest";
 import { GameContext, type GameContextType } from "../src/gameContext.ts";
+import { DEFAULT_SETTINGS } from "../src/settings.ts";
 import { gameInfo } from "./fixtures.ts";
 
 /** Render inside a GameContext whose callbacks are mocks */
@@ -14,6 +15,8 @@ export function renderWithGame(ui: ReactElement, overrides: Partial<GameContextT
         gameInfo: gameInfo(),
         refreshGame: vi.fn(),
         notify: vi.fn(),
+        settings: DEFAULT_SETTINGS,
+        changeSetting: vi.fn(),
         ...overrides,
     };
     return { ctx, ...render(<GameContext value={ctx}>{ui}</GameContext>) };

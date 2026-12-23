@@ -842,3 +842,60 @@ body {
 #research-indicator {
     margin-left: 16px;
 }
+
+/* Settings */
+#settings-btn {
+    pointer-events: all;
+    position: absolute;
+    top: 3px;
+    left: 742px;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    font-size: 12px;
+    line-height: 16px;
+    cursor: pointer;
+}
+
+#settings-panel {
+    position: absolute;
+    top: 60px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 380px;
+    padding: 12px 20px;
+    background: #2a1d0bf2;
+    border: 2px solid #c9a25b;
+    color: #e8dcb5;
+    font-family: Verdana, sans-serif;
+    font-size: 11px;
+    pointer-events: auto;
+}
+
+#settings-panel h2 {
+    margin: 0 0 8px;
+    font-size: 14px;
+}
+
+#settings-panel fieldset {
+    margin: 0 0 8px;
+    border: 1px solid #c9a25b88;
+}
+
+#settings-panel label {
+    display: block;
+    margin: 2px 0;
+    cursor: pointer;
+}
+
+#settings-panel .close-settings {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    cursor: pointer;
+}
+
+#settings-panel .settings-hint {
+    margin: 4px 0 0;
+    color: #c9a25b;
+}

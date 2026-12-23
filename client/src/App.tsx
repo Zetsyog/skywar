@@ -8,6 +8,7 @@ import { ResearchScreen } from "./components/ResearchScreen.tsx";
 import { GameContext, tickInterval, type GameContextType, type Screen } from "./gameContext.ts";
 import { usePolling } from "./hooks/usePolling.ts";
 import { remote } from "./remote.ts";
+import { loadSettings, saveSettings, withSetting, type SettingKey, type Settings } from "./settings.ts";
 
 const SCREENS: readonly Screen[] = ["map", "isle", "research", "chat"];
 
@@ -25,6 +26,7 @@ export function App() {
     const [gameInfo, setGameInfo] = useState<GameInfo | null>(null);
     const [loadError, setLoadError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
+    const [settings, setSettings] = useState<Settings>(loadSettings);
 
     const refreshGame = usePolling(
         async (signal) => {
@@ -52,6 +54,14 @@ export function App() {
         setNotice(message);
     }, []);
 
+    const changeSetting = useCallback((key: SettingKey, value: boolean) => {
+        setSettings((current) => {
+            const changed = withSetting(current, key, value);
+            saveSettings(changed);
+            return changed;
+        });
+    }, []);
+
     const ctx = useMemo<GameContextType | null>(
         () =>
             gameInfo && {
@@ -62,8 +72,10 @@ export function App() {
                 gameInfo,
                 refreshGame,
                 notify,
+                settings,
+                changeSetting,
             },
-        [currentScreen, islandId, gameInfo, refreshGame, notify],
+        [currentScreen, islandId, gameInfo, refreshGame, notify, settings, changeSetting],
     );
 
     if (!ctx) {

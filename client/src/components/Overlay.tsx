@@ -1,16 +1,21 @@
+import { useEffect, useState } from "react";
 import { GameStatus, PlayerStatus, technologyName } from "@skywar/common";
 import { asset } from "../assets.ts";
-import { useGame, type Screen } from "../gameContext.ts";
+import { useGame, useHelp, type Screen } from "../gameContext.ts";
+import { SCREEN_HELP } from "../help.ts";
 import { ApiError, remote } from "../remote.ts";
+import { SettingsPanel } from "./SettingsPanel.tsx";
 
 function NavigationButton({ name }: { name: Screen }) {
     const { currentScreen, setCurrentScreen } = useGame();
+    const help = useHelp();
     const classNames = ["nav-main-btn"];
     if (currentScreen === name) classNames.push("active");
     return (
         <button
             id={`nav-main-${name}`}
             aria-label={name}
+            title={help(SCREEN_HELP[name])}
             className={classNames.join(" ")}
             onClick={() => {
                 setCurrentScreen(name);
@@ -117,6 +122,40 @@ function EndBanner() {
     );
 }
 
+/** The settings panel, opened by its button or by Esc */
+function Settings() {
+    const [open, setOpen] = useState(false);
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === "Escape" && !e.altKey) setOpen((wasOpen) => !wasOpen);
+        };
+        window.addEventListener("keydown", onKey);
+        return () => {
+            window.removeEventListener("keydown", onKey);
+        };
+    }, []);
+    return (
+        <>
+            <button
+                id="settings-btn"
+                aria-label="Settings"
+                onClick={() => {
+                    setOpen((wasOpen) => !wasOpen);
+                }}
+            >
+                ⚙
+            </button>
+            {open && (
+                <SettingsPanel
+                    onClose={() => {
+                        setOpen(false);
+                    }}
+                />
+            )}
+        </>
+    );
+}
+
 export function Overlay() {
     const { gameInfo } = useGame();
     const resources = gameInfo.attributes.playerResources;
@@ -127,6 +166,7 @@ export function Overlay() {
                 <StatusIndicator />
                 <GiveUpButton />
             </div>
+            <Settings />
             <EndBanner />
             <div id="sidebar-left">
                 <img alt="" src={asset("ui/race0/border/left.png")} />
