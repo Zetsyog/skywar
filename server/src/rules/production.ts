@@ -17,14 +17,22 @@ import { getIsland, getPlayer, newBuildingId, newUnitId } from "../game.ts";
 import { hasBuilding } from "../island.ts";
 import { getLogger } from "../logger.ts";
 import { canAfford, pay } from "../player.ts";
-import type { Game, GameConfig, Island, Player } from "../state.ts";
+import type { Game, GameConfig, Island, Player, Production } from "../state.ts";
+import { NEVER, populationBuildBonus } from "./economy.ts";
 import { GameRuleError } from "./errors.ts";
 import { checkBuildingPlacement } from "./placement.ts";
 
 const logger = getLogger("production");
 
+/** Ship build time multiplier per finished Factory (`Factory.SHIP_PRODUCTION_FACTOR`) */
+export const FACTORY_SHIP_FACTOR = 0.9;
+
 export function requirementsMet(island: Island, def: BuildingDef | ShipDef): boolean {
     return def.buildingRequirements.every((req) => hasBuilding(island, req));
+}
+
+export function technologiesMet(player: Player, def: BuildingDef | ShipDef): boolean {
+    return def.technologyRequirements.every((tech) => player.technologies.includes(tech));
 }
 
 /**
@@ -36,9 +44,10 @@ export function checkBuildingStart(player: Player, island: Island, type: Buildin
     const def = getBuildingDef(type);
     if (!def) return `Unknown building type ${type}`;
     if (!requirementsMet(island, def)) return "Missing required buildings";
-    // TODO(phase-5): technology requirements
+    if (!technologiesMet(player, def)) return "Missing required technologies";
     if (!canAfford(player, def.cost)) return "Not enough resources";
-    if (island.population < def.cost.population) return "Not enough population";
+    // strict, as in BuildingLogic.canBuild: the island needs at least one inhabitant
+    if (island.population <= def.cost.population) return "Not enough population";
     return null;
 }
 
@@ -58,20 +67,21 @@ export function checkBuilding(
 }
 
 /**
+ * Conditions to start a ship. Its population is only checked when it is finished.
  * @returns null when allowed, otherwise the reason it is refused
  */
 export function checkShip(player: Player, island: Island, type: ShipType): string | null {
     const def = getShipDef(type);
     if (!def) return `Unknown ship type ${type}`;
     if (!requirementsMet(island, def)) return "Missing required buildings";
-    // TODO(phase-5): technology requirements
+    if (!technologiesMet(player, def)) return "Missing required technologies";
     if (!canAfford(player, def.cost)) return "Not enough resources";
-    if (island.population < def.cost.population) return "Not enough population";
+    // TODO(phase-1): unit limit
     return null;
 }
 
 /**
- * @returns the build time of a building on an island, in ticks
+ * @returns the build time of a building on an island, in ticks, before the population bonus
  */
 export function buildingBuildTime(config: GameConfig, island: Island, def: BuildingDef): number {
     const baseTime = def.baseBuildTime * config.TIME_FACTOR * config.BUILDING_BTIME_RATIO;
@@ -83,24 +93,48 @@ export function buildingBuildTime(config: GameConfig, island: Island, def: Build
 }
 
 /**
- * @returns the build time of a ship on an island, in ticks
+ * @returns the build time of a ship on an island, in ticks, before the population bonus
  */
 export function shipBuildTime(config: GameConfig, island: Island, def: ShipDef): number {
     const baseTime = def.baseBuildTime * config.TIME_FACTOR * config.SHIP_BTIME_RATIO;
     let bonus = 1.0;
     if (def.race === Race.RACE0 && hasBuilding(island, BuildingType.ARCHITECT)) {
         bonus *= 0.8;
-        // TODO(phase-0): ×0.9 per Factory
+    }
+    if (def.race === Race.RACE0) {
+        const factories = island.placedBuildings.filter(
+            (b) => b.type === BuildingType.FACTORY && b.progress >= 1,
+        ).length;
+        bonus *= Math.pow(FACTORY_SHIP_FACTOR, factories);
     }
     return Math.max(1, Math.floor(baseTime * bonus));
 }
 
 /**
- * Buildings and ships whose required buildings are present on the island
+ * @returns the current duration of a production on an island, in ticks (`Yard.getProductionDuration`):
+ * NEVER while the island has nobody. It changes with the population and the buildings.
  */
-export function availableConstructions(island: Island): ConstructionOrder[] {
+export function productionDuration(game: Game, island: Island, production: Production): number {
+    if (island.population === 0) return NEVER;
+    let islandTime: number;
+    if (production.kind === "building") {
+        const def = getBuildingDef(production.type);
+        if (!def) return NEVER;
+        islandTime = buildingBuildTime(game.config, island, def);
+    } else {
+        const def = getShipDef(production.type);
+        if (!def) return NEVER;
+        islandTime = shipBuildTime(game.config, island, def);
+    }
+    return Math.max(1, Math.round(populationBuildBonus(island.population) * islandTime));
+}
+
+/**
+ * Buildings and ships whose required buildings and technologies the player has on the island
+ */
+export function availableConstructions(player: Player, island: Island): ConstructionOrder[] {
     return [...BUILDINGS, ...SHIPS]
-        .filter((def) => requirementsMet(island, def))
+        .filter((def) => requirementsMet(island, def) && technologiesMet(player, def))
         .map((def) => ({
             type: def.type,
             cost: { ...def.cost },
@@ -143,11 +177,11 @@ export function enqueueBuildingOrder(
         type,
         x,
         y,
-        duration: buildingBuildTime(game.config, island, def),
-        start: -1,
+        started: false,
+        progress: 0,
         cost: { ...def.cost },
     });
-    updateProductionQueue(game, island);
+    if (!island.yard[0]?.started) startNextProduction(game, island);
 }
 
 /**
@@ -166,11 +200,11 @@ export function enqueueShipOrder(game: Game, playerId: number, islandId: number,
     island.yard.push({
         kind: "ship",
         type,
-        duration: shipBuildTime(game.config, island, def),
-        start: -1,
+        started: false,
+        progress: 0,
         cost: { ...def.cost },
     });
-    updateProductionQueue(game, island);
+    if (!island.yard[0]?.started) startNextProduction(game, island);
 }
 
 /**
@@ -209,16 +243,17 @@ export function startNextProduction(game: Game, island: Island): boolean {
         });
     }
 
-    production.start = game.currentTime;
-    island.population -= production.cost.population;
+    production.started = true;
     pay(player, production.cost);
-    logger.debug("island %d: started %s (%d ticks)", island.id, production.type, production.duration);
+    logger.debug("island %d: started %s", island.id, production.type);
     return true;
 }
 
 /**
- * Advance the production queue of an island by one step:
- * start the head item if needed, update its progress, and finish it when done.
+ * Advance the production queue of an island by one tick: start the head item
+ * if needed, add one tick of progress at the current duration, and finish it
+ * when done. Nothing progresses while the island has nobody. A finished ship
+ * waits at the head of the queue until the island has its population cost.
  */
 export function updateProductionQueue(game: Game, island: Island) {
     if (island.ownerId === null) return;
@@ -226,27 +261,33 @@ export function updateProductionQueue(game: Game, island: Island) {
     const production = island.yard[0];
     if (!production) return;
 
-    if (production.start === -1 && !startNextProduction(game, island)) {
+    if (!production.started && !startNextProduction(game, island)) {
         return;
     }
 
-    const progress =
-        production.duration <= 0 ? 1 : Math.max(0.01, (game.currentTime - production.start) / production.duration);
+    if (production.progress < 1 && island.population > 0) {
+        const next = production.progress + 1 / productionDuration(game, island, production);
+        // 1/d added d times can fall just short of 1
+        production.progress = next >= 1 - 1e-9 ? 1 : next;
+    }
 
     if (production.kind === "building") {
         const building = island.placedBuildings.find((b) => b.x === production.x && b.y === production.y);
         if (building) {
-            building.progress = Math.min(1, progress);
+            building.progress = Math.max(0.01, production.progress);
             building.life = Math.floor(building.maxLife * building.progress);
         }
     }
 
-    if (progress >= 1) {
-        if (production.kind === "ship") {
-            addShipToIsland(game, island, production.type);
-        }
-        island.yard.shift();
+    if (production.progress < 1) return;
+    if (production.kind === "ship") {
+        if (island.population < production.cost.population) return;
+        island.population -= production.cost.population;
+        addShipToIsland(game, island, production.type);
     }
+    island.yard.shift();
+    // the next item starts at once, as in Yard.computeProduction
+    startNextProduction(game, island);
 }
 
 export function createUnit(game: Game, def: ShipDef): Unit {

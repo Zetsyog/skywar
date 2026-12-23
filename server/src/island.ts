@@ -32,7 +32,7 @@ export function getBuildingAt(island: Island, x: number, y: number): PlacedBuild
  */
 export function getQueuedBuildingAt(island: Island, x: number, y: number): BuildingProduction | null {
     for (const p of island.yard) {
-        if (p.kind !== "building" || p.start !== -1) continue;
+        if (p.kind !== "building" || p.started) continue;
         if (buildingFootprint(p.x, p.y, buildingSize(p.type)).some((t) => t.x === x && t.y === y)) {
             return p;
         }

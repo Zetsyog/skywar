@@ -1,4 +1,4 @@
-import { getBuildingDef, type Income, type IslandModifier } from "@skywar/common";
+import { getBuildingDef, IslandNewsKind, type Income, type IslandModifier } from "@skywar/common";
 import { getLogger } from "../logger.ts";
 import type { Game, GameConfig, Island, Player } from "../state.ts";
 
@@ -6,6 +6,20 @@ const logger = getLogger("economy");
 
 /** Used as "never" for durations expressed in ticks */
 export const NEVER = 1_000_000_000;
+
+/**
+ * @returns the length of a cycle in ticks (the original TICK = 10 × TIME_FACTOR), at least 1
+ */
+export function cycleTicks(config: GameConfig): number {
+    return Math.max(1, Math.round(config.TIME_UNITS_PER_CYCLE * config.TIME_FACTOR));
+}
+
+/**
+ * @returns whether the current tick starts a new cycle, when income is paid
+ */
+export function isCycleTick(game: Game): boolean {
+    return game.currentTime % cycleTicks(game.config) === 0;
+}
 
 /**
  * Food, attack, defense and view granted by the island's finished buildings
@@ -25,7 +39,7 @@ export function islandModifiers(island: Island): IslandModifier {
 }
 
 /**
- * Resources produced by the island every tick
+ * Resources produced by the island every cycle
  */
 export function islandIncome(island: Island): Income {
     // TODO(phase-5): player modifiers
@@ -61,7 +75,10 @@ export function populationStarveTime(config: GameConfig, food: number, people: n
     return config.TIME_FACTOR * Math.floor(240 / Math.min(20, people - limit));
 }
 
-// TODO(phase-0): not applied to build times yet
+/**
+ * Build time multiplier for the island's population (`GamePlay.getPopulationBuildBonus`):
+ * twice as long with 2 people, half as long with 32, NEVER with nobody.
+ */
 export function populationBuildBonus(people: number): number {
     if (people === 0) return NEVER;
     const p = Math.max(0.5, people / 2);
@@ -69,21 +86,35 @@ export function populationBuildBonus(people: number): number {
 }
 
 /**
- * One tick of the island's economy: resource income for its owner and population growth.
+ * One cycle of income: the island's resources go to its owner.
  */
-export function produceResources(game: Game, owner: Player, island: Island) {
+export function produceIncome(game: Game, owner: Player, island: Island) {
     const { config } = game;
     const income = islandIncome(island);
     owner.material = Math.min(owner.material + income.material, config.MAX_RESOURCE);
     owner.ether = Math.min(owner.ether + income.ether, config.MAX_RESOURCE);
+}
 
-    // population growth, measured in ticks
-    const growTime = populationGrowTime(config, islandModifiers(island).food, island.population);
-    if (growTime >= NEVER) {
-        island.lastPopulationGainTick = game.currentTime;
-    } else if (game.currentTime - island.lastPopulationGainTick >= growTime) {
+/**
+ * One tick of population change: the island grows when it has spare food,
+ * and starves when it has more people than food + FOOD_STARVATION_LIMIT.
+ */
+export function updatePopulation(game: Game, island: Island) {
+    const { config, currentTime } = game;
+    const food = islandModifiers(island).food;
+    const elapsed = currentTime - island.lastPopulationGainTick;
+
+    const growTime = populationGrowTime(config, food, island.population);
+    const starveTime = populationStarveTime(config, food, island.population);
+    if (growTime < NEVER) {
+        if (elapsed < growTime) return;
         island.population += 1;
-        island.lastPopulationGainTick = game.currentTime;
         logger.debug("island %d: population grows to %d", island.id, island.population);
+    } else if (starveTime < NEVER) {
+        if (elapsed < starveTime) return;
+        island.population -= 1;
+        island.news.push({ tick: currentTime, kind: IslandNewsKind.STARVATION });
+        logger.debug("island %d: population starves to %d", island.id, island.population);
     }
+    island.lastPopulationGainTick = currentTime;
 }

@@ -90,23 +90,35 @@ The client turns ticks into real time with `startTime + tick * tickDuration * 10
 For every island with a living owner, `tick(game)` (in `rules/index.ts`):
 
 1. advances the production queue (`updateProductionQueue`);
-2. adds the island's resource income to its owner and grows the population when its grow time has passed
-   (`produceResources`).
+2. on the first tick of a cycle, adds the island's resource income to its owner (`produceIncome`);
+3. grows the population when its grow time has passed, or removes one person when its starve time has passed, with
+   a `STARVATION` island news item (`updatePopulation`).
 
 It then increments `currentTime`.
+
+A time unit lasts `TIME_FACTOR` ticks: build and growth times from the tables are multiplied by it. A cycle is
+`TIME_UNITS_PER_CYCLE` (10) time units, so `max(1, round(10 × TIME_FACTOR))` ticks (`cycleTicks`). With the dev
+`TIME_FACTOR` of 0.01, a cycle is one tick.
 
 ### Production queue
 
 Each island has a queue (`island.yard`) of `BuildingProduction` and `ShipProduction` items.
 
 - **When an order is queued** (`enqueueBuildingOrder`, `enqueueShipOrder`), all rules are checked: placement (land under every
-  tile, no overlap with built _or queued_ buildings, uniqueness), required buildings, resources and population. A
-  refusal throws a `GameRuleError`, which the API returns as a 400 with the reason.
-- **When the order reaches the head of the queue**, the start conditions (required buildings, resources, population)
-  are checked again, because resources may have been spent in the meantime. If they pass, the cost is paid and
-  `start` is set to the current tick. If they fail, the item waits and is retried next tick. It is never skipped.
-- A building is placed on the island as soon as it starts, with `progress` going from 0.01 to 1. A ship is added to
-  the island's fleet when it completes.
+  tile, no overlap with built _or queued_ buildings, uniqueness), required buildings and technologies, and resources.
+  A building also needs more people than its population cost. A refusal throws a `GameRuleError`, which the API
+  returns as a 400 with the reason.
+- **When the order reaches the head of the queue**, the start conditions are checked again, because resources may
+  have been spent in the meantime. If they pass, the cost is paid and `started` is set. If they fail, the item waits
+  and is retried next tick. It is never skipped.
+- **Every tick**, the head item gains `1 / productionDuration` of `progress`. The duration is computed again each
+  time from the island's build time (Architect, Factories) and the population build bonus, so it follows the
+  population. Nothing progresses while the island has nobody. When an item is done, the next one starts at once.
+- A building is placed on the island as soon as it starts, and its `progress` and life follow the production. A
+  finished ship takes its population cost and joins the island's fleet. Without enough people, it waits at the head
+  of the queue.
+- The view sends each item a counter (`start`, `end` in ticks), worked out from the current duration: `start` is
+  -1 while the item is queued.
 
 ### Visibility
 

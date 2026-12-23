@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { BuildingType, getBuildingDef } from "@skywar/common";
+import { BuildingType, IslandNewsKind, getBuildingDef } from "@skywar/common";
 import {
     NEVER,
+    cycleTicks,
+    isCycleTick,
     islandIncome,
     islandModifiers,
     populationBuildBonus,
     populationGrowTime,
     populationStarveTime,
-    produceResources,
+    produceIncome,
+    tick,
+    updatePopulation,
 } from "../src/rules/index.ts";
 import { placeFinished, setupGame } from "./helpers.ts";
 
@@ -36,7 +40,7 @@ describe("island income", () => {
     it("pays the income to the island owner", () => {
         const { game, player, island } = setupGame(100, 10);
         placeFinished(island, BuildingType.TOWNHALL, 12, 12);
-        produceResources(game, player, island);
+        produceIncome(game, player, island);
         expect(player.material).toBe(100 + townhall.tickResources.material);
         expect(player.ether).toBe(10);
     });
@@ -44,8 +48,34 @@ describe("island income", () => {
     it("caps resources at MAX_RESOURCE", () => {
         const { game, player, island } = setupGame(9998, 0);
         placeFinished(island, BuildingType.TOWNHALL, 12, 12);
-        produceResources(game, player, island);
+        produceIncome(game, player, island);
         expect(player.material).toBe(game.config.MAX_RESOURCE);
+    });
+});
+
+describe("cycles", () => {
+    it("last 10 time units", () => {
+        const { game } = setupGame();
+        game.config.TIME_FACTOR = 1;
+        expect(cycleTicks(game.config)).toBe(10);
+        game.config.TIME_FACTOR = 0.5;
+        expect(cycleTicks(game.config)).toBe(5);
+    });
+
+    it("never last less than one tick", () => {
+        const { game } = setupGame();
+        game.config.TIME_FACTOR = 0.01;
+        expect(cycleTicks(game.config)).toBe(1);
+        game.currentTime = 7;
+        expect(isCycleTick(game)).toBe(true);
+    });
+
+    it("pay the income once per cycle, not every tick", () => {
+        const { game, player, island } = setupGame(100, 0);
+        game.config.TIME_FACTOR = 1;
+        placeFinished(island, BuildingType.TOWNHALL, 12, 12);
+        for (let i = 0; i < 25; i++) tick(game); // cycles start at ticks 0, 10 and 20
+        expect(player.material).toBe(100 + 3 * townhall.tickResources.material);
     });
 });
 
@@ -91,14 +121,50 @@ describe("population timings", () => {
     });
 
     it("does not grow without food and restarts the growth timer every tick", () => {
-        const { game, player, island } = setupGame();
+        const { game, island } = setupGame();
         island.population = 0; // no townhall: 0 food
         for (let i = 0; i < 100; i++) {
-            produceResources(game, player, island);
+            updatePopulation(game, island);
             game.currentTime++;
         }
         expect(island.population).toBe(0);
         expect(island.lastPopulationGainTick).toBe(99);
+    });
+});
+
+describe("starvation", () => {
+    it("removes one person after the starve time and adds a news item", () => {
+        const { game, island } = setupGame();
+        game.config.TIME_FACTOR = 1;
+        placeFinished(island, BuildingType.TOWNHALL, 12, 12); // 5 food
+        island.population = 5 + game.config.FOOD_STARVATION_LIMIT + 4;
+        island.lastPopulationGainTick = 0;
+        const starveTime = populationStarveTime(game.config, 5, island.population);
+        expect(starveTime).toBe(60);
+
+        for (let i = 0; i < starveTime; i++) {
+            updatePopulation(game, island);
+            game.currentTime++;
+        }
+        expect(island.population).toBe(11);
+        expect(island.news).toEqual([]);
+
+        updatePopulation(game, island);
+        expect(island.population).toBe(10);
+        expect(island.news).toEqual([{ tick: starveTime, kind: IslandNewsKind.STARVATION }]);
+        expect(island.lastPopulationGainTick).toBe(starveTime);
+    });
+
+    it("stops at food + FOOD_STARVATION_LIMIT", () => {
+        const { game, island } = setupGame();
+        placeFinished(island, BuildingType.TOWNHALL, 12, 12); // 5 food
+        island.population = 12;
+        for (let i = 0; i < 10_000; i++) {
+            updatePopulation(game, island);
+            game.currentTime++;
+        }
+        expect(island.population).toBe(5 + game.config.FOOD_STARVATION_LIMIT);
+        expect(island.news).toHaveLength(5);
     });
 });
 

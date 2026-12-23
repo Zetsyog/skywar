@@ -92,6 +92,80 @@ export enum ShipType {
 }
 
 /**
+ * Unique identifier for technologies, from `_Tec` in archive/com/Datas.hx
+ */
+export enum Technology {
+    // RACE0
+    PARACHUTE = "parachute",
+    FORTIFIED_CLOTH = "fortified_cloth",
+    SHIELDS = "shields",
+    MILITARY_SERVICE = "military_service",
+    HELICE = "helice",
+    CANON_POWDER = "canon_powder",
+    FLEXIBLE_PISTON = "flexible_piston",
+    ACIETHER = "aciether",
+    NAPALMIEL = "napalmiel",
+    RESTORE = "restore",
+    VRILLE = "vrille",
+    LENS = "lens",
+    SEWING_MACHINE = "sewing_machine",
+    FERTILIZER = "fertilizer",
+    TRACTOR = "tractor",
+    BOMBING_TACTIC = "bombing_tactic",
+    COMMUNICATION = "communication",
+    MARTIAL_LAW = "martial_law",
+    STRETCH_SAIL = "stretch_sail",
+    GEOLOGY = "geology",
+    ASTRONOMY = "astronomy",
+    ETHERAL_PROPULSION = "etheral_propulsion",
+    ETHERODUC = "etheroduc",
+    CUBIC_FUSION = "cubic_fusion",
+    ROYAL_CHIMNEY = "royal_chimney",
+    VARNISH = "varnish",
+    WINCH = "winch",
+    PILLAGE = "pillage",
+    MISSILE = "missile",
+    INVASION = "invasion",
+    // RACE1
+    DANGREN_HERITAGE = "dangren_heritage",
+    ADV_SCULPTOR = "adv_sculptor",
+    TRANSLUCID_PAPER = "translucid_paper",
+    RAZOR_FIN = "razor_fin",
+    PILON = "pilon",
+    ETHERAL_FIST = "etheral_fist",
+    ZORETH_STONE = "zoreth_stone",
+    GRANIT_SKIN = "granit_skin",
+    RECYCLE = "recycle",
+    FIRE_BREATH = "fire_breath",
+    CONCLAVE_AID = "conclave_aid",
+    FOSSIL_SEED = "fossil_seed",
+    BREEDING = "breeding",
+    STAKES = "stakes",
+    GRAVEYARD = "graveyard",
+    POROUS_MARBLE = "porous_marble",
+    STEROID_OAT = "steroid_oat",
+    MARTIAL_ART = "martial_art",
+    TELESCOPIC_SPEAR = "telescopic_spear",
+    HARE_POTION = "hare_potion",
+    POISON_CLAWS = "poison_claws",
+    HORN_OF_PLENTY = "horn_of_plenty",
+    LEVITATION = "levitation",
+    DRAGONFLY_TROWEL = "dragonfly_trowel",
+    STERILIZING_BATH = "sterilizing_bath",
+    DRYAD = "dryad",
+    ETHERUPTION = "etheruption",
+    GOLEMISSARY = "golemissary",
+    LASER_FIREFLY = "laser_firefly",
+    ETHERAL_GATE = "etheral_gate",
+    // Added later: DIVINE_HARPOON, MISSILE_STRAWMAN and ESCORT are RACE0, the others RACE1
+    DIVINE_HARPOON = "divine_harpoon",
+    FLEXIBLE_CUIRASS = "flexible_cuirass",
+    MISSILE_STRAWMAN = "missile_strawman",
+    ARCADIE_FLAME = "arcadie_flame",
+    ESCORT = "escort",
+}
+
+/**
  * @returns whether the value is a valid building type
  */
 export function isBuildingType(value: string): value is BuildingType {
@@ -259,6 +333,20 @@ export interface GameInfo extends ResourceObject {
     };
 }
 
+export enum IslandNewsKind {
+    /** The island lost an inhabitant for lack of food */
+    STARVATION = "starvation",
+}
+
+/**
+ * Something that happened on an island, shown to its owner
+ */
+export interface IslandNews {
+    /** Tick at which it happened */
+    tick: number;
+    kind: IslandNewsKind;
+}
+
 /**
  * Information about an island
  * Can be queried from the server
@@ -279,7 +367,7 @@ export interface IslandInfo extends ResourceObject {
         grid: Tile[][];
         placedBuildings: PlacedBuilding[];
 
-        events: string[];
+        events: IslandNews[];
         availableConstructions: ConstructionOrder[];
         yard: DataConstruct[]; /* Construction queue */
 

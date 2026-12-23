@@ -27,7 +27,7 @@ describe("world generation", () => {
         // Update it only for an intended change of world generation.
         const world = generateWorld(seedrandom("skywardabest"), createConfig());
         const hash = createHash("sha256").update(JSON.stringify(world)).digest("hex");
-        expect(hash).toMatchInlineSnapshot(`"e95b466ae0f0a9d2da3dfeb326992685cfe910abcf03ced39ba0f087fcea3c56"`);
+        expect(hash).toMatchInlineSnapshot(`"627dfb22a2be8ba1acd2497b9113706f13a1f911ba4551514fe0f45b4e0abc25"`);
     });
 
     it("creates MAX_ISLANDS * 2 + 1 islands with unique names", () => {

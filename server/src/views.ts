@@ -4,7 +4,7 @@
  */
 import type { DataConstruct, Fleet, GameInfo, IslandInfo, PlayerInfo } from "@skywar/common";
 import { ownerOf } from "./game.ts";
-import { availableConstructions, islandModifiers } from "./rules/index.ts";
+import { availableConstructions, islandModifiers, productionDuration } from "./rules/index.ts";
 import type { Game, Island, Player } from "./state.ts";
 
 function playerInfo(player: Player): PlayerInfo {
@@ -21,9 +21,19 @@ function fleetView(island: Island): Fleet | null {
     return { owner_id: island.fleet.ownerId, units: island.fleet.units.map((u) => ({ ...u })) };
 }
 
-function yardView(island: Island): DataConstruct[] {
+/**
+ * The yard with a counter per item: start -1 while queued, otherwise the
+ * expected start and end ticks at the current duration.
+ */
+function yardView(game: Game, island: Island): DataConstruct[] {
     return island.yard.map((p) => {
-        const construct: DataConstruct = { type: p.type, counter: { start: p.start, end: p.start + p.duration } };
+        let counter = { start: -1, end: -1 };
+        if (p.started) {
+            const duration = productionDuration(game, island, p);
+            const end = game.currentTime + Math.ceil((1 - p.progress) * duration);
+            counter = { start: end - duration, end };
+        }
+        const construct: DataConstruct = { type: p.type, counter };
         if (p.kind === "building") {
             construct.x = p.x;
             construct.y = p.y;
@@ -36,6 +46,7 @@ function yardView(island: Island): DataConstruct[] {
  * Full island state. Only meant for the island owner.
  */
 export function fullIslandView(game: Game, island: Island): IslandInfo {
+    const owner = ownerOf(game, island);
     const { food, attack, defense } = islandModifiers(island);
     return {
         type: "islands",
@@ -49,12 +60,12 @@ export function fullIslandView(game: Game, island: Island): IslandInfo {
             attack,
             defense,
             grid: island.grid,
-            availableConstructions: availableConstructions(island),
+            availableConstructions: owner ? availableConstructions(owner, island) : [],
             placedBuildings: island.placedBuildings.map((b) => ({ ...b })),
             fleet: fleetView(island),
-            owner: ownerInfo(game, island),
-            events: [],
-            yard: yardView(island),
+            owner: owner ? playerInfo(owner) : null,
+            events: island.news.map((n) => ({ ...n })),
+            yard: yardView(game, island),
         },
     };
 }

@@ -2,10 +2,17 @@
  * Race0 building and ship stats as defined in the original game, copied by hand from
  * archive/com/Race0.hx (buildings) and archive/com/ShipLogic.hx (ships, `__init`).
  * Values that the original leaves out take its defaults: life 100, btime = life, size 1.
+ * `etherSource` is BuildingLogic.requiresEtherSource, `technos` the technosRequired.
  *
  * Only edit this file to fix a copying mistake: it is the reference the tables are compared with.
  */
-import { BuildingCategory as C, BuildingType as B, ShipCapacityType as Cap, ShipType as S } from "../../src/index.ts";
+import {
+    BuildingCategory as C,
+    BuildingType as B,
+    ShipCapacityType as Cap,
+    ShipType as S,
+    Technology as T,
+} from "../../src/index.ts";
 
 export interface ArchiveBuilding {
     category: C;
@@ -24,10 +31,16 @@ export interface ArchiveBuilding {
     food?: number;
     attack?: number;
     defense?: number;
+    maxUnits?: number;
+    uniqueSearchBonus?: number;
+    searchBonus?: number;
+    etherSource?: boolean;
+    technos?: T[];
 }
 
 export const ARCHIVE_BUILDINGS: Partial<Record<B, ArchiveBuilding>> = {
     [B.TOWNHALL]: {
+        maxUnits: 20,
         category: C.MAIN,
         isUnique: true,
         life: 300,
@@ -49,11 +62,19 @@ export const ARCHIVE_BUILDINGS: Partial<Record<B, ArchiveBuilding>> = {
     [B.FIELD]: { category: C.FOOD, life: 50, btime: 40, material: 15, food: 2, size: 2 },
     [B.WEAVER]: { category: C.CONSTRUCTION, life: 100, btime: 150, material: 120 },
     [B.WORKSHOP]: { category: C.CONSTRUCTION, life: 100, btime: 150, material: 150 },
-    [B.PUMP]: { category: C.RESOURCE, life: 50, btime: 100, material: 60, tickEther: 1 },
-    [B.BARRACKS]: { category: C.DEFENSE, life: 100, btime: 50, material: 75, attack: 1 },
+    [B.PUMP]: { etherSource: true, category: C.RESOURCE, life: 50, btime: 100, material: 60, tickEther: 1 },
+    [B.BARRACKS]: { maxUnits: 2, category: C.DEFENSE, life: 100, btime: 50, material: 75, attack: 1 },
     [B.WATCH_TOWER]: { category: C.SPECIAL, isUniquePerIsle: true, life: 50, btime: 50, material: 75 },
-    [B.SCHOOL]: { category: C.TECHNO, life: 100, btime: 100, isUniquePerIsle: true, material: 100 },
+    [B.SCHOOL]: {
+        uniqueSearchBonus: 0.25,
+        category: C.TECHNO,
+        life: 100,
+        btime: 100,
+        isUniquePerIsle: true,
+        material: 100,
+    },
     [B.UNIVERSITY]: {
+        uniqueSearchBonus: 0.4,
         category: C.TECHNO,
         isUniquePerIsle: true,
         life: 200,
@@ -64,6 +85,7 @@ export const ARCHIVE_BUILDINGS: Partial<Record<B, ArchiveBuilding>> = {
         required: [B.WORKSHOP, B.SCHOOL],
     },
     [B.LABORATORY]: {
+        searchBonus: 0.1,
         category: C.TECHNO,
         life: 50,
         btime: 100,
@@ -80,7 +102,7 @@ export const ARCHIVE_BUILDINGS: Partial<Record<B, ArchiveBuilding>> = {
         material: 100,
         required: [B.WEAVER],
     },
-    [B.CANON]: { category: C.DEFENSE, life: 100, btime: 50, power: 20, material: 60 },
+    [B.CANON]: { technos: [T.CANON_POWDER], category: C.DEFENSE, life: 100, btime: 50, power: 20, material: 60 },
     [B.FIRE_STATION]: { category: C.SPECIAL, life: 100, btime: 100, material: 75, ether: 15, required: [B.WORKSHOP] },
     [B.FACTORY]: {
         category: C.CONSTRUCTION,
@@ -101,6 +123,7 @@ export const ARCHIVE_BUILDINGS: Partial<Record<B, ArchiveBuilding>> = {
         required: [B.FACTORY],
     },
     [B.ARCHIMORTAR]: {
+        technos: [T.CANON_POWDER],
         category: C.SPECIAL,
         life: 200,
         btime: 500,
@@ -126,8 +149,19 @@ export const ARCHIVE_BUILDINGS: Partial<Record<B, ArchiveBuilding>> = {
         isUniquePerIsle: true,
         required: [B.SCHOOL],
     },
-    [B.FORT]: { category: C.DEFENSE, btime: 100, material: 200, life: 300, armor: 2, power: 60, defense: 4, size: 2 },
+    [B.FORT]: {
+        technos: [T.CANON_POWDER],
+        category: C.DEFENSE,
+        btime: 100,
+        material: 200,
+        life: 300,
+        armor: 2,
+        power: 60,
+        defense: 4,
+        size: 2,
+    },
     [B.FOUNDRY]: {
+        etherSource: true,
         category: C.RESOURCE,
         life: 100,
         btime: 100,
@@ -150,6 +184,7 @@ export interface ArchiveShip {
     btime: number;
     capacities?: [Cap, number][];
     required: B[];
+    technos?: T[];
 }
 
 export const ARCHIVE_SHIPS: Partial<Record<S, ArchiveShip>> = {
@@ -170,6 +205,7 @@ export const ARCHIVE_SHIPS: Partial<Record<S, ArchiveShip>> = {
         required: [B.WEAVER],
     },
     [S.BOMBER]: {
+        technos: [T.CANON_POWDER],
         ...{ power: 0, life: 25, armor: 0, speed: 100, range: 300 },
         ...{ population: 1, material: 40, ether: 20, btime: 100 },
         capacities: [[Cap.BOMB, 40]],
@@ -199,6 +235,7 @@ export const ARCHIVE_SHIPS: Partial<Record<S, ArchiveShip>> = {
         required: [B.FACTORY, B.WEAVER],
     },
     [S.GHOST]: {
+        technos: [T.ETHERAL_PROPULSION],
         ...{ power: 20, life: 20, armor: 1, speed: 300, range: 600 },
         ...{ population: 1, material: 50, ether: 50, btime: 70 },
         capacities: [
@@ -208,6 +245,7 @@ export const ARCHIVE_SHIPS: Partial<Record<S, ArchiveShip>> = {
         required: [B.FACTORY],
     },
     [S.GAIA]: {
+        technos: [T.CUBIC_FUSION],
         ...{ power: 35, life: 400, armor: 4, speed: 100, range: 400 },
         ...{ population: 5, material: 500, ether: 200, btime: 400 },
         capacities: [[Cap.MULTI, 4]],

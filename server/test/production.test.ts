@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { BuildingType, ShipType, getBuildingDef, getShipDef } from "@skywar/common";
+import { BuildingType, ShipType, Technology, getBuildingDef, getShipDef } from "@skywar/common";
 import { hasBuilding } from "../src/island.ts";
 import {
     GameRuleError,
+    NEVER,
     addShipToIsland,
+    availableConstructions,
     buildingBuildTime,
     enqueueBuildingOrder,
     enqueueShipOrder,
+    productionDuration,
     shipBuildTime,
     tick,
 } from "../src/rules/index.ts";
@@ -18,10 +21,10 @@ describe("production queue", () => {
         enqueueBuildingOrder(game, 0, 0, BuildingType.TOWNHALL, 12, 12);
 
         expect(player.material).toBe(750);
-        const duration = island.yard[0]!.duration;
+        const duration = productionDuration(game, island, island.yard[0]!);
         expect(island.placedBuildings).toHaveLength(1);
 
-        for (let i = 0; i < duration + 1; i++) tick(game);
+        for (let i = 0; i < duration; i++) tick(game);
 
         expect(island.yard).toHaveLength(0);
         expect(hasBuilding(island, BuildingType.TOWNHALL)).toBe(true);
@@ -51,7 +54,7 @@ describe("production queue", () => {
         // First ship delivered, second one still waiting and never started
         expect(island.fleet!.units.length - shipsBefore).toBe(1);
         expect(island.yard).toHaveLength(1);
-        expect(island.yard[0]!.start).toBe(-1);
+        expect(island.yard[0]!.started).toBe(false);
     });
 
     it("rejects an order the player cannot afford", () => {
@@ -120,21 +123,21 @@ describe("production queue", () => {
         const { game, island } = setupGame(10_000, 10_000);
         enqueueBuildingOrder(game, 0, 0, BuildingType.WEAVER, 10, 10);
         enqueueBuildingOrder(game, 0, 0, BuildingType.WORKSHOP, 14, 14);
-        expect(island.yard.map((p) => [p.type, p.start])).toEqual([
-            [BuildingType.WEAVER, 0],
-            [BuildingType.WORKSHOP, -1],
+        expect(island.yard.map((p) => [p.type, p.started])).toEqual([
+            [BuildingType.WEAVER, true],
+            [BuildingType.WORKSHOP, false],
         ]);
 
-        for (let i = 0; i <= island.yard[0]!.duration; i++) tick(game);
+        const duration = productionDuration(game, island, island.yard[0]!);
+        for (let i = 0; i < duration - 1; i++) tick(game);
+        expect(hasBuilding(island, BuildingType.WEAVER)).toBe(false);
+        tick(game);
 
+        // The next item starts as soon as the previous one is finished, with no progress yet
         expect(hasBuilding(island, BuildingType.WEAVER)).toBe(true);
         expect(hasBuilding(island, BuildingType.WORKSHOP)).toBe(false);
-        expect(island.yard[0]!.type).toBe(BuildingType.WORKSHOP);
-
-        // The next item starts on the following tick
-        const startTick = game.currentTime;
-        tick(game);
-        expect(island.yard[0]!.start).toBe(startTick);
+        expect(island.yard).toHaveLength(1);
+        expect(island.yard[0]).toMatchObject({ type: BuildingType.WORKSHOP, started: true, progress: 0 });
     });
 
     it("raises a building's progress and life steadily until it is finished", () => {
@@ -163,17 +166,100 @@ describe("production queue", () => {
 
         expect(island.yard).toHaveLength(1);
         expect(island.yard[0]!.kind).toBe("ship");
-        expect(island.yard[0]!.start).toBe(-1);
+        expect(island.yard[0]!.started).toBe(false);
     });
+});
 
-    it("takes the population cost of a ship when it starts", () => {
+describe("population costs", () => {
+    it("takes the population cost of a ship when it is finished", () => {
         const { game, island } = setupGame();
         placeFinished(island, BuildingType.WORKSHOP, 12, 12);
+        placeFinished(island, BuildingType.TOWNHALL, 20, 20); // food for 5
         island.population = 5;
         enqueueShipOrder(game, 0, 0, ShipType.APICOPTER);
+        expect(island.population).toBe(5);
+
+        const duration = productionDuration(game, island, island.yard[0]!);
+        for (let i = 0; i < duration; i++) tick(game);
+
+        expect(island.yard).toHaveLength(0);
+        expect(island.fleet!.units.map((u) => u.type)).toContain(ShipType.APICOPTER);
         expect(island.population).toBe(5 - getShipDef(ShipType.APICOPTER)!.cost.population);
     });
 
+    it("keeps a finished ship waiting until the island has its population cost", () => {
+        const { game, island } = setupGame();
+        placeFinished(island, BuildingType.WEAVER, 12, 12);
+        island.population = 2; // a balloon needs 5
+        enqueueShipOrder(game, 0, 0, ShipType.BALLOON);
+        const ships = island.fleet?.units.length ?? 0;
+
+        for (let i = 0; i < 200; i++) tick(game);
+        expect(island.yard[0]).toMatchObject({ type: ShipType.BALLOON, progress: 1 });
+        expect(island.population).toBe(2);
+        expect(island.fleet?.units.length ?? 0).toBe(ships);
+
+        island.population = 6;
+        tick(game);
+        expect(island.yard).toHaveLength(0);
+        expect(island.population).toBe(1);
+        expect(island.fleet!.units).toHaveLength(ships + 1);
+    });
+
+    it("needs more people than a building's population cost to start it", () => {
+        const { game, island } = setupGame();
+        island.population = 0;
+        expect(() => {
+            enqueueBuildingOrder(game, 0, 0, BuildingType.WEAVER, 10, 10);
+        }).toThrow("Not enough population");
+        island.population = 1;
+        enqueueBuildingOrder(game, 0, 0, BuildingType.WEAVER, 10, 10);
+        expect(island.yard[0]!.started).toBe(true);
+    });
+
+    it("pauses the yard while the island has nobody", () => {
+        const { game, island } = setupGame();
+        enqueueBuildingOrder(game, 0, 0, BuildingType.WEAVER, 10, 10);
+        tick(game);
+        const progress = island.yard[0]!.progress;
+        island.population = 0;
+        expect(productionDuration(game, island, island.yard[0]!)).toBe(NEVER);
+
+        for (let i = 0; i < 100; i++) tick(game);
+        expect(island.yard[0]!.progress).toBe(progress);
+
+        island.population = 1;
+        tick(game);
+        expect(island.yard[0]!.progress).toBeGreaterThan(progress);
+    });
+});
+
+describe("technology requirements", () => {
+    it("refuses buildings and ships whose technology the player lacks, and hides them", () => {
+        const { game, player, island } = setupGame(10_000, 10_000);
+        placeFinished(island, BuildingType.WEAVER, 12, 12);
+        island.population = 5;
+        expect(() => {
+            enqueueBuildingOrder(game, 0, 0, BuildingType.CANON, 10, 10);
+        }).toThrow("Missing required technologies");
+        expect(() => {
+            enqueueShipOrder(game, 0, 0, ShipType.BOMBER);
+        }).toThrow("Missing required technologies");
+        const types = () => availableConstructions(player, island).map((c) => c.type);
+        expect(types()).not.toContain(BuildingType.CANON);
+        expect(types()).not.toContain(ShipType.BOMBER);
+        expect(types()).toContain(ShipType.BALLOON);
+
+        player.technologies.push(Technology.CANON_POWDER);
+        expect(types()).toContain(BuildingType.CANON);
+        expect(types()).toContain(ShipType.BOMBER);
+        enqueueBuildingOrder(game, 0, 0, BuildingType.CANON, 10, 10);
+        enqueueShipOrder(game, 0, 0, ShipType.BOMBER);
+        expect(island.yard).toHaveLength(2);
+    });
+});
+
+describe("build times", () => {
     it("builds 30% faster with an Architect", () => {
         const { game, island } = setupGame();
         game.config.TIME_FACTOR = 1;
@@ -185,6 +271,30 @@ describe("production queue", () => {
         placeFinished(island, BuildingType.ARCHITECT, 20, 20);
         expect(buildingBuildTime(game.config, island, weaver)).toBe(105);
         expect(shipBuildTime(game.config, island, apicopter)).toBe(40);
+    });
+
+    it("builds ships 10% faster per Factory", () => {
+        const { game, island } = setupGame();
+        game.config.TIME_FACTOR = 1;
+        const apicopter = getShipDef(ShipType.APICOPTER)!;
+        placeFinished(island, BuildingType.FACTORY, 20, 20);
+        expect(shipBuildTime(game.config, island, apicopter)).toBe(45);
+        placeFinished(island, BuildingType.FACTORY, 24, 24);
+        expect(shipBuildTime(game.config, island, apicopter)).toBe(40); // 50 × 0.81 = 40.5
+        expect(buildingBuildTime(game.config, island, getBuildingDef(BuildingType.WEAVER)!)).toBe(150);
+    });
+
+    it("scales the duration with the population", () => {
+        const { game, island } = setupGame();
+        game.config.TIME_FACTOR = 1;
+        enqueueBuildingOrder(game, 0, 0, BuildingType.WEAVER, 10, 10);
+        const weaver = island.yard[0]!;
+        island.population = 2;
+        expect(productionDuration(game, island, weaver)).toBe(300);
+        island.population = 8;
+        expect(productionDuration(game, island, weaver)).toBe(150);
+        island.population = 32;
+        expect(productionDuration(game, island, weaver)).toBe(75);
     });
 
     it("never takes less than one tick", () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { BuildingType, Race, ShipType } from "@skywar/common";
+import { BuildingType, IslandNewsKind, Race, ShipType } from "@skywar/common";
 import { addPlayer } from "../src/game.ts";
-import { addShipToIsland, enqueueBuildingOrder } from "../src/rules/index.ts";
+import { addShipToIsland, enqueueBuildingOrder, productionDuration, tick } from "../src/rules/index.ts";
 import { gameView, islandView } from "../src/views.ts";
 import { placeFinished, setupGame } from "./helpers.ts";
 
@@ -50,6 +50,28 @@ describe("island view", () => {
             events: [],
             yard: [],
         });
+    });
+
+    it("gives the yard counters: expected start and end of the started item, -1 for queued ones", () => {
+        const { game, owner, island } = setup();
+        enqueueBuildingOrder(game, 0, 0, BuildingType.WORKSHOP, 24, 24);
+        game.config.TIME_FACTOR = 1; // long enough to stay in progress
+        tick(game);
+        const duration = productionDuration(game, island, island.yard[0]!);
+        const remaining = Math.ceil((1 - island.yard[0]!.progress) * duration);
+        expect(islandView(game, island, owner).attributes.yard.map((c) => c.counter)).toEqual([
+            { start: game.currentTime + remaining - duration, end: game.currentTime + remaining },
+            { start: -1, end: -1 },
+        ]);
+    });
+
+    it("shows the owner the island news", () => {
+        const { game, owner, rival, island } = setup();
+        island.news.push({ tick: 3, kind: IslandNewsKind.STARVATION });
+        expect(islandView(game, island, owner).attributes.events).toEqual([
+            { tick: 3, kind: IslandNewsKind.STARVATION },
+        ]);
+        expect(islandView(game, island, rival).attributes.events).toEqual([]);
     });
 
     it("gives copies, so changing a view does not change the game", () => {

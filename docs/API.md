@@ -65,11 +65,14 @@ One island: an `IslandInfo` resource. You get the full view of your own islands 
 | `yard`                                    | build queue                                      | `[]`        |
 | `availableConstructions`                  | what can be ordered now, with costs              | `[]`        |
 | `fleet`                                   | ships on the island                              | `null`      |
+| `events`                                  | island news, oldest first: `{ tick, kind }`      | `[]`        |
 
 `grid` is a 40×40 array indexed `grid[x][y]`: 0 is void, 1 is land.
 
 Each `yard` entry has a `counter` in ticks. `counter.start` is `-1` while the item waits in the queue; otherwise the
-item ends at tick `counter.end`. Building entries also carry `x` and `y`.
+item is expected to end at tick `counter.end`. The end is an estimate at the current duration, which changes with the
+population: it moves when the population changes, and is very far away while the island has nobody. Building entries
+also carry `x` and `y`. `kind` in `events` is `starvation` for now.
 
 ### `POST /game/:gid/build`
 
@@ -118,6 +121,6 @@ Reasons given with `Order refused`:
 - `You must own the island to start construction on it`
 - `Cannot build on void`: a tile under the building is void or outside the grid
 - `There is already a building here` / `A building is already planned here`
-- `Missing required buildings`
+- `Missing required buildings` / `Missing required technologies`
 - `This building is unique and you already have one` / `This building is unique per island and this island already has one`
 - `Not enough resources` / `Not enough population`

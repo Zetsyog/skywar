@@ -6,7 +6,7 @@ import {
     BuildingType,
     Race,
     SHIPS,
-    ShipType,
+    Technology,
     buildingSize,
     getBuildingDef,
     getShipDef,
@@ -34,6 +34,14 @@ describe.each([
                 const requiredDef = getBuildingDef(required);
                 expect(requiredDef, `${def.type} requires ${required}`).toBeDefined();
                 expect(requiredDef?.race).toBe(def.race);
+            }
+        }
+    });
+
+    it("only requires known technologies", () => {
+        for (const def of defs) {
+            for (const tech of def.technologyRequirements) {
+                expect(Object.values(Technology), `${def.type} requires ${tech}`).toContain(tech);
             }
         }
     });
@@ -106,9 +114,7 @@ describe("sprites", () => {
     });
 });
 
-// Archive parity: the tables must hold the original values, except the differences listed in
-// docs/ROADMAP.md (Phase 0). Those are expected to fail until they are fixed; fixing one makes its
-// `it.fails` fail, as a reminder to remove it from the list.
+// Archive parity: the tables must hold the original values.
 
 function archiveBuildingOf(def: BuildingDef): Required<ArchiveBuilding> {
     return {
@@ -128,6 +134,11 @@ function archiveBuildingOf(def: BuildingDef): Required<ArchiveBuilding> {
         food: def.islandModifier.food,
         attack: def.islandModifier.attack,
         defense: def.islandModifier.defense,
+        maxUnits: def.playerModifier.maxUnits ?? 0,
+        uniqueSearchBonus: def.playerModifier.uniqueResearchBonus ?? 0,
+        searchBonus: def.playerModifier.researchBonus ?? 0,
+        etherSource: def.requiresEtherSource,
+        technos: [...def.technologyRequirements].sort(),
     };
 }
 
@@ -144,8 +155,13 @@ function withBuildingDefaults(a: ArchiveBuilding): Required<ArchiveBuilding> {
         food: 0,
         attack: 0,
         defense: 0,
+        maxUnits: 0,
+        uniqueSearchBonus: 0,
+        searchBonus: 0,
+        etherSource: false,
         ...a,
         required: [...(a.required ?? [])].sort(),
+        technos: [...(a.technos ?? [])].sort(),
     };
 }
 
@@ -162,24 +178,12 @@ function archiveShipOf(def: ShipDef): Required<ArchiveShip> {
         btime: def.baseBuildTime,
         capacities: def.capacities.map((c) => [c.kind, c.n]),
         required: [...def.buildingRequirements].sort(),
+        technos: [...def.technologyRequirements].sort(),
     };
 }
 
 function withShipDefaults(a: ArchiveShip): Required<ArchiveShip> {
-    return { capacities: [], ...a, required: [...a.required].sort() };
-}
-
-/** Fields known to differ from the archive, to fix in ROADMAP Phase 0 */
-const BUILDING_DIFFERENCES: [BuildingType, keyof ArchiveBuilding][] = [
-    [BuildingType.FIELD, "material"],
-    [BuildingType.FACTORY, "category"],
-];
-const SHIP_DIFFERENCES: [ShipType, keyof ArchiveShip][] = [[ShipType.CONDOR, "speed"]];
-
-const knownDifferences = <T, F>(list: [T, F][], type: T): F[] => list.filter(([t]) => t === type).map(([, f]) => f);
-
-function without<T extends object>(value: T, keys: readonly (keyof T)[]): Partial<T> {
-    return Object.fromEntries(Object.entries(value).filter(([k]) => !keys.includes(k as keyof T))) as Partial<T>;
+    return { capacities: [], ...a, required: [...a.required].sort(), technos: [...(a.technos ?? [])].sort() };
 }
 
 describe("archive parity: buildings", () => {
@@ -190,19 +194,13 @@ describe("archive parity: buildings", () => {
         }
     });
 
+    it("has every Race0 building of the archive", () => {
+        expect(BUILDINGS.map((d) => d.type).sort()).toEqual(Object.keys(ARCHIVE_BUILDINGS).sort());
+    });
+
     it.each(BUILDINGS.map((d) => d.type))("matches the archive for %s", (type) => {
-        const known = knownDifferences(BUILDING_DIFFERENCES, type);
-        const actual = archiveBuildingOf(getBuildingDef(type)!);
-        const expected = withBuildingDefaults(ARCHIVE_BUILDINGS[type]!);
-        expect(without(actual, known)).toEqual(without(expected, known));
+        expect(archiveBuildingOf(getBuildingDef(type)!)).toEqual(withBuildingDefaults(ARCHIVE_BUILDINGS[type]!));
     });
-
-    it.fails.each(BUILDING_DIFFERENCES)("%s %s still differs from the archive", (type, field) => {
-        const actual = archiveBuildingOf(getBuildingDef(type)!);
-        expect(actual[field]).toEqual(withBuildingDefaults(ARCHIVE_BUILDINGS[type]!)[field]);
-    });
-
-    it.todo("has the Archimortar (ROADMAP Phase 0)");
 });
 
 describe("archive parity: ships", () => {
@@ -211,14 +209,6 @@ describe("archive parity: ships", () => {
     });
 
     it.each(SHIPS.map((d) => d.type))("matches the archive for %s", (type) => {
-        const known = knownDifferences(SHIP_DIFFERENCES, type);
-        const actual = archiveShipOf(getShipDef(type)!);
-        const expected = withShipDefaults(ARCHIVE_SHIPS[type]!);
-        expect(without(actual, known)).toEqual(without(expected, known));
-    });
-
-    it.fails.each(SHIP_DIFFERENCES)("%s %s still differs from the archive", (type, field) => {
-        const actual = archiveShipOf(getShipDef(type)!);
-        expect(actual[field]).toEqual(withShipDefaults(ARCHIVE_SHIPS[type]!)[field]);
+        expect(archiveShipOf(getShipDef(type)!)).toEqual(withShipDefaults(ARCHIVE_SHIPS[type]!));
     });
 });

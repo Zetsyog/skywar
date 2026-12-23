@@ -82,6 +82,7 @@ export function addPlayer(game: Game, name: string, race: Race): Player {
         ether: game.config.START_ETHER,
         maxUnit: 0,
         researchBonus: 0,
+        technologies: [],
     };
     game.players.push(player);
     return player;

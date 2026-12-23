@@ -11,10 +11,12 @@ import type {
     BuildingType,
     Cost,
     GameStatus,
+    IslandNews,
     PlacedBuilding,
     PlayerStatus,
     Race,
     ShipType,
+    Technology,
     Tile,
     Unit,
 } from "@skywar/common";
@@ -23,7 +25,10 @@ export interface GameConfig {
     /** Tick duration in seconds */
     TICK_DURATION: number;
 
+    /** Ticks per time unit: durations from the tables are multiplied by it */
     TIME_FACTOR: number;
+    /** Length of a cycle (income, per-cycle effects) in time units */
+    TIME_UNITS_PER_CYCLE: number;
     BUILDING_BTIME_RATIO: number;
     SHIP_BTIME_RATIO: number;
     TRAVEL_TIME_RATIO: number;
@@ -48,6 +53,7 @@ export function createConfig(overrides: Partial<GameConfig> = {}): GameConfig {
     return {
         TICK_DURATION: 60,
         TIME_FACTOR: 1,
+        TIME_UNITS_PER_CYCLE: 10,
         BUILDING_BTIME_RATIO: 1.0,
         SHIP_BTIME_RATIO: 1.0,
         TRAVEL_TIME_RATIO: 1.0,
@@ -76,6 +82,8 @@ export interface Player {
     ether: number;
     maxUnit: number;
     researchBonus: number;
+    /** Researched technologies */
+    technologies: Technology[];
 }
 
 export interface Fleet {
@@ -84,11 +92,11 @@ export interface Fleet {
 }
 
 interface ProductionBase {
-    /** Duration in ticks */
-    duration: number;
-    /** Tick at which the production started, -1 while waiting in the queue */
-    start: number;
-    /** Paid when the production starts */
+    /** Whether it has started (and been paid for); false while waiting in the queue */
+    started: boolean;
+    /** From 0 to 1. A ship at 1 waits for enough population to be finished */
+    progress: number;
+    /** Resources are paid when the production starts, population when a ship is finished */
     cost: Cost;
 }
 
@@ -125,8 +133,10 @@ export interface Island {
     /** Ships stationed on the island */
     fleet: Fleet | null;
     population: number;
-    /** Tick of the last population change (growth or colonisation) */
+    /** Tick of the last population change (growth, starvation or colonisation) */
     lastPopulationGainTick: number;
+    /** What happened on the island, oldest first */
+    news: IslandNews[];
 }
 
 export interface Game {

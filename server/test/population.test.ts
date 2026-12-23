@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BuildingType } from "@skywar/common";
-import { NEVER, islandModifiers, populationGrowTime, produceResources } from "../src/rules/index.ts";
+import { NEVER, islandModifiers, populationGrowTime, updatePopulation } from "../src/rules/index.ts";
 import { placeFinished, setupGame } from "./helpers.ts";
 
 describe("population growth", () => {
@@ -10,7 +10,7 @@ describe("population growth", () => {
     });
 
     it("grows after the grow time, counted in ticks", () => {
-        const { game, player, island } = setupGame();
+        const { game, island } = setupGame();
         game.config.TIME_FACTOR = 1;
         placeFinished(island, BuildingType.TOWNHALL, 12, 12); // 5 food
         island.population = 1;
@@ -19,11 +19,11 @@ describe("population growth", () => {
 
         expect(growTime).toBe(60);
         for (let i = 0; i < growTime; i++) {
-            produceResources(game, player, island);
+            updatePopulation(game, island);
             game.currentTime++;
         }
         expect(island.population).toBe(1);
-        produceResources(game, player, island);
+        updatePopulation(game, island);
         expect(island.population).toBe(2);
     });
 });

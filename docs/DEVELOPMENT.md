@@ -114,8 +114,8 @@ Some tests are worth knowing about:
 - `server/test/world.test.ts` pins the world generated from the default seed with a hash. It changes only when world
   generation changes on purpose; update the snapshot (`npx vitest -u`) in that case only.
 - `common/test/tables.test.ts` compares the building and ship tables with the original values in
-  `common/test/fixtures/archiveRace0.ts`. The differences still to fix (ROADMAP Phase 0) are listed there and run as
-  `it.fails`: fixing one makes its test fail, as a reminder to remove it from the list.
+  `common/test/fixtures/archiveRace0.ts`. They must match exactly. When a modern rule differs on purpose, say why
+  in the test.
 - The API tests start the Express app on a random port and call it with `fetch`.
 
 **Coverage.** `npm test` fails if coverage of `server/src` or `common/src` goes below the thresholds in their

@@ -1,6 +1,6 @@
-import type { BuildingCategory, BuildingType, Cost, Race, ShipCapacity, ShipType } from "../data.ts";
+import type { BuildingCategory, BuildingType, Cost, Race, ShipCapacity, ShipType, Technology } from "../data.ts";
 
-/** Resources produced every tick */
+/** Resources produced every cycle */
 export interface Income {
     material: number;
     ether: number;
@@ -18,7 +18,8 @@ export interface IslandModifier {
 export interface PlayerModifier {
     uniqueResearchBonus?: number;
     researchBonus?: number;
-    maxUnit?: number;
+    /** Raises the player's unit limit */
+    maxUnits?: number;
 }
 
 export interface BuildingDef {
@@ -34,10 +35,14 @@ export interface BuildingDef {
     readonly power: number;
     readonly armor: number;
     readonly life: number;
-    /** Build time in ticks, before TIME_FACTOR and bonuses */
+    /** Build time in time units, before TIME_FACTOR and bonuses */
     readonly baseBuildTime: number;
     readonly cost: Readonly<Cost>;
     readonly buildingRequirements: readonly BuildingType[];
+    /** Technologies the player must have researched */
+    readonly technologyRequirements: readonly Technology[];
+    /** Must stand on an ether geyser */
+    readonly requiresEtherSource: boolean;
     readonly tickResources: Readonly<Income>;
     readonly islandModifier: Readonly<IslandModifier>;
     readonly playerModifier: Readonly<PlayerModifier>;
@@ -51,9 +56,11 @@ export interface ShipDef {
     readonly armor: number;
     readonly range: number;
     readonly life: number;
-    /** Build time in ticks, before TIME_FACTOR and bonuses */
+    /** Build time in time units, before TIME_FACTOR and bonuses */
     readonly baseBuildTime: number;
     readonly cost: Readonly<Cost>;
     readonly buildingRequirements: readonly BuildingType[];
+    /** Technologies the player must have researched */
+    readonly technologyRequirements: readonly Technology[];
     readonly capacities: readonly Readonly<ShipCapacity>[];
 }

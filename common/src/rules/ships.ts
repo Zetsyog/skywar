@@ -1,4 +1,4 @@
-import { BuildingType, Race, ShipCapacityType, ShipType } from "../data.ts";
+import { BuildingType, Race, ShipCapacityType, ShipType, Technology } from "../data.ts";
 import type { ShipDef } from "./types.ts";
 
 type ShipSpec = Pick<ShipDef, "race" | "type"> & {
@@ -15,6 +15,7 @@ function ship(spec: ShipSpec): ShipDef {
         baseBuildTime: 100,
         cost: { material: 0, ether: 0, population: 0 },
         buildingRequirements: [],
+        technologyRequirements: [],
         capacities: [],
         ...spec,
     };
@@ -24,6 +25,7 @@ const { RACE0 } = Race;
 const B = BuildingType;
 const S = ShipType;
 const Cap = ShipCapacityType;
+const T = Technology;
 
 /**
  * Ship stats, from archive/com/Race0.hx. The order is the display order of the build menu.
@@ -71,6 +73,7 @@ const DEFS: readonly ShipDef[] = [
         range: 300,
         cost: { material: 40, ether: 20, population: 1 },
         buildingRequirements: [B.WEAVER],
+        technologyRequirements: [T.CANON_POWDER],
         capacities: [{ kind: Cap.BOMB, n: 40 }],
     }),
     ship({
@@ -102,7 +105,7 @@ const DEFS: readonly ShipDef[] = [
         power: 10,
         life: 40,
         armor: 4,
-        speed: 200,
+        speed: 300,
         range: 400,
         baseBuildTime: 90,
         cost: { material: 110, ether: 15, population: 1 },
@@ -132,11 +135,11 @@ const DEFS: readonly ShipDef[] = [
         baseBuildTime: 70,
         cost: { material: 50, ether: 50, population: 1 },
         buildingRequirements: [B.FACTORY],
+        technologyRequirements: [T.ETHERAL_PROPULSION],
         capacities: [
             { kind: Cap.INITIATIVE, n: 0 },
             { kind: Cap.STEALTH, n: 0 },
         ],
-        // TODO(phase-5): technology ETHEREAL_PROPULSION
     }),
     ship({
         race: RACE0,
@@ -149,8 +152,8 @@ const DEFS: readonly ShipDef[] = [
         baseBuildTime: 400,
         cost: { material: 500, ether: 200, population: 5 },
         buildingRequirements: [B.FACTORY, B.UNIVERSITY],
+        technologyRequirements: [T.CUBIC_FUSION],
         capacities: [{ kind: Cap.MULTI, n: 4 }],
-        // TODO(phase-5): technology CUBIC_FUSION
     }),
 ];
 

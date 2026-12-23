@@ -135,6 +135,7 @@ function generateIsland(gen: IslandGenerator, x: number, y: number): Island {
         fleet: null,
         population: 0,
         lastPopulationGainTick: 0,
+        news: [],
     };
 }
 

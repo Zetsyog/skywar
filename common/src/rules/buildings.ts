@@ -1,4 +1,4 @@
-import { BuildingCategory, BuildingType, Race } from "../data.ts";
+import { BuildingCategory, BuildingType, Race, Technology } from "../data.ts";
 import type { BuildingDef } from "./types.ts";
 
 type BuildingSpec = Pick<BuildingDef, "race" | "type" | "category"> & {
@@ -16,6 +16,8 @@ function building(spec: BuildingSpec): BuildingDef {
         baseBuildTime: 100,
         cost: { material: 0, ether: 0, population: 0 },
         buildingRequirements: [],
+        technologyRequirements: [],
+        requiresEtherSource: false,
         tickResources: { material: 0, ether: 0 },
         playerModifier: {},
         ...spec,
@@ -26,10 +28,11 @@ function building(spec: BuildingSpec): BuildingDef {
 const { RACE0 } = Race;
 const B = BuildingType;
 const C = BuildingCategory;
+const T = Technology;
 
 /**
  * Building stats, from archive/com/Race0.hx. The order is the display order of the build menu.
- * TODO(phase-0): Archimortar. TODO(phase-7): Race1
+ * TODO(phase-7): Race1
  */
 const DEFS: readonly BuildingDef[] = [
     building({
@@ -43,6 +46,7 @@ const DEFS: readonly BuildingDef[] = [
         cost: { material: 250, ether: 0, population: 0 },
         tickResources: { material: 7, ether: 0 },
         islandModifier: { food: 5 },
+        playerModifier: { maxUnits: 20 },
     }),
     building({
         race: RACE0,
@@ -62,7 +66,7 @@ const DEFS: readonly BuildingDef[] = [
         size: 2,
         life: 50,
         baseBuildTime: 40,
-        cost: { material: 50, ether: 0, population: 0 },
+        cost: { material: 15, ether: 0, population: 0 },
         islandModifier: { food: 2 },
     }),
     building({
@@ -85,6 +89,7 @@ const DEFS: readonly BuildingDef[] = [
         category: C.RESOURCE,
         life: 50,
         cost: { material: 60, ether: 0, population: 0 },
+        requiresEtherSource: true,
         tickResources: { material: 0, ether: 1 },
     }),
     building({
@@ -94,6 +99,7 @@ const DEFS: readonly BuildingDef[] = [
         baseBuildTime: 50,
         cost: { material: 75, ether: 0, population: 0 },
         islandModifier: { attack: 1 },
+        playerModifier: { maxUnits: 2 },
     }),
     building({
         race: RACE0,
@@ -122,7 +128,7 @@ const DEFS: readonly BuildingDef[] = [
         baseBuildTime: 200,
         cost: { material: 200, ether: 80, population: 0 },
         buildingRequirements: [B.SCHOOL, B.WORKSHOP],
-        // TODO(phase-0): uniqueResearchBonus 0.4
+        playerModifier: { uniqueResearchBonus: 0.4 },
     }),
     building({
         race: RACE0,
@@ -157,7 +163,7 @@ const DEFS: readonly BuildingDef[] = [
         power: 20,
         baseBuildTime: 50,
         cost: { material: 60, ether: 0, population: 0 },
-        // TODO(phase-5): technology CANON_POWDER
+        technologyRequirements: [T.CANON_POWDER],
     }),
     building({
         race: RACE0,
@@ -169,7 +175,7 @@ const DEFS: readonly BuildingDef[] = [
     building({
         race: RACE0,
         type: B.FACTORY,
-        category: C.DEFENSE,
+        category: C.CONSTRUCTION,
         size: 2,
         life: 200,
         baseBuildTime: 300,
@@ -183,6 +189,18 @@ const DEFS: readonly BuildingDef[] = [
         power: 35,
         cost: { material: 120, ether: 40, population: 0 },
         buildingRequirements: [B.FACTORY],
+    }),
+    building({
+        race: RACE0,
+        type: B.ARCHIMORTAR,
+        category: C.SPECIAL,
+        size: 2,
+        life: 200,
+        baseBuildTime: 500,
+        cost: { material: 900, ether: 400, population: 0 },
+        buildingRequirements: [B.FACTORY],
+        technologyRequirements: [T.CANON_POWDER],
+        // TODO(phase-3): hits the nearest enemy island every cycle
     }),
     building({
         race: RACE0,
@@ -210,8 +228,8 @@ const DEFS: readonly BuildingDef[] = [
         armor: 2,
         life: 300,
         cost: { material: 200, ether: 0, population: 0 },
+        technologyRequirements: [T.CANON_POWDER],
         islandModifier: { defense: 4 },
-        // TODO(phase-5): technology CANON_POWDER
     }),
     building({
         race: RACE0,
@@ -219,6 +237,7 @@ const DEFS: readonly BuildingDef[] = [
         category: C.RESOURCE,
         cost: { material: 60, ether: 60, population: 0 },
         buildingRequirements: [B.WORKSHOP, B.QUARRY],
+        requiresEtherSource: true,
         tickResources: { material: 2, ether: 0 },
     }),
 ];

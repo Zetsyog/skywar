@@ -3,8 +3,8 @@
 This document lists what the original SkyWar had and OpenSkyWar does not have yet, in the order it should be built.
 Each item names the file in [`archive/`](../archive) that defines the rule and the modern files it will touch.
 
-Today the game has world generation, island grids, building placement, a production queue, resource income and
-population growth, for Race0 (Skatch) only.
+Today the game has world generation, island grids, building placement, a production queue, resource income per
+cycle, population growth and starvation, for Race0 (Skatch) only. The Race0 tables match the archive.
 
 ## Sources and gaps in the archive
 
@@ -30,41 +30,15 @@ Infrastructure (authentication, persistence, push updates, `archive/` in Git LFS
 
 ---
 
-## Phase 0: data tables and core rules
+## Phase 0: data tables and core rules (done)
 
-Differences between [`common/src/rules/`](../common/src/rules) and
-[`Race0.hx`](../archive/com/Race0.hx), [`ShipLogic.hx`](../archive/com/ShipLogic.hx) and
-[`GamePlay.hx`](../archive/com/GamePlay.hx). Small, and worth doing first because later phases build on them.
-
-- **Ticks and cycles are mixed up (probable bug).** In the original, a time unit is `TIME_FACTOR` (45 s) and a
-  _cycle_ is `TICK = 10 × TIME_FACTOR`. Income (`tickResources`, "par cycle") and per-cycle effects run once per
-  cycle. Build times, population growth (240) and research times are in time units. The server pays income on every
-  time unit, so 10 times too fast. Fix: add `TICKS_PER_CYCLE = 10` to `GameConfig` and run the cycle systems only
-  when `currentTime % TICKS_PER_CYCLE === 0`. Files: `server/src/rules/index.ts`, `economy.ts`, `state.ts`.
-- **Table values that differ from the archive:**
-    - Field costs 15 material, not 50.
-    - Factory is a CONSTRUCTION building, not DEFENSE.
-    - Condor speed is 300, not 200.
-- **Missing fields:**
-    - `maxUnits`: Townhall 20, Barracks 2 (Race1: Temple 20, Hut 1, Dojo 5). Goes in `BuildingDef.playerModifier`.
-    - University `uniqueResearchBonus: 0.4` (a TODO in `buildings.ts`).
-    - `requiresEtherSource` on Pump and Foundry (Race1: Fountain, Sculptor, Hot spring, Stone forge, Sprayer, Source,
-      Cauldron), from `BuildingLogic.requiresEtherSource`.
-    - `technologyRequirements` on buildings and ships: Canon, Fort, Archimortar and Bomber need CANON_POWDER; Ghost
-      needs ETHERAL_PROPULSION; Gaia needs CUBIC_FUSION. These stay unbuildable until Phase 5.
-- **Archimortar is missing** from the table: life 200, build time 500, 900 material and 400 ether, needs Factory and
-  CANON_POWDER, size 2. Its effect is in Phase 3.
-- **The population build bonus is not applied.** `Yard.getProductionDuration` multiplies every duration by
-  `getPopulationBuildBonus(pop) = sqrt(4 / max(0.5, pop / 2))`: twice as long with 2 people, half as long with 32,
-  stopped with 0. `populationBuildBonus` exists in `server/src/rules/economy.ts`, but nothing calls it.
-- **Build-time bonuses** (`Race0Building.getIsleBuildTime`, `ShipLogic.getIsleBuildTime`): ×0.9 per Factory for
-  ships (the TODO in `shipBuildTime`). With Phase 5: VRILLE (Quarry ×0.5), MARTIAL_LAW (buildings ×1.25),
-  SEWING_MACHINE (Balloon, Bomber, Mire, Atlas, Drakkar ×0.7).
-- **Population costs are paid at the wrong time.** A ship's population is taken **when it is finished**. A finished
-  ship waits until the island has enough people (`Yard.computeProduction`). A building needs
-  `population > cost.population` (strict) to start. The modern code takes the population when production starts.
-- **Starvation is not applied.** `populationStarveTime` exists, but `produceResources` never removes people. Add a
-  `Starvation` news item when it happens.
+The building and ship tables match [`Race0.hx`](../archive/com/Race0.hx) and
+[`ShipLogic.hx`](../archive/com/ShipLogic.hx), Archimortar included, with `maxUnits`, research bonuses,
+`requiresEtherSource` and `technologyRequirements` (`common/test/tables.test.ts` checks them). Income is paid
+once per cycle. The yard applies the population build bonus and the Factory bonus to ships while an item is being
+built, and stops when the island has nobody. A ship's population is taken when it is finished. Starvation removes
+people and adds a `Starvation` news item. Left for later phases: the effects of these fields (unit limit and
+geysers in Phase 1, Archimortar in Phase 3, technologies in Phase 5).
 
 ## Phase 1: economy and yard
 
@@ -91,13 +65,14 @@ Differences between [`common/src/rules/`](../common/src/rules) and
       building under construction is removed from the island.
     - `YardSwap(index, dest)`: reorder the queue. A started item keeps its progress. At most 3 items may be started
       at once (`MAX_STARTED_PROD_LIMIT_REACHED`).
-    - Pause and resume: production pauses when the population is 0 or a requirement is lost, and resumes later. The
-      remaining time is rescaled when the population or the buildings change (`updateProductionTime`).
+    - Pause and resume: production already pauses while the population is 0, and the duration already follows the
+      population and the buildings (Phase 0). Still to do: pause a started item whose required building is lost
+      (`canStillBuildCurrentProduction`).
 - **Demolish** (`DestroyBuilding(x, y)`): remove one of your buildings. The townhall cannot be demolished
   (`CANNOT_DESTROY_TOWNHALL`). RECYCLE (Race1) refunds 100% of the cost.
 - **Ruins**: a destroyed building leaves a ruin (`isle.addRuin`, `DataPlanet._ruins`) that the island screen draws.
-- **Island news** (`_NewsType` in [`Datas.hx`](../archive/com/Datas.hx)): `NewBuilding`, `NewShip`, `Starvation`,
-  then the combat entries from Phase 3. This fills the unused `IslandInfo.events`.
+- **Island news** (`_NewsType` in [`Datas.hx`](../archive/com/Datas.hx)): `NewBuilding`, `NewShip`, then the combat
+  entries from Phase 3, next to the `Starvation` entry of Phase 0 (`island.news`, sent as `IslandInfo.events`).
 - **Player power** (`GamePlay.costToPower`, `addPower`): a score that grows with everything built; used for rankings.
   Race0: `material + 2.5 × ether`.
 - **API**: `POST /:gid/yard/cancel`, `POST /:gid/yard/swap`, `POST /:gid/destroy`; a `count` field in
@@ -212,7 +187,8 @@ Data: `GamePlay.getTechno` (race, time, price) and `_Tec` in [`Datas.hx`](../arc
     1. Derived stats, computed from the player's technologies and never stored: every `applyUserTechnos` change to
        ships; food (FERTILIZER +2 and TRACTOR +4 per Field, BREEDING +3 per island); attack and defence
        (MILITARY_SERVICE +1/+1, STAKES +2 attack); building armour (ETHERAL_GATE +1, GRANIT_SKIN on Golems); unit limit
-       (COMMUNICATION +30); build times.
+       (COMMUNICATION +30); build times (`Race0Building.getIsleBuildTime`, `ShipLogic.getIsleBuildTime`: VRILLE
+       Quarry ×0.5, MARTIAL_LAW buildings ×1.25, SEWING_MACHINE Balloon, Bomber, Mire, Atlas and Drakkar ×0.7).
     2. Once, on completion: DANGREN_HERITAGE +200 material; CONCLAVE_AID +40 material and +40 ether for each later
        research; existing units gain the extra life of SHIELDS, VARNISH, STEROID_OAT, POROUS_MARBLE (`GamePlay.do*`).
     3. Every cycle: ROYAL_CHIMNEY (1 ether → 3 material), RESTORE, STERILIZING_BATH, and the extra income from the
