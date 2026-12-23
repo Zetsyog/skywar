@@ -1,8 +1,12 @@
 import type {
     BuildRequest,
     DemolishRequest,
+    DestroyUnitsRequest,
+    DropRequest,
     GameInfo,
     IslandInfo,
+    TravelOptions,
+    TravelRequest,
     YardCancelRequest,
     YardSwapRequest,
 } from "@skywar/common";
@@ -79,5 +83,40 @@ export const remote = {
      */
     async demolish(order: DemolishRequest): Promise<void> {
         await request<unknown>("/destroy", { method: "POST", body: JSON.stringify(order) });
+    },
+
+    /**
+     * Send units to another island. Rejects with an ApiError if refused.
+     */
+    async startTravel(order: TravelRequest): Promise<void> {
+        await request<unknown>("/travel", { method: "POST", body: JSON.stringify(order) });
+    },
+
+    /**
+     * Change what a fleet in flight does when it arrives. Rejects with an ApiError if refused.
+     */
+    async modifyTravel(travelId: number, options: TravelOptions): Promise<void> {
+        await request<unknown>(`/travel/${travelId.toString()}`, { method: "PATCH", body: JSON.stringify(options) });
+    },
+
+    /**
+     * Call a fleet back. Rejects with an ApiError if refused.
+     */
+    async cancelTravel(travelId: number): Promise<void> {
+        await request<unknown>(`/travel/${travelId.toString()}`, { method: "DELETE" });
+    },
+
+    /**
+     * Land colonists on the free island where they stand. Rejects with an ApiError if refused.
+     */
+    async dropColonists(order: DropRequest): Promise<void> {
+        await request<unknown>("/drop", { method: "POST", body: JSON.stringify(order) });
+    },
+
+    /**
+     * Scrap units. Rejects with an ApiError if refused.
+     */
+    async destroyUnits(order: DestroyUnitsRequest): Promise<void> {
+        await request<unknown>("/units/destroy", { method: "POST", body: JSON.stringify(order) });
     },
 };

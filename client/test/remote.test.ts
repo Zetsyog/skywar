@@ -54,6 +54,33 @@ describe("remote", () => {
         expect(fetchMock).toHaveBeenCalledTimes(3);
     });
 
+    it("sends fleet orders with the right method", async () => {
+        const options = { oneShot: true, autoColonize: true, priorities: [] };
+        const travel = { islandId: 0, units: [1, 2], destId: 3, options };
+        reply(200, { data: [] });
+        await remote.startTravel(travel);
+        expectPost("/travel", travel);
+
+        reply(200, { data: [] });
+        await remote.modifyTravel(7, options);
+        expect(lastRequest().url).toBe("/api/game/0/travel/7");
+        expect(lastRequest().init.method).toBe("PATCH");
+        expect(JSON.parse(lastRequest().init.body as string)).toEqual(options);
+
+        reply(200, { data: [] });
+        await remote.cancelTravel(7);
+        expect(lastRequest().url).toBe("/api/game/0/travel/7");
+        expect(lastRequest().init.method).toBe("DELETE");
+
+        reply(200, { data: [] });
+        await remote.dropColonists({ islandId: 3, units: [2] });
+        expectPost("/drop", { islandId: 3, units: [2] });
+
+        reply(200, { data: [] });
+        await remote.destroyUnits({ units: [1] });
+        expectPost("/units/destroy", { units: [1] });
+    });
+
     it("reads the game from the default API base", async () => {
         const game = gameInfo();
         reply(200, { data: game });

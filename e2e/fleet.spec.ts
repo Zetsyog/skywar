@@ -1,0 +1,152 @@
+import { expect, test, type Page } from "@playwright/test";
+import type { GameInfo, IslandInfo } from "@skywar/common";
+import { failOnPageErrors, getGame } from "./helpers.ts";
+
+// Playwright loads @skywar/common without the "source" condition: import only types from it, not enums
+const APICOPTER = "apicopter";
+const BALLOON = "balloon";
+
+/** From client/src/components/MapScreen.tsx */
+const MARGIN = 60;
+const SHIP_ICON_LEN = 22;
+/** A Balloon's range, from common/src/rules/ships.ts */
+const BALLOON_RANGE = 300;
+/** Height of the status bar drawn over the bottom of the map */
+const BOTTOM_BAR = 60;
+
+interface Point {
+    x: number;
+    y: number;
+}
+
+test.beforeEach(({ page }) => {
+    failOnPageErrors(page);
+});
+
+const worldPos = (island: IslandInfo): Point => ({ x: island.attributes.x + MARGIN, y: island.attributes.y + MARGIN });
+
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+async function mapBox(page: Page) {
+    const canvas = page.locator("#map-screen canvas");
+    await expect(canvas).toBeVisible();
+    const box = await canvas.boundingBox();
+    if (!box) throw new Error("the map canvas has no layout box");
+    return box;
+}
+
+/**
+ * Scroll the map so that `target` (world coordinates) is near the centre, by dragging
+ * from empty water as a player would.
+ * @returns the scroll: a world point p is drawn at p - scroll
+ */
+async function scrollTo(page: Page, game: GameInfo, target: Point): Promise<Point> {
+    const box = await mapBox(page);
+    const canvas = page.locator("#map-screen canvas");
+    const islands = game.attributes.islands.map(worldPos);
+    const visible = islands.find((p) => p.x < box.width - 20 && p.y < box.height - BOTTOM_BAR);
+    if (!visible) throw new Error("no island in the visible part of the map");
+
+    // Pixi shows a pointer over an island once its scene accepts events
+    await expect(async () => {
+        await page.mouse.move(box.x + visible.x, box.y + visible.y);
+        await expect(canvas).toHaveCSS("cursor", "pointer", { timeout: 500 });
+    }).toPass();
+
+    const worldWidth = game.attributes.mapWidth + 2 * MARGIN;
+    const worldHeight = game.attributes.mapHeight + 2 * MARGIN;
+    const scroll = {
+        x: clamp(target.x - box.width / 2, 0, worldWidth - box.width),
+        y: clamp(target.y - (box.height - BOTTOM_BAR) / 2, 0, worldHeight - box.height),
+    };
+    // A start point far from every island, whose end point stays on the canvas
+    let start: Point | undefined;
+    for (let x = box.width - 20; x > 20 && !start; x -= 10) {
+        for (let y = box.height - BOTTOM_BAR; y > 20 && !start; y -= 10) {
+            const end = { x: x - scroll.x, y: y - scroll.y };
+            if (end.x < 10 || end.y < 10) continue;
+            if (islands.every((p) => distance(p, { x, y }) > 50)) start = { x, y };
+        }
+    }
+    if (!start) throw new Error("no empty water to drag the map from");
+    await page.mouse.move(box.x + start.x, box.y + start.y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + start.x - scroll.x, box.y + start.y - scroll.y, { steps: 20 });
+    await page.mouse.up();
+    return scroll;
+}
+
+/** A free island within the Balloon's range of the home island */
+function freeIslandInRange(game: GameInfo, home: IslandInfo): IslandInfo {
+    const island = game.attributes.islands.find(
+        (i) => i.id !== home.id && i.attributes.owner === null && distance(worldPos(i), worldPos(home)) < BALLOON_RANGE,
+    );
+    if (!island) throw new Error("no free island within a Balloon's range of the home island");
+    return island;
+}
+
+test("sends the Balloon to a free island, where it lands", async ({ page }) => {
+    await page.goto("/");
+    const box = await mapBox(page);
+    const game = await getGame(page);
+    const home = game.attributes.islands.find((i) => i.id === "0")!;
+    const target = freeIslandInRange(game, home);
+    const scroll = await scrollTo(page, game, {
+        x: (worldPos(home).x + worldPos(target).x) / 2,
+        y: (worldPos(home).y + worldPos(target).y) / 2,
+    });
+    const onScreen = (p: Point) => ({ x: box.x + p.x - scroll.x, y: box.y + p.y - scroll.y });
+
+    // The home fleet is drawn above the island, in rows of 6: click its first row
+    const fleet = onScreen({ x: worldPos(home).x - SHIP_ICON_LEN / 2, y: worldPos(home).y - 2.5 * SHIP_ICON_LEN });
+    await page.mouse.click(fleet.x, fleet.y);
+    await expect(page.locator("#fleet-info-panel")).toBeVisible();
+
+    // Keep only the Balloon selected
+    for (const icon of await page.getByRole("img", { name: APICOPTER }).all()) await icon.click();
+    await expect(page.getByRole("img", { name: BALLOON }).locator("..")).toHaveClass(/selected/);
+    await page.getByRole("button", { name: "Auto-land" }).click();
+    await expect(page.getByRole("button", { name: "Auto-land" })).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Send" }).click();
+    await expect(page.locator("#send-hint")).toBeVisible();
+
+    const dest = onScreen(worldPos(target));
+    await page.mouse.click(dest.x, dest.y);
+    await expect(page.locator("#send-hint")).toBeHidden();
+
+    await expect
+        .poll(async () => {
+            const island = (await getGame(page)).attributes.islands.find((i) => i.id === target.id);
+            return island?.attributes.owner?.id;
+        })
+        .toBe(0);
+});
+
+test("scraps a unit from the home fleet", async ({ page }) => {
+    await page.goto("/");
+    const box = await mapBox(page);
+    const game = await getGame(page);
+    const home = game.attributes.islands.find((i) => i.id === "0")!;
+    const before = home.attributes.fleets.find((f) => f.ownerId === 0)!.units.length;
+    const scroll = await scrollTo(page, game, worldPos(home));
+
+    await page.mouse.click(
+        box.x + worldPos(home).x - scroll.x - SHIP_ICON_LEN / 2,
+        box.y + worldPos(home).y - scroll.y - 2.5 * SHIP_ICON_LEN,
+    );
+    await expect(page.locator("#fleet-info-panel")).toBeVisible();
+
+    // Keep only the first ship selected
+    for (const icon of (await page.locator("#fleet-info-panel .ship-icon img").all()).slice(1)) await icon.click();
+    page.once("dialog", (dialog) => void dialog.accept());
+    await page.getByRole("button", { name: "Scrap" }).click();
+
+    await expect
+        .poll(async () => {
+            const island = (await getGame(page)).attributes.islands.find((i) => i.id === "0");
+            return island?.attributes.fleets.find((f) => f.ownerId === 0)?.units.length;
+        })
+        .toBe(before - 1);
+});

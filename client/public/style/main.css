@@ -480,22 +480,13 @@ body {
 
 .infoPanel .ship-list {
     width: 224px;
-    height: 266px;
+    height: 250px;
     padding: 0 0 0 15px;
     margin: 8px 0 0 0;
     overflow: auto;
     list-style-type: none;
     display: flex;
     flex-wrap: wrap;
-}
-
-.infoPanel .target-selector {
-    width: 238px;
-    height: 100px;
-    margin: 0 0 0 2px;
-    background:
-        url("../assets/ui/race0/panel/fleet/bg_target_top.png") no-repeat top,
-        url("../assets/ui/race0/panel/fleet/bg_target_bottom.png") no-repeat bottom left 6px;
 }
 
 .ship-icon {
@@ -558,6 +549,82 @@ body {
 
 .race0 .objective-selector #oneway.active {
     background: url("../assets/ui/race0/panel/fleet/btn_oneway_active.png") no-repeat;
+}
+
+.race0 .objective-selector button {
+    width: 35px;
+    height: 56px;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    vertical-align: top;
+}
+
+.race0 .objective-selector #round {
+    background: url("../assets/ui/race0/panel/fleet/btn_round.png") no-repeat;
+    margin: 6px 0 0 4px;
+}
+
+.race0 .objective-selector #round.active {
+    background: url("../assets/ui/race0/panel/fleet/btn_round_active.png") no-repeat;
+}
+
+.race0 .objective-selector #autodrop {
+    background: url("../assets/ui/race0/panel/fleet/btn_auto_drop.png") no-repeat;
+    margin: 6px 0 0 4px;
+}
+
+.race0 .objective-selector #autodrop.active {
+    background: url("../assets/ui/race0/panel/fleet/btn_auto_drop_active.png") no-repeat;
+}
+
+.race0 .objective-selector #autodrop:disabled {
+    background: url("../assets/ui/race0/panel/fleet/btn_auto_drop_disabled.png") no-repeat;
+    cursor: default;
+}
+
+.infoPanel .fleet-stats {
+    margin: 2px 0 2px 0;
+    text-align: center;
+    color: #fff;
+    font-family: Verdana, sans-serif;
+    font-size: 11px;
+}
+
+.infoPanel .fleet-actions {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+}
+
+.race0 .fleet-actions .send-fleet-btn {
+    width: 72px;
+    margin: 4px 0 0 0;
+    background-size: 100% 100%;
+    cursor: pointer;
+}
+
+.race0 .fleet-actions .send-fleet-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+#send-hint {
+    position: absolute;
+    bottom: 64px;
+    left: 280px;
+    transform: translateX(-50%);
+    z-index: 30;
+    padding: 6px 10px;
+    background: rgba(40, 20, 0, 0.85);
+    border: 1px solid #cc8601;
+    color: #ffd27a;
+    font-family: Verdana, sans-serif;
+    font-size: 12px;
+}
+
+#send-hint button {
+    margin-left: 8px;
 }
 #loading {
     color: #fff;
