@@ -41,6 +41,13 @@ The server reads optional variables from `server/.env` (see `server/.env.example
 
 The client reads `VITE_API_URL` (default `/api/game/0`) and `VITE_DEBUG_ISLAND=1` (draws the tile grid).
 
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md): how client, server and common fit together; ticks; the production queue
+- [HTTP API](docs/API.md): endpoints, payloads, errors
+- [Development guide](docs/DEVELOPMENT.md): conventions, adding buildings/ships/endpoints, tests, configuration
+- [Audit](docs/AUDIT.md): code review and roadmap
+
 ## Project layout
 
 ```
@@ -48,7 +55,7 @@ common/   @skywar/common: types, enums and request schemas shared by client and 
 server/   @skywar/server: game rules (GameLogic), world generation, REST API
 client/   @skywar/client: React UI, Pixi rendering; static assets in client/public
 archive/  original Motion Twin sources (reference only)
-docs/     AUDIT.md: code review and roadmap
+docs/     architecture, HTTP API, development guide, audit
 ```
 
 ## Todo

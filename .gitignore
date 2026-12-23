@@ -7,3 +7,4 @@ extracted/
 # archive/ holds the original game sources. It is already tracked; do not add new files there.
 archive/
 .env
+.env.local
