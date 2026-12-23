@@ -17,6 +17,8 @@ export function renderWithGame(ui: ReactElement, overrides: Partial<GameContextT
         notify: vi.fn(),
         settings: DEFAULT_SETTINGS,
         changeSetting: vi.fn(),
+        revision: 0,
+        pollIntervalMs: 5000,
         ...overrides,
     };
     return { ctx, ...render(<GameContext value={ctx}>{ui}</GameContext>) };

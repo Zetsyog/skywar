@@ -5,7 +5,14 @@ import { LobbyScreen } from "./components/LobbyScreen.tsx";
 import { MapScreen } from "./components/MapScreen.tsx";
 import { Overlay } from "./components/Overlay.tsx";
 import { ResearchScreen } from "./components/ResearchScreen.tsx";
-import { GameContext, tickInterval, type GameContextType, type Screen } from "./gameContext.ts";
+import {
+    GameContext,
+    PUSHED_POLL_INTERVAL_MS,
+    tickInterval,
+    type GameContextType,
+    type Screen,
+} from "./gameContext.ts";
+import { useGameEvents } from "./hooks/useGameEvents.ts";
 import { usePolling } from "./hooks/usePolling.ts";
 import { firstOwnIslandId } from "./links.ts";
 import { remote } from "./remote.ts";
@@ -33,6 +40,11 @@ export function App() {
     const [notice, setNotice] = useState<string | null>(null);
     const [settings, setSettings] = useState<Settings>(loadSettings);
 
+    const { connected, revision } = useGameEvents();
+    let pollIntervalMs = gameInfo ? tickInterval(gameInfo) : 2000;
+    if (connected) pollIntervalMs = PUSHED_POLL_INTERVAL_MS;
+
+    // A pushed update restarts the polling, which fetches at once
     const refreshGame = usePolling(
         async (signal) => {
             try {
@@ -42,7 +54,8 @@ export function App() {
                 if (!signal.aborted) setLoadError(err instanceof Error ? err.message : String(err));
             }
         },
-        gameInfo ? tickInterval(gameInfo) : 2000,
+        pollIntervalMs,
+        [revision],
     );
 
     useEffect(() => {
@@ -79,8 +92,10 @@ export function App() {
                 notify,
                 settings,
                 changeSetting,
+                revision,
+                pollIntervalMs,
             },
-        [currentScreen, islandId, gameInfo, refreshGame, notify, settings, changeSetting],
+        [currentScreen, islandId, gameInfo, refreshGame, notify, settings, changeSetting, revision, pollIntervalMs],
     );
 
     if (!ctx) {

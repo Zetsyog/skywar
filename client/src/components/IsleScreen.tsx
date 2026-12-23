@@ -16,7 +16,7 @@ import {
 } from "@skywar/common";
 import { asset, useTexture } from "../assets.ts";
 import { cssColor, playerColor } from "../colors.ts";
-import { tickInterval, useGame } from "../gameContext.ts";
+import { useGame } from "../gameContext.ts";
 import { usePolling } from "../hooks/usePolling.ts";
 import { edgePoint, islandLinks, LINK_NEAR_DISTANCE } from "../links.ts";
 import { ApiError, remote } from "../remote.ts";
@@ -364,7 +364,7 @@ function IslandLinks({ islandId }: { islandId: number }) {
 type Selection = { kind: "tile"; x: number; y: number } | { kind: "building"; x: number; y: number };
 
 export function IsleScreen({ islandId }: { islandId: number }) {
-    const { gameInfo, refreshGame, notify } = useGame();
+    const { refreshGame, notify, revision, pollIntervalMs } = useGame();
     const [islandInfo, setIslandInfo] = useState<IslandInfo | null>(null);
     const [selection, setSelection] = useState<Selection | null>(null);
 
@@ -372,8 +372,8 @@ export function IsleScreen({ islandId }: { islandId: number }) {
         async (signal) => {
             setIslandInfo(await remote.getIslandInfo(islandId, signal));
         },
-        tickInterval(gameInfo),
-        [islandId],
+        pollIntervalMs,
+        [islandId, revision],
     );
 
     async function order(send: () => Promise<void>) {

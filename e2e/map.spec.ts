@@ -51,3 +51,27 @@ test("switches screens with the navigation bar", async ({ page }) => {
     await page.getByRole("button", { name: "map" }).click();
     await expect(page.locator("#map-screen canvas")).toBeVisible();
 });
+
+test("receives the game's pushed updates through the proxy, one per tick", async ({ page }) => {
+    await page.goto("/");
+    const ticks = await page.evaluate(
+        () =>
+            new Promise<number[]>((resolve, reject) => {
+                const source = new EventSource("/api/game/0/events");
+                const seen: number[] = [];
+                source.onmessage = (event: MessageEvent<string>) => {
+                    seen.push((JSON.parse(event.data) as { tick: number }).tick);
+                    if (seen.length === 3) {
+                        source.close();
+                        resolve(seen);
+                    }
+                };
+                setTimeout(() => {
+                    source.close();
+                    reject(new Error(`only ${seen.length.toString()} message(s) in 10 s`));
+                }, 10_000);
+            }),
+    );
+    // The first message is the state when the stream opens; then one per tick
+    expect(ticks[2]).toBeGreaterThan(ticks[0]!);
+});

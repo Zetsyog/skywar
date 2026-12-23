@@ -18,6 +18,10 @@ export interface GameContextType {
     settings: Settings;
     /** Change one setting, and the ones tied to it; the change is kept in the browser */
     changeSetting: (key: SettingKey, value: boolean) => void;
+    /** Grows each time the server pushes that the game changed: screens refetch then */
+    revision: number;
+    /** How often screens poll the server, slower while pushed updates arrive */
+    pollIntervalMs: number;
 }
 
 export const GameContext = createContext<GameContextType | null>(null);
@@ -41,3 +45,6 @@ export function useHelp(): (text: string) => string | undefined {
 export function tickInterval(gameInfo: GameInfo): number {
     return Math.max(1000, gameInfo.attributes.tickDuration * 1000);
 }
+
+/** Poll interval while the server pushes updates: only in case a message is lost */
+export const PUSHED_POLL_INTERVAL_MS = 30_000;

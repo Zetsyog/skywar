@@ -73,7 +73,32 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     return (body as { data: T }).data;
 }
 
+/** What the game's event stream reports */
+export interface GameWatcher {
+    /** The stream is open (again) */
+    onOpen: () => void;
+    /** The game changed */
+    onUpdate: () => void;
+    /** The stream is lost; the browser tries again on its own */
+    onError: () => void;
+}
+
 export const remote = {
+    /**
+     * Listen to the game's server-sent events.
+     * @returns a function that stops listening
+     */
+    watchGame(watcher: GameWatcher): () => void {
+        if (typeof EventSource === "undefined") return () => undefined;
+        const source = new EventSource(`${API_BASE}/events`);
+        source.onopen = watcher.onOpen;
+        source.onmessage = watcher.onUpdate;
+        source.onerror = watcher.onError;
+        return () => {
+            source.close();
+        };
+    },
+
     getGameInfo(signal?: AbortSignal): Promise<GameInfo> {
         return request<GameInfo>("", { signal: signal ?? null });
     },
