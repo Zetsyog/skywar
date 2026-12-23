@@ -96,3 +96,20 @@ test("cancels a queued construction from the yard", async ({ page }) => {
         })
         .toBe(false);
 });
+
+test("follows a quick link to an island nearby, once the setting is on", async ({ page }) => {
+    await page.goto("/?screen=isle&island=0");
+    const home = await getIsland(page, 0);
+    await expect(page.getByRole("heading", { name: home.attributes.name })).toBeVisible();
+    await expect(page.locator(".island-link")).toHaveCount(0);
+
+    await page.keyboard.press("Escape");
+    await page.getByRole("checkbox", { name: "Show quick links to the islands nearby" }).check();
+    await page.getByRole("button", { name: "Close the settings" }).click();
+
+    const link = page.locator(".island-link").first();
+    await expect(link).toBeVisible();
+    const name = await link.getAttribute("title");
+    await link.click();
+    await expect(page.getByRole("heading", { name: name ?? "" })).toBeVisible();
+});

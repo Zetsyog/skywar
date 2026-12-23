@@ -37,6 +37,8 @@ export interface FleetInfoPanelProps {
     options: TravelOptions;
     onOptionsChange: (options: TravelOptions) => void;
     mode: FleetPanelMode;
+    /** Show the player's previous (-1) or next (+1) fleet (archive/client/jeu/src/inter/Map.hx selectNextFleet) */
+    onCycle?: (step: number) => void;
 }
 
 const isColonist = (unit: UnitInfo) => unit.capacities.some((c) => c.kind === ShipCapacityType.COLONIZATION);
@@ -189,6 +191,7 @@ export function FleetInfoPanel({
     options,
     onOptionsChange,
     mode,
+    onCycle,
 }: FleetInfoPanelProps) {
     // ids of the ships not selected; every ship starts selected
     const [unselected, setUnselected] = useState<ReadonlySet<number>>(() => new Set());
@@ -208,7 +211,31 @@ export function FleetInfoPanel({
 
     return (
         <div className="infoPanel" id="fleet-info-panel">
-            <h1 className="isle-title">{mode.kind === "travel" ? "Fleet in flight" : "Fleet"}</h1>
+            <h1 className="isle-title">
+                {onCycle && (
+                    <button
+                        className="fleet-cycle prev"
+                        aria-label="Previous fleet"
+                        onClick={() => {
+                            onCycle(-1);
+                        }}
+                    >
+                        ◀
+                    </button>
+                )}
+                {mode.kind === "travel" ? "Fleet in flight" : "Fleet"}
+                {onCycle && (
+                    <button
+                        className="fleet-cycle next"
+                        aria-label="Next fleet"
+                        onClick={() => {
+                            onCycle(1);
+                        }}
+                    >
+                        ▶
+                    </button>
+                )}
+            </h1>
             <ul className="ship-list">
                 {units.map((unit) => (
                     <li key={unit.id}>

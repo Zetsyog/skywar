@@ -7,6 +7,8 @@ export interface ViewportProps {
     height: number;
     worldWidth: number;
     worldHeight: number;
+    /** World point shown in the middle when the viewport opens */
+    initialCenter?: { x: number; y: number };
     children?: ReactNode;
 }
 
@@ -23,9 +25,10 @@ export function PixiViewport(props: ViewportProps) {
     return <ReadyViewport {...props} />;
 }
 
-function ReadyViewport({ width, height, worldWidth, worldHeight, children }: ViewportProps) {
+function ReadyViewport({ width, height, worldWidth, worldHeight, initialCenter, children }: ViewportProps) {
     const { app } = useApplication();
     const ref = useRef<Viewport>(null);
+    const initialCenterRef = useRef(initialCenter);
 
     useEffect(() => {
         const viewport = ref.current;
@@ -44,6 +47,14 @@ function ReadyViewport({ width, height, worldWidth, worldHeight, children }: Vie
     useEffect(() => {
         ref.current?.resize(width, height, worldWidth, worldHeight);
     }, [width, height, worldWidth, worldHeight]);
+
+    // Once, after the first resize: later changes of the centre do not move the player's view
+    useEffect(() => {
+        const viewport = ref.current;
+        const center = initialCenterRef.current;
+        if (!viewport || !center) return;
+        viewport.moveCenter(center.x, center.y);
+    }, []);
 
     return (
         <viewport

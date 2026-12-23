@@ -19,7 +19,7 @@ import { asset } from "../assets.ts";
 import { useGame, useHelp } from "../gameContext.ts";
 import { ISLAND_HELP, TAB_HELP } from "../help.ts";
 import { geyserLacks } from "../lacks.ts";
-import { constructionTimeLeft, formatDuration } from "../time.ts";
+import { constructionTimeLeft, formatDuration, yardTotalTime } from "../time.ts";
 import { ConstructionOrderBtn } from "./ConstructionOrderBtn.tsx";
 import { FightReport } from "./FightReport.tsx";
 
@@ -98,6 +98,27 @@ export function stackYard(yard: DataConstruct[]): YardEntry[] {
     return entries;
 }
 
+/** The wall clock, updated every second */
+function useClock(): number {
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        const timer = setInterval(() => {
+            setNow(Date.now());
+        }, 1000);
+        return () => {
+            clearInterval(timer);
+        };
+    }, []);
+    return now;
+}
+
+/** "Total time", under the yard (`PAR_DISPLAY_YARD_TOTAL_TIME`, Lang.hx END_CONSTRUCT) */
+function YardTotalTime({ yard }: { yard: DataConstruct[] }) {
+    const { gameInfo } = useGame();
+    const now = useClock();
+    return <p className="yard-total">Total time: {formatDuration(yardTotalTime(gameInfo, yard, now))}</p>;
+}
+
 function YardItem({
     entry,
     onCancel,
@@ -110,17 +131,8 @@ function YardItem({
     onDrop: () => void;
 }) {
     const { gameInfo } = useGame();
-    const [now, setNow] = useState(() => Date.now());
+    const now = useClock();
     const { construct, count } = entry;
-
-    useEffect(() => {
-        const timer = setInterval(() => {
-            setNow(Date.now());
-        }, 1000);
-        return () => {
-            clearInterval(timer);
-        };
-    }, []);
 
     const waiting = !construct.started;
     const ms = waiting
@@ -182,6 +194,7 @@ function YardList({
     onCancel: (index: number, group: boolean) => void;
     onSwap: (index: number, dest: number) => void;
 }) {
+    const { settings } = useGame();
     const [dragged, setDragged] = useState<number | null>(null);
     return (
         <div className="yard">
@@ -201,6 +214,7 @@ function YardList({
                     }}
                 />
             ))}
+            {settings.yardTotalTime && yard.length > 0 && <YardTotalTime yard={yard} />}
         </div>
     );
 }

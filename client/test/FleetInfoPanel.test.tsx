@@ -28,6 +28,7 @@ function renderPanel({
     technologies = [],
     targetPercents = [],
     onOptionsChange = vi.fn(),
+    onCycle,
 }: {
     units?: UnitInfo[];
     mode?: FleetPanelMode;
@@ -35,6 +36,7 @@ function renderPanel({
     technologies?: Technology[];
     targetPercents?: number[];
     onOptionsChange?: (options: TravelOptions) => void;
+    onCycle?: (step: number) => void;
 } = {}) {
     render(
         <FleetInfoPanel
@@ -44,6 +46,7 @@ function renderPanel({
             options={options}
             onOptionsChange={onOptionsChange}
             mode={mode}
+            onCycle={onCycle}
         />,
     );
     return { mode, onOptionsChange };
@@ -213,5 +216,20 @@ describe("FleetInfoPanel target priorities", () => {
         expect(onOptionsChange).not.toHaveBeenCalled();
         await userEvent.click(screen.getByRole("button", { name: /Defence/ }));
         expect(onOptionsChange).toHaveBeenCalledWith({ ...ONE_WAY, priorities: [] });
+    });
+});
+
+describe("FleetInfoPanel fleet cycle", () => {
+    it("shows the previous and next fleet", async () => {
+        const onCycle = vi.fn();
+        renderPanel({ onCycle });
+        await userEvent.click(screen.getByRole("button", { name: "Next fleet" }));
+        await userEvent.click(screen.getByRole("button", { name: "Previous fleet" }));
+        expect(onCycle.mock.calls).toEqual([[1], [-1]]);
+    });
+
+    it("has no cycle buttons without a handler", () => {
+        renderPanel();
+        expect(screen.queryByRole("button", { name: "Next fleet" })).not.toBeInTheDocument();
     });
 });

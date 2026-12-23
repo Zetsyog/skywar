@@ -1,4 +1,4 @@
-import type { Counter, GameInfo } from "@skywar/common";
+import type { Counter, DataConstruct, GameInfo } from "@skywar/common";
 
 /**
  * @returns milliseconds until a construction or a research ends (negative when overdue)
@@ -24,4 +24,18 @@ export function formatDuration(ms: number): string {
  */
 export function ticksToMs(game: GameInfo, ticks: number): number {
     return ticks * game.attributes.tickDuration * 1000;
+}
+
+/**
+ * @returns milliseconds until the whole yard is done: what is left of the item being built, then every other
+ * item one after the other, as the yard builds them (archive/client/jeu/src/inter/pan/Yard.hx totalTime)
+ */
+export function yardTotalTime(game: GameInfo, yard: readonly DataConstruct[], nowMs = Date.now()): number {
+    return yard.reduce((total, construct, index) => {
+        if (index === 0 && construct.started) return total + Math.max(0, constructionTimeLeft(game, construct, nowMs));
+        const ticks = construct.started
+            ? construct.counter.end - game.attributes.currentTime
+            : construct.counter.end - construct.counter.start;
+        return total + ticksToMs(game, Math.max(0, ticks));
+    }, 0);
 }

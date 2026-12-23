@@ -122,8 +122,8 @@ function EndBanner() {
     );
 }
 
-/** The settings panel, opened by its button or by Esc */
-function Settings() {
+/** Whether the settings panel is open: its button and Esc toggle it */
+function useSettingsPanel(): [boolean, (open: boolean | ((wasOpen: boolean) => boolean)) => void] {
     const [open, setOpen] = useState(false);
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
@@ -134,52 +134,52 @@ function Settings() {
             window.removeEventListener("keydown", onKey);
         };
     }, []);
-    return (
-        <>
-            <button
-                id="settings-btn"
-                aria-label="Settings"
-                onClick={() => {
-                    setOpen((wasOpen) => !wasOpen);
-                }}
-            >
-                ⚙
-            </button>
-            {open && (
-                <SettingsPanel
-                    onClose={() => {
-                        setOpen(false);
-                    }}
-                />
-            )}
-        </>
-    );
+    return [open, setOpen];
 }
 
 export function Overlay() {
     const { gameInfo } = useGame();
     const resources = gameInfo.attributes.playerResources;
+    const [settingsOpen, setSettingsOpen] = useSettingsPanel();
     return (
-        <div id="overlay">
-            <div id="topbar">
-                <img alt="" src={asset("ui/race0/border/top.png")} />
-                <StatusIndicator />
-                <GiveUpButton />
+        <>
+            <div id="overlay">
+                <div id="topbar">
+                    <img alt="" src={asset("ui/race0/border/top.png")} />
+                    <StatusIndicator />
+                    <GiveUpButton />
+                </div>
+                <button
+                    id="settings-btn"
+                    aria-label="Settings"
+                    onClick={() => {
+                        setSettingsOpen((wasOpen) => !wasOpen);
+                    }}
+                >
+                    ⚙
+                </button>
+                <EndBanner />
+                <div id="sidebar-left">
+                    <img alt="" src={asset("ui/race0/border/left.png")} />
+                </div>
+                <div id="sidebar-right">
+                    <img alt="" src={asset("ui/race0/border/right.png")} />
+                </div>
+                <div id="bottombar">
+                    <img alt="" src={asset("ui/race0/border/bot.png")} />
+                    <NavigationBar />
+                    <ResourceIndicator amount={resources.material} id="materials-indicator" />
+                    <ResourceIndicator amount={resources.ether} id="ether-indicator" />
+                </div>
             </div>
-            <Settings />
-            <EndBanner />
-            <div id="sidebar-left">
-                <img alt="" src={asset("ui/race0/border/left.png")} />
-            </div>
-            <div id="sidebar-right">
-                <img alt="" src={asset("ui/race0/border/right.png")} />
-            </div>
-            <div id="bottombar">
-                <img alt="" src={asset("ui/race0/border/bot.png")} />
-                <NavigationBar />
-                <ResourceIndicator amount={resources.material} id="materials-indicator" />
-                <ResourceIndicator amount={resources.ether} id="ether-indicator" />
-            </div>
-        </div>
+            {/* Outside the overlay, so that it shows above the screens' panels */}
+            {settingsOpen && (
+                <SettingsPanel
+                    onClose={() => {
+                        setSettingsOpen(false);
+                    }}
+                />
+            )}
+        </>
     );
 }

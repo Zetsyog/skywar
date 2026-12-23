@@ -7,22 +7,27 @@ import { Overlay } from "./components/Overlay.tsx";
 import { ResearchScreen } from "./components/ResearchScreen.tsx";
 import { GameContext, tickInterval, type GameContextType, type Screen } from "./gameContext.ts";
 import { usePolling } from "./hooks/usePolling.ts";
+import { firstOwnIslandId } from "./links.ts";
 import { remote } from "./remote.ts";
 import { loadSettings, saveSettings, withSetting, type SettingKey, type Settings } from "./settings.ts";
 
 const SCREENS: readonly Screen[] = ["map", "isle", "research", "chat"];
 
-/** Initial screen from the URL, e.g. ?screen=isle&island=3 (handy while developing) */
-function initialView(): { screen: Screen; islandId: number } {
+/**
+ * Initial screen from the URL, e.g. ?screen=isle&island=3 (handy while developing).
+ * Without an island, the island screen shows the player's first island.
+ */
+function initialView(): { screen: Screen; islandId: number | null } {
     const params = new URLSearchParams(window.location.search);
     const screen = SCREENS.find((s) => s === params.get("screen")) ?? "map";
-    const islandId = Number(params.get("island") ?? 0);
-    return { screen, islandId: Number.isInteger(islandId) && islandId >= 0 ? islandId : 0 };
+    const raw = params.get("island");
+    const islandId = raw === null ? NaN : Number(raw);
+    return { screen, islandId: Number.isInteger(islandId) && islandId >= 0 ? islandId : null };
 }
 
 export function App() {
     const [currentScreen, setCurrentScreen] = useState<Screen>(() => initialView().screen);
-    const [islandId, setIslandId] = useState(() => initialView().islandId);
+    const [islandId, setIslandId] = useState<number | null>(() => initialView().islandId);
     const [gameInfo, setGameInfo] = useState<GameInfo | null>(null);
     const [loadError, setLoadError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
@@ -67,7 +72,7 @@ export function App() {
             gameInfo && {
                 currentScreen,
                 setCurrentScreen,
-                islandId,
+                islandId: islandId ?? firstOwnIslandId(gameInfo) ?? 0,
                 setIslandId,
                 gameInfo,
                 refreshGame,
@@ -102,7 +107,7 @@ export function App() {
         <div className="race0" id="App">
             <GameContext value={ctx}>
                 {currentScreen === "map" && <MapScreen />}
-                {currentScreen === "isle" && <IsleScreen key={islandId} islandId={islandId} />}
+                {currentScreen === "isle" && <IsleScreen key={ctx.islandId} islandId={ctx.islandId} />}
                 {currentScreen === "research" && <ResearchScreen />}
                 <Overlay />
                 {notice && <div id="notice">{notice}</div>}

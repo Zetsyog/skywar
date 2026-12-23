@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { BuildingType, IslandNewsKind, ShipType, Tile, type ConstructionOrder } from "@skywar/common";
 import { IslandInfoPanel, stackYard } from "../src/components/IslandInfoPanel.tsx";
 import { remote } from "../src/remote.ts";
+import { DEFAULT_SETTINGS, type Settings } from "../src/settings.ts";
 import { construct, gameInfo, islandInfo } from "./fixtures.ts";
 import { renderWithGame } from "./renderWithGame.tsx";
 
@@ -28,7 +29,11 @@ const island = islandInfo({
     ],
 });
 
-function renderPanel(props: Partial<Parameters<typeof IslandInfoPanel>[0]> = {}, game = gameInfo()) {
+function renderPanel(
+    props: Partial<Parameters<typeof IslandInfoPanel>[0]> = {},
+    game = gameInfo(),
+    settings: Settings = DEFAULT_SETTINGS,
+) {
     const callbacks = {
         onBuildingSelected: vi.fn(),
         onShipSelected: vi.fn(),
@@ -38,7 +43,7 @@ function renderPanel(props: Partial<Parameters<typeof IslandInfoPanel>[0]> = {},
     };
     const view = renderWithGame(
         <IslandInfoPanel islandInfo={island} showBuildingSelector={false} {...callbacks} {...props} />,
-        { gameInfo: game },
+        { gameInfo: game, settings },
     );
     return { ...view, ...callbacks };
 }
@@ -142,6 +147,25 @@ describe("IslandInfoPanel", () => {
         const waiting = islandInfo({ yard: [construct(BuildingType.WEAVER, { counter: { start: -1, end: 59 } })] });
         renderPanel({ islandInfo: waiting });
         expect(screen.getByText("0h 5m 0s").closest(".construct")).toHaveClass("waiting");
+    });
+
+    it("shows the total time of the yard only when the setting is on", () => {
+        const yard = islandInfo({
+            yard: [
+                construct(BuildingType.WEAVER, { counter: { start: -1, end: 59 } }),
+                construct(ShipType.APICOPTER, { counter: { start: -1, end: 11 } }),
+            ],
+        });
+        const { unmount } = renderPanel({ islandInfo: yard });
+        expect(screen.queryByText(/Total time/)).not.toBeInTheDocument();
+        unmount();
+        renderPanel({ islandInfo: yard }, gameInfo(), { ...DEFAULT_SETTINGS, yardTotalTime: true });
+        expect(screen.getByText("Total time: 0h 6m 0s")).toBeInTheDocument();
+    });
+
+    it("gives the in-game help of the island counters", () => {
+        renderPanel();
+        expect(document.getElementById("food")).toHaveAttribute("title", expect.stringContaining("Food"));
     });
 
     it("says when a construction is paused", () => {

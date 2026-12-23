@@ -844,11 +844,13 @@ body {
 }
 
 /* Settings */
+/* On the left border: the screens' info panels cover the right of the top bar */
 #settings-btn {
     pointer-events: all;
     position: absolute;
+    z-index: 1;
     top: 3px;
-    left: 742px;
+    left: 48px;
     width: 18px;
     height: 18px;
     padding: 0;
@@ -858,6 +860,7 @@ body {
 }
 
 #settings-panel {
+    z-index: 30;
     position: absolute;
     top: 60px;
     left: 50%;
@@ -898,4 +901,47 @@ body {
 #settings-panel .settings-hint {
     margin: 4px 0 0;
     color: #c9a25b;
+}
+
+/* Quick links to the islands nearby, on the island screen */
+.island-links {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+}
+
+.island-link {
+    position: absolute;
+    z-index: 15;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: none;
+    background: none;
+    font-size: 18px;
+    line-height: 26px;
+    text-shadow:
+        0 0 3px #000,
+        0 0 2px #000;
+    opacity: 0.7;
+    cursor: pointer;
+}
+
+.island-link.near {
+    font-size: 24px;
+    opacity: 1;
+}
+
+.island-link:hover {
+    opacity: 1;
+    filter: brightness(1.3);
+}
+
+.infoPanel .yard-total {
+    margin: 4px 8px;
+    font-family: Verdana, sans-serif;
+    font-size: 10px;
+    color: #4a3214;
 }

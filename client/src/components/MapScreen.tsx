@@ -22,8 +22,11 @@ import {
     type UnitInfo,
 } from "@skywar/common";
 import { asset, useTexture } from "../assets.ts";
+import { cycleFleet, playerFleets, travelProgress, type FleetSelection } from "../fleets.ts";
 import { useGame } from "../gameContext.ts";
+import { firstOwnIslandId } from "../links.ts";
 import { ApiError, remote } from "../remote.ts";
+import type { Settings } from "../settings.ts";
 import { formatDuration } from "../time.ts";
 import { FleetInfoPanel, type FleetPanelMode } from "./FleetInfoPanel.tsx";
 import { PixiViewport } from "./PixiViewport.tsx";
@@ -46,7 +49,7 @@ const fleetGlow = [new GlowFilter({ distance: 15, outerStrength: 2, color: GOLD 
 const DEFAULT_OPTIONS: TravelOptions = { oneShot: true, autoColonize: false, priorities: [] };
 
 /** What the fleet panel shows */
-type Selection = { kind: "island"; islandId: number } | { kind: "travel"; travelId: number };
+type Selection = FleetSelection;
 
 /** The player picks where to send these units */
 interface SendMode {
@@ -78,6 +81,15 @@ function islandPos(island: IslandInfo): [number, number] {
     return [island.attributes.x + MARGIN, island.attributes.y + MARGIN];
 }
 
+/** @returns where the map opens: on the player's first island */
+function homeCenter(gameInfo: GameInfo): { x: number; y: number } | undefined {
+    const id = firstOwnIslandId(gameInfo);
+    const home = id === undefined ? undefined : findIsland(gameInfo, id);
+    if (!home) return undefined;
+    const [x, y] = islandPos(home);
+    return { x, y };
+}
+
 function findIsland(gameInfo: GameInfo, id: number): IslandInfo | undefined {
     return gameInfo.attributes.islands.find((i) => Number(i.id) === id);
 }
@@ -95,13 +107,27 @@ function previewTicks(gameInfo: GameInfo, send: SendMode, from: IslandInfo, to: 
     return travelDuration(mapDistance(from.attributes, to.attributes), speed, travelTicksPerUnit);
 }
 
-/** @returns how far along its leg a travel is, from 0 to 1, at `nowMs` */
-function travelProgress(gameInfo: GameInfo, travel: TravelInfo, nowMs: number): number {
-    const { startTime, tickDuration } = gameInfo.attributes;
-    const nowTick = (nowMs - startTime) / (tickDuration * 1000);
-    const length = travel.move.end - travel.move.start;
-    if (length <= 0) return 1;
-    return Math.min(1, Math.max(0, (nowTick - travel.move.start) / length));
+/** @returns the colour of a life bar: green, then yellow, orange and red as the unit loses life */
+function lifeColor(ratio: number): number {
+    if (ratio < 0.25) return 0xff0000;
+    if (ratio < 0.5) return 0xff8800;
+    if (ratio < 0.75) return 0xffff00;
+    return 0x00ff00;
+}
+
+/** A thin bar under a ship icon (`PAR_DISPLAY_UNIT_LIFE`, archive/client/jeu/src/inter/Map.hx) */
+function LifeBar({ unit, x, y }: { unit: UnitInfo; x: number; y: number }) {
+    const ratio = unit.maxLife > 0 ? Math.min(1, unit.life / unit.maxLife) : 0;
+    const draw = useCallback(
+        (g: Graphics) => {
+            const width = SHIP_ICON_LEN - 4;
+            g.clear();
+            g.rect(0, 0, width, 2).fill({ color: 0x000000, alpha: 0.7 });
+            g.rect(0, 0, width * ratio, 2).fill(lifeColor(ratio));
+        },
+        [ratio],
+    );
+    return <pixiGraphics draw={draw} x={x + 2} y={y + SHIP_ICON_LEN - 3} />;
 }
 
 function ShipIcon({ type, x, y, glowing }: { type: string; x: number; y: number; glowing: boolean }) {
@@ -115,12 +141,14 @@ function ShipGroup({
     x,
     y,
     glowing,
+    showLife,
     onClick,
 }: {
     units: UnitInfo[];
     x: number;
     y: number;
     glowing: boolean;
+    showLife: boolean;
     onClick: () => void;
 }) {
     const rows = Math.ceil(units.length / SHIP_NCOLS);
@@ -133,15 +161,16 @@ function ShipGroup({
             cursor="pointer"
             onPointerDown={onClick}
         >
-            {units.map((unit, idx) => (
-                <ShipIcon
-                    key={unit.id}
-                    type={unit.type}
-                    x={(idx % SHIP_NCOLS) * SHIP_ICON_LEN}
-                    y={Math.floor(idx / SHIP_NCOLS) * SHIP_ICON_LEN}
-                    glowing={glowing}
-                />
-            ))}
+            {units.map((unit, idx) => {
+                const ux = (idx % SHIP_NCOLS) * SHIP_ICON_LEN;
+                const uy = Math.floor(idx / SHIP_NCOLS) * SHIP_ICON_LEN;
+                return (
+                    <pixiContainer key={unit.id}>
+                        <ShipIcon type={unit.type} x={ux} y={uy} glowing={glowing} />
+                        {showLife && <LifeBar unit={unit} x={ux} y={uy} />}
+                    </pixiContainer>
+                );
+            })}
         </pixiContainer>
     );
 }
@@ -153,9 +182,11 @@ function Island({
     onHover,
     onFleetSelected,
     isFleetGlowing,
+    settings,
 }: {
     island: IslandInfo;
     playerId: number | null;
+    settings: Settings;
     onClick: (island: IslandInfo) => void;
     onHover: (island: IslandInfo, hovered: boolean) => void;
     onFleetSelected: (island: IslandInfo) => void;
@@ -213,13 +244,16 @@ function Island({
                     x={0}
                     y={-SHIP_ICON_LEN}
                     glowing={isFleetGlowing}
+                    showLife={settings.unitLifeOnMap}
                     onClick={() => {
                         onFleetSelected(island);
                     }}
                 />
             )}
-            <pixiText text={island.attributes.name} y={labelY} style={textStyle} anchor={0.5} />
-            {island.attributes.owner && (
+            {settings.islandInfoOnMap && (
+                <pixiText text={island.attributes.name} y={labelY} style={textStyle} anchor={0.5} />
+            )}
+            {settings.islandInfoOnMap && island.attributes.owner && (
                 <pixiText text={island.attributes.owner.name} y={labelY + 14} style={textStyle} anchor={0.5} />
             )}
         </pixiContainer>
@@ -232,12 +266,14 @@ function Travel({
     travel,
     nowMs,
     selected,
+    showLife,
     onSelected,
 }: {
     gameInfo: GameInfo;
     travel: TravelInfo;
     nowMs: number;
     selected: boolean;
+    showLife: boolean;
     onSelected: (travel: TravelInfo) => void;
 }) {
     const start = findIsland(gameInfo, travel.startId);
@@ -267,6 +303,7 @@ function Travel({
                 x={x}
                 y={y}
                 glowing={selected}
+                showLife={showLife}
                 onClick={() => {
                     onSelected(travel);
                 }}
@@ -350,12 +387,15 @@ function WorldRenderer({
     send,
     hoveredId,
     nowMs,
+    settings,
     onFleetSelected,
     onTravelSelected,
     onIslandSelected,
     onIslandHovered,
 }: {
     gameInfo: GameInfo;
+    /** Passed down: the Pixi tree does not see the React context */
+    settings: Settings;
     selection: Selection | null;
     send: SendMode | null;
     hoveredId: number | null;
@@ -371,7 +411,13 @@ function WorldRenderer({
 
     return (
         <Application width={STAGE_WIDTH} height={STAGE_HEIGHT}>
-            <PixiViewport width={STAGE_WIDTH} height={STAGE_HEIGHT} worldWidth={worldWidth} worldHeight={worldHeight}>
+            <PixiViewport
+                width={STAGE_WIDTH}
+                height={STAGE_HEIGHT}
+                worldWidth={worldWidth}
+                worldHeight={worldHeight}
+                initialCenter={homeCenter(gameInfo)}
+            >
                 <WorldBackground width={worldWidth} height={worldHeight} />
                 {send && <SendOverlay gameInfo={gameInfo} send={send} hoveredId={hoveredId} />}
                 {islands.map((island) => (
@@ -382,6 +428,7 @@ function WorldRenderer({
                         onClick={onIslandSelected}
                         onFleetSelected={onFleetSelected}
                         isFleetGlowing={selection?.kind === "island" && selection.islandId === Number(island.id)}
+                        settings={settings}
                         onHover={onIslandHovered}
                     />
                 ))}
@@ -392,6 +439,7 @@ function WorldRenderer({
                         travel={travel}
                         nowMs={nowMs}
                         selected={selection?.kind === "travel" && selection.travelId === travel.id}
+                        showLife={settings.unitLifeOnMap}
                         onSelected={onTravelSelected}
                     />
                 ))}
@@ -416,7 +464,7 @@ function useNow(running: boolean): number {
 }
 
 export function MapScreen() {
-    const { gameInfo, setIslandId, setCurrentScreen, refreshGame, notify } = useGame();
+    const { gameInfo, setIslandId, setCurrentScreen, refreshGame, notify, settings } = useGame();
     const { playerId, travels } = gameInfo.attributes;
     const { technologies } = gameInfo.attributes.playerResources;
     const [selection, setSelection] = useState<Selection | null>(null);
@@ -460,6 +508,13 @@ export function MapScreen() {
         void order(() => remote.startTravel(request));
     }
 
+    function cycle(step: number) {
+        const next = cycleFleet(playerFleets(gameInfo, Date.now()), selection, step);
+        setSend(null);
+        setOptions(DEFAULT_OPTIONS);
+        setSelection(next);
+    }
+
     // Read the fleet from the latest game info so the panel stays up to date
     const selectedIsland = selection?.kind === "island" ? findIsland(gameInfo, selection.islandId) : undefined;
     const stationed = ownFleet(selectedIsland, playerId);
@@ -496,6 +551,7 @@ export function MapScreen() {
                 options={options}
                 onOptionsChange={setOptions}
                 mode={mode}
+                onCycle={cycle}
             />
         );
     } else if (travel) {
@@ -518,6 +574,7 @@ export function MapScreen() {
                     void order(() => remote.modifyTravel(travel.id, changed));
                 }}
                 mode={mode}
+                onCycle={cycle}
             />
         );
     }
@@ -530,6 +587,7 @@ export function MapScreen() {
                 send={send}
                 hoveredId={hoveredId}
                 nowMs={nowMs}
+                settings={settings}
                 onIslandSelected={(island) => {
                     if (send) {
                         pickDestination(island);

@@ -15,8 +15,10 @@ import {
     type Ruin,
 } from "@skywar/common";
 import { asset, useTexture } from "../assets.ts";
+import { cssColor, playerColor } from "../colors.ts";
 import { tickInterval, useGame } from "../gameContext.ts";
 import { usePolling } from "../hooks/usePolling.ts";
+import { edgePoint, islandLinks, LINK_NEAR_DISTANCE } from "../links.ts";
 import { ApiError, remote } from "../remote.ts";
 import { BuildingPanel } from "./BuildingPanel.tsx";
 import { IslandInfoPanel } from "./IslandInfoPanel.tsx";
@@ -319,6 +321,45 @@ function buildingOnTile(island: IslandInfo, x: number, y: number): IslandBuildin
     return null;
 }
 
+/** The part of the screen left of the info panel and above the bottom bar, where the links go */
+const LINK_AREA = { width: 557, height: 445, margin: 24 };
+
+/**
+ * Arrows at the edge of the screen towards the islands nearby, in their owner's colour
+ * (archive/client/jeu/src/inter/Isle.hx attachLinks)
+ */
+function IslandLinks({ islandId }: { islandId: number }) {
+    const { gameInfo, settings, setIslandId } = useGame();
+    const halfWidth = LINK_AREA.width / 2;
+    const halfHeight = LINK_AREA.height / 2;
+    return (
+        <nav className="island-links" aria-label="Islands nearby">
+            {islandLinks(gameInfo, islandId, settings).map(({ island, distance, angle }) => {
+                const { x, y } = edgePoint(angle, halfWidth - LINK_AREA.margin, halfHeight - LINK_AREA.margin);
+                return (
+                    <button
+                        key={island.id}
+                        className={distance < LINK_NEAR_DISTANCE ? "island-link near" : "island-link"}
+                        aria-label={`Go to ${island.attributes.name}`}
+                        title={island.attributes.name}
+                        style={{
+                            left: halfWidth + x,
+                            top: halfHeight + y,
+                            color: cssColor(playerColor(island.attributes.owner?.id)),
+                            transform: `translate(-50%, -50%) rotate(${angle.toString()}rad)`,
+                        }}
+                        onClick={() => {
+                            setIslandId(Number(island.id));
+                        }}
+                    >
+                        ➤
+                    </button>
+                );
+            })}
+        </nav>
+    );
+}
+
 /** What the player clicked on the island: an empty tile to build on, or a building */
 type Selection = { kind: "tile"; x: number; y: number } | { kind: "building"; x: number; y: number };
 
@@ -370,6 +411,7 @@ export function IsleScreen({ islandId }: { islandId: number }) {
                     );
                 }}
             />
+            <IslandLinks islandId={islandId} />
             <IslandInfoPanel
                 islandInfo={islandInfo}
                 showBuildingSelector={selection?.kind === "tile"}
