@@ -88,6 +88,21 @@ describe("usePolling", () => {
         expect(task).toHaveBeenCalledTimes(2);
     });
 
+    it("keeps a single polling loop when kicked during a run", async () => {
+        const { task, finishAll } = controlledTask();
+        const { result } = renderHook(() => usePolling(task, INTERVAL));
+        act(() => {
+            result.current(); // a second run starts while the first is in flight
+        });
+        await finishAll();
+        expect(task).toHaveBeenCalledTimes(2);
+
+        // From now on there must be one run per interval, not two
+        expect(vi.getTimerCount()).toBe(1);
+        await act(() => vi.advanceTimersByTimeAsync(INTERVAL));
+        expect(task).toHaveBeenCalledTimes(3);
+    });
+
     it("restarts when the interval changes", async () => {
         const task = vi.fn(() => Promise.resolve());
         const { rerender } = renderHook(({ ms }) => usePolling(task, ms), { initialProps: { ms: INTERVAL } });

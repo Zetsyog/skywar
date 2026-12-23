@@ -31,6 +31,9 @@ export function usePolling(
                 if (!controller.signal.aborted) console.error(err);
             }
             if (!controller.signal.aborted) {
+                // A kick may have started another run while this one was in flight: replace its timer
+                // rather than add a second one, so there is never more than one polling loop
+                clearTimeout(timer);
                 timer = setTimeout(() => void run(), intervalMs);
             }
         };
