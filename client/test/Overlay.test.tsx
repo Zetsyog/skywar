@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GameStatus, Technology } from "@skywar/common";
+import { GameStatus } from "@skywar/common";
 import { Overlay } from "../src/components/Overlay.tsx";
 import { remote } from "../src/remote.ts";
 import { gameInfo, PLAYER } from "./fixtures.ts";
@@ -26,11 +26,10 @@ describe("Overlay", () => {
         expect(digits("materials-indicator")).toBe("2345");
     });
 
-    it("shows units against the unit limit, and the income per cycle", () => {
+    it("shows units against the unit limit", () => {
         renderWithGame(<Overlay />);
-        expect(document.getElementById("units-indicator")).toHaveTextContent("Units 3/20");
+        expect(document.getElementById("units-indicator")).toHaveTextContent(/^3\/20$/);
         expect(document.getElementById("units-indicator")).not.toHaveClass("full");
-        expect(document.getElementById("income-indicator")).toHaveTextContent("Income +7 / +1");
     });
 
     it("gives the income per cycle in the hints of the resource counters", async () => {
@@ -39,19 +38,6 @@ describe("Overlay", () => {
         expect(screen.getByRole("tooltip")).toHaveTextContent("Material+7/cycle");
         await userEvent.hover(document.getElementById("ether-indicator")!);
         expect(screen.getByRole("tooltip")).toHaveTextContent("Ether+1/cycle");
-    });
-
-    it("shows the current research and its progress", () => {
-        renderWithGame(<Overlay />);
-        expect(document.getElementById("research-indicator")).toHaveTextContent("No research");
-    });
-
-    it("names the technology being researched", () => {
-        const research = [{ technology: Technology.SHIELDS, progress: 0.256, counter: { start: 0, end: 10 } }];
-        renderWithGame(<Overlay />, {
-            gameInfo: gameInfo({ playerResources: { ...resources(0, 0), research } }),
-        });
-        expect(document.getElementById("research-indicator")).toHaveTextContent("Side shields 25%");
     });
 
     it("marks the unit limit when it is reached", () => {
@@ -93,6 +79,7 @@ describe("Overlay: leaving and the end of the game", () => {
         const giveUp = vi.spyOn(remote, "giveUp").mockResolvedValue();
         vi.stubGlobal("confirm", vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true));
         const { ctx } = renderWithGame(<Overlay />);
+        await userEvent.click(screen.getByRole("button", { name: "Settings" }));
         await userEvent.click(screen.getByRole("button", { name: "Give up" }));
         expect(giveUp).not.toHaveBeenCalled();
         await userEvent.click(screen.getByRole("button", { name: "Give up" }));
@@ -102,11 +89,12 @@ describe("Overlay: leaving and the end of the game", () => {
         });
     });
 
-    it("shows the ranking once the game is over, without the give up button", () => {
+    it("shows the ranking once the game is over, without the give up button", async () => {
         const bob = { ...PLAYER, id: 1, name: "Bob", frags: 2 };
         renderWithGame(<Overlay />, {
             gameInfo: gameInfo({ status: GameStatus.END, players: [PLAYER, bob], ranking: [1, 0] }),
         });
+        await userEvent.click(screen.getByRole("button", { name: "Settings" }));
         expect(screen.queryByRole("button", { name: "Give up" })).toBeNull();
         const items = screen.getByRole("dialog", { name: "The game is over" }).querySelectorAll("li");
         expect(items[0]).toHaveTextContent("Bob — 2 frag(s)");

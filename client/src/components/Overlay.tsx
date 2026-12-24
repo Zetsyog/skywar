@@ -1,12 +1,10 @@
 import { useEffect, useState } from "react";
-import { GameStatus, PlayerStatus, technologyName } from "@skywar/common";
 import { asset } from "../assets.ts";
 import { hasUnreadChat } from "../chat.ts";
 import { useGame, type Screen } from "../gameContext.ts";
 import { BAR_HELP, SCREEN_HELP } from "../help.ts";
 import { useHint } from "../hint.ts";
 import { useClock } from "../hooks/useClock.ts";
-import { ApiError, remote } from "../remote.ts";
 import { cycleProgress, formatDuration } from "../time.ts";
 import { HintTitle } from "./HintTitle.tsx";
 import { SettingsPanel } from "./SettingsPanel.tsx";
@@ -99,51 +97,22 @@ function CycleSlider() {
     );
 }
 
-/** Units against the unit limit, and what the player's islands earn each cycle */
-function StatusIndicator() {
+/** Units against the unit limit, in the capsule at the top left (Inter.hx mcUnits) */
+function UnitsIndicator() {
     const { gameInfo } = useGame();
-    const { units, maxUnits, income, research } = gameInfo.attributes.playerResources;
-    const current = research[0];
-    const unitsHint = useHint(BAR_HELP.units);
+    const { units, maxUnits } = gameInfo.attributes.playerResources;
+    const hint = useHint(BAR_HELP.units);
     return (
-        <div id="status-indicator">
-            <span id="units-indicator" className={units >= maxUnits ? "full" : ""} {...unitsHint}>
-                Units {units}/{maxUnits}
-            </span>
-            <span id="income-indicator">
-                Income +{income.material} / +{income.ether}
-            </span>
-            <span id="research-indicator">
-                {current
-                    ? `${technologyName(current.technology)} ${Math.floor(current.progress * 100).toString()}%`
-                    : "No research"}
-            </span>
-        </div>
+        <span id="units-indicator" className={units >= maxUnits ? "full" : ""} {...hint}>
+            {units}/{maxUnits}
+        </span>
     );
 }
 
-/** Leave the game, after a confirmation */
-function GiveUpButton() {
-    const { gameInfo, refreshGame, notify } = useGame();
-    const { playerId, players, status } = gameInfo.attributes;
-    const me = players.find((p) => p.id === playerId);
-    if (status !== GameStatus.PLAY || me?.status !== PlayerStatus.ALIVE) return null;
-    return (
-        <button
-            id="give-up-btn"
-            onClick={() => {
-                if (!window.confirm("Give up? You leave the game for good; your islands stay as they are.")) return;
-                remote
-                    .giveUp()
-                    .catch((err: unknown) => {
-                        notify(err instanceof ApiError ? err.message : "Cannot reach the server");
-                    })
-                    .finally(refreshGame);
-            }}
-        >
-            Give up
-        </button>
-    );
+/** The heart next to the units: it opens the settings */
+function SettingsButton({ onClick }: { onClick: () => void }) {
+    const hint = useHint(BAR_HELP.settings);
+    return <button id="settings-btn" aria-label="Settings" {...hint} onClick={onClick} />;
 }
 
 /** The final ranking, once the game is over (`GameEnded`) */
@@ -192,18 +161,13 @@ export function Overlay() {
             <div id="overlay">
                 <div id="topbar">
                     <img alt="" src={asset("ui/race0/border/top.png")} />
-                    <StatusIndicator />
-                    <GiveUpButton />
                 </div>
-                <button
-                    id="settings-btn"
-                    aria-label="Settings"
+                <UnitsIndicator />
+                <SettingsButton
                     onClick={() => {
                         setSettingsOpen((wasOpen) => !wasOpen);
                     }}
-                >
-                    ⚙
-                </button>
+                />
                 <EndBanner />
                 <div id="sidebar-left">
                     <img alt="" src={asset("ui/race0/border/left.png")} />

@@ -35,6 +35,7 @@ export const TAB_HELP = {
 /** The hints of the bottom bar (archive/com/Lang.hx DESC_MATERIAL, DESC_ETHER, CYCLE_REMAINING_TIME) */
 export const BAR_HELP = {
     units: "Number of units",
+    settings: "Settings",
     material: "Material",
     ether: "Ether",
     cycle: "Time left before the next cycle",

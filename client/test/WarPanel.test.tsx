@@ -112,9 +112,8 @@ describe("WarPanel", () => {
         renderWithGame(<WarPanel events={[attackNews({ attackerDamage: 3 })]} />, {
             gameInfo: gameInfo({ players }),
         });
-        const card = document.querySelector(".war-card");
-        expect(card).toHaveStyle({ borderLeftColor: "#df7448" });
-        expect(screen.getByRole("heading", { name: "Enemy attacks!" })).toHaveStyle({ color: "#df7448" });
+        const card = document.querySelector<HTMLElement>(".war-card")!;
+        expect(card.style.getPropertyValue("--player")).toBe("#df7448");
         await userEvent.click(screen.getByRole("button", { name: "Report" }));
         expect(screen.getByRole("heading", { name: "Attack report" })).toBeInTheDocument();
     });

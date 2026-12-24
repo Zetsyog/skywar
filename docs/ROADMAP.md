@@ -252,6 +252,11 @@ Matching the screenshots of the original (`docs/original-client/screenshots/`) t
   show.
 - **Cycle slider** (`Inter.mcSlider`): the knob on the bottom bar crosses its rail once per cycle; its hint gives the
   time left.
+- **Look of the original**: the units capsule and the heart that opens the settings at the top left (income moved
+  to the hints of the resource counters, "Give up" to the settings), the settings in two columns, the islands of the
+  map as tinted miniatures with their geysers and their owner in colour, the arched illustration of a building
+  (`building/img<n>.jpg`, numbered as `_Bld`), the war cards with a header in the player's colour, and the
+  yard's progress filling its capsule.
 
 ## Phase 9 (late): social and site features
 

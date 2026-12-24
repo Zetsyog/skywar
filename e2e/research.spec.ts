@@ -15,5 +15,7 @@ test("starts with the queue full, and reorders it by dragging", async ({ page })
     const name = (await moved.getAttribute("aria-label"))!;
     await moved.dragTo(queued.first());
     await expect(queued.first()).toHaveAttribute("aria-label", name);
-    await expect(page.locator("#research-indicator")).toContainText(name);
+    await page.mouse.move(0, 0);
+    await queued.first().hover();
+    await expect(page.getByRole("tooltip")).toContainText(name);
 });

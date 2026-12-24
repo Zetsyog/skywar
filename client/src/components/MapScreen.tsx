@@ -1,6 +1,6 @@
 import { Application } from "@pixi/react";
 import { GlowFilter } from "pixi-filters";
-import { TextStyle, type Graphics } from "pixi.js";
+import { TextStyle, type Graphics, type TextStyleOptions } from "pixi.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
     arrivalSpeed,
@@ -22,6 +22,7 @@ import {
     type UnitInfo,
 } from "@skywar/common";
 import { asset, useTexture } from "../assets.ts";
+import { playerColor } from "../colors.ts";
 import { cycleFleet, playerFleets, travelProgress, type FleetSelection } from "../fleets.ts";
 import { useGame } from "../gameContext.ts";
 import { firstOwnIslandId } from "../links.ts";
@@ -42,7 +43,26 @@ const RED = 0xcc2200;
 /** How often fleets in flight move on the map */
 const TRAVEL_FRAME_MS = 250;
 
-const textStyle = new TextStyle({ fill: 0xffffff, fontSize: 10 });
+/** Island names (Cs.hx COLOR_TEXT), bold as in Map.hx */
+const NAME_STYLE: Partial<TextStyleOptions> = {
+    fill: 0xff9900,
+    fontSize: 10,
+    fontWeight: "bold",
+    fontFamily: ["Verdana", "DejaVu Sans", "sans-serif"],
+};
+const nameStyle = new TextStyle(NAME_STYLE);
+/** The top of a free island's tiles (Cs.hx COLOR_SKY, as the tinted tile shows it) */
+const FREE_ISLAND_COLOR = 0xc68a1c;
+/** How much darker the side of an island's tiles is than their top */
+const SIDE_SHADE = 0.55;
+/** Depth of the side of an island's tiles, in pixels */
+const SIDE_DEPTH = 2;
+
+/** @returns the colour, darker by a factor below 1 (0: black), lighter above */
+function shade(color: number, factor: number): number {
+    const channel = (shift: number) => Math.min(0xff, Math.round(((color >> shift) & 0xff) * factor)) << shift;
+    return channel(16) | channel(8) | channel(0);
+}
 const timeStyle = new TextStyle({ fill: 0xffd27a, fontSize: 12, fontWeight: "bold" });
 const fleetGlow = [new GlowFilter({ distance: 15, outerStrength: 2, color: GOLD })];
 
@@ -197,23 +217,40 @@ function Island({
     const center = useMemo(() => getGridCenterTile(grid), [grid]);
     const { max } = useMemo(() => getMinMaxGrid(grid), [grid]);
 
+    const ownerId = island.attributes.owner?.id;
     const draw = useCallback(
         (g: Graphics) => {
-            g.clear();
+            // The miniature of the island: its tiles in the owner's colour, with their side under them and a
+            // dot on each geyser (archive/client/jeu/src/inter/Map.hx drawPlanet, getMiniature)
+            const top = ownerId === undefined ? FREE_ISLAND_COLOR : playerColor(ownerId);
+            const tiles: [number, number][] = [];
             for (let x = 0; x < ISLAND_GRID_MAX; x++) {
                 for (let y = 0; y < ISLAND_GRID_MAX; y++) {
-                    if (tileAt(grid, x, y) === Tile.EMPTY) continue;
-                    g.poly([
-                        ...projectGrid(x, y, center),
-                        ...projectGrid(x + 1, y, center),
-                        ...projectGrid(x + 1, y + 1, center),
-                        ...projectGrid(x, y + 1, center),
-                    ]);
+                    if (tileAt(grid, x, y) !== Tile.EMPTY) tiles.push([x, y]);
                 }
             }
-            g.fill(hovered ? 0xaaaaaa : 0x000000);
+            const tile = (x: number, y: number, dy: number) => {
+                const corners = [
+                    projectGrid(x, y, center),
+                    projectGrid(x + 1, y, center),
+                    projectGrid(x + 1, y + 1, center),
+                    projectGrid(x, y + 1, center),
+                ];
+                g.poly(corners.flatMap(([px, py]) => [px, py + dy]));
+            };
+            g.clear();
+            for (const [x, y] of tiles) tile(x, y, SIDE_DEPTH);
+            g.fill(shade(top, SIDE_SHADE));
+            for (const [x, y] of tiles) tile(x, y, 0);
+            g.fill(hovered ? shade(top, 1.25) : top);
+            for (const [x, y] of tiles) {
+                if (tileAt(grid, x, y) !== Tile.ETHER) continue;
+                const [cx, cy] = projectGrid(x + 0.5, y + 0.5, center);
+                g.rect(cx - 1.5, cy - 1, 3, 2);
+            }
+            g.fill(0xffffff);
         },
-        [grid, center, hovered],
+        [grid, center, hovered, ownerId],
     );
 
     const [x, y] = islandPos(island);
@@ -251,13 +288,19 @@ function Island({
                 />
             )}
             {settings.islandInfoOnMap && (
-                <pixiText text={island.attributes.name} y={labelY} style={textStyle} anchor={0.5} />
+                <pixiText text={island.attributes.name} y={labelY} style={nameStyle} anchor={0.5} />
             )}
             {settings.islandInfoOnMap && island.attributes.owner && (
-                <pixiText text={island.attributes.owner.name} y={labelY + 14} style={textStyle} anchor={0.5} />
+                <OwnerName name={island.attributes.owner.name} playerId={island.attributes.owner.id} y={labelY + 13} />
             )}
         </pixiContainer>
     );
+}
+
+/** The owner of an island, in their colour, under its name (Map.hx drawPlanet `playerField`) */
+function OwnerName({ name, playerId, y }: { name: string; playerId: number; y: number }) {
+    const style = useMemo(() => new TextStyle({ ...NAME_STYLE, fill: playerColor(playerId) }), [playerId]);
+    return <pixiText text={`(${name})`} y={y} style={style} anchor={0.5} />;
 }
 
 /** A fleet in flight: its route, and its ships where they are now */
@@ -354,7 +397,8 @@ function WorldBackground({ width, height }: { width: number; height: number }) {
     const texture = useTexture(asset("background/map.png"));
     const draw = useCallback(
         (g: Graphics) => {
-            const maxRays = 40;
+            // archive/client/jeu/src/inter/Map.hx initBg: 80 rays from 100 px off the centre, then the circles
+            const maxRays = 80;
             const maxCircle = 10;
             const dist = Math.hypot(width, height) / 2;
             const cx = width / 2;
@@ -362,7 +406,7 @@ function WorldBackground({ width, height }: { width: number; height: number }) {
             g.clear();
             for (let i = 0; i < maxRays; i++) {
                 const a = ((Math.PI * 2) / maxRays) * i;
-                g.moveTo(cx + 50 * Math.cos(a), cy + 50 * Math.sin(a));
+                g.moveTo(cx + 100 * Math.cos(a), cy + 100 * Math.sin(a));
                 g.lineTo(cx + dist * Math.cos(a), cy + dist * Math.sin(a));
             }
             for (let i = 0; i < maxCircle; i++) {
@@ -376,7 +420,7 @@ function WorldBackground({ width, height }: { width: number; height: number }) {
     return (
         <>
             <pixiSprite texture={texture} width={width} height={height} />
-            <pixiGraphics draw={draw} alpha={0.1} />
+            <pixiGraphics draw={draw} alpha={0.3} />
         </>
     );
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { constructionName, IslandNewsKind, type AttackSummary, type IslandNews, type PlayerInfo } from "@skywar/common";
 import { cssColor, playerColor } from "../colors.ts";
 import { useGame } from "../gameContext.ts";
@@ -142,9 +142,9 @@ function Card({ news, onReport }: { news: IslandNews; onReport: (attack: AttackS
     const color = card.playerId === null ? undefined : cssColor(playerColor(card.playerId));
     const { attack } = card;
     return (
-        <li className="war-card" style={{ borderLeftColor: color }}>
+        <li className="war-card" style={color === undefined ? undefined : ({ "--player": color } as CSSProperties)}>
             <header>
-                <h3 style={{ color }}>{card.title}</h3>
+                <h3>{card.title}</h3>
                 <time>{newsDate(startTime + news.tick * tickDuration * 1000)}</time>
             </header>
             {card.sections.length === 0 ? (
