@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
@@ -77,5 +77,26 @@ describe("useHint", () => {
         renderWithGame(<Vanishing />);
         await userEvent.click(screen.getByRole("button", { name: "Hide me" }));
         expect(screen.queryByRole("tooltip")).toBeNull();
+    });
+});
+
+describe("useHint, when elements move under the mouse", () => {
+    function Two() {
+        const first = useHint("First");
+        const second = useHint("Second");
+        return (
+            <>
+                <button {...first}>one</button>
+                <button {...second}>two</button>
+            </>
+        );
+    }
+
+    it("gives the hint to the element the mouse moves on, even without entering it", async () => {
+        renderWithGame(<Two />);
+        await userEvent.hover(screen.getByRole("button", { name: "one" }));
+        expect(screen.getByRole("tooltip")).toHaveTextContent("First");
+        fireEvent.mouseMove(screen.getByRole("button", { name: "two" }));
+        expect(screen.getByRole("tooltip")).toHaveTextContent("Second");
     });
 });

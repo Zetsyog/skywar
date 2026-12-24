@@ -26,7 +26,8 @@ export interface HintRequest {
 /** The hint layer, as the elements with a hint see it */
 export interface HintControl {
     show: (request: HintRequest, event: MouseEvent) => void;
-    move: (event: MouseEvent) => void;
+    /** The mouse moved over the element of `request`: it takes the hint if another element had it */
+    move: (request: HintRequest, event: MouseEvent) => void;
     hide: (owner: string) => void;
 }
 
@@ -111,7 +112,7 @@ export function useHint(content: HintContent, { force = false, widthPx }: HintOp
             control?.show({ owner, render, widthPx }, event);
         },
         onMouseMove: (event) => {
-            control?.move(event);
+            control?.move({ owner, render, widthPx }, event);
         },
         onMouseLeave: () => {
             control?.hide(owner);

@@ -37,8 +37,10 @@ export function HintLayer({ children }: { children: ReactNode }) {
                 track(event);
                 setRequest(next);
             },
-            move: (event) => {
+            move: (next, event) => {
                 track(event);
+                // An element that came under the mouse without it moving got no mouseenter
+                setRequest((current) => (current?.owner === next.owner ? current : next));
                 place();
             },
             hide: (owner) => {

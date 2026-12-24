@@ -56,8 +56,9 @@ describe("ChatScreen", () => {
 
     it("marks the messages as read", async () => {
         renderChat([message(3, 1, 0b011, "hello")]);
-        await screen.findByRole("listitem");
-        expect(lastReadChatId("0")).toBe(3);
+        await vi.waitFor(() => {
+            expect(lastReadChatId("0")).toBe(3);
+        });
     });
 
     it("writes to everyone at first, then to the players chosen", async () => {
