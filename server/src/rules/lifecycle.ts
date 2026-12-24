@@ -8,16 +8,16 @@ import {
     BuildingType,
     GameEventKind,
     GameStatus,
-    getBuildingDef,
     MAX_PLAYER_NAME,
     PlayerStatus,
     Race,
     type PlayerInfo,
 } from "@skywar/common";
-import { addGameEvent, addPlayer, attachIslandToPlayer, newBuildingId, ownedIslands, setStatus } from "../game.ts";
+import { addGameEvent, addPlayer, attachIslandToPlayer, ownedIslands, setStatus } from "../game.ts";
 import { fleetOf } from "../island.ts";
 import { getLogger } from "../logger.ts";
-import type { Game, Island, Player } from "../state.ts";
+import type { Game, Player } from "../state.ts";
+import { placeFinishedBuilding } from "./buildings.ts";
 import { GameRuleError } from "./errors.ts";
 import { requireIsland, requirePlayer } from "./fleet.ts";
 import { checkBuildingPlacement } from "./placement.ts";
@@ -83,24 +83,9 @@ export function settle(game: Game, playerId: number, islandId: number, x: number
     if (reason) throw new GameRuleError(reason);
 
     attachIslandToPlayer(game, player.id, island.id);
-    placeTownhall(game, island, x, y);
+    placeFinishedBuilding(game, island, BuildingType.TOWNHALL, x, y);
     logger.info("game %d: player %d settles on island %d", game.id, player.id, island.id);
     startIfReady(game);
-}
-
-function placeTownhall(game: Game, island: Island, x: number, y: number) {
-    const def = getBuildingDef(BuildingType.TOWNHALL);
-    if (!def) throw new Error("the townhall has no table entry");
-    island.placedBuildings.push({
-        type: def.type,
-        size: def.size,
-        x,
-        y,
-        id: newBuildingId(game),
-        life: def.life,
-        maxLife: def.life,
-        progress: 1,
-    });
 }
 
 /**

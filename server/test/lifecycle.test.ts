@@ -2,7 +2,17 @@ import { describe, expect, it } from "vitest";
 import { buildingFootprint, BuildingType, GameEventKind, GameStatus, PlayerStatus, Race, Tile } from "@skywar/common";
 import { createGame, setStatus } from "../src/game.ts";
 import { GameManager } from "../src/gameManager.ts";
-import { checkGameEnd, giveUp, joinGame, ranking, settle, tick, updatePlayerStatuses } from "../src/rules/index.ts";
+import {
+    checkGameEnd,
+    giveUp,
+    joinGame,
+    maxUnits,
+    playerUnits,
+    ranking,
+    settle,
+    tick,
+    updatePlayerStatuses,
+} from "../src/rules/index.ts";
 import { createConfig } from "../src/state.ts";
 import { gameView } from "../src/views.ts";
 import { createTestConfig } from "./helpers.ts";
@@ -167,7 +177,19 @@ describe("the dev game", () => {
         for (const player of game.players) {
             const owned = game.islands.filter((i) => i.ownerId === player.id);
             expect(owned).toHaveLength(1);
-            expect(owned[0]!.placedBuildings.map((b) => b.type)).toEqual([BuildingType.TOWNHALL]);
+            expect(owned[0]!.placedBuildings[0]!.type).toBe(BuildingType.TOWNHALL);
+        }
+        // player 0 has only the townhall; the fake players have more buildings, a fleet and the power for them
+        const home = game.islands.find((i) => i.ownerId === 0)!;
+        expect(home.placedBuildings).toHaveLength(1);
+        for (const rival of game.players.slice(1)) {
+            const island = game.islands.find((i) => i.ownerId === rival.id)!;
+            expect(island.placedBuildings.length).toBeGreaterThan(5);
+            expect(island.placedBuildings.every((b) => b.progress === 1)).toBe(true);
+            const units = island.fleets.find((f) => f.ownerId === rival.id)?.units ?? [];
+            expect(units.length).toBeGreaterThanOrEqual(8);
+            expect(rival.power).toBeGreaterThan(0);
+            expect(playerUnits(game, rival)).toBeLessThanOrEqual(maxUnits(game, rival));
         }
         // the townhall stays out of the 3×3 centre, where the end-to-end tests build
         const townhall = game.islands[0]!.placedBuildings[0]!;
