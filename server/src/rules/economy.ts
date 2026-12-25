@@ -1,4 +1,5 @@
 import {
+    BASE_VIEW,
     BuildingType,
     getBuildingDef,
     IslandNewsKind,
@@ -48,7 +49,8 @@ export function islandModifiers(island: Island, technologies: readonly Technolog
         total.food += mod.food;
         total.attack += mod.attack;
         total.defense += mod.defense;
-        total.view += mod.view;
+        // archive/com/BuildingLogic.hx built: the largest view wins
+        total.view = Math.max(total.view, mod.view);
     }
     const fields = island.placedBuildings.filter((b) => b.type === BuildingType.FIELD && b.progress >= 1).length;
     if (hasBuilding(island, BuildingType.WINDMILL)) total.food += fields * WINDMILL_FIELD_FOOD;
@@ -57,6 +59,13 @@ export function islandModifiers(island: Island, technologies: readonly Technolog
     if (technologies.includes(Technology.TRACTOR)) total.food += fields * TRACTOR_FIELD_FOOD;
     if (technologies.includes(Technology.BREEDING)) total.food += BREEDING_FOOD;
     return total;
+}
+
+/**
+ * @returns how far the island sees on the map: its best view building, and at least BASE_VIEW
+ */
+export function islandViewRange(island: Island): number {
+    return Math.max(BASE_VIEW, islandModifiers(island).view);
 }
 
 /**

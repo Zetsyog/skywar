@@ -168,8 +168,10 @@ Each island has a queue (`island.yard`) of `BuildingProduction` and `ShipProduct
 ### Visibility
 
 Clients never receive the state itself, only views built in `views.ts`. `fullIslandView` is only sent to the
-island's owner. Everyone else gets `publicIslandView`: position, shape, name and owner. A real fog of war based on
-the island's view range is still to do, and belongs in `views.ts`.
+island's owner. Everyone else gets `publicIslandView`: position, shape, name and owner, plus the buildings, ruins
+and fleets when the island is in sight (within the view range of one of the viewer's islands) or the viewer has units
+there. Other players' travels are sent while they are in sight, without their orders. The rules are in
+[ROADMAP.md](ROADMAP.md#phase-6-fog-of-war-done).
 
 ### Players
 

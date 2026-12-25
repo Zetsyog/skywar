@@ -20,6 +20,7 @@ export function BuildingPanel({
     progress,
     life,
     maxLife,
+    own,
     onDemolish,
     onCancel,
     onClose,
@@ -29,6 +30,8 @@ export function BuildingPanel({
     progress: number;
     life: number;
     maxLife: number;
+    /** On one of the player's islands: it can be demolished or cancelled; another player's is only shown */
+    own: boolean;
     onDemolish: () => void;
     onCancel: () => void;
     onClose: () => void;
@@ -38,7 +41,9 @@ export function BuildingPanel({
     const name = constructionName(type);
 
     let actions;
-    if (!finished) {
+    if (!own) {
+        actions = null;
+    } else if (!finished) {
         actions = <button onClick={onCancel}>Cancel construction</button>;
     } else if (type === BuildingType.TOWNHALL) {
         actions = null;

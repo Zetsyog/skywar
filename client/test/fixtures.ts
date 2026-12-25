@@ -43,6 +43,7 @@ export function islandInfo(attributes: Partial<IslandInfo["attributes"]> = {}, i
             food: 5,
             attack: 1,
             defense: 2,
+            view: 100,
             grid: smallGrid(),
             placedBuildings: [],
             ruins: [],

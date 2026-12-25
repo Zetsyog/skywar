@@ -1,6 +1,7 @@
 /**
  * What each player is allowed to see. Turns the game state into the
- * documents sent to clients (types from @skywar/common). Fog of war belongs here.
+ * documents sent to clients (types from @skywar/common), fog of war included: a player sees
+ * other players' buildings, fleets and travels within the view range of their islands.
  */
 import {
     GameEventKind,
@@ -21,7 +22,7 @@ import {
     type TravelInfo,
     type UnitInfo,
 } from "@skywar/common";
-import { getPlayer, ownedIslands, ownerOf } from "./game.ts";
+import { getIsland, getPlayer, ownedIslands, ownerOf } from "./game.ts";
 import { fleetOf } from "./island.ts";
 import {
     channelBit,
@@ -31,6 +32,7 @@ import {
     islandCombatStats,
     islandIncome,
     islandModifiers,
+    islandViewRange,
     maxUnits,
     NEVER,
     playerUnits,
@@ -73,19 +75,67 @@ function fleetView(game: Game, fleet: Fleet): FleetInfo {
     return { ownerId: owner.id, units: fleet.units.map((u) => unitView(owner, u)) };
 }
 
-function travelView(owner: Player, travel: Travel): TravelInfo {
+/**
+ * A travel as its owner sees it, or as another player does: without its orders and where it was sent from
+ */
+function travelView(owner: Player, travel: Travel, viewer: Player): TravelInfo {
+    const own = owner.id === viewer.id;
     return {
         id: travel.id,
         ownerId: travel.ownerId,
         units: travel.units.map((u) => unitView(owner, u, travel.attributes)),
-        originId: travel.originId,
+        originId: own ? travel.originId : travel.startId,
         startId: travel.startId,
         destId: travel.destId,
         move: { start: travel.startTick, end: travel.endTick },
         isReturning: travel.isReturning,
-        options: { ...travel.options, priorities: [...travel.options.priorities] },
+        options: own
+            ? { ...travel.options, priorities: [...travel.options.priorities] }
+            : { oneShot: false, autoColonize: false, priorities: [] },
         attributes: [...travel.attributes],
     };
+}
+
+/** What a player sees of the map: a circle per island of theirs */
+export type Sight = readonly { x: number; y: number; range: number }[];
+
+function sightOf(game: Game, viewer: Player | undefined): Sight {
+    if (!viewer) return [];
+    return ownedIslands(game, viewer.id).map((i) => ({ x: i.x, y: i.y, range: islandViewRange(i) }));
+}
+
+function inSight(sight: Sight, x: number, y: number): boolean {
+    return sight.some((c) => Math.hypot(c.x - x, c.y - y) <= c.range);
+}
+
+/**
+ * @returns where the travel is at the current tick, on the way from its start to its destination
+ */
+function travelPosition(game: Game, travel: Travel): { x: number; y: number } | undefined {
+    const start = getIsland(game, travel.startId);
+    const dest = getIsland(game, travel.destId);
+    if (!start || !dest) return undefined;
+    const length = travel.endTick - travel.startTick;
+    const progress = length <= 0 ? 1 : Math.min(1, Math.max(0, (game.currentTime - travel.startTick) / length));
+    return { x: start.x + (dest.x - start.x) * progress, y: start.y + (dest.y - start.y) * progress };
+}
+
+/**
+ * @returns whether the player sees the travel: their own, or one in sight of their islands
+ */
+function seesTravel(game: Game, travel: Travel, viewer: Player, sight: Sight): boolean {
+    if (travel.ownerId === viewer.id) return true;
+    const at = travelPosition(game, travel);
+    return at !== undefined && inSight(sight, at.x, at.y);
+}
+
+/**
+ * @returns whether the player sees what is on another player's island: it lies in sight of
+ * one of their islands, or they have units there
+ */
+function seesIsland(island: Island, viewer: Player | undefined, sight: Sight): boolean {
+    if (!viewer) return false;
+    return fleetOf(island, viewer.id) !== undefined || inSight(sight, island.x, island.y);
 }
 
 /**
@@ -144,6 +194,7 @@ export function fullIslandView(game: Game, island: Island): IslandInfo {
             food,
             attack,
             defense,
+            view: islandViewRange(island),
             grid: island.grid,
             availableConstructions: owner ? constructionOrders(game, owner, island) : [],
             placedBuildings: island.placedBuildings.map((b) => ({ ...b })),
@@ -178,12 +229,21 @@ function concerns(news: IslandNews, playerId: number): boolean {
 }
 
 /**
- * Island state visible to anyone: position, shape and owner, plus the viewer's own units
- * there and the news that names the viewer.
- * TODO(phase-6): reveal buildings and fleets according to fog of war
+ * Another player's island: position, shape and owner, and the news that names the viewer.
+ * When the viewer can see it, its buildings, ruins and every fleet; otherwise only the viewer's units there.
+ * Population, food, stats and the yard stay hidden.
  */
-export function publicIslandView(game: Game, island: Island, viewer: Player | undefined): IslandInfo {
+export function publicIslandView(
+    game: Game,
+    island: Island,
+    viewer: Player | undefined,
+    sight: Sight = sightOf(game, viewer),
+): IslandInfo {
+    const seen = seesIsland(island, viewer, sight);
     const own = viewer && fleetOf(island, viewer.id);
+    let fleets: FleetInfo[] = [];
+    if (seen) fleets = island.fleets.map((fleet) => fleetView(game, fleet));
+    else if (own) fleets = [fleetView(game, own)];
     return {
         type: "islands",
         id: island.id.toString(),
@@ -195,11 +255,12 @@ export function publicIslandView(game: Game, island: Island, viewer: Player | un
             food: 0,
             attack: 0,
             defense: 0,
+            view: 0,
             grid: island.grid,
             availableConstructions: [],
-            placedBuildings: [],
-            ruins: [],
-            fleets: own ? [fleetView(game, own)] : [],
+            placedBuildings: seen ? island.placedBuildings.map((b) => ({ ...b })) : [],
+            ruins: seen ? island.ruins.map((r) => ({ ...r })) : [],
+            fleets,
             owner: ownerInfo(game, island),
             events: viewer ? island.news.filter((n) => concerns(n, viewer.id)).map((n) => ({ ...n })) : [],
             yard: [],
@@ -212,8 +273,13 @@ export function publicIslandView(game: Game, island: Island, viewer: Player | un
  * The island as seen by a player: full view for the owner, public view for everyone else
  * (and for someone who has not joined).
  */
-export function islandView(game: Game, island: Island, viewer: Player | undefined): IslandInfo {
-    return island.ownerId === viewer?.id ? fullIslandView(game, island) : publicIslandView(game, island, viewer);
+export function islandView(
+    game: Game,
+    island: Island,
+    viewer: Player | undefined,
+    sight: Sight = sightOf(game, viewer),
+): IslandInfo {
+    return island.ownerId === viewer?.id ? fullIslandView(game, island) : publicIslandView(game, island, viewer, sight);
 }
 
 /**
@@ -281,6 +347,7 @@ function isPublic(event: GameEvent, viewer: Player | undefined): boolean {
  */
 export function gameView(game: Game, viewer: Player | undefined): GameInfo {
     const players = game.players.map(playerInfo);
+    const sight = sightOf(game, viewer);
     return {
         type: "games",
         id: game.id.toString(),
@@ -291,12 +358,9 @@ export function gameView(game: Game, viewer: Player | undefined): GameInfo {
             players,
             ranking: game.status === GameStatus.END ? ranking(players).map((p) => p.id) : null,
             events: game.events.filter((e) => isPublic(e, viewer)).map((e) => ({ ...e })),
-            islands: game.islands.map((island) => islandView(game, island, viewer)),
+            islands: game.islands.map((island) => islandView(game, island, viewer, sight)),
             playerResources: playerResources(game, viewer),
-            // TODO(phase-6): enemy travels inside the view range of the viewer's islands
-            travels: viewer
-                ? game.travels.filter((t) => t.ownerId === viewer.id).map((t) => travelView(viewer, t))
-                : [],
+            travels: viewer ? visibleTravels(game, viewer, sight) : [],
             travelTicksPerUnit: travelTicksPerUnit(game.config),
             researchTicksPerTime: researchTicksPerTime(game.config),
             mapWidth: game.mapWidth,
@@ -308,6 +372,19 @@ export function gameView(game: Game, viewer: Player | undefined): GameInfo {
             startTime: game.startTime,
         },
     };
+}
+
+/**
+ * @returns the travels the player sees: theirs, and the others' in sight of their islands
+ */
+function visibleTravels(game: Game, viewer: Player, sight: Sight): TravelInfo[] {
+    const travels: TravelInfo[] = [];
+    for (const travel of game.travels) {
+        if (!seesTravel(game, travel, viewer, sight)) continue;
+        const owner = getPlayer(game, travel.ownerId);
+        if (owner) travels.push(travelView(owner, travel, viewer));
+    }
+    return travels;
 }
 
 /**

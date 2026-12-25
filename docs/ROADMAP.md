@@ -174,16 +174,30 @@ Left for later: choosing a race (Phase 7), a game paused while waiting for playe
 
 Left for later: the Race1 effects (Phase 7), the price if its meaning is ever found.
 
-## Phase 6: fog of war
+## Phase 6: fog of war (done)
 
-- **View range**: an island's view starts at 100 (`BuildingLogic.destroyed` resets it to 100) and buildings with a
-  `view` modifier raise it (Watch tower). The original takes the **largest** value; `islandModifiers` currently adds
-  them up.
-- **What others see (inferred** from `DataMapPlanet._view` and `McPlanet.flView`): buildings, fleets and travels
-  within the view range of one of your islands. The island attributes `PA_WATCH_TOWER` and `PA_GOLEM_LAUNCHER` are
-  always public.
-- Enemy travels show up once inside your view range.
-- All of it goes in `server/src/views.ts`, which is the only place that decides visibility.
+The original server is not in the archive, so most of this is **inferred** from `DataMapPlanet._view`,
+`BuildingLogic.built` / `destroyed` and the original client's mock data. Everything is decided in
+`server/src/views.ts`.
+
+- **View range**: `islandViewRange` is the **largest** view of the island's finished buildings, and at least
+  `BASE_VIEW` = 100 (`BuildingLogic.destroyed` resets it to 100). No building of the archive has a view; the
+  **Watch tower gets 300 (inferred**, the larger of the two values in `Api.hx`). The owner gets it as `view` in
+  the island view.
+- **Sight**: a point is in sight of a player when it lies within the view range of one of their islands.
+- **Other players' islands**: position, shape, name and owner are public. When the island is in sight, or the player
+  has units docked there (**inferred**), they also see its buildings (under construction included), ruins and every
+  fleet. Population, food, attack, defence, the yard and the growth stay hidden. Otherwise they only see their own
+  units there. The news only shows what names the player, as before.
+- **Travels**: a player sees their own travels, and the others' whose current position (along the current leg, by
+  tick) is in sight. The server publishes every tick, so a travel shows up as soon as it comes into range. Another
+  player's travel is sent without its orders (`options` at their defaults, `originId` set to `startId`). Unit
+  stats use the owner's technologies, as in the original client (`Tools.getShipCaracs`).
+- **Client**: nothing new to draw; a building on another player's island can be looked at, but not demolished or
+  cancelled.
+
+Left for later: the public island attributes `PA_WATCH_TOWER` and `PA_GOLEM_LAUNCHER` (Phase 7, nothing reads them
+yet).
 
 ## Phase 7: Race1 (Dangren)
 

@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { BuildingType, IslandNewsKind, Race, ShipCapacityType, ShipType, Technology } from "@skywar/common";
-import { addPlayer } from "../src/game.ts";
+import {
+    BuildingCategory,
+    BuildingType,
+    IslandNewsKind,
+    Race,
+    ShipCapacityType,
+    ShipType,
+    Technology,
+    Tile,
+} from "@skywar/common";
+import { addPlayer, attachIslandToPlayer } from "../src/game.ts";
 import { addUnits } from "../src/island.ts";
 import {
     addShipToIsland,
@@ -118,6 +127,7 @@ describe("island view", () => {
             food: 0,
             attack: 0,
             defense: 0,
+            view: 0,
             availableConstructions: [],
             placedBuildings: [],
             ruins: [],
@@ -150,13 +160,16 @@ describe("island view", () => {
         expect(islandView(game, island, rival).attributes.events).toEqual([]);
     });
 
-    it("shows every fleet to the owner, and only their own units to a visitor", () => {
+    it("shows every fleet to the owner and to a visitor with units there", () => {
         const { game, owner, rival, island } = setup();
         addUnits(island, rival.id, [{ id: 99, type: ShipType.DRAKKAR, life: 60, status: [] }]);
         const ownerView = islandView(game, island, owner).attributes.fleets;
         expect(ownerView.map((f) => f.ownerId)).toEqual([owner.id, rival.id]);
-        const rivalView = islandView(game, island, rival).attributes.fleets;
-        expect(rivalView.map((f) => [f.ownerId, f.units.map((u) => u.id)])).toEqual([[rival.id, [99]]]);
+        const rivalView = islandView(game, island, rival).attributes;
+        expect(rivalView.fleets.map((f) => f.ownerId)).toEqual([owner.id, rival.id]);
+        expect(rivalView.placedBuildings.map((b) => b.type)).toEqual([BuildingType.TOWNHALL, BuildingType.WEAVER]);
+        expect(rivalView.population).toBe(0);
+        expect(rivalView.yard).toEqual([]);
     });
 
     it("tells each player who they are", () => {
@@ -258,5 +271,89 @@ describe("game view", () => {
         expect(view.tickDuration).toBe(game.config.TICK_DURATION);
         expect(view.cycleTicks).toBe(cycleTicks(game.config));
         expect(view.currentTime).toBe(game.currentTime);
+    });
+});
+
+describe("fog of war", () => {
+    /** Player 0 on island 0 at (0, 0), the rival on island 1 at (200, 0) with a building and a fleet */
+    function setupRivals() {
+        const { game, owner, rival, island } = setup();
+        const far = game.islands[1]!;
+        attachIslandToPlayer(game, rival.id, far.id);
+        island.x = 0;
+        island.y = 0;
+        far.x = 200;
+        far.y = 0;
+        far.population = 4;
+        far.grid = far.grid.map((col) => col.map(() => Tile.DIRT));
+        placeFinished(far, BuildingType.FARM, 12, 12);
+        addUnits(far, rival.id, [{ id: 77, type: ShipType.DRAKKAR, life: 60, status: [] }]);
+        // Every other island out of the way
+        for (const other of game.islands.slice(2)) {
+            other.x = 5000;
+            other.y = 5000;
+        }
+        return { game, owner, rival, island, far };
+    }
+
+    it("gives the owner the island's view range: 100, and 300 with a finished Watch tower", () => {
+        const { game, owner, island } = setupRivals();
+        expect(islandView(game, island, owner).attributes.view).toBe(100);
+        placeFinished(island, BuildingType.WATCH_TOWER, 5, 5);
+        expect(islandView(game, island, owner).attributes.view).toBe(300);
+    });
+
+    it("hides another island's buildings and fleets out of view range", () => {
+        const { game, owner, far } = setupRivals();
+        const view = islandView(game, far, owner).attributes;
+        expect(view.placedBuildings).toEqual([]);
+        expect(view.fleets).toEqual([]);
+        expect(view.view).toBe(0);
+    });
+
+    it("shows another island's buildings, ruins and fleets in view range, but not its people or yard", () => {
+        const { game, owner, rival, island, far } = setupRivals();
+        placeFinished(island, BuildingType.WATCH_TOWER, 5, 5);
+        far.ruins.push({ type: BuildingType.FIELD, x: 3, y: 3 });
+        rival.material = 1000;
+        enqueueBuildingOrder(game, rival.id, far.id, BuildingType.WEAVER, 20, 20);
+        const view = islandView(game, far, owner).attributes;
+        expect(view.placedBuildings.map((b) => [b.type, b.progress < 1])).toEqual([
+            [BuildingType.FARM, false],
+            [BuildingType.WEAVER, true],
+        ]);
+        expect(view.ruins).toHaveLength(1);
+        expect(view.fleets.map((f) => f.units.map((u) => u.id))).toEqual([[77]]);
+        expect(view.population).toBe(0);
+        expect(view.food).toBe(0);
+        expect(view.yard).toEqual([]);
+    });
+
+    it("does not count an unfinished Watch tower", () => {
+        const { game, owner, island, far } = setupRivals();
+        placeFinished(island, BuildingType.WATCH_TOWER, 5, 5);
+        island.placedBuildings.at(-1)!.progress = 0.5;
+        expect(islandView(game, far, owner).attributes.placedBuildings).toEqual([]);
+    });
+
+    it("shows another player's travel once it flies into view range, without its orders", () => {
+        const { game, owner, rival, island, far } = setupRivals();
+        const options = { oneShot: true, autoColonize: true, priorities: [BuildingCategory.DEFENSE] };
+        const travel = startTravel(game, rival.id, far.id, [77], island.id, options);
+        expect(gameView(game, owner).attributes.travels).toEqual([]);
+        // Halfway, it is 100 away from island 0
+        game.currentTime = Math.ceil((travel.startTick + travel.endTick) / 2);
+        const [seen] = gameView(game, owner).attributes.travels;
+        expect(seen).toMatchObject({
+            id: travel.id,
+            ownerId: rival.id,
+            originId: far.id,
+            startId: far.id,
+            destId: island.id,
+            options: { oneShot: false, autoColonize: false, priorities: [] },
+        });
+        expect(seen!.units.map((u) => u.id)).toEqual([77]);
+        // Its owner still sees the real orders
+        expect(gameView(game, rival).attributes.travels[0]?.options).toEqual(options);
     });
 });

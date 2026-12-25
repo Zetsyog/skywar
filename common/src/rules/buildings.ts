@@ -25,6 +25,15 @@ function building(spec: BuildingSpec): BuildingDef {
     };
 }
 
+/** View range of an island without a building that raises it (archive/com/BuildingLogic.hx destroyed) */
+export const BASE_VIEW = 100;
+
+/**
+ * View range of a Watch tower. The archive gives no building a view: 300 is the larger of the two values
+ * in the original client's mock data (archive/client/jeu/src/Api.hx).
+ */
+export const WATCH_TOWER_VIEW = 300;
+
 const { RACE0 } = Race;
 const B = BuildingType;
 const C = BuildingCategory;
@@ -109,6 +118,7 @@ const DEFS: readonly BuildingDef[] = [
         life: 50,
         baseBuildTime: 50,
         cost: { material: 75, ether: 0, population: 0 },
+        islandModifier: { view: WATCH_TOWER_VIEW },
     }),
     building({
         race: RACE0,

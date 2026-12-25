@@ -6,7 +6,9 @@ import { BuildingPanel } from "../src/components/BuildingPanel.tsx";
 
 function renderPanel(props: Partial<Parameters<typeof BuildingPanel>[0]> = {}) {
     const callbacks = { onDemolish: vi.fn(), onCancel: vi.fn(), onClose: vi.fn() };
-    render(<BuildingPanel type={BuildingType.WEAVER} progress={1} life={80} maxLife={100} {...callbacks} {...props} />);
+    render(
+        <BuildingPanel type={BuildingType.WEAVER} progress={1} life={80} maxLife={100} own {...callbacks} {...props} />,
+    );
     return callbacks;
 }
 
@@ -39,6 +41,14 @@ describe("BuildingPanel", () => {
         expect(screen.queryByRole("button", { name: "Demolish" })).not.toBeInTheDocument();
         await userEvent.click(screen.getByRole("button", { name: "Cancel construction" }));
         expect(onCancel).toHaveBeenCalled();
+    });
+
+    it("shows another player's building without any action", () => {
+        renderPanel({ own: false });
+        expect(screen.getByRole("heading", { name: "Weaver" })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Demolish" })).not.toBeInTheDocument();
+        renderPanel({ own: false, progress: 0.5 });
+        expect(screen.queryByRole("button", { name: "Cancel construction" })).not.toBeInTheDocument();
     });
 
     it("closes", async () => {

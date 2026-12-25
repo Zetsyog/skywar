@@ -6,6 +6,7 @@ import {
     isCycleTick,
     islandIncome,
     islandModifiers,
+    islandViewRange,
     populationBuildBonus,
     populationGrowTime,
     populationStarveTime,
@@ -86,6 +87,23 @@ describe("island modifiers", () => {
         placeFinished(island, BuildingType.FIELD, 20, 20);
         placeFinished(island, BuildingType.FIELD, 22, 22);
         expect(islandModifiers(island).food).toBe(5 + 2 + 2);
+    });
+
+    it("takes the largest view instead of adding them up", () => {
+        const { island } = setupGame();
+        placeFinished(island, BuildingType.WATCH_TOWER, 12, 12);
+        placeFinished(island, BuildingType.WATCH_TOWER, 20, 20);
+        expect(islandModifiers(island).view).toBe(300);
+    });
+
+    it("sees 100 far without a view building, and 300 with a finished Watch tower", () => {
+        const { island } = setupGame();
+        expect(islandViewRange(island)).toBe(100);
+        placeFinished(island, BuildingType.WATCH_TOWER, 12, 12);
+        island.placedBuildings[0]!.progress = 0.5;
+        expect(islandViewRange(island)).toBe(100);
+        island.placedBuildings[0]!.progress = 1;
+        expect(islandViewRange(island)).toBe(300);
     });
 });
 

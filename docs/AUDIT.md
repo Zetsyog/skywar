@@ -42,7 +42,7 @@ these checks cannot become false later.
 | --- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
 | 2.1 | No identity: `getPlayerIdFromReq` always returned 0.                           | open (an `X-Player-Id` header is a dev placeholder)                                          |
 | 2.2 | `/island/:id` returned the yard, fleet and population of any island to anyone. | **fixed**: only the owner gets full details                                                  |
-| 2.3 | `getPublicIslandInfo` leaked fleets and buildings.                             | **fixed**; real fog of war (view range) is open                                              |
+| 2.3 | `getPublicIslandInfo` leaked fleets and buildings.                             | **fixed**, with a fog of war from the islands' view range (ROADMAP Phase 6)                  |
 | 2.4 | CORS was set to `*`.                                                           | **fixed**: off by default, `CLIENT_ORIGIN` to allow an origin; in dev the Vite proxy is used |
 | 2.5 | Requests were validated by hand.                                               | **fixed**: a zod schema in `common`, shared with the client                                  |
 

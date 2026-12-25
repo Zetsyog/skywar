@@ -388,7 +388,7 @@ function IslandLinks({ islandId }: { islandId: number }) {
 type Selection = { kind: "tile"; x: number; y: number } | { kind: "building"; x: number; y: number };
 
 export function IsleScreen({ islandId }: { islandId: number }) {
-    const { refreshGame, notify, revision, pollIntervalMs } = useGame();
+    const { gameInfo, refreshGame, notify, revision, pollIntervalMs } = useGame();
     const [islandInfo, setIslandInfo] = useState<IslandInfo | null>(null);
     const [selection, setSelection] = useState<Selection | null>(null);
 
@@ -444,6 +444,7 @@ export function IsleScreen({ islandId }: { islandId: number }) {
                     selectedBuilding && (
                         <BuildingPanel
                             {...selectedBuilding}
+                            own={islandInfo.attributes.owner?.id === gameInfo.attributes.playerId}
                             onClose={closeSelection}
                             onDemolish={() => {
                                 closeSelection();

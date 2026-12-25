@@ -70,7 +70,7 @@ export const BUILDING_TEXTS: Readonly<Partial<Record<BuildingType, ConstructionT
     },
     [BuildingType.WATCH_TOWER]: {
         name: "Watch tower",
-        description: "Friendly fleets travelling to this island are 30% faster.",
+        description: "View range 300. Friendly fleets travelling to this island are 30% faster.",
     },
     [BuildingType.SCHOOL]: { name: "School", description: "Research time −25% (does not stack)." },
     [BuildingType.UNIVERSITY]: { name: "University", description: "Research time −40% (does not stack)." },

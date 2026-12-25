@@ -546,6 +546,8 @@ export interface IslandInfo extends ResourceObject {
         food: number;
         attack: number;
         defense: number;
+        /** How far the island sees on the map; 0 for other players' islands */
+        view: number;
 
         grid: Tile[][];
         placedBuildings: PlacedBuilding[];
@@ -557,7 +559,7 @@ export interface IslandInfo extends ResourceObject {
         /** When the next inhabitant comes, in ticks, while the island grows; null otherwise, and for other players' islands */
         growth: Counter | null;
 
-        /** One per player with units on the island, as far as the viewer may see */
+        /** One per player with units on the island: every fleet when the viewer can see the island, else only theirs */
         fleets: FleetInfo[];
     };
 }
