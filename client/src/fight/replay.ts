@@ -58,6 +58,8 @@ export interface ReplayActor {
     size: number;
     life: number;
     maxLife: number;
+    /** How far a building's construction went, from 0 to 1; 1 for the others */
+    progress: number;
 }
 
 export interface ReplayLayout {
@@ -105,8 +107,9 @@ export function replayLayout(fight: FightInfo, grid: readonly (readonly Tile[])[
     const xMax = Math.max(...cells.map((c) => c.x));
     const yMin = Math.min(...cells.map((c) => c.y));
     const yMax = Math.max(...cells.map((c) => c.y));
-    const dx = (isleLine - (xMax - xMin + 1) * TILE_PX) / 2 - xMin * TILE_PX;
-    const dy = (STAGE_HEIGHT - (yMax - yMin + 1) * TILE_PX) / 2 - yMin * TILE_PX;
+    // As Fight.buildIsle does, from the tiles' top-left corners: the island ends up half a tile right and down
+    const dx = (isleLine - (xMax - xMin) * TILE_PX) / 2 - xMin * TILE_PX;
+    const dy = (STAGE_HEIGHT - (yMax - yMin) * TILE_PX) / 2 - yMin * TILE_PX;
 
     const actors: ReplayActor[] = [];
     for (const b of buildings) {
@@ -127,11 +130,12 @@ export function replayLayout(fight: FightInfo, grid: readonly (readonly Tile[])[
             size,
             life: b.life,
             maxLife: b.maxLife,
+            progress: b.progress,
         });
     }
     const centre = {
-        x: dx + ((xMin + xMax + 1) * TILE_PX) / 2,
-        y: dy + ((yMin + yMax + 1) * TILE_PX) / 2,
+        x: dx + ((xMin + xMax) * TILE_PX) / 2,
+        y: dy + ((yMin + yMax) * TILE_PX) / 2,
     };
     for (const kind of ["population", "stakes"] as const) {
         actors.push({
@@ -145,6 +149,7 @@ export function replayLayout(fight: FightInfo, grid: readonly (readonly Tile[])[
             size: 18,
             life: 0,
             maxLife: 0,
+            progress: 1,
         });
     }
 
@@ -171,6 +176,7 @@ export function replayLayout(fight: FightInfo, grid: readonly (readonly Tile[])[
                 size: 24,
                 life: unit.life,
                 maxLife: unit.maxLife,
+                progress: 1,
             });
         });
     }

@@ -1,7 +1,7 @@
 import { Application, useTick } from "@pixi/react";
 import type { Graphics } from "pixi.js";
 import { useCallback, useMemo, useState } from "react";
-import type { FightInfo } from "@skywar/common";
+import { buildingSize, isBuildingType, type BuildingType, type FightInfo } from "@skywar/common";
 import { asset, useTexture } from "../assets.ts";
 import { playerColor } from "../colors.ts";
 import {
@@ -30,19 +30,56 @@ function lifeColor(ratio: number): number {
     return 0x00ff00;
 }
 
-function spritePath(view: ActorView): string {
-    const { actor } = view;
-    if (actor.kind === "unit") return `ship/icon/ic_${actor.type ?? ""}.png`;
-    if (actor.kind === "building") return `building/${actor.type ?? ""}.png`;
-    return "ui/race0/panel/icone_bonom.png";
+/** The race 0 background of mcIconesBatiments (its bg clip, frame 1), under every icon */
+const ICON_BACKGROUND = 0x888888;
+/** The icons are 23 px wide, one more than the tiles they are laid on */
+const ICON_PX = TILE_PX + 1;
+
+/**
+ * @returns the frame of mcIconesBatiments a building shows (Isle.displayBld): its icon once built, "Ch" while
+ * it is built, and the bare land before. A big one before its start asks for a 4th frame of the "Ch" clip,
+ * which has 3: Flash stops on the last, the land.
+ */
+function buildingIcon(type: BuildingType, progress: number): string {
+    if (progress >= 1) return `fight/building/${type}.png`;
+    if (progress <= 0) return "fight/land.png";
+    return buildingSize(type) > 1 ? "fight/construction_big.png" : "fight/construction.png";
+}
+
+/** A building, as mcIconesBatiments: the race's grey square, twice as large for a big one, and its icon */
+function BuildingIcon({ view, type }: { view: ActorView; type: BuildingType }) {
+    const texture = useTexture(asset(buildingIcon(type, view.actor.progress)));
+    const half = view.actor.size / 2;
+    const background = (ICON_PX * view.actor.size) / TILE_PX;
+    const draw = useCallback(
+        (g: Graphics) => {
+            g.clear();
+            g.rect(-half, -half, background, background).fill(ICON_BACKGROUND);
+        },
+        [half, background],
+    );
+    return (
+        <pixiContainer x={view.x} y={view.y} rotation={view.rotation} alpha={view.alpha}>
+            <pixiGraphics draw={draw} />
+            {texture.width > 1 && <pixiSprite texture={texture} x={-half} y={-half} />}
+        </pixiContainer>
+    );
 }
 
 function ActorSprite({ view }: { view: ActorView }) {
-    const texture = useTexture(asset(spritePath(view)));
     const { actor } = view;
-    const isUnit = actor.kind === "unit";
+    if (actor.kind === "building" && actor.type !== null && isBuildingType(actor.type))
+        return <BuildingIcon view={view} type={actor.type} />;
+    // The population is an empty clip in the original (Fight.buildIsle): only its shots show
+    if (actor.kind !== "unit") return null;
+    return <ShipSprite view={view} />;
+}
+
+function ShipSprite({ view }: { view: ActorView }) {
+    const { actor } = view;
+    const texture = useTexture(asset(`ship/icon/ic_${actor.type ?? ""}.png`));
     // Ships take their owner's colour, and flash white when they shoot or are hit (Fight.initAssaults)
-    const tint = isUnit && !view.flash ? playerColor(actor.ownerId) : 0xffffff;
+    const tint = view.flash ? 0xffffff : playerColor(actor.ownerId);
     // Nothing until the texture is loaded: the placeholder is 1 pixel wide
     const scale = texture.width > 1 ? actor.size / texture.width : 0;
     return (
@@ -60,15 +97,23 @@ function ActorSprite({ view }: { view: ActorView }) {
     );
 }
 
-/** The island's land under the buildings, as the original's overlay grid (Fight.buildIsle) */
+/**
+ * The island's land under the buildings (Fight.buildIsle): mcIconesBatiments on its bare land frame, one a tile,
+ * each overlapping the previous by a pixel. The original sets an overlay blend on them, which the reference
+ * screenshots (Ruffle) do not show; they are drawn as those show them.
+ */
 function IslandTiles({ layout }: { layout: ReplayLayout }) {
+    const land = useTexture(asset("fight/land.png"));
     const draw = useCallback(
         (g: Graphics) => {
             g.clear();
-            for (const tile of layout.tiles) g.rect(tile.x + 1, tile.y + 1, TILE_PX - 2, TILE_PX - 2);
-            g.fill({ color: 0x000000, alpha: 0.25 });
+            if (land.width <= 1) return;
+            for (const tile of layout.tiles) {
+                g.rect(tile.x, tile.y, ICON_PX, ICON_PX).fill(ICON_BACKGROUND);
+                g.texture(land, 0xffffff, tile.x, tile.y);
+            }
         },
-        [layout],
+        [layout, land],
     );
     return <pixiGraphics draw={draw} />;
 }
@@ -113,7 +158,9 @@ function ReplayStage({
     t: number;
     onTick: (frames: number) => void;
 }) {
-    const background = useTexture(asset("background/fight.png"));
+    // The original fights over a snapshot of the screen (Fight.initScreen) with the island hidden: the race's
+    // background, mcBackground (mcBackground2, map_race1.png, is race 1's)
+    const background = useTexture(asset("background/map.png"));
     const timeline = useMemo(() => replayTimeline(fight, layout), [fight, layout]);
     const scene = replayScene(fight, layout, timeline, t);
     useTick((ticker) => {

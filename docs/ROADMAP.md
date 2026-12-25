@@ -255,13 +255,13 @@ The client screens then added the rest:
   under 300; and the **previous / next fleet** buttons of the fleet panel (`Map.selectNextFleet`), through the
   player's stationed fleets and travels from left to right. Both are built.
 - **War panel** ([`pan/War.hx`](../archive/client/jeu/src/inter/pan/War.hx)): the Activity tab shows a card per
-  news item, titled in the colour of the player it is about (`Cs.COLORS`, taken from the player id since players
-  have no stored colour), with the time and the text; an attack lists its air phase and ground phase and opens its
+  news item, titled in the colour of the player it is about (`Cs.COLOR_DANGREN`, which `Cs.initColors` puts in
+  place of `Cs.COLORS`; taken from the player id since players have no stored colour), with the time and the text; an attack lists its air phase and ground phase and opens its
   report.
 - **Fight replay** ([`Fight.hx`](../archive/client/jeu/src/inter/Fight.hx),
   [`Fight2.hx`](../archive/client/jeu/src/inter/Fight2.hx)), from the report, over
-  `client/public/assets/background/fight.png`: the island's tiles and buildings, defenders on the left, attackers
-  flying in from the right, every volley, Flowers and destruction of the history, then the attackers fly back. It
+  the race's background (`background/map.png`, as the original's snapshot of the screen): the island's
+  `mcIconesBatiments` tiles and buildings, defenders on the left, attackers flying in from the right, every volley, Flowers and destruction of the history, then the attackers fly back. It
   is a pure function of time, so it can be paused, stepped, skipped and sped up; the original's random delays and
   shakes are replaced by values that stay the same when seeking. The plasma trail effect is a plain trail.
 - **Settings** (`_ParamFlag`, [`Param.hx`](../archive/client/jeu/src/Param.hx)), opened by a button or Esc and kept

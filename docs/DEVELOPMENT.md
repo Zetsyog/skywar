@@ -62,7 +62,8 @@ The rules for naming, modules, types, game state, errors, logging, comments, tes
     module under `server/src/rules/`.
 
 3. Add the sprites: `client/public/assets/island/buildings/<type>.png` (island view, build menu and yard) and
-   `client/public/assets/building/<type>.png` (fight replay).
+   `client/public/assets/fight/building/<type>.png` (fight replay, copied from `mcIconesBatiments` by
+   `npm run original-assets -- fight`).
 
 Ships follow the same steps with `ShipType`, the table in `common/src/rules/ships.ts`, and the images
 in `client/public/assets/ship/square/` and `ship/icon/ic_<type>.png`.
