@@ -25,16 +25,17 @@ Tip: `http://localhost:5173/?screen=isle&island=0` opens an island directly.
 
 ### Commands
 
-| Command                   | What it does                                                                         |
-| ------------------------- | ------------------------------------------------------------------------------------ |
-| `npm run dev`             | Start the server (watch mode) and the client                                         |
-| `npm test`                | Unit, component and API tests with coverage (Vitest)                                 |
-| `npm run test:e2e`        | Browser tests of the whole game (Playwright, Chromium)                               |
-| `npm run check`           | Typecheck, lint and test (what CI runs)                                              |
-| `npm run format`          | Format with Prettier                                                                 |
-| `npm run original-client` | Build and open the archived Flash client in Ruffle ([docs](docs/ORIGINAL_CLIENT.md)) |
-| `npm run build`           | Build common, server (`server/dist`) and client (`client/dist`)                      |
-| `npm start`               | Run the built server in production mode                                              |
+| Command                   | What it does                                                                                    |
+| ------------------------- | ----------------------------------------------------------------------------------------------- |
+| `npm run dev`             | Start the server (watch mode) and the client                                                    |
+| `npm test`                | Unit, component and API tests with coverage (Vitest)                                            |
+| `npm run test:e2e`        | Browser tests of the whole game (Playwright, Chromium)                                          |
+| `npm run check`           | Typecheck, lint and test (what CI runs)                                                         |
+| `npm run format`          | Format with Prettier                                                                            |
+| `npm run original-client` | Build and open the archived Flash client in Ruffle ([docs](docs/ORIGINAL_CLIENT.md))            |
+| `npm run original-assets` | Export the original SWFs' art and fonts, and trace the client's assets ([docs](docs/ASSETS.md)) |
+| `npm run build`           | Build common, server (`server/dist`) and client (`client/dist`)                                 |
+| `npm start`               | Run the built server in production mode                                                         |
 
 ### Configuration
 
@@ -53,6 +54,7 @@ The client reads `VITE_API_URL` (default `/api/game/0`) and `VITE_DEBUG_ISLAND=1
 - [Roadmap](docs/ROADMAP.md): the todo list, and the gameplay features compared with the original sources
 - [Platform](docs/PLATFORM.md): the planned website, accounts, game modes, matchmaking and rewards
 - [Original client](docs/ORIGINAL_CLIENT.md): build and play the archived Flash client offline, for reference
+- [Assets](docs/ASSETS.md): where each picture and font of the client comes from, the original text styles and the layout rules
 
 ## Project layout
 
@@ -62,6 +64,7 @@ server/   @skywar/server: game state and rules, world generation, REST API
 client/   @skywar/client: React UI, Pixi rendering; static assets in client/public
 archive/  original Motion Twin sources (reference only)
 tools/    originalClient: builds and runs the archived Flash client (npm run original-client)
+          originalAssets: exports the original art and fonts, traces the client's assets (npm run original-assets)
 docs/     architecture, HTTP API, development guide, conventions, audit, roadmap
 ```
 

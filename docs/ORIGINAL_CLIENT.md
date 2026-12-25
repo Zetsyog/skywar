@@ -8,6 +8,8 @@ offline build.
 Only the game screen can be run this way. The archive has no code for the original website (`archive/web` holds
 images and some game-rule classes, but no templates, styles or server), so its pages cannot be served.
 
+To trace the client's pictures and fonts to the SWFs, see [ASSETS.md](ASSETS.md).
+
 ## Quick start
 
 ```sh
