@@ -70,6 +70,7 @@ function originOf(path: string): string {
         p.startsWith(repo) ? relative(repo, p) : relative(cache, p).replace(/^(svg|png)\//, "");
     const original = byHash.get(md5(path));
     if (original) return `${name(original)} (same bytes)`;
+    if (extname(path) === ".woff2") return "a font of the SWFs, converted by fonts.py";
     const image = extname(path) === ".png" ? tryDecode(path) : null;
     if (!image) return "NOT FOUND in the originals";
     let best: { d: number; path: string } | null = null;

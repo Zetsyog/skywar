@@ -537,7 +537,8 @@ body {
  * Verdana bold 10, text Verdana 10, the date right-aligned
  */
 .infoPanel .war-card {
-    --player: #666666;
+    --player: #ffffff;
+    --band: #666666;
 
     margin-bottom: 2px;
     padding: 0 0 4px;
@@ -554,17 +555,19 @@ body {
     align-items: baseline;
     margin-bottom: 2px;
     padding: 1px 2px;
-    background: color-mix(in srgb, var(--player) 55%, black);
-    color: white;
+    background: var(--band);
+    color: #ffffff;
 }
 
 .infoPanel .war-card h3 {
     margin: 0;
+    color: var(--player);
     font-size: 10px;
     font-weight: bold;
 }
 
 .infoPanel .war-card time {
+    color: #acae95;
     font-size: 10px;
 }
 
@@ -850,7 +853,7 @@ body {
     height: 23px;
     padding: 0;
     border: none;
-    background: url("../assets/ui/race0/panel/fleet/btn_continue_active.png") no-repeat;
+    background: url("../assets/ui/race0/panel/yellow_button.png") no-repeat;
     color: #000;
     font-family: var(--font-ui);
     font-size: 10px;
@@ -858,9 +861,10 @@ body {
     cursor: pointer;
 }
 
+/* the button's second frame, under the mouse and while pressed (Trick.makeButton) */
 .race0 .send-fleet-btn:hover:not(:disabled),
 .race0 .panel-btn:hover:not(:disabled) {
-    filter: brightness(1.15);
+    background-image: url("../assets/ui/race0/panel/yellow_button_over.png");
 }
 
 .race0 .send-fleet-btn:disabled,

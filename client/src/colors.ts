@@ -18,3 +18,17 @@ export function playerColor(playerId: number | null | undefined): number {
 export function cssColor(color: number): string {
     return `#${color.toString(16).padStart(6, "0")}`;
 }
+
+/**
+ * Flash's `Col.setColor(mc, color)` (mt.bumdum.Lib): each channel of the clip keeps its value and gains
+ * `color - 255`, clamped to 0–255.
+ * @returns the colour `base` takes under that tint
+ */
+export function tintColor(base: number, color: number): number {
+    let result = 0;
+    for (const shift of [16, 8, 0]) {
+        const channel = ((base >> shift) & 0xff) + ((color >> shift) & 0xff) - 255;
+        result |= Math.min(255, Math.max(0, channel)) << shift;
+    }
+    return result;
+}

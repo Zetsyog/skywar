@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from "react";
 import { constructionName, IslandNewsKind, type AttackSummary, type IslandNews, type PlayerInfo } from "@skywar/common";
-import { cssColor, playerColor } from "../colors.ts";
+import { cssColor, playerColor, tintColor } from "../colors.ts";
 import { useGame } from "../gameContext.ts";
 import { countTypes, playerName } from "../report.ts";
 import { FightReport } from "./FightReport.tsx";
@@ -135,14 +135,21 @@ export function newsDate(ms: number): string {
     return `${pad(date.getHours())}:${pad(date.getMinutes())} [${pad(date.getDate())}]`;
 }
 
+/** The grey band of slotAttack, before War.hx setTitleColor tints it */
+const BAND_GREY = 0x666666;
+
+/** @returns the attacker's colours: the band tinted with Col.setColor, the title in the colour itself */
+function cardColors(color: number): CSSProperties {
+    return { "--player": cssColor(color), "--band": cssColor(tintColor(BAND_GREY, color)) } as CSSProperties;
+}
+
 function Card({ news, onReport }: { news: IslandNews; onReport: (attack: AttackSummary) => void }) {
     const { gameInfo } = useGame();
     const { startTime, tickDuration, players } = gameInfo.attributes;
     const card = newsCard(news, players);
-    const color = card.playerId === null ? undefined : cssColor(playerColor(card.playerId));
     const { attack } = card;
     return (
-        <li className="war-card" style={color === undefined ? undefined : ({ "--player": color } as CSSProperties)}>
+        <li className="war-card" style={card.playerId === null ? undefined : cardColors(playerColor(card.playerId))}>
             <header>
                 <h3>{card.title}</h3>
                 <time>{newsDate(startTime + news.tick * tickDuration * 1000)}</time>
