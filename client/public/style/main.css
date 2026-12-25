@@ -1828,7 +1828,7 @@ body {
 }
 
 /*
-    Chat (archive/client/jeu/src/inter/mod/Chat.hx initSkin: columns at 150 and 650, lines at 36, 400 and 430)
+    Chat (archive/client/jeu/src/inter/mod/Chat.hx initSkin, initAvatars). Every position is in screen pixels.
 */
 #chat-screen {
     background: url("../assets/background/map.png") center / cover;
@@ -1836,28 +1836,31 @@ body {
     font-size: 10px;
 }
 
-#chat-screen::before,
-#chat-screen::after {
+/*
+    Module.hx mcLiner: lines 2 px wide in #aaaaaa at x 150 and 650 and at y 36, 400 and 430, over a #660000
+    band from 400 to 430, all blended in overlay with a 6 px glow of the same grey
+*/
+#chat-screen::before {
     content: "";
     position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 0;
-    border-left: 2px solid #ffffffcc;
+    inset: 0;
+    background:
+        linear-gradient(#aaaaaa, #aaaaaa) 149px 0 / 2px 100% no-repeat,
+        linear-gradient(#aaaaaa, #aaaaaa) 649px 0 / 2px 100% no-repeat,
+        linear-gradient(#aaaaaa, #aaaaaa) 149px 35px / 502px 2px no-repeat,
+        linear-gradient(#aaaaaa, #aaaaaa) 149px 399px / 502px 2px no-repeat,
+        linear-gradient(#aaaaaa, #aaaaaa) 149px 429px / 502px 2px no-repeat,
+        linear-gradient(#660000, #660000) 150px 400px / 500px 30px no-repeat;
+    filter: drop-shadow(0 0 3px #aaaaaa);
+    mix-blend-mode: overlay;
+    pointer-events: none;
 }
 
-#chat-screen::before {
-    left: 149px;
-}
-
-#chat-screen::after {
-    left: 649px;
-}
-
+/* a player: mcAvatarInterface (frame, frags and speech bubble, in overlay) and the name of mcAvatarCadre */
 #chat-screen .chat-player {
     position: absolute;
-    display: flex;
-    gap: 4px;
+    width: 127px;
+    height: 104px;
 }
 
 #chat-screen .chat-player.left {
@@ -1866,118 +1869,137 @@ body {
 
 #chat-screen .chat-player.right {
     left: 655px;
-    flex-direction: row-reverse;
 }
 
-#chat-screen .chat-avatar {
-    position: relative;
-    box-sizing: border-box;
-    width: 102px;
-    height: 102px;
-    border: 2px solid #ffffffcc;
-}
-
-#chat-screen .chat-frags {
-    box-sizing: border-box;
-    width: 22px;
-    height: 102px;
-    border: 2px solid #ffffffcc;
-    writing-mode: vertical-lr;
-    text-align: center;
-    font-weight: bold;
-}
-
-#chat-screen .chat-name {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 6px;
-    text-align: center;
-    /* mcAvatarCadre: Verdana bold 10 */
-    font-weight: bold;
-    font-size: 10px;
-}
-
-#chat-screen .chat-player.gone {
-    filter: grayscale(1);
-    opacity: 0.5;
-}
-
-/* the speech bubble: white when the player reads the next messages */
+#chat-screen .chat-frame,
+#chat-screen .chat-frags,
 #chat-screen .chat-talk {
     position: absolute;
-    top: 3px;
-    width: 18px;
-    height: 18px;
+    mix-blend-mode: overlay;
+}
+
+#chat-screen .chat-frame {
+    top: 0;
+    width: 104px;
+    height: 104px;
+    background: url("../assets/ui/chat/avatar_frame.png");
+}
+
+/* frame n + 1 of the strip shows n skulls */
+#chat-screen .chat-frags {
+    top: 0;
+    width: 21px;
+    height: 104px;
+    background: url("../assets/ui/chat/frags.png");
+}
+
+/* frame 1: the player reads the next messages; frame 2: crossed out */
+#chat-screen .chat-talk {
+    top: 4.5px;
+    width: 19px;
+    height: 19px;
     padding: 0;
-    border: 1px solid #ffffff;
-    border-radius: 2px;
-    background: #ffffff55
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 3h12v7H7l-3 3v-3H2z' fill='%23333'/%3E%3C/svg%3E")
-        center / 14px no-repeat;
-    cursor: pointer;
-    opacity: 0.45;
-}
-
-#chat-screen .chat-player.left .chat-talk {
-    right: 3px;
-}
-
-#chat-screen .chat-player.right .chat-talk {
-    left: 3px;
+    border: none;
+    background: url("../assets/ui/chat/talk.png") -19px 0;
 }
 
 #chat-screen .chat-talk.on {
-    background-color: #ffffff;
-    opacity: 1;
+    background-position: 0 0;
 }
 
-#chat-screen .chat-talk:disabled {
-    cursor: default;
-    opacity: 0.3;
+#chat-screen .chat-player.left .chat-frame {
+    left: 0;
 }
 
+#chat-screen .chat-player.left .chat-frags {
+    left: 106px;
+}
+
+#chat-screen .chat-player.left .chat-talk {
+    left: 81.5px;
+}
+
+/* the right column is drawn mirrored (_xscale -1) */
+#chat-screen .chat-player.right .chat-frame {
+    left: 23px;
+}
+
+#chat-screen .chat-player.right .chat-frags {
+    left: 0;
+    transform: scaleX(-1);
+}
+
+#chat-screen .chat-player.right .chat-talk {
+    left: 26.5px;
+    transform: scaleX(-1);
+}
+
+/* mcAvatarCadre field: Verdana bold 10, centred, glyphs at (2.3, 84.45) of the frame, 93.4 wide */
+#chat-screen .chat-name {
+    position: absolute;
+    top: 86.45px;
+    width: 93.4px;
+    font-weight: bold;
+    line-height: normal;
+    text-align: center;
+}
+
+#chat-screen .chat-player.left .chat-name {
+    left: 4.3px;
+}
+
+#chat-screen .chat-player.right .chat-name {
+    left: 27.3px;
+}
+
+/* mcChatField: Verdana 10 #8fc083, glyphs at (155, 40), 500 wide, the box down to the 400 line */
 #chat-screen .chat-log {
     position: absolute;
-    left: 151px;
-    width: 494px;
-    top: 36px;
-    height: 360px;
+    left: 153px;
+    top: 38px;
+    box-sizing: border-box;
+    width: 500px;
+    height: 364px;
     margin: 0;
-    padding: 2px 3px;
+    padding: 2px;
     overflow-y: auto;
-    border-top: 2px solid #ffffffcc;
     list-style: none;
-    line-height: 1.55;
+    color: #8fc083;
+    line-height: normal;
     user-select: text;
-    scrollbar-width: thin;
+    scrollbar-width: none;
 }
 
+#chat-screen .chat-log::-webkit-scrollbar {
+    display: none;
+}
+
+/* the input field: glyphs at (156, 408), in #ff4444 */
 #chat-screen .chat-input {
     position: absolute;
-    left: 151px;
-    width: 498px;
-    top: 398px;
-    height: 32px;
-    border-top: 2px solid #ffffffcc;
-    border-bottom: 2px solid #ffffffcc;
-    background: #660000;
+    left: 154px;
+    top: 406px;
+    width: 494px;
+    height: 18px;
 }
 
 #chat-screen .chat-input input {
     box-sizing: border-box;
     width: 100%;
     height: 100%;
-    padding: 0 6px;
+    padding: 2px;
     border: none;
     outline: none;
     background: transparent;
     color: #ff4444;
     font: inherit;
+    line-height: normal;
+    vertical-align: top;
 }
 
 #chat-screen .chat-input input::placeholder {
     color: #ff4444;
+    opacity: 1;
 }
 
 /* a message the player has not seen (Inter.hx checkChatWarning) */

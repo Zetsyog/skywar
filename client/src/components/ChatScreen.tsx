@@ -10,6 +10,18 @@ import { ApiError, remote } from "../remote.ts";
 /** Colour of the time of a message, per race (Chat.hx display) */
 const TIME_COLORS: Readonly<Record<Race, string>> = { [Race.RACE0]: "#C07700", [Race.RACE1]: "#00CCDD" };
 
+/** Width of a frame of the frag strip (mcAvatarInterface frag), in pixels */
+const FRAG_PX = 21;
+
+/** The strip has 27 frames: none to 26 skulls */
+const MAX_FRAGS_SHOWN = 26;
+
+/** @returns the colour with 50 added to each channel, as Chat.hx grey does to a player who left */
+function lighten(color: number): number {
+    const channel = (shift: number) => Math.min(255, ((color >> shift) & 0xff) + 50) << shift;
+    return channel(16) | channel(8) | channel(0);
+}
+
 /** A scroll this close to the bottom counts as at the bottom, in pixels */
 const BOTTOM_SLACK = 8;
 
@@ -41,24 +53,31 @@ function PlayerFrame({
     return (
         <div
             className={`chat-player ${side}${gone ? " gone" : ""}`}
-            style={{ top: 18 + Math.floor(player.id / 2) * 106, color: cssColor(playerColor(player.id)) }}
+            style={{ top: 18 + Math.floor(player.id / 2) * 106 }}
         >
-            <div className="chat-avatar">
-                <button
-                    className={"chat-talk" + (talking ? " on" : "")}
-                    aria-label={`Write to ${player.name}`}
-                    aria-pressed={talking}
-                    disabled={isSelf}
-                    {...hint}
-                    onClick={(e) => {
-                        onToggle(e.ctrlKey || e.metaKey);
-                    }}
-                />
-                <span className="chat-name">{player.name}</span>
-            </div>
-            <div className="chat-frags" aria-label={`${player.frags.toString()} frag(s)`}>
-                {"I".repeat(player.frags)}
-            </div>
+            <div className="chat-frame" />
+            <div
+                className="chat-frags"
+                role="img"
+                aria-label={`${player.frags.toString()} frag(s)`}
+                style={{ backgroundPositionX: -FRAG_PX * Math.min(player.frags, MAX_FRAGS_SHOWN) }}
+            />
+            <button
+                className={"chat-talk" + (talking ? " on" : "")}
+                aria-label={`Write to ${player.name}`}
+                aria-pressed={talking}
+                disabled={isSelf}
+                {...hint}
+                onClick={(e) => {
+                    onToggle(e.ctrlKey || e.metaKey);
+                }}
+            />
+            <span
+                className="chat-name"
+                style={{ color: cssColor(gone ? lighten(playerColor(player.id)) : playerColor(player.id)) }}
+            >
+                {player.name}
+            </span>
         </div>
     );
 }
