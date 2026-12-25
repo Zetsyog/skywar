@@ -118,10 +118,9 @@ describe("IslandInfoPanel", () => {
         );
     });
 
-    it("closes the building selector when another tab is chosen", async () => {
-        const { onBuildingSelected } = renderPanel({ showBuildingSelector: true });
-        await userEvent.click(screen.getByRole("img", { name: "Ships" }));
-        expect(onBuildingSelected).toHaveBeenCalledWith(null);
+    it("hides the tabs in the build menu, as the original's build skin has none (Board.setSkin)", () => {
+        renderPanel({ showBuildingSelector: true });
+        expect(screen.queryByRole("img", { name: "Ships" })).not.toBeInTheDocument();
     });
 
     it("shows a building's details in place of the tabs and their content", () => {

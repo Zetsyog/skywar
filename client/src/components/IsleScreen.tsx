@@ -380,8 +380,11 @@ export function IsleScreen({ islandId }: { islandId: number }) {
                 }}
             />
             <IslandLinks islandId={islandId} />
-            {/* closes the building details on a click outside them, as the original mcBackBut (Inter.attachBackBut) */}
-            {selectedBuilding && <div className="back-button" onClick={closeSelection} />}
+            {/*
+                closes the building details or the build menu on a click outside them, as the original mcBackBut
+                (Inter.attachBackBut, from pan/Building.hx and pan/ConstructBuilding.hx)
+            */}
+            {selection && <div className="back-button" onClick={closeSelection} />}
             <IslandInfoPanel
                 islandInfo={islandInfo}
                 showBuildingSelector={selection?.kind === "tile"}

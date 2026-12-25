@@ -316,11 +316,6 @@ export function IslandInfoPanel({
     const [currentPanel, setCurrentPanel] = useState<Panel>("queue");
     const [shipCount, setShipCount] = useState(1);
 
-    function changePanel(panel: Panel) {
-        if (showBuildingSelector) onBuildingSelected(null);
-        setCurrentPanel(panel);
-    }
-
     const available = islandInfo.attributes.availableConstructions;
 
     let panel: ReactElement;
@@ -374,13 +369,23 @@ export function IslandInfoPanel({
             label={label}
             active={currentPanel === value}
             onSelect={() => {
-                changePanel(value);
+                setCurrentPanel(value);
             }}
         />
     );
 
     return (
-        <div className={buildingDetail ? "infoPanel building-detail" : "infoPanel"} id="island-info-panel">
+        // The original's skins (Board.setSkin): 2 for a building's details, 1 for the build menu, which has no tabs
+        <div
+            className={
+                buildingDetail
+                    ? "infoPanel building-detail"
+                    : showBuildingSelector
+                      ? "infoPanel build-menu"
+                      : "infoPanel"
+            }
+            id="island-info-panel"
+        >
             <h1 className="isle-title">{islandInfo.attributes.name}</h1>
             <ul className="resources">
                 <PopulationCounter islandInfo={islandInfo} />
@@ -390,11 +395,13 @@ export function IslandInfoPanel({
             </ul>
             {buildingDetail ?? (
                 <>
-                    <ul className="nav-panel">
-                        {tab("activity", "activity", "yard_activity.png", "Activity")}
-                        {tab("ship", "ship", "yard_ship.png", "Ships")}
-                        {tab("yard", "queue", "yard_building.png", "Yard")}
-                    </ul>
+                    {!showBuildingSelector && (
+                        <ul className="nav-panel">
+                            {tab("activity", "activity", "yard_activity.png", "Activity")}
+                            {tab("ship", "ship", "yard_ship.png", "Ships")}
+                            {tab("yard", "queue", "yard_building.png", "Yard")}
+                        </ul>
+                    )}
                     <div className="yard-content">{panel}</div>
                 </>
             )}

@@ -285,63 +285,96 @@ body {
 /*
     Info Panel
 */
+/*
+ * The board (inter/Board.hx): mcPanel at (557, 2). Its parts are placed as in the symbol, a text field's glyphs
+ * 2 px inside its box (the Flash gutter), with the font's own line height.
+ */
 .infoPanel {
     width: 243px;
     height: 498px;
     position: absolute;
     z-index: 20;
-    top: 1px;
+    top: 2px;
     left: 557px;
     background: url("../assets/ui/race0/panel/island.png") no-repeat center;
 }
 
 /* Isle title: mcPanel, Georgia bold 18 */
 .infoPanel .isle-title {
+    position: absolute;
+    top: 14.8px;
+    left: 17.75px;
+    width: 210px;
+    margin: 0;
     font-family: var(--font-title);
     text-transform: uppercase;
     font-size: 18px;
     font-weight: bold;
+    line-height: normal;
     color: #000020;
     text-align: center;
-    padding-top: 12px;
-    margin: 0;
-    height: 22px;
+    white-space: nowrap;
 }
 
 /* Isle description */
 .infoPanel .resources {
     list-style-type: none;
     margin: 0;
-    padding: 2px 0 0 18px;
+    padding: 0;
 }
 
 /* mcPanel: Verdana bold 12, centred on the four counters */
 .infoPanel .resources li {
-    display: inline-block;
+    position: absolute;
+    top: 42.85px;
     font-family: var(--font-ui);
     font-size: 12px;
     font-weight: bold;
+    line-height: normal;
     color: #492518;
     text-align: center;
-    width: 25px;
-    height: 18px;
-    margin: 5px 5px 0 22px;
+}
+
+/* fieldPeople, fieldFood, fieldAtt, fieldDef */
+.infoPanel .resources #population {
+    left: 43.45px;
+    width: 21.7px;
+}
+
+.infoPanel .resources #food {
+    left: 93.9px;
+    width: 21.75px;
+}
+
+.infoPanel .resources #attack {
+    left: 145.25px;
+    width: 22.25px;
+}
+
+.infoPanel .resources #defense {
+    left: 195.45px;
+    width: 23.85px;
 }
 
 /* Yard navigation */
+/* the tabs, mcSignet centred on (36 + 57 i, 98): Flash puts their bitmaps on whole pixels */
 .infoPanel .nav-panel {
+    position: absolute;
+    top: 79px;
+    left: 8px;
+    display: flex;
     list-style-type: none;
-    margin: 12px 0 0 0;
-    padding: 2px 0 0 8px;
-    height: 39px;
+    margin: 0;
+    padding: 0;
 }
 
 .infoPanel .nav-panel li {
-    display: inline-block;
-    text-align: center;
     width: 57px;
-    height: 100%;
-    margin: 0 0 0 0;
+    height: 39px;
+}
+
+.infoPanel .nav-panel li img {
+    display: block;
 }
 
 .infoPanel .nav-panel li.active {
@@ -349,25 +382,67 @@ body {
 }
 
 /* Yard content */
+/* The slider of the tabs (Panel.genSlider): from Board.TAB_LINE to the panel's height, 466 */
 .infoPanel .yard-content {
+    position: absolute;
+    top: 121px;
+    left: 0;
     box-sizing: border-box;
+    width: 235px;
+    height: 345px;
     margin: 0;
-    width: 242px;
-    height: 350px;
-    overflow: auto;
-    padding: 4px 0 4px 12px;
+    overflow-y: scroll;
+    overflow-x: hidden;
 }
 
-.infoPanel .shipyard {
-    display: flexbox;
-    height: 100%;
-    width: 100%;
+/*
+ * The panels' scroll bar (Panel.initScrollBar, base.swf mcScrollBg and mcScrollBar): a 13 px track at x 222,
+ * always shown, and a 10 px bar 2 px inside it
+ */
+.infoPanel ::-webkit-scrollbar {
+    width: 13px;
+}
+
+.infoPanel ::-webkit-scrollbar-button {
+    display: none;
+}
+
+.infoPanel ::-webkit-scrollbar-track {
+    background: #262a23;
+    box-shadow: inset 0 0 0 1px #3f4335;
+}
+
+.infoPanel ::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-right-width: 1px;
+    background: #898d6b content-box;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+    .infoPanel * {
+        scrollbar-color: #898d6b #262a23;
+    }
+}
+
+/* Panel.displaySlots: slotBld, 104×92, two a row at x 11 and 116, 92 px apart */
+.infoPanel .shipyard,
+.infoPanel .buildingyard {
+    display: grid;
+    grid-template-columns: 104px 104px;
+    grid-auto-rows: 92px;
+    column-gap: 1px;
+    padding-left: 11px;
+}
+
+/* the build menu (ConstructBuilding.hx, skin 1) has no tabs: its slider starts at 80 */
+.infoPanel.build-menu .yard-content {
+    top: 80px;
+    height: 386px;
 }
 
 .construction-order {
-    display: inline-block;
     position: relative;
-    width: 113px;
+    width: 104px;
     height: 92px;
     cursor: pointer;
 }
@@ -420,51 +495,66 @@ body {
     height: 76px;
 }
 
+/*
+ * Panel.displaySlotCost: mcCapsule (44×20) centred on (83, 17), then 18 px lower each, its number's glyphs at
+ * (83.25, 12.25), Trebuchet bold 10, left-aligned
+ */
 .construction-order .cost {
-    display: inline-block;
     position: absolute;
+    top: 7px;
+    left: 62px;
     margin: 0;
     padding: 0;
-    top: 15px;
-    left: 64px;
-    width: 44px;
-    text-align: center;
     font-family: var(--font-digits);
     font-size: 10px;
     font-weight: bold;
+    line-height: normal;
     color: #37392d;
     list-style-type: none;
 }
 
 .construction-order .cost li {
-    text-align: right;
+    position: relative;
+    width: 44px;
     height: 18px;
 }
 
+.construction-order .cost li::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 -2px;
+}
+
 .construction-order .cost li span {
-    display: inline-block;
-    padding-top: 4px;
-    padding-right: 8px;
+    position: absolute;
+    top: 5.25px;
+    left: 21.25px;
 }
 
-.construction-order .cost .material {
-    background: url("../assets/ui/race0/panel/capsule_materiau.png") no-repeat center;
+.construction-order .cost .material::before {
+    background: url("../assets/ui/race0/panel/capsule_materiau.png") no-repeat;
 }
 
-.construction-order .cost .ether {
-    background: url("../assets/ui/race0/panel/capsule_ether.png") no-repeat center;
+.construction-order .cost .ether::before {
+    background: url("../assets/ui/race0/panel/capsule_ether.png") no-repeat;
 }
 
-.construction-order .cost .population {
-    background: url("../assets/ui/race0/panel/capsule_bonom.png") no-repeat center;
+.construction-order .cost .population::before {
+    background: url("../assets/ui/race0/panel/capsule_bonom.png") no-repeat;
 }
 
 /* Yard */
+/*
+ * slotConstruct (Yard.hx): 55 px apart at x 2. The frame at (10, 0), the picture at half size at (19, 8), the
+ * bar at (67, 26) over the same bitmap at 30 % (bar2), the cross button centred on (207, 12), the time at
+ * (95, 27), centred on x 140 for the item being built
+ */
 .infoPanel .yard .construct {
     position: relative;
-    display: inline-block;
-    width: 223px;
+    display: block;
+    width: 218px;
     height: 55px;
+    margin-left: 2px;
     cursor: grab;
 }
 
@@ -472,52 +562,65 @@ body {
     color: #ffb347;
 }
 
+/* where the first item says how its construction goes (mcText at (66, 4)) */
 .infoPanel .yard .construct .name {
     position: absolute;
     top: 6px;
-    left: 60px;
-    color: white;
+    left: 68px;
+    color: #ffffff;
     font-family: var(--font-ui);
-    font-size: 11px;
+    font-size: 10px;
+    line-height: normal;
+    white-space: nowrap;
 }
 
-/* fills the dark capsule of cadre_chantier.png, as in the original yard (screenshot 06) */
 .infoPanel .yard .construct .progress-bar {
     position: absolute;
-    box-sizing: border-box;
-    top: 24px;
-    left: 55px;
-    width: 156px;
+    top: 26px;
+    left: 67px;
+    width: 124px;
     height: 18px;
     overflow: hidden;
-    border-radius: 4px;
+}
+
+.infoPanel .yard .construct .progress-bar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url("../assets/ui/race0/panel/yard_bar.png") no-repeat;
+    filter: brightness(0.3);
 }
 
 .infoPanel .yard .construct .progress {
+    position: relative;
     height: 100%;
-    background: linear-gradient(#e08a6c, #c2603f);
+    background: url("../assets/ui/race0/panel/yard_bar.png") no-repeat 0 0 / 124px 18px;
 }
 
 .infoPanel .yard .construct .cancel {
     position: absolute;
-    top: 6px;
-    right: 6px;
-    width: 14px;
-    height: 14px;
+    top: 3px;
+    left: 198px;
+    width: 18px;
+    height: 18px;
     border: none;
     padding: 0;
     cursor: pointer;
-    background: url("../assets/ui/race0/panel/bt_close_up.png") no-repeat center / contain;
+    background: url("../assets/ui/race0/panel/bt_close_up.png") no-repeat;
 }
 
 .infoPanel .yard .construct .cancel:hover {
     background-image: url("../assets/ui/race0/panel/bt_close_over.png");
 }
 
+.infoPanel .yard .construct .cancel:active {
+    background-image: url("../assets/ui/race0/panel/bt_close_down.png");
+}
+
 /* Ship count, news */
 .infoPanel .ship-count {
     display: block;
-    margin: 4px 0;
+    margin: 4px 0 4px 11px;
     font-family: var(--font-ui);
     font-size: 11px;
     color: #e8dcb5;
@@ -530,47 +633,50 @@ body {
 /* War panel: the island news, one card each (archive/client/jeu/src/inter/pan/War.hx) */
 .infoPanel .war-panel,
 .infoPanel .news-empty {
-    margin: 4px 0;
-    padding: 0 8px 0 0;
+    margin: 0;
+    padding: 0 0 0 12px;
     list-style-type: none;
     font-family: var(--font-ui);
     font-size: 11px;
     color: #e8dcb5;
 }
 
+/* slotAttack: 209 px at x 12, 2 px apart (War.hx) */
 .infoPanel .war-panel {
-    box-sizing: border-box;
-    width: 222px;
-    max-height: 340px;
-    overflow-y: auto;
-    scrollbar-width: thin;
+    width: 209px;
 }
 
 /*
  * slotAttack (screenshot 02): a band in the player's colour over a dark body, in a 2 px frame. Title
  * Verdana bold 10, text Verdana 10, the date right-aligned
  */
+/*
+ * The fields of slotAttack: the title's glyphs at (4.4, 3.8), the date's right edge at 203.55, the text's at
+ * (4.4, 21.4), Verdana 10 with 2 px of leading (14.15 px a line). The card is the text's height + 31.
+ */
 .infoPanel .war-card {
     --player: #ffffff;
     --band: #666666;
 
     margin-bottom: 2px;
-    padding: 0 0 4px;
+    padding: 1.4px 2.4px 6.6px;
     border: 2px solid #898d6b;
     background: #2e332a;
     color: #ffffff;
     font-size: 10px;
-    line-height: 14px;
+    line-height: 14.15px;
 }
 
 .infoPanel .war-card header {
     display: flex;
     justify-content: space-between;
-    align-items: baseline;
-    margin-bottom: 2px;
-    padding: 1px 2px;
+    box-sizing: border-box;
+    height: 17px;
+    margin: -1.4px -2.4px 1.4px;
+    padding: 1.8px 3.45px 0 2.4px;
     background: var(--band);
     color: #ffffff;
+    line-height: normal;
 }
 
 .infoPanel .war-card h3 {
@@ -587,7 +693,7 @@ body {
 
 .infoPanel .war-card h4 {
     margin: 0;
-    padding: 0 2px;
+    padding: 0;
     font-size: 10px;
     font-weight: normal;
     color: #acae95;
@@ -595,7 +701,7 @@ body {
 
 .infoPanel .war-card p {
     margin: 0;
-    padding: 0 4px;
+    padding: 0;
 }
 
 .infoPanel .war-card .report-btn {
@@ -610,51 +716,55 @@ body {
 
 /* Building details */
 /*
-    The original's skin 2 (archive/client/jeu/src/inter/pan/Building.hx, screenshot 12): the arched frame in
-    place of the tabs, the building's illustration clipped to its window, then the texts. Positions are in
-    pixels of the reference screenshot.
+    The original's skin 2 (archive/client/jeu/src/inter/pan/Building.hx, mcPanel frame 3), in board coordinates:
+    the picture loaded at (20.55, 89.3) behind the arch mask, then Panel.genText at (20, 244), 200 px wide
 */
+#island-info-panel.building-detail {
+    background-image: url("../assets/ui/race0/panel/building.png");
+}
+
+#island-info-panel.build-menu {
+    background-image: url("../assets/ui/race0/panel/build.png");
+}
+
 #island-info-panel.building-detail .building-panel {
     position: absolute;
-    top: 84px;
-    left: 10px;
-    width: 233px;
-    height: 398px;
-    background: url("../assets/ui/race0/panel/527.png") no-repeat;
+    inset: 0;
     color: #898d6b;
     font-family: var(--font-ui);
     font-size: 10px;
-    line-height: 15px;
+    line-height: 14.15px;
 }
 
-/* the mask of the original: a round arch over a V, which the 260×160 picture fills */
+/* the mask of mcPanel frame 3 (shape 20 at (123.6, 169.3)) */
 .building-panel .artwork {
     position: absolute;
-    inset: 0 0 auto;
-    height: 166px;
-    clip-path: path("M 36 84 A 77.5 77.5 0 0 1 191 84 L 215.5 106 L 215.5 113.5 L 113.5 165 L 11.5 113.5 L 11.5 106 Z");
+    inset: 0;
+    clip-path: path(
+        "M124.3 89.6 L125.35 89.65 Q156.4 90.25 178.6 112.4 201.05 134.9 201.4 166.5 L221.9 183.05 223.25 184.3 Q227.3 188.85 225.6 197.1 L123.6 249.05 21.6 197.1 Q19.9 188.85 24 184.3 L25.3 183.05 45.8 166.5 Q46.15 134.9 68.6 112.4 90.8 90.25 121.85 89.65 L122.9 89.6 124.3 89.6"
+    );
 }
 
 .building-panel .artwork img {
     position: absolute;
-    top: 5px;
-    left: -17px;
+    top: 89px;
+    left: 21px;
 }
 
-/* 20px from each side of the board, as Panel.genText, less the 2px gutter of a Flash text field */
+/* the glyphs 2 px inside the field; a line is the font's height and 2 px of leading, half of it above */
 .building-panel .texts {
     position: absolute;
-    top: 165px;
-    left: 12px;
-    width: 199px;
+    top: 245px;
+    left: 22px;
+    width: 196px;
 }
 
 /* Building.hx: the name in <font size='20'><b>, the description in <b>, the flavour text in <i> */
 .building-panel h2 {
-    margin: 0 0 4px;
+    margin: 0;
     font-size: 20px;
     font-weight: bold;
-    line-height: 24px;
+    line-height: 26.3px;
     text-align: center;
 }
 
@@ -672,12 +782,13 @@ body {
     font-style: italic;
 }
 
+/* genButton: the button centred 12 px below the field, which is the text and 8 px */
 .building-panel .actions {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     gap: 4px;
-    margin-top: 8px;
+    margin-top: 5.5px;
 }
 
 .building-panel .confirm {
@@ -688,7 +799,7 @@ body {
     text-transform: uppercase;
 }
 
-/* catches a click outside the building details to close them, as the original's invisible mcBackBut */
+/* catches a click outside the building details or the build menu to close them, as the original's invisible mcBackBut */
 .back-button {
     position: absolute;
     inset: 0;
@@ -697,28 +808,37 @@ body {
 
 .infoPanel .yard .construct .bg {
     position: absolute;
+    top: 0;
+    left: 10px;
 }
 
-/* fills the square slot of cadre_chantier.png, at half the size of the build menu picture */
 .infoPanel .yard .construct .icon {
     top: 8px;
-    left: 9px;
+    left: 19px;
     transform: scale(0.5);
     transform-origin: 0 0;
 }
 
+/* mcField, Verdana 10 white with a dark glow (Filt.glow(mc.time, 2, 4, 0x060606)) */
 .infoPanel .yard .time-left {
     position: absolute;
     z-index: 1;
-    top: 25px;
-    left: 55px;
-    width: 156px;
-    color: white;
+    top: 29px;
+    left: 97px;
+    color: #ffffff;
     font-family: var(--font-ui);
     font-size: 10px;
-    line-height: 14px;
-    text-align: center;
+    line-height: normal;
+    white-space: nowrap;
+    text-shadow:
+        0 0 2px #060606,
+        0 0 2px #060606;
     pointer-events: none;
+}
+
+.infoPanel .yard .construct:first-child .time-left {
+    left: 140.5px;
+    transform: translateX(-50%);
 }
 
 /*
@@ -860,12 +980,15 @@ body {
     gap: 3px;
 }
 
-/* the yellow button of the original panels (Panel.genButton, mcYellowButton) */
+/* the yellow button of the original panels (Panel.genButton, mcYellowButton): 110×23, the label's line 4.8 px
+   below the top */
 .race0 .send-fleet-btn,
 .race0 .panel-btn {
+    box-sizing: border-box;
     width: 110px;
     height: 23px;
-    padding: 0;
+    padding: 4.8px 0 6.05px;
+    line-height: normal;
     border: none;
     background: url("../assets/ui/race0/panel/yellow_button.png") no-repeat;
     color: #000;
