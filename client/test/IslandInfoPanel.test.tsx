@@ -93,11 +93,30 @@ describe("IslandInfoPanel", () => {
         expect(onBuildingSelected).toHaveBeenCalledWith(BuildingType.WEAVER);
     });
 
-    it("greys out the buildings that cannot stand on the selected tile", () => {
+    it("leaves out the buildings that cannot stand on the selected tile", () => {
         renderPanel({ showBuildingSelector: true, selectedTile: Tile.ETHER });
-        const button = (type: string) => screen.getByRole("img", { name: type }).closest(".construction-order");
-        expect(button(BuildingType.WEAVER)).toHaveClass("unavailable");
-        expect(button(BuildingType.PUMP)).not.toHaveClass("unavailable");
+        expect(screen.queryByRole("img", { name: BuildingType.WEAVER })).not.toBeInTheDocument();
+        expect(screen.getByRole("img", { name: BuildingType.PUMP })).toBeInTheDocument();
+    });
+
+    it("leaves out the constructions whose requirements are unmet, but shows those short of resources", () => {
+        const locked = islandInfo({
+            availableConstructions: [
+                { ...order(BuildingType.WEAVER, 120), lacks: [{ kind: "building", building: BuildingType.SCHOOL }] },
+                { ...order(BuildingType.FIELD, 15), lacks: [{ kind: "unique" }] },
+                {
+                    ...order(BuildingType.PUMP, 60),
+                    lacks: [{ kind: "resources", missing: { material: 20, ether: 0, population: 0 } }],
+                },
+            ],
+        });
+        renderPanel({ islandInfo: locked, showBuildingSelector: true });
+        expect(screen.queryByRole("img", { name: BuildingType.WEAVER })).not.toBeInTheDocument();
+        expect(screen.queryByRole("img", { name: BuildingType.FIELD })).not.toBeInTheDocument();
+        expect(screen.getByRole("img", { name: BuildingType.PUMP }).closest(".construction-order")).toHaveAttribute(
+            "aria-disabled",
+            "true",
+        );
     });
 
     it("closes the building selector when another tab is chosen", async () => {
@@ -133,7 +152,7 @@ describe("IslandInfoPanel", () => {
         renderPanel({ islandInfo: queued });
         expect(screen.getByRole("img", { name: BuildingType.WEAVER })).toHaveAttribute(
             "src",
-            expect.stringMatching(/assets\/building\/weaver\.png$/),
+            expect.stringMatching(/assets\/island\/buildings\/weaver\.png$/),
         );
         expect(screen.getByRole("img", { name: ShipType.APICOPTER })).toHaveAttribute(
             "src",

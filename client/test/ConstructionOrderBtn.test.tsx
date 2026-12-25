@@ -17,7 +17,7 @@ describe("ConstructionOrderBtn", () => {
     it("names the construction and says what it does in its hint", async () => {
         const { container } = render(
             <HintLayer>
-                <ConstructionOrderBtn img="university.png" order={order} onSelect={vi.fn()} />
+                <ConstructionOrderBtn order={order} onSelect={vi.fn()} />
             </HintLayer>,
         );
         await userEvent.hover(container.querySelector(".construction-order")!);
@@ -27,14 +27,17 @@ describe("ConstructionOrderBtn", () => {
     });
 
     it("shows the construction and its non-zero costs", () => {
-        render(<ConstructionOrderBtn img="university.png" order={order} onSelect={vi.fn()} />);
-        expect(screen.getByRole("img", { name: "university" })).toHaveAttribute("src", "university.png");
+        render(<ConstructionOrderBtn order={order} onSelect={vi.fn()} />);
+        expect(screen.getByRole("img", { name: "university" })).toHaveAttribute(
+            "src",
+            expect.stringMatching(/assets\/island\/buildings\/university\.png$/),
+        );
         expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["200", "80"]);
     });
 
     it("selects the order when clicked", async () => {
         const onSelect = vi.fn();
-        render(<ConstructionOrderBtn img="university.png" order={order} onSelect={onSelect} />);
+        render(<ConstructionOrderBtn order={order} onSelect={onSelect} />);
         await userEvent.click(screen.getByRole("img", { name: "university" }));
         expect(onSelect).toHaveBeenCalledWith(order);
     });
@@ -50,41 +53,28 @@ describe("ConstructionOrderBtn when it cannot be ordered", () => {
         ],
     };
 
-    it("is greyed out and says why in its hint", async () => {
+    it("is drawn as the others, and says why in its hint", async () => {
         const { container } = render(
             <HintLayer>
-                <ConstructionOrderBtn
-                    img="university.png"
-                    order={locked}
-                    extraReasons={["Too far"]}
-                    onSelect={vi.fn()}
-                />
+                <ConstructionOrderBtn order={locked} onSelect={vi.fn()} />
             </HintLayer>,
         );
         const button = container.querySelector(".construction-order")!;
-        expect(button).toHaveClass("unavailable");
         expect(button).toHaveAttribute("aria-disabled", "true");
+        expect(button).not.toHaveClass("unavailable");
         await userEvent.hover(button);
         const lacks = [...screen.getByRole("tooltip").querySelectorAll(".hint-lacks li")].map((li) => li.textContent);
         expect(lacks).toEqual([
             "- Needs a School",
             "- Needs the canon powder technology",
             "- Missing 20 material and 5 ether",
-            "- Too far",
         ]);
     });
 
     it("does nothing when clicked", async () => {
         const onSelect = vi.fn();
-        render(<ConstructionOrderBtn img="university.png" order={locked} onSelect={onSelect} />);
+        render(<ConstructionOrderBtn order={locked} onSelect={onSelect} />);
         await userEvent.click(screen.getByRole("img", { name: "university" }));
         expect(onSelect).not.toHaveBeenCalled();
-    });
-
-    it("is unavailable for a reason known only to the client", () => {
-        const { container } = render(
-            <ConstructionOrderBtn img="university.png" order={order} extraReasons={["Too far"]} onSelect={vi.fn()} />,
-        );
-        expect(container.querySelector(".construction-order")).toHaveClass("unavailable");
     });
 });

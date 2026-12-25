@@ -8,6 +8,7 @@ import {
     type ConstructionOrder,
     type DataConstruct,
     type IslandInfo,
+    type Lack,
     type ShipType,
     type Tile,
 } from "@skywar/common";
@@ -20,25 +21,35 @@ import { geyserLacks } from "../lacks.ts";
 import { constructionTimeLeft, formatDuration, yardTotalTime } from "../time.ts";
 import { ConstructionHint } from "./ConstructionHint.tsx";
 import { ConstructionOrderBtn } from "./ConstructionOrderBtn.tsx";
+import { ConstructionPic } from "./ConstructionPic.tsx";
 import { HintTitle } from "./HintTitle.tsx";
 import { WarPanel } from "./WarPanel.tsx";
 
 type Panel = "activity" | "ship" | "queue";
 
-/** Build menu: the orders whose type passes `isType` */
+/**
+ * A lack that keeps a construction out of the build menus: the original lists only what the island may
+ * build (`availableBld`, `availableShp`), and leaves unmet requirements out rather than greying them.
+ */
+function isRequirementLack(lack: Lack): boolean {
+    return lack.kind === "building" || lack.kind === "technology" || lack.kind === "unique";
+}
+
+/**
+ * Build menu: the orders whose type passes `isType`, without those whose requirements are unmet or that
+ * `excluded` leaves out
+ */
 function OrderList<T extends ShipType | BuildingType>({
     className,
     orders,
-    imageDir,
     isType,
-    extraReasons,
+    excluded,
     onSelect,
 }: {
     className: string;
     orders: ConstructionOrder[];
-    imageDir: string;
     isType: (type: string) => type is T;
-    extraReasons?: (type: T) => string[];
+    excluded?: (type: T) => boolean;
     onSelect: (type: T) => void;
 }) {
     const { gameInfo } = useGame();
@@ -46,14 +57,12 @@ function OrderList<T extends ShipType | BuildingType>({
         <div className={className}>
             {orders.map((order) => {
                 const { type } = order;
-                if (!isType(type)) return null;
+                if (!isType(type) || order.lacks.some(isRequirementLack) || excluded?.(type)) return null;
                 return (
                     <ConstructionOrderBtn
                         key={type}
-                        img={asset(`${imageDir}/${type}.png`)}
                         order={order}
                         technologies={gameInfo.attributes.playerResources.technologies}
-                        extraReasons={extraReasons?.(type)}
                         onSelect={() => {
                             onSelect(type);
                         }}
@@ -62,11 +71,6 @@ function OrderList<T extends ShipType | BuildingType>({
             })}
         </div>
     );
-}
-
-/** Build menu icon of a building or ship */
-function constructionIcon(type: ShipType | BuildingType): string {
-    return asset(isShipType(type) ? `ship/square/${type}.png` : `building/${type}.png`);
 }
 
 /** A line of the yard panel: one item, or a stack of queued ships of the same type */
@@ -167,7 +171,7 @@ function YardItem({
             }}
         >
             <img className="bg" alt="" src={asset("ui/race0/panel/cadre_chantier.png")} />
-            <img className="icon" alt={construct.type} src={constructionIcon(construct.type)} {...iconHint} />
+            <ConstructionPic className="icon" type={construct.type} {...iconHint} />
             <span className="name">
                 {name}
                 {count > 1 && <span className="count"> ×{count}</span>}
@@ -331,8 +335,7 @@ export function IslandInfoPanel({
                 className="buildingyard"
                 orders={available}
                 isType={isBuildingType}
-                imageDir="building"
-                extraReasons={(type) => (selectedTile === undefined ? [] : geyserLacks(type, selectedTile))}
+                excluded={(type) => selectedTile !== undefined && geyserLacks(type, selectedTile).length > 0}
                 onSelect={onBuildingSelected}
             />
         );
@@ -356,7 +359,6 @@ export function IslandInfoPanel({
                     className="shipyard"
                     orders={available}
                     isType={isShipType}
-                    imageDir="ship/square"
                     onSelect={(type) => {
                         onShipSelected(type, shipCount);
                     }}

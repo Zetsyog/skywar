@@ -61,8 +61,8 @@ The rules for naming, modules, types, game state, errors, logging, comments, tes
     from there). Special abilities, such as the Archimortar shooting at nearby islands, need code of their own in a
     module under `server/src/rules/`.
 
-3. Add the sprites: `client/public/assets/building/<type>.png` (build menu icon) and
-   `client/public/assets/island/buildings/<type>.png` (island view).
+3. Add the sprites: `client/public/assets/island/buildings/<type>.png` (island view, build menu and yard) and
+   `client/public/assets/building/<type>.png` (fight replay).
 
 Ships follow the same steps with `ShipType`, the table in `common/src/rules/ships.ts`, and the images
 in `client/public/assets/ship/square/` and `ship/icon/ic_<type>.png`.

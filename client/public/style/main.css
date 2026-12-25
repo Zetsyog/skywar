@@ -276,25 +276,52 @@ body {
     cursor: pointer;
 }
 
-/* as the original build menus: _alpha = 25 */
-.construction-order.unavailable {
-    opacity: 0.25;
+.construction-order[aria-disabled="true"] {
     cursor: not-allowed;
 }
 
-.construction-order.cadre {
-    display: inline-block;
+.construction-order .cadre {
     position: absolute;
+    top: 0;
     left: 0;
 }
 
-.construction-order .img {
-    display: inline-block;
+.construction-order .construction-pic {
+    top: 7px;
+    left: 7px;
+}
+
+/*
+ * The pic clip of the original slotBld (base.swf): 76×76, the iso grass tile repeated under the building,
+ * which stands on (38, 58) as mcBuilding does, 10 px lower when it is 2×2
+ */
+.construction-pic {
     position: absolute;
-    top: 15px;
-    left: 15px;
-    width: 60px;
-    height: 60px;
+    width: 76px;
+    height: 76px;
+    overflow: hidden;
+    background:
+        url("../assets/ui/race0/panel/slot_grass.png") -30px -16px / 60px 32px repeat,
+        url("../assets/ui/race0/panel/slot_grass.png") 0 0 / 60px 32px repeat;
+}
+
+.construction-pic img {
+    position: absolute;
+    left: 8px;
+    top: -26.5px;
+}
+
+.construction-pic.big img {
+    left: -22px;
+    top: -30.5px;
+}
+
+/* the vignette covers the clip */
+.construction-pic.ship img {
+    left: 0;
+    top: 0;
+    width: 76px;
+    height: 76px;
 }
 
 .construction-order .cost {
@@ -533,13 +560,12 @@ body {
     position: absolute;
 }
 
-/* fills the square slot of cadre_chantier.png */
+/* fills the square slot of cadre_chantier.png, at half the size of the build menu picture */
 .infoPanel .yard .construct .icon {
-    position: absolute;
     top: 8px;
     left: 9px;
-    width: 38px;
-    height: 38px;
+    transform: scale(0.5);
+    transform-origin: 0 0;
 }
 
 .infoPanel .yard .time-left {
@@ -1133,7 +1159,7 @@ body {
     cursor: grab;
 }
 
-#research-screen .research-slot.queued>img:first-child {
+#research-screen .research-slot.queued > img:first-child {
     filter: grayscale(1);
     mix-blend-mode: overlay;
 }
@@ -1311,7 +1337,8 @@ body {
 }
 
 #settings-panel input[type="checkbox"]:checked {
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2 7l3 4 8-11' fill='none' stroke='%23ffa800' stroke-width='2.2'/%3E%3C/svg%3E") center / 16px no-repeat;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2 7l3 4 8-11' fill='none' stroke='%23ffa800' stroke-width='2.2'/%3E%3C/svg%3E")
+        center / 16px no-repeat;
 }
 
 #settings-panel footer {
@@ -1462,7 +1489,7 @@ body {
     text-align: center;
 }
 
-#hint .hint-title+.hint-desc {
+#hint .hint-title + .hint-desc {
     text-align: center;
 }
 
@@ -1585,7 +1612,9 @@ body {
     padding: 0;
     border: 1px solid #ffffff;
     border-radius: 2px;
-    background: #ffffff55 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 3h12v7H7l-3 3v-3H2z' fill='%23333'/%3E%3C/svg%3E") center / 14px no-repeat;
+    background: #ffffff55
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 3h12v7H7l-3 3v-3H2z' fill='%23333'/%3E%3C/svg%3E")
+        center / 14px no-repeat;
     cursor: pointer;
     opacity: 0.45;
 }

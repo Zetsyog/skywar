@@ -1,36 +1,33 @@
-import type { ConstructionOrder, Technology } from "@skywar/common";
+import { type ConstructionOrder, type Technology } from "@skywar/common";
 import { asset } from "../assets.ts";
 import { useHint } from "../hint.ts";
 import { lackText } from "../lacks.ts";
 import { ConstructionHint } from "./ConstructionHint.tsx";
+import { ConstructionPic } from "./ConstructionPic.tsx";
 
 /**
- * A construction in a build menu, with what it does in its hint. When it cannot be ordered it is greyed
- * out, does nothing when clicked, and its hint says why.
+ * A construction in a build menu, with what it does in its hint. When it cannot be ordered it does nothing
+ * when clicked, and its hint says why; it is drawn as the others, as the original never greys a slot out.
  */
 export function ConstructionOrderBtn({
-    img,
     order,
     technologies = [],
-    extraReasons = [],
     onSelect,
 }: {
-    img: string;
     order: ConstructionOrder;
     /** The player's technologies, for the stats of a ship */
     technologies?: readonly Technology[];
-    /** Reasons known only to the client, such as the selected tile */
-    extraReasons?: string[];
     onSelect: (order: ConstructionOrder) => void;
 }) {
-    const reasons = [...order.lacks.map(lackText), ...extraReasons];
+    const { type } = order;
+    const reasons = order.lacks.map(lackText);
     const available = reasons.length === 0;
-    const hint = useHint(<ConstructionHint type={order.type} technologies={technologies} lacks={reasons} />, {
+    const hint = useHint(<ConstructionHint type={type} technologies={technologies} lacks={reasons} />, {
         force: true,
     });
     return (
         <div
-            className={"construction-order" + (available ? "" : " unavailable")}
+            className="construction-order"
             aria-disabled={!available}
             aria-description={available ? undefined : reasons.join("\n")}
             {...hint}
@@ -39,7 +36,7 @@ export function ConstructionOrderBtn({
             }}
         >
             <img className="cadre" alt="" src={asset("ui/race0/panel/cadre_construction.png")} />
-            <img className="img" alt={order.type} src={img} />
+            <ConstructionPic type={type} />
             <ul className="cost">
                 {order.cost.material > 0 && (
                     <li className="material">

@@ -108,8 +108,8 @@ describe("construction type guards", () => {
 
 describe("sprites", () => {
     it.each(BUILDINGS.map((d) => d.type))("exist for building %s", (type) => {
-        expect(existsSync(`${ASSETS}/building/${type}.png`), "build menu icon").toBe(true);
-        expect(existsSync(`${ASSETS}/island/buildings/${type}.png`), "island view").toBe(true);
+        expect(existsSync(`${ASSETS}/building/${type}.png`), "fight replay").toBe(true);
+        expect(existsSync(`${ASSETS}/island/buildings/${type}.png`), "island view, build menu and yard").toBe(true);
     });
 
     it.each(SHIPS.map((d) => d.type))("exist for ship %s", (type) => {
