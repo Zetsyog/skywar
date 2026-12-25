@@ -95,7 +95,7 @@ function History({ fightId }: { fightId: number }) {
     return (
         <>
             <button
-                className="replay-btn"
+                className="replay-btn panel-btn"
                 onClick={() => {
                     setReplaying(true);
                 }}

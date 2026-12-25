@@ -125,12 +125,10 @@ function Effects({ scene }: { scene: ReplayScene }) {
             g.clear();
             for (const view of scene.actors) {
                 if (!view.showLife) continue;
-                const width = Math.max(16, view.actor.size);
+                // mcShipLifeBar, 14 px above the centre: a 22 × 5 shade, then a 20 × 3 bar 1 px inside it
                 const ratio = Math.min(1, Math.max(0, view.life / view.actor.maxLife));
-                const x = view.x - width / 2;
-                const y = view.y - view.actor.size / 2 - 6;
-                g.rect(x, y, width, 3).fill({ color: 0x000000, alpha: 0.7 });
-                g.rect(x, y, width * ratio, 3).fill(lifeColor(ratio));
+                g.rect(view.x - 11, view.y - 17, 22, 5).fill({ color: 0x000000, alpha: 0.3 });
+                g.rect(view.x - 10, view.y - 16, 20 * ratio, 3).fill(lifeColor(ratio));
             }
             for (const shot of scene.shots) {
                 g.moveTo(shot.trailX, shot.trailY)

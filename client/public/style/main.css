@@ -1301,30 +1301,56 @@ body {
     cursor: pointer;
 }
 
+/*
+    The attack report: not in the original (its cards had no details). It takes the war cards' place, 209 px
+    at x 12, with their text styles, the yard's close button and the yellow panel button
+*/
 .infoPanel .fight-report {
     position: relative;
+    width: 209px;
+    margin-left: 12px;
     font-family: var(--font-ui);
-    font-size: 11px;
-    color: #e8dcb5;
-    max-height: 340px;
-    overflow-y: auto;
+    font-size: 10px;
+    line-height: 14.15px;
+    color: #ffffff;
+}
+
+.infoPanel .fight-report h2 {
+    margin: 0 0 4px;
+    color: #e6d9a6;
+    font-size: 14px;
+    line-height: 19px;
 }
 
 .infoPanel .fight-report .close-report {
     position: absolute;
     top: 0;
     right: 0;
-    cursor: pointer;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: none;
+    background: url("../assets/ui/race0/panel/bt_close_up.png") no-repeat;
+    font-size: 0;
+}
+
+.infoPanel .fight-report .close-report:hover {
+    background-image: url("../assets/ui/race0/panel/bt_close_over.png");
+}
+
+.infoPanel .fight-report .close-report:active {
+    background-image: url("../assets/ui/race0/panel/bt_close_down.png");
 }
 
 .infoPanel .attack-summary {
     display: grid;
     grid-template-columns: auto auto;
-    gap: 2px 8px;
+    gap: 0 8px;
+    margin: 0;
 }
 
 .infoPanel .attack-summary dt {
-    color: #c9a25b;
+    color: #acae95;
 }
 
 .infoPanel .attack-summary dd {
@@ -1332,7 +1358,15 @@ body {
 }
 
 .infoPanel .fight-history {
-    padding-left: 18px;
+    margin: 0;
+    padding-left: 16px;
+    color: #acae95;
+}
+
+.infoPanel .fight-history ul {
+    padding: 0;
+    list-style: none;
+    color: #ffffff;
 }
 
 /* Lobby */
@@ -1761,7 +1795,10 @@ body {
     color: #e8dcb5;
 }
 
-/* Fight replay, over the whole game */
+/*
+    Fight replay: over the screens, under the game's frame, which the original keeps around the fight. The
+    controls are not in the original: they sit above the bottom bar, in the style of mcMsgBut
+*/
 #fight-replay {
     position: absolute;
     inset: 0;
@@ -1769,28 +1806,50 @@ body {
     background: #000;
 }
 
+#App:has(#fight-replay) #overlay {
+    z-index: 50;
+}
+
 #fight-replay .replay-controls {
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    right: 44px;
+    bottom: 62px;
+    left: 80px;
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 6px 10px;
-    background: #2a1d0bdd;
-    color: #e8dcb5;
+    gap: 4px;
+    color: #ffaa00;
     font-family: var(--font-ui);
-    font-size: 11px;
+    font-size: 10px;
+    font-weight: bold;
+    line-height: normal;
+}
+
+#fight-replay .replay-speed {
+    display: flex;
+    gap: 4px;
 }
 
 #fight-replay .replay-controls button {
-    font-size: 11px;
-    cursor: pointer;
+    box-sizing: border-box;
+    min-width: 30px;
+    height: 20px;
+    padding: 0 6px;
+    border: 1px solid #ffaa00;
+    background: #7e5500;
+    color: #ffaa00;
+    font: inherit;
 }
 
+#fight-replay .replay-controls button:hover:not(:disabled),
 #fight-replay .replay-speed button.active {
-    font-weight: bold;
+    border-color: transparent;
+    background: #ffaa00;
+    color: #7e5500;
+}
+
+#fight-replay .replay-controls button:disabled {
+    opacity: 0.5;
 }
 
 #fight-replay .replay-step {
@@ -1799,8 +1858,6 @@ body {
 
 .infoPanel .replay-btn {
     margin: 6px 0;
-    font-size: 11px;
-    cursor: pointer;
 }
 
 /*

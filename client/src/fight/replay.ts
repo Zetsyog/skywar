@@ -22,6 +22,8 @@ export const STAGE_HEIGHT = 500;
 export const TILE_PX = 22;
 /** Spacing of the ships (Fight.placeUnits `ec`) */
 const SHIP_SPACING = 28;
+/** Size of a ship's picture in the replay, in pixels */
+const SHIP_PX = 20;
 
 // Durations in frames, at 60 frames a second, from the counters of Fight.update
 const INTRO_FRAMES = 20;
@@ -171,9 +173,11 @@ export function replayLayout(fight: FightInfo, grid: readonly (readonly Tile[])[
                 ownerId: unit.ownerId,
                 isAttacker: unit.isAttacker,
                 x,
-                y: top + row * SHIP_SPACING + SHIP_SPACING / 2,
+                // mcMapShip frames are centred on the clip's origin
+                y: top + row * SHIP_SPACING,
                 startX: unit.isAttacker ? x - sens * (columns * SHIP_SPACING + margin) : x,
-                size: 24,
+                // mcMapShip at 100%: its frames are 20 px, as the icons are
+                size: SHIP_PX,
                 life: unit.life,
                 maxLife: unit.maxLife,
                 progress: 1,
