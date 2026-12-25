@@ -241,8 +241,8 @@ export function ResearchScreen() {
                             onClick={
                                 switchable
                                     ? () => {
-                                        order(() => remote.enableTechnology(technology, disabled));
-                                    }
+                                          order(() => remote.enableTechnology(technology, disabled));
+                                      }
                                     : undefined
                             }
                             {...dropProps(slot)}
