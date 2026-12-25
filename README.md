@@ -51,6 +51,7 @@ The client reads `VITE_API_URL` (default `/api/game/0`) and `VITE_DEBUG_ISLAND=1
 - [Code conventions](docs/CONVENTIONS.md): the rules every change follows, and how they are enforced
 - [Audit](docs/AUDIT.md): code review and infrastructure roadmap
 - [Roadmap](docs/ROADMAP.md): missing gameplay features, compared with the original sources
+- [Platform](docs/PLATFORM.md): the planned website, accounts, game modes, matchmaking and rewards
 - [Original client](docs/ORIGINAL_CLIENT.md): build and play the archived Flash client offline, for reference
 
 ## Project layout

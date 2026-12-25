@@ -272,5 +272,7 @@ Matching the screenshots of the original (`docs/original-client/screenshots/`) t
   Duel, private Duel, clan Duel, Skirmish. The Archimortar already spares allies in clan duels.
 - **Statistics, rankings and medals** ([`Medail.hx`](../archive/web/src/Medail.hx)): per-player counters (wins,
   losses, ether, Gaias, islands, production, frags, damage), the medal levels, a weekly ranking.
+- How modes, matchmaking, statistics, medals and rankings fit with accounts and the website:
+  [PLATFORM.md](PLATFORM.md).
 - Not planned in detail: clans, avatars (`archive/client/avatar`, [`Skin.hx`](../archive/com/Skin.hx)), the help pages
   of the original site.

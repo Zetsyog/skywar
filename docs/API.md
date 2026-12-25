@@ -13,6 +13,9 @@ behalf of the player given by the `X-Player-Id` header. Without it, the reads (`
 who has not joined, and the orders return `401`, as does an unknown player id. In a dev game (`DEV_SEED`) a missing
 header means player 0.
 
+Sessions will replace the header; the planned `/auth`, `/me`, `/modes` and `/queue` endpoints are in
+[PLATFORM.md](PLATFORM.md).
+
 ```sh
 curl -H "X-Player-Id: 1" localhost:3000/game/0
 ```

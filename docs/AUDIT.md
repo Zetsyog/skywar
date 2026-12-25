@@ -92,8 +92,9 @@ TypeScript is pinned to 6.0 because `typescript-eslint` does not support TypeScr
 Gameplay features (fleets, combat, technologies, fog of war, Race1, ...) are listed in detail in
 [ROADMAP.md](ROADMAP.md). Infrastructure, in rough priority order:
 
-1. **Authentication**: sessions, then replace the `X-Player-Id` placeholder.
-2. **Persistence**: write the `Game` state (already plain JSON) to SQLite on each tick or on shutdown, and load it on start.
+1. **Authentication**: sessions, then replace the `X-Player-Id` placeholder ([PLATFORM.md](PLATFORM.md#authentication)).
+2. **Persistence**: write the `Game` state (already plain JSON) to PostgreSQL every few ticks and on shutdown, and
+   load it on start ([PLATFORM.md](PLATFORM.md#persistence)).
 3. `archive/` to Git LFS.
 
 Push updates over SSE are done (item 3.9).

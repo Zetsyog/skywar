@@ -178,6 +178,9 @@ player 0. With `DEV_SEED`, the server creates five players, gives player 0 the f
 Balloon to colonise with (15 units, below a townhall's unit limit of 20, so more ships can be built once it stands),
 and sets the starting resources to 9999.
 
+Accounts, sessions, matchmaking and the website that will replace this header are designed in
+[PLATFORM.md](PLATFORM.md).
+
 ## client
 
 | File                            | Role                                                                                 |
