@@ -54,15 +54,15 @@ which is not built), and anything that needs a real game to progress.
 
 The original build used Haxe 2 (AS2, Flash 8) and Motion Twin's internal tools. The script reproduces it:
 
-| Original                                              | Here                                                                                                              |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Haxe 2.x                                              | Haxe 2.10, the last release with the Flash 8 target. It is a 32-bit binary, run through the 32-bit loader.        |
-| `mt.*` libraries (Motion Twin, not in the archive)    | Eternaltwin's `alphabounce/libs-haxe` at commit `11df69dc`, the original libraries before their port to Pixi.     |
-| `mt.net.Codec`, `mt.Timer` (missing from those libs)  | Stubs in `tools/originalClient/overlay`: the codec only encrypts server requests, and nothing updates the timer.  |
-| `swfmake` (unreleased) merging `base.swf` into output | `base.swf` linked as a second `-swf-lib`; the `swf-mark` watermark is dropped.                                    |
-| Compressed `gfx.swf` / `base.swf`                     | Decompressed first (`unswf.mjs`): Haxe 2.10 rejects them compressed.                                              |
-| Offline code in `Api.hx`, incomplete and out of date  | `api-dev-mode.patch`, applied to a copy (see [Offline fixes](#offline-fixes)).                                    |
-| Flash Player with flashvars from the page             | Ruffle with `raceId`, `game`, `version` and `k`; the building pictures are copied next to the movie as `../img/`. |
+| Original                                              | Here                                                                                                                                                                                                                                                               |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Haxe 2.x                                              | Haxe 2.10, the last release with the Flash 8 target. It is a 32-bit binary, run through the 32-bit loader.                                                                                                                                                         |
+| `mt.*` libraries (Motion Twin, not in the archive)    | Eternaltwin's `alphabounce/libs-haxe` at commit `11df69dc`, the original libraries before their port to Pixi.                                                                                                                                                      |
+| `mt.net.Codec`, `mt.Timer` (missing from those libs)  | Stubs in `tools/originalClient/overlay`: the codec only encrypts server requests, and nothing updates the timer.                                                                                                                                                   |
+| `swfmake` (unreleased) merging `base.swf` into output | `base.swf` linked as a second `-swf-lib`, without the six symbols it repeats from `gfx.swf` (`dropexports.mjs`): its copies of `slotShip` and `mcMapShip` are placeholders, which drew the fleet panel's ships as blue boxes. The `swf-mark` watermark is dropped. |
+| Compressed `gfx.swf` / `base.swf`                     | Decompressed first (`unswf.mjs`): Haxe 2.10 rejects them compressed.                                                                                                                                                                                               |
+| Offline code in `Api.hx`, incomplete and out of date  | `api-dev-mode.patch`, applied to a copy (see [Offline fixes](#offline-fixes)).                                                                                                                                                                                     |
+| Flash Player with flashvars from the page             | Ruffle with `raceId`, `game`, `version` and `k`; the building pictures are copied next to the movie as `../img/`.                                                                                                                                                  |
 
 ### Offline fixes
 
@@ -85,6 +85,12 @@ The offline mode was a development aid and was left incomplete. `api-dev-mode.pa
   origin `0` and an id that could be reused.
 - Answers calling back a fleet, dropping it and deleting ships locally. Before, the first two answered nothing and
   `null`, and deleting ships sent a server request.
+- Makes one island per island of the map (17), not 24. The player was put on island 21, which the map does not
+  have, so they owned nothing and had no fleet; fake players placed past the 17th were lost too.
+- Dates every world answer: `World.load` sets the clock from it, and the clock went back to the last refresh on
+  each fleet order, so a new fleet started behind its island.
+- Redraws the map after a fleet is sent, and does not redraw it while the player picks a destination: the
+  refresh that follows each arrival (frequent with the speed-up) left the move mode.
 
 The build copies the sources into the cache, so `build` throws away any edit made there. For a lasting change to
 the client, add a patch next to `api-dev-mode.patch` and apply it in `run.sh`.

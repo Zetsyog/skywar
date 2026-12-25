@@ -85,7 +85,9 @@ if [[ $command == build || ! -f $run/swf/client.swf ]]; then
     patch -s -p1 -d "$build/src/jeu" <"$here/api-dev-mode.patch"
     # swfmake (Motion Twin's unreleased tool) merged base.swf into the output: link it as a second library instead.
     node "$here/unswf.mjs" "$archive/client/jeu/swf/gfx.swf" "$build/gfx.swf"
-    node "$here/unswf.mjs" "$archive/client/jeu/swf/base.swf" "$build/base.swf"
+    node "$here/unswf.mjs" "$archive/client/jeu/swf/base.swf" "$build/base-full.swf"
+    # base.swf repeats some gfx.swf symbols, a few as placeholders: keep only the gfx.swf ones.
+    node "$here/dropexports.mjs" "$build/base-full.swf" "$build/gfx.swf" "$build/base.swf"
     # Haxe 2 looks swf libraries up through the class paths, so they are given relative to the build directory.
     cat >"$build/client.hxml" <<EOF
 -swf-version 8

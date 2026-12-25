@@ -11,6 +11,24 @@
  	#end
  
  	public static var IS_YOTA = false;
+@@ -187,7 +189,8 @@
+ 			var ships = [];
+ 			var travels = [];
+ 			var a = [];
+-			for( i in 0...24 ){
++			// One planet per island of the map: buildMap2(0,8) makes 17, not 24, and the player was given a missing one.
++			for( i in 0...plts.length ){
+ 				var pl = {_id:100+i,_owner:null, _view:100, _attributes:new List()};
+ 				if( Std.random(2)==0 )pl._view = 300;
+ 				//if( Std.random(3)>0 )pl._owner = Std.random(8);
+@@ -199,7 +202,6 @@
+ 
+ 			for( i in 0...8 ){
+ 				var index = Std.random(a.length);
+-				if( i == 0 ) index = 21;
+ 				var pl = planets[a[index]];
+ 				a.splice(index,1);
+ 				pl._owner = i;
 @@ -207,60 +209,45 @@
  			}
  
@@ -118,15 +136,21 @@
  		#end
  	}
  
-@@ -350,6 +337,7 @@
+@@ -350,8 +337,11 @@
  		request(_ServerRequest.WorldStatus, onConfirm);
  		#else
  		var data = Game.me.world.data;
+-		data._time = Game.me.now();//+Game.me.timeDif;
+-		haxe.Timer.delay( callback(receiveWorld, data, onConfirm), Std.random(FAKE_LAG) );
 +		devResolveTravels(data);
- 		data._time = Game.me.now();//+Game.me.timeDif;
- 		haxe.Timer.delay( callback(receiveWorld, data, onConfirm), Std.random(FAKE_LAG) );
++		// Travels end often here (sped up): redrawing the map would leave the move mode the player is picking a
++		// destination in. Keep the data; the map is redrawn once the fleet is sent.
++		if( Inter.me.map.move != null ) onConfirm = null;
++		haxe.Timer.delay( callback(devReceiveWorld, data, onConfirm), Std.random(FAKE_LAG) );
  		#end
-@@ -368,7 +356,7 @@
+ 	}
+ 
+@@ -368,7 +358,7 @@
  				{ _id:0, _type:TOWNHALL, _life:100, _x:x, _y:y, _progress:1.0 },
  
  			];
@@ -135,7 +159,7 @@
  		#end
  
  	}
-@@ -440,8 +428,9 @@
+@@ -440,8 +430,9 @@
  		request(_ServerRequest.YardSwap(pid, id, id2), onConfirm);
  		#else
  			var pl = Game.me.getPlanet(pid);
@@ -146,7 +170,7 @@
  			var dp = devGenPlanet(pid);
  			haxe.Timer.delay( callback(receiveDataPlanet,dp,null,onConfirm), Std.random(FAKE_LAG) );
  		#end
-@@ -452,7 +441,15 @@
+@@ -452,7 +443,15 @@
  	static public function enableTec( t:_Tec, enabled:Bool, onConfirm ){
  		haxe.Firebug.trace("enableTec "+t+" "+enabled);
  		Inter.me.initLoading();
@@ -162,7 +186,7 @@
  	}
  
  	//  Change la position de la recherche [id] vers l'index [id2]
-@@ -461,23 +458,35 @@
+@@ -461,23 +460,35 @@
  		#if prod
  		request(_ServerRequest.SearchSwap(id, id2), onConfirm);
  		#else
@@ -208,7 +232,7 @@
  	}
  
  	// rase le batiment [bid] de la planète [pid]
-@@ -496,15 +505,18 @@
+@@ -496,15 +507,18 @@
  			//var world = Game.me.getLastWorld();
  			var world = Game.me.world.data;//Inter.me.map.lastWorld;
  			var now = Game.me.now();
@@ -233,16 +257,17 @@
  				_status:fst,
  				_attributes:new List(),
  			};
-@@ -526,7 +538,7 @@
+@@ -526,7 +540,8 @@
  			}
  
  
 -			haxe.Timer.delay( callback(receiveWorld,world), Std.random(FAKE_LAG) );
-+			haxe.Timer.delay( callback(receiveWorld,world,null), Std.random(FAKE_LAG) );
++			// Redraw the map, as the other fleet actions do: otherwise the travel shows only at the next refresh.
++			haxe.Timer.delay( callback(devReceiveWorld,world,Inter.me.map.maj), Std.random(FAKE_LAG) );
  		#end
  	}
  
-@@ -535,7 +547,7 @@
+@@ -535,7 +550,7 @@
  		#if prod
  			request(_ServerRequest.ModifyTravel(travelId, fst));
  		#else
@@ -251,7 +276,7 @@
  		#end
  	}
  
-@@ -545,6 +557,18 @@
+@@ -545,6 +560,18 @@
  		#if prod
  		request(_ServerRequest.CancelTravel(travelId), onConfirm);
  		#else
@@ -266,11 +291,11 @@
 +			tr._dest = tr._origin;
 +			tr._move = { _start:now-(length-elapsed), _end:now+elapsed };
 +		}
-+		haxe.Timer.delay( callback(receiveWorld, world, onConfirm), Std.random(FAKE_LAG) );
++		haxe.Timer.delay( callback(devReceiveWorld, world, onConfirm), Std.random(FAKE_LAG) );
  		#end
  	}
  
-@@ -553,12 +577,22 @@
+@@ -553,12 +580,22 @@
  		#if prod
  		request(_ServerRequest.Drop(isleId, units), onConfirm);
  		#else
@@ -278,7 +303,7 @@
 +		var world = Game.me.world.data;
 +		devRemoveShips(world, units);
 +		for( pl in world._planets ) if( pl._id==isleId && pl._owner==null ) pl._owner = Game.me.playerId;
-+		haxe.Timer.delay( callback(receiveWorld, world, onConfirm), Std.random(FAKE_LAG) );
++		haxe.Timer.delay( callback(devReceiveWorld, world, onConfirm), Std.random(FAKE_LAG) );
  		#end
  	}
  
@@ -289,12 +314,12 @@
 +		Inter.me.initLoading();
 +		var world = Game.me.world.data;
 +		devRemoveShips(world, units);
-+		haxe.Timer.delay( callback(receiveWorld, world, onConfirm), Std.random(FAKE_LAG) );
++		haxe.Timer.delay( callback(devReceiveWorld, world, onConfirm), Std.random(FAKE_LAG) );
 +		#end
  	}
  
  	static public function getChat( onConfirm:Void->Void ){
-@@ -594,14 +628,20 @@
+@@ -594,14 +631,20 @@
  
  	static public function next(isleId, onConfirm:Void->Void){
  		Inter.me.initLoading();
@@ -315,12 +340,19 @@
  	}
  
  	// SERVEUR --> CLIENT
-@@ -675,6 +715,100 @@
+@@ -675,6 +718,107 @@
  	// DEV ONLY
  	#if prod
  	#else
 +	static var devStatus : DataStatus;
 +	static var devTravelId = 0;
++
++	// Answers with the world dated now: World.load sets the clock from _time, less a second for the lag. Left
++	// alone, _time is the last refresh, and the clock went back to it on every fleet order.
++	static function devReceiveWorld( world:DataWorld, onConfirm:Void->Void ){
++		world._time = Game.me.now() + 1000;
++		receiveWorld(world, onConfirm);
++	}
 +
 +	static function devIsleOwner( world:DataWorld, pid:Int ) : Null<Int> {
 +		for( pl in world._planets ) if( pl._id==pid ) return pl._owner;
@@ -416,7 +448,7 @@
  	static function devGenBlankPlanet(pid){
  		var data:DataPlanet = {
  			_id:pid,
-@@ -803,6 +937,7 @@
+@@ -803,6 +947,7 @@
  		return {
  			_tickMaterial:21,
  			_tickEther:5,
