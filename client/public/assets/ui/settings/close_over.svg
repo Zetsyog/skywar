@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="-10 -10 20 20">
+  <!-- gfx.swf mcParamPanel cross (button 198), over and down states: shape 196 scaled 0.4775 x 0.5493, then shape 197 -->
+  <g transform="matrix(0.4775 0 0 0.5493 -0.35 -0.05)">
+    <path d="M18.55 -15.4 L18.55 15.55 -17.05 15.55 -17.05 -15.4 18.55 -15.4" fill="#7e5500"/>
+  </g>
+  <path d="M5.0 -3.2 L1.8 0.0 5.0 3.2 3.2 5.0 0.0 1.8 -3.2 5.0 -5.0 3.2 -1.8 0.0 -5.0 -3.2 -3.2 -5.0 0.0 -1.8 3.2 -5.0 5.0 -3.2" fill="#ffaa00" fill-rule="evenodd"/>
+</svg>

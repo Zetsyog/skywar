@@ -2,6 +2,9 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState, type MouseEven
 import { HintContext, hintPosition, type HintControl, type HintRequest } from "../hint.ts";
 import { useClock } from "../hooks/useClock.ts";
 
+/** A Flash text field wraps its text 2 px inside its width, on each side */
+const TEXT_GUTTER = 2;
+
 /**
  * The one hint box of the game, over everything, following the mouse (archive/client/jeu/src/Inter.hx mcHint).
  * Elements ask for it with useHint(). Render it inside #App: positions are relative to its parent.
@@ -60,7 +63,7 @@ export function HintLayer({ children }: { children: ReactNode }) {
                 ref={box}
                 role="tooltip"
                 hidden={!shown}
-                style={request?.widthPx === undefined ? undefined : { width: request.widthPx, maxWidth: "none" }}
+                style={request?.widthPx === undefined ? undefined : { maxWidth: request.widthPx - TEXT_GUTTER * 2 }}
             >
                 {shown && content}
             </div>

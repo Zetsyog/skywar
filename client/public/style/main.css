@@ -1193,65 +1193,83 @@ body {
 /*
     Message box: a question over the game (archive/client/jeu/src/Inter.hx msgBox, screenshot 13d)
 */
+/* the box is centred over the screen without its bottom bar (Inter.hx msgBox, GamePlay.INTER_BH = 50) */
 .msg-box-layer {
     position: absolute;
-    inset: 0;
+    inset: 0 0 50px;
     z-index: 60;
     display: flex;
     align-items: center;
     justify-content: center;
 }
 
-/* mcMsgBox: an orange frame and title bar over a brown body, Verdana bold 10 */
+/*
+    mcMsgBox: a 200 px #7e5500 box with a 1 px #ffaa00 line, a 20 px #ffaa00 title bar, Verdana bold 10. The
+    text starts at y 27.05 and the buttons are centred 16 px above the bottom, 30 px under the text's box
+*/
 .msg-box {
+    position: relative;
     box-sizing: border-box;
     width: 200px;
-    border: 2px solid #ffaa00;
-    border-top: none;
+    border: 1px solid #ffaa00;
     background: #7e5500;
     font-family: var(--font-ui);
     font-size: 10px;
     font-weight: bold;
-    line-height: 12px;
     text-align: center;
 }
 
+/* fieldTitle: glyphs at (4.05, 3.95), 188.95 wide, in #7e5500 */
 .msg-box h2 {
-    margin: 0 -2px;
-    padding: 2px 4px;
+    position: absolute;
+    top: -1px;
+    left: -1px;
+    box-sizing: border-box;
+    width: 200px;
+    height: 20px;
+    margin: 0;
+    padding: 3.95px 6.95px 0 4.05px;
     background: #ffaa00;
     color: #7e5500;
     font-size: 10px;
-    font-weight: bold;
+    line-height: normal;
 }
 
+/* fieldDesc: glyphs at (4.55, 27.05), 189.95 wide, in #ffaa00; lines of 14.15 px, half of the leading above */
 .msg-box p {
-    margin: 9px 4px 10px;
+    width: 189.95px;
+    margin: 0 0 0 3.55px;
+    padding-top: 25.05px;
     color: #ffaa00;
+    line-height: 14.15px;
 }
 
 .msg-box-buttons {
-    display: flex;
-    justify-content: center;
-    gap: 6px;
-    margin-bottom: 8px;
+    position: relative;
+    height: 20px;
+    margin: 11px 0 5px;
 }
 
-/* mcMsgBut: 67×20, orange on brown, inverted under the mouse */
+/* mcMsgBut: 60 × 20, its label (glyphs 3.4 px under the top) inverted under the mouse */
 .msg-box-buttons button {
-    width: 67px;
+    position: absolute;
+    top: 0;
+    box-sizing: border-box;
+    width: 60px;
     height: 20px;
-    padding: 0;
+    padding: 3.4px 0 0;
     border: 1px solid #ffaa00;
     background: #7e5500;
     color: #ffaa00;
     font-family: var(--font-ui);
     font-size: 10px;
     font-weight: bold;
-    cursor: pointer;
+    line-height: normal;
+    vertical-align: top;
 }
 
 .msg-box-buttons button:hover {
+    border-color: transparent;
     background: #ffaa00;
     color: #7e5500;
 }
@@ -1541,57 +1559,77 @@ body {
     box-shadow: 0 0 6px #ffd27a;
 }
 
+/*
+    gfx.swf mcParamPanel (Inter.hx displayParams): 450 × 400, centred over the map beside the board, a 20 px
+    #ffaa00 title bar, the sections from (5, 28) in two columns 224 px apart
+*/
 #settings-panel {
-    --settings-orange: #ffa800;
-
     z-index: 30;
     position: absolute;
     top: 25px;
     left: 53px;
+    box-sizing: border-box;
     width: 450px;
-    background: #8a5a00f0;
-    border: 1px solid var(--settings-orange);
-    color: var(--settings-orange);
+    height: 400px;
+    background: #7e5500;
+    border: 1px solid #ffaa00;
+    color: #ffaa00;
     font-family: var(--font-ui);
     font-size: 10px;
+    font-weight: bold;
+    line-height: normal;
     pointer-events: auto;
 }
 
 #settings-panel header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+    position: absolute;
+    top: -1px;
+    left: -1px;
+    width: 450px;
     height: 20px;
-    padding: 0 6px;
-    background: var(--settings-orange);
-    color: #4a2e00;
+    background: #ffaa00;
 }
 
+/* the static text of the bar: Verdana bold 10 #7e5500 at (4.05, 3.95) */
 #settings-panel h2 {
+    position: absolute;
+    top: 3.95px;
+    left: 4.05px;
     margin: 0;
-    font-size: 11px;
+    color: #7e5500;
+    font-size: 10px;
 }
 
+/* the cross, centred on (438.4, 10) */
 #settings-panel .close-settings {
+    position: absolute;
+    top: 0;
+    left: 428.4px;
+    width: 20px;
+    height: 20px;
     padding: 0;
     border: none;
-    background: none;
-    color: #4a2e00;
-    font-size: 16px;
-    font-weight: bold;
-    line-height: 1;
-    cursor: pointer;
+    background: url("../assets/ui/settings/close.svg");
+    font-size: 0;
+}
+
+#settings-panel .close-settings:hover,
+#settings-panel .close-settings:active {
+    background-image: url("../assets/ui/settings/close_over.svg");
 }
 
 #settings-panel .settings-sections {
+    position: absolute;
+    top: 27px;
+    left: 4px;
+    width: 437px;
     column-count: 2;
-    column-gap: 14px;
-    padding: 6px 8px 0;
+    column-gap: 11px;
 }
 
 #settings-panel fieldset {
     break-inside: avoid;
-    margin: 0 0 4px;
+    margin: 0;
     padding: 0;
     border: none;
 }
@@ -1601,64 +1639,81 @@ body {
     break-before: column;
 }
 
-/* a section title between double rules */
+/*
+    titleParam: Verdana bold 12, centred, glyphs at (4.25, 0.2), 206.85 wide, over two #bf7f00 rules at y 10
+    and 12; the next line starts 24 px lower
+*/
 #settings-panel legend {
     float: left;
-    width: 100%;
-    margin: 4px 0 6px;
-    padding: 2px 0;
-    border-top: 3px double var(--settings-orange);
-    border-bottom: 3px double var(--settings-orange);
+    width: 206.85px;
+    height: 23.8px;
+    margin: 0;
+    padding: 0.2px 1.9px 0 4.25px;
+    background:
+        linear-gradient(#bf7f00, #bf7f00) 4px 10px / 209.2px 1px no-repeat,
+        linear-gradient(#bf7f00, #bf7f00) 4px 12px / 209.2px 2px no-repeat;
     font-size: 12px;
     text-align: center;
 }
 
+/*
+    slotParam: Verdana bold 10, glyphs at (4.1, 2), wrapped at 188.5 px, the checkbox at (198.6, 2.05); the
+    next line starts 4 + 6 px under the text. Flash lines are 14.15 px (leading 2), with the glyphs at their top
+*/
 #settings-panel label {
     clear: both;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    min-height: 25px;
-    line-height: 1.4;
+    position: relative;
+    display: block;
+    padding: 1px 0 9px 4.1px;
+    line-height: 14.15px;
     cursor: pointer;
 }
 
+#settings-panel label span {
+    display: block;
+    width: 188.5px;
+}
+
+/* the frames of the checkbox reach 4.75 px above its box, for the tick */
 #settings-panel input[type="checkbox"] {
-    flex: none;
-    width: 14px;
-    height: 14px;
-    margin: 0 4px 0 0;
-    border: 1px solid var(--settings-orange);
-    background: none;
+    position: absolute;
+    top: -2.7px;
+    left: 198.1px;
+    width: 18.75px;
+    height: 19.25px;
+    margin: 0;
+    background: url("../assets/ui/settings/checkbox.svg");
     appearance: none;
     cursor: pointer;
 }
 
 #settings-panel input[type="checkbox"]:checked {
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2 7l3 4 8-11' fill='none' stroke='%23ffa800' stroke-width='2.2'/%3E%3C/svg%3E")
-        center / 16px no-repeat;
+    background-image: url("../assets/ui/settings/checkbox_on.svg");
 }
 
+/* not in the original: how to open the panel, and the button to leave the game */
 #settings-panel footer {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    left: 9px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 4px 8px 8px;
 }
 
 #settings-panel .settings-hint {
     margin: 0;
-    opacity: 0.8;
+    font-weight: normal;
 }
 
 #give-up-btn {
     flex: none;
     padding: 2px 8px;
-    border: 1px solid var(--settings-orange);
+    border: 1px solid #ffaa00;
     background: #4a2e00;
-    color: var(--settings-orange);
+    color: #ffaa00;
     font: inherit;
     cursor: pointer;
 }
@@ -1756,16 +1811,21 @@ body {
     z-index: 1000;
     left: 0;
     top: 0;
-    max-width: 220px;
-    padding: 2px 4px;
-    /* mcHint: Verdana 10 on a beige box, its drop shadow 4 px at 45°, strength 0.25 */
+    /*
+        mcHint: a field of 179 px (text wrapped at 175) at (4, 2) of its box, so the glyphs start at (6, 4); the
+        box ends 3 px after the text (Inter.hx displayHint). Verdana 10 #494136 on #bcac81, a 1 px #6e6250 line,
+        and a drop shadow 4 px away at 45°, blurred 4 px, strength 0.25. Lines are 14.15 px (leading 2): CSS
+        puts half of the leading above the glyphs, hence 1 px less padding at the top and at the bottom
+    */
+    max-width: 175px;
+    padding: 2px 2px 1px 5px;
     background: #bcac81;
-    border: 1px solid #706350;
+    border: 1px solid #6e6250;
     box-shadow: 3px 3px 4px #00000040;
     color: #494136;
     font-family: var(--font-ui);
     font-size: 10px;
-    line-height: 12px;
+    line-height: 14.15px;
     pointer-events: none;
     white-space: pre-line;
 }
@@ -1787,6 +1847,7 @@ body {
 /* Lang.getTitleDesc: <font size='12'><b> */
 #hint .hint-title {
     font-size: 12px;
+    line-height: 16.6px;
     text-align: center;
 }
 
@@ -1798,7 +1859,7 @@ body {
 #hint .hint-name,
 #hint .hint-technology {
     font-size: 14px;
-    line-height: 17px;
+    line-height: 19px;
 }
 
 #hint .hint-center {

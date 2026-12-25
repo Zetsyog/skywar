@@ -11,6 +11,16 @@ export interface ConfirmRequest {
 /** Opens a question; its answer calls `onYes` or `onNo` */
 export type AskConfirm = (request: ConfirmRequest) => void;
 
+/** Width of the box and of a button, and the box's line, in pixels (mcMsgBox, mcMsgBut) */
+const BOX_PX = 200;
+const BUTTON_PX = 60;
+const LINE_PX = 1;
+
+/** @returns the left of button `index` of `count`: the original centres them at BOX_PX × (index + 1) / (count + 1) */
+function buttonLeft(index: number, count: number): number {
+    return (BOX_PX * (index + 1)) / (count + 1) - BUTTON_PX / 2 - LINE_PX;
+}
+
 /**
  * A question over the game, with an orange title bar and Yes / No buttons
  * (archive/client/jeu/src/Inter.hx msgBox)
@@ -23,6 +33,7 @@ export function MessageBox({ request, onClose }: { request: ConfirmRequest; onCl
                 <p id="msg-box-text">{request.text}</p>
                 <div className="msg-box-buttons">
                     <button
+                        style={{ left: buttonLeft(0, 2) }}
                         onClick={() => {
                             onClose();
                             request.onYes();
@@ -31,6 +42,7 @@ export function MessageBox({ request, onClose }: { request: ConfirmRequest; onCl
                         Yes
                     </button>
                     <button
+                        style={{ left: buttonLeft(1, 2) }}
                         onClick={() => {
                             onClose();
                             request.onNo?.();
