@@ -53,8 +53,8 @@ test("demolishes a finished building from its details", async ({ page }) => {
 
     await page.goto("/?screen=isle&island=0");
     await openBuildingPanel(page, 12, 12);
-    await page.getByRole("button", { name: "Demolish" }).click();
-    await page.getByRole("button", { name: "Yes, demolish" }).click();
+    await page.getByRole("button", { name: "Destroy" }).click();
+    await page.getByRole("button", { name: "Yes, destroy" }).click();
 
     await expect
         .poll(async () => {

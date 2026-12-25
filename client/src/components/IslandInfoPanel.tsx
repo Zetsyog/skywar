@@ -301,35 +301,30 @@ export function IslandInfoPanel({
     onShipSelected,
     onCancel,
     onSwap,
-    onDetailClosed,
 }: {
     islandInfo: IslandInfo;
     showBuildingSelector: boolean;
     /** Tile chosen for the building selector, to show which buildings fit there */
     selectedTile?: Tile;
-    /** Shown in place of the tabs' content, e.g. the details of the building clicked */
+    /** Shown in place of the tabs and their content: the details of the building clicked (the original skin 2) */
     buildingDetail?: ReactElement | null;
     onBuildingSelected: (type: BuildingType | null) => void;
     onShipSelected: (type: ShipType, count: number) => void;
     onCancel: (index: number, group: boolean) => void;
     onSwap: (index: number, dest: number) => void;
-    onDetailClosed: () => void;
 }) {
     const [currentPanel, setCurrentPanel] = useState<Panel>("queue");
     const [shipCount, setShipCount] = useState(1);
 
     function changePanel(panel: Panel) {
         if (showBuildingSelector) onBuildingSelected(null);
-        if (buildingDetail) onDetailClosed();
         setCurrentPanel(panel);
     }
 
     const available = islandInfo.attributes.availableConstructions;
 
     let panel: ReactElement;
-    if (buildingDetail) {
-        panel = buildingDetail;
-    } else if (showBuildingSelector) {
+    if (showBuildingSelector) {
         panel = (
             <OrderList
                 className="buildingyard"
@@ -385,7 +380,7 @@ export function IslandInfoPanel({
     );
 
     return (
-        <div className="infoPanel" id="island-info-panel">
+        <div className={buildingDetail ? "infoPanel building-detail" : "infoPanel"} id="island-info-panel">
             <h1 className="isle-title">{islandInfo.attributes.name}</h1>
             <ul className="resources">
                 <PopulationCounter islandInfo={islandInfo} />
@@ -393,12 +388,16 @@ export function IslandInfoPanel({
                 <IslandCounter id="attack" value={islandInfo.attributes.attack} help={ISLAND_HELP.attack} />
                 <IslandCounter id="defense" value={islandInfo.attributes.defense} help={ISLAND_HELP.defense} />
             </ul>
-            <ul className="nav-panel">
-                {tab("activity", "activity", "yard_activity.png", "Activity")}
-                {tab("ship", "ship", "yard_ship.png", "Ships")}
-                {tab("yard", "queue", "yard_building.png", "Yard")}
-            </ul>
-            <div className="yard-content">{panel}</div>
+            {buildingDetail ?? (
+                <>
+                    <ul className="nav-panel">
+                        {tab("activity", "activity", "yard_activity.png", "Activity")}
+                        {tab("ship", "ship", "yard_ship.png", "Ships")}
+                        {tab("yard", "queue", "yard_building.png", "Yard")}
+                    </ul>
+                    <div className="yard-content">{panel}</div>
+                </>
+            )}
         </div>
     );
 }

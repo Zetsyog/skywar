@@ -37,72 +37,148 @@ export const ISLAND_NAMES: readonly string[] = [
     "Ile Yogurtine",
 ];
 
-/** Name and in-game description of a construction */
+/** Name, in-game description and flavour text of a construction */
 export interface ConstructionText {
     name: string;
     description: string;
+    /** The story under a building's description, in its details */
+    flavour?: string;
 }
 
 /**
- * Race0 building names and descriptions, translated from `Lang.BUILDING` and `Lang.IGH_BUILDING` in
- * archive/com/Lang.hx. The numbers are the original's, even where its tables differ (Canon).
+ * Race0 building names, descriptions and flavour texts, translated from `Lang.BUILDING`, `Lang.IGH_BUILDING`
+ * and `Lang.FLAVOUR_BUILDING` in archive/com/Lang.hx. The numbers are the original's, even where its tables
+ * differ (Canon).
  * TODO(race1): Race1
  */
 export const BUILDING_TEXTS: Readonly<Partial<Record<BuildingType, ConstructionText>>> = {
     [BuildingType.TOWNHALL]: {
         name: "Palace",
         description: "The main building of your civilisation. Gives 5 food and 7 material per cycle.",
+        flavour:
+            "The governor lives in a lavish palace, from which he rules the island. It is the Skatchs' most precious building: if it is destroyed, no order can be given any more.",
     },
-    [BuildingType.QUARRY]: { name: "Quarry", description: "Produces 4 material every cycle." },
-    [BuildingType.FIELD]: { name: "Field", description: "Gives 2 food." },
+    [BuildingType.QUARRY]: {
+        name: "Quarry",
+        description: "Produces 4 material every cycle.",
+        flavour:
+            "The Skatchs use the ores in the ground of the islands to build their houses and their machines. In this field, digging a bigger hole than the others soon proved the most efficient solution.",
+    },
+    [BuildingType.FIELD]: {
+        name: "Field",
+        description: "Gives 2 food.",
+        flavour:
+            "The Skatchs grow great quantities of gründ, the only cereal allergic to water. Their fields are cleverly waterproofed with gigantic hoops.",
+    },
     [BuildingType.WEAVER]: {
         name: "Weaver",
         description: "Allows Drakkars (1/2), Balloons, Bombers, Mires and Atlases (1/2).",
+        flavour:
+            "Canvas is a traditional material of the Skatch civilisation. Weavers draw fibres from the island's soil and braid them into a dense, tough canvas that ether cannot get through.",
     },
     [BuildingType.WORKSHOP]: {
         name: "Workshop",
         description: "Allows Apicopters, Drakkars (1/2) and Harpies (1/2).",
+        flavour:
+            "The workshop is the place of every experiment. The Skatchs' first flying machines are made here. They are usually cheap and unreliable.",
     },
-    [BuildingType.PUMP]: { name: "Pump", description: "Produces 1 ether every cycle. Stands on an ether geyser." },
+    [BuildingType.PUMP]: {
+        name: "Pump",
+        description: "Produces 1 ether every cycle. Stands on an ether geyser.",
+        flavour: "Pumps inflate balloon-type flying machines. They can only be built over a natural ether geyser.",
+    },
     [BuildingType.BARRACKS]: {
         name: "Barracks",
         description: "Island attack +1, unit limit +2. Allows Harpies (1/2) and Condors (1/2).",
+        flavour:
+            "Barracks train your people to withstand an invasion. When an attack comes, the barracks' sirens sound the alarm.",
     },
     [BuildingType.WATCH_TOWER]: {
         name: "Watch tower",
         description: "View range 300. Friendly fleets travelling to this island are 30% faster.",
+        flavour:
+            "Scouts are too often at the mercy of the weather or of the neighbours' mood. Better still to watch... from afar.",
     },
-    [BuildingType.SCHOOL]: { name: "School", description: "Research time −25% (does not stack)." },
-    [BuildingType.UNIVERSITY]: { name: "University", description: "Research time −40% (does not stack)." },
-    [BuildingType.LABORATORY]: { name: "Laboratory", description: "Research time −10% (stacks)." },
-    [BuildingType.FARM]: { name: "Farm", description: "Gives 3 food." },
-    [BuildingType.WINDMILL]: { name: "Windmill", description: "Each Field gives 2 more food." },
-    [BuildingType.CANON]: { name: "Canon", description: "Deals 15 damage during air attacks." },
+    [BuildingType.SCHOOL]: {
+        name: "School",
+        description: "Research time −25% (does not stack).",
+        flavour:
+            "The school trains a great many young Skatchs who will become scientists later. So many scientists may seem useless, but a scientist dies fast, very fast...",
+    },
+    [BuildingType.UNIVERSITY]: {
+        name: "University",
+        description: "Research time −40% (does not stack).",
+        flavour:
+            "Nearly all universities were destroyed in May 2068 by the Great Skatch. After his death, some soon understood that the more years of study a scientist has, the less likely he is to die early.",
+    },
+    [BuildingType.LABORATORY]: {
+        name: "Laboratory",
+        description: "Research time −10% (stacks).",
+        flavour: "A laboratory explosion often heralds a new technology, deadly for our armies.",
+    },
+    [BuildingType.FARM]: {
+        name: "Farm",
+        description: "Gives 3 food.",
+        flavour:
+            "Ovidron herds refuse to eat raw gründ. Most of the farmers' work is inventing ever more creative recipes to win their livestock over.",
+    },
+    [BuildingType.WINDMILL]: {
+        name: "Windmill",
+        description: "Each Field gives 2 more food.",
+        flavour:
+            "Once ground, gründ is extremely volatile. It must at once be stored in canvas bags or carried to the palace through a gründ pipeline.",
+    },
+    [BuildingType.CANON]: {
+        name: "Canon",
+        description: "Deals 15 damage during air attacks.",
+        flavour: "Skatch gunners are handpicked: they can knock down a cormouette at over 100 m.",
+    },
     [BuildingType.FIRE_STATION]: {
         name: "Fire station",
         description: "Repairs 1 structure point of each of your buildings every cycle.",
+        flavour:
+            "At first, firemen only pulled out the tochons stuck in ether wells. The recent wars showed they have other uses...",
     },
     [BuildingType.FACTORY]: {
         name: "Factory",
         description: "Allows Condors (1/2), Atlases (1/2) and Ghosts. Ships take 10% less time to build.",
+        flavour:
+            "The factory has a foundry to cast large metal parts. Inside the work block, the temperature often goes over 50°.",
     },
-    [BuildingType.YELLER]: { name: "Yeller", description: "Deals 35 damage during air attacks." },
+    [BuildingType.YELLER]: {
+        name: "Yeller",
+        description: "Deals 35 damage during air attacks.",
+        flavour:
+            "By firing concentrated jets of ether at a high enough pressure, a powerful explosion can be set off on impact.",
+    },
     [BuildingType.ARCHIMORTAR]: {
         name: "Archimortar",
         description: "Deals 30 damage per cycle to the nearest enemy island (range 300).",
+        flavour:
+            "The archimortar is the fruit of years of experience in bad neighbourliness. Though a little noisy, it will quickly bring a final and lasting peace to the archipelago.",
     },
     [BuildingType.FOUNDRY]: {
         name: "Foundry",
         description: "Produces 2 material every cycle. Stands on an ether geyser.",
+        flavour: "Heats ether to over 500°.",
     },
-    [BuildingType.BUNKER]: { name: "Bunker", description: "Island defence +3." },
+    [BuildingType.BUNKER]: {
+        name: "Bunker",
+        description: "Island defence +3.",
+        flavour:
+            "The Stueling curve (after the famous Skatch strategist, author of 'Painless Defeat') shows that during a raid, the odds of survival are inversely proportional to the height of the houses.",
+    },
     [BuildingType.ARCHITECT]: {
         name: "Architect",
         description: "Buildings take 30% less time to build, ships 20% less.",
+        flavour:
+            "Surprisingly, sketching the future building first avoids the delays caused by a floor laid in place of a ceiling.",
     },
     [BuildingType.FORT]: {
         name: "Fort",
         description: "Island defence +4. Deals 60 damage during air attacks.",
+        flavour:
+            "A true moustached man knows it is always best to stay cool, behind a metre of steel and a few cannons.",
     },
 };
 

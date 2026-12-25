@@ -436,6 +436,8 @@ export function IsleScreen({ islandId }: { islandId: number }) {
                 }}
             />
             <IslandLinks islandId={islandId} />
+            {/* closes the building details on a click outside them, as the original mcBackBut (Inter.attachBackBut) */}
+            {selectedBuilding && <div className="back-button" onClick={closeSelection} />}
             <IslandInfoPanel
                 islandInfo={islandInfo}
                 showBuildingSelector={selection?.kind === "tile"}
@@ -445,7 +447,6 @@ export function IsleScreen({ islandId }: { islandId: number }) {
                         <BuildingPanel
                             {...selectedBuilding}
                             own={islandInfo.attributes.owner?.id === gameInfo.attributes.playerId}
-                            onClose={closeSelection}
                             onDemolish={() => {
                                 closeSelection();
                                 void order(() =>
@@ -462,7 +463,6 @@ export function IsleScreen({ islandId }: { islandId: number }) {
                         />
                     )
                 }
-                onDetailClosed={closeSelection}
                 onBuildingSelected={(type) => {
                     if (selection?.kind !== "tile") return;
                     closeSelection();

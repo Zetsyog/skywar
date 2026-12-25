@@ -39,7 +39,6 @@ function renderPanel(
         onShipSelected: vi.fn(),
         onCancel: vi.fn(),
         onSwap: vi.fn(),
-        onDetailClosed: vi.fn(),
     };
     const view = renderWithGame(
         <IslandInfoPanel islandInfo={island} showBuildingSelector={false} {...callbacks} {...props} />,
@@ -125,11 +124,10 @@ describe("IslandInfoPanel", () => {
         expect(onBuildingSelected).toHaveBeenCalledWith(null);
     });
 
-    it("shows a building's details in place of the tabs, and closes them on a tab change", async () => {
-        const { onDetailClosed } = renderPanel({ buildingDetail: <p>Details here</p> });
+    it("shows a building's details in place of the tabs and their content", () => {
+        renderPanel({ buildingDetail: <p>Details here</p> });
         expect(screen.getByText("Details here")).toBeInTheDocument();
-        await userEvent.click(screen.getByRole("img", { name: "Activity" }));
-        expect(onDetailClosed).toHaveBeenCalled();
+        expect(screen.queryByRole("img", { name: "Activity" })).not.toBeInTheDocument();
     });
 
     it("counts down the time left of a started construction", () => {

@@ -507,45 +507,61 @@ body {
 }
 
 /* Building details */
-/* the details of a building, as in the original (screenshot 12): its illustration, then centred texts */
-.building-panel {
-    position: relative;
-    padding: 4px 10px 0 0;
-    font-family: Verdana, sans-serif;
+/*
+    The original's skin 2 (archive/client/jeu/src/inter/pan/Building.hx, screenshot 12): the arched frame in
+    place of the tabs, the building's illustration clipped to its window, then the texts. Positions are in
+    pixels of the reference screenshot.
+*/
+#island-info-panel.building-detail .building-panel {
+    position: absolute;
+    top: 84px;
+    left: 10px;
+    width: 233px;
+    height: 398px;
+    background: url("../assets/ui/race0/panel/527.png") no-repeat;
+    color: #898d6b;
+    font-family: "Open Sans", Arial, sans-serif;
     font-size: 10px;
-    color: #c8c6ae;
-    text-align: center;
+    line-height: 15px;
 }
 
+/* the mask of the original: a round arch over a V, which the 260×160 picture fills */
 .building-panel .artwork {
-    display: block;
-    width: 224px;
-    margin: 0 auto;
+    position: absolute;
+    inset: 0 0 auto;
+    height: 166px;
+    clip-path: path("M 36 84 A 77.5 77.5 0 0 1 191 84 L 215.5 106 L 215.5 113.5 L 113.5 165 L 11.5 113.5 L 11.5 106 Z");
+}
+
+.building-panel .artwork img {
+    position: absolute;
+    top: 5px;
+    left: -17px;
+}
+
+/* 20px from each side of the board, as Panel.genText, less the 2px gutter of a Flash text field */
+.building-panel .texts {
+    position: absolute;
+    top: 165px;
+    left: 12px;
+    width: 199px;
 }
 
 .building-panel h2 {
-    margin: 8px 0 4px;
-    font-size: 18px;
+    margin: 0 0 4px;
+    font-size: 20px;
     font-weight: normal;
-    color: #dcdac6;
+    line-height: 24px;
+    text-align: center;
 }
 
-.building-panel .description {
-    margin: 0 4px 6px;
-    font-weight: bold;
-    line-height: 1.5;
+.building-panel p {
+    margin: 0;
 }
 
-.building-panel .close {
-    position: absolute;
-    top: 4px;
-    right: 10px;
-    width: 16px;
-    height: 16px;
-    border: none;
-    padding: 0;
-    cursor: pointer;
-    background: url("../assets/ui/race0/panel/bt_close_up.png") no-repeat center / contain;
+.building-panel .description,
+.building-panel .confirm {
+    text-align: center;
 }
 
 .building-panel .actions {
@@ -553,7 +569,23 @@ body {
     flex-wrap: wrap;
     justify-content: center;
     gap: 4px;
-    align-items: center;
+    margin-top: 8px;
+}
+
+.building-panel .confirm {
+    width: 100%;
+}
+
+.race0 .building-panel .panel-btn {
+    font-size: 11px;
+    text-transform: uppercase;
+}
+
+/* catches a click outside the building details to close them, as the original's invisible mcBackBut */
+.back-button {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
 }
 
 .infoPanel .yard .construct .bg {
@@ -723,7 +755,9 @@ body {
     gap: 3px;
 }
 
-.race0 .send-fleet-btn {
+/* the yellow button of the original panels (Panel.genButton, mcYellowButton) */
+.race0 .send-fleet-btn,
+.race0 .panel-btn {
     width: 110px;
     height: 23px;
     padding: 0;
@@ -735,11 +769,13 @@ body {
     cursor: pointer;
 }
 
-.race0 .send-fleet-btn:hover:not(:disabled) {
+.race0 .send-fleet-btn:hover:not(:disabled),
+.race0 .panel-btn:hover:not(:disabled) {
     filter: brightness(1.15);
 }
 
-.race0 .send-fleet-btn:disabled {
+.race0 .send-fleet-btn:disabled,
+.race0 .panel-btn:disabled {
     opacity: 0.5;
     cursor: default;
 }
