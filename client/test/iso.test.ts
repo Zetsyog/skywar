@@ -25,6 +25,9 @@ describe("building depth", () => {
         const behind = [
             { x: 14, y: 11, big: false },
             { x: 12, y: 13, big: false },
+            // beside its left and right tiles: the original draws them first
+            { x: 12, y: 14, big: false },
+            { x: 15, y: 11, big: false },
         ];
         const inFront = [
             { x: 15, y: 12, big: false },

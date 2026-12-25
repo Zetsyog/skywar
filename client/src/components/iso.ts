@@ -25,12 +25,12 @@ export function pixelToTileCoord(px: number, py: number): { x: number; y: number
 }
 
 /**
- * @returns the drawing order of a building anchored on tile (x, y): lower first. A 2×2 building, which covers
- * x..x+1 and y−1..y, goes just before the 1×1 buildings of its anchor's row (archive/client/jeu/src/inter/Isle.hx
- * getDepth)
+ * @returns the drawing order of a building anchored on tile (x, y): lower first (archive/client/jeu/src/inter/Isle.hx
+ * getDepth). A 2×2 building covers x..x+1 and y−1..y; the original anchored it on its front tile, (x+1, y), and drew
+ * it just before the 1×1 buildings of that tile's row.
  */
 export function buildingDepth(x: number, y: number, big: boolean): number {
-    return (x + y) * 2 - (big ? 1 : 0);
+    return big ? (x + 1 + y) * 2 - 1 : (x + y) * 2;
 }
 
 /** Sorts buildings back to front, by their depth, then left to right so that the order stays the same */
