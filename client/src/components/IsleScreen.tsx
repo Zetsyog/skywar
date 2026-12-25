@@ -1,10 +1,11 @@
 import { Application, useTick } from "@pixi/react";
 import { GlowFilter } from "pixi-filters";
-import { Rectangle, Texture, type FederatedPointerEvent, type Graphics, type Sprite } from "pixi.js";
+import { Rectangle, Texture, TextStyle, type FederatedPointerEvent, type Graphics, type Sprite } from "pixi.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
     buildingFootprint,
     buildingSize,
+    constructionName,
     isBuildingType,
     ISLAND_GRID_MAX,
     Tile,
@@ -17,6 +18,7 @@ import {
 } from "@skywar/common";
 import { asset, useTexture } from "../assets.ts";
 import { cssColor, playerColor } from "../colors.ts";
+import { UI_FONT } from "../fonts.ts";
 import { useGame } from "../gameContext.ts";
 import { useHint } from "../hint.ts";
 import { usePolling } from "../hooks/usePolling.ts";
@@ -154,6 +156,50 @@ function buildingDy(big: boolean, built: boolean): number {
     return built ? -67 : -66;
 }
 
+/** The building's name over its life bar (mcBatLifeBar _field: Verdana bold 10, white, with a thin black glow) */
+const lifeNameStyle = new TextStyle({
+    fill: 0xffffff,
+    fontSize: 10,
+    fontWeight: "bold",
+    fontFamily: UI_FONT,
+    align: "center",
+    stroke: { color: 0x000000, width: 2 },
+});
+
+/** @returns the colour of a building's life bar (Isle.hx showLifeBar) */
+function buildingLifeColor(ratio: number): number {
+    if (ratio < 0.2) return 0xff0000;
+    if (ratio < 0.5) return 0xff8800;
+    if (ratio < 1) return 0xffff00;
+    return 0x00ff00;
+}
+
+/**
+ * The hovered building's name and life, centred on (x, y): the top of the bar (mcBatLifeBar, from Isle.hx
+ * showLifeBar). A dark 40×8 box, a 36×4 bar in it, the name above.
+ */
+function LifeBar({ x, y, name, ratio }: { x: number; y: number; name: string; ratio: number }) {
+    const draw = useCallback(
+        (g: Graphics) => {
+            g.clear();
+            g.rect(-20, 0, 40, 8).fill({ color: 0x000000, alpha: 0.75 });
+            g.rect(-18, 2, 36 * ratio, 4).fill(buildingLifeColor(ratio));
+        },
+        [ratio],
+    );
+    return (
+        <pixiContainer x={x} y={y}>
+            <pixiGraphics draw={draw} />
+            {/* the field is 149 px wide from x = -72.7, its glyphs 2 px inside, from y = -14.3 */}
+            <pixiText text={name} x={1.8} y={-12.3} anchor={{ x: 0.5, y: 0 }} style={lifeNameStyle} />
+        </pixiContainer>
+    );
+}
+
+/** How far above the centre of its front tile a building's life bar is: 24 px higher for a 2×2 */
+const LIFE_BAR_DY = -46;
+const BIG_LIFE_BAR_DY = -24;
+
 function Building({
     x,
     y,
@@ -161,14 +207,18 @@ function Building({
     progress,
     ruin,
     glow,
+    life,
+    maxLife,
 }: {
     x: number;
     y: number;
     type: BuildingType;
     progress: number;
     ruin: boolean;
-    /** The building is hovered */
+    /** The building is hovered: it glows and shows its life */
     glow: boolean;
+    life: number;
+    maxLife: number;
 }) {
     const big = buildingSize(type) === 2;
     if (ruin) {
@@ -201,6 +251,15 @@ function Building({
                     <Bar x={x + barX} y={y} width={barWidth} color={0x555555} alpha={0.8} />
                     <Bar x={x + barX} y={y} width={barWidth * progress} color={0x00ff00} alpha={1} />
                 </>
+            )}
+            {glow && maxLife > 0 && (
+                // on the centre of the front tile, which is (x+1, y) for a 2×2
+                <LifeBar
+                    x={x + (big ? TILE_W : TILE_W / 2)}
+                    y={y + (big ? TILE_H : TILE_H / 2) + LIFE_BAR_DY + (big ? BIG_LIFE_BAR_DY : 0)}
+                    name={constructionName(type)}
+                    ratio={Math.min(1, Math.max(0, life / maxLife))}
+                />
             )}
         </>
     );
@@ -257,7 +316,16 @@ function IslandRenderer({
     // Ruins, buildings and planned constructions, drawn back to front
     const buildings = useMemo(() => {
         const items = [
-            ...ruins.map((r) => ({ key: `r${r.x}x${r.y}`, x: r.x, y: r.y, type: r.type, progress: 1, ruin: true })),
+            ...ruins.map((r) => ({
+                key: `r${r.x}x${r.y}`,
+                x: r.x,
+                y: r.y,
+                type: r.type,
+                progress: 1,
+                ruin: true,
+                life: 0,
+                maxLife: 0,
+            })),
             ...placedBuildings.map((b) => ({
                 key: `b${b.id}`,
                 x: b.x,
@@ -265,10 +333,12 @@ function IslandRenderer({
                 type: b.type,
                 progress: b.progress,
                 ruin: false,
+                life: b.life,
+                maxLife: b.maxLife,
             })),
             ...yard.flatMap((c, i) =>
                 c.x !== undefined && c.y !== undefined && isBuildingType(c.type)
-                    ? [{ key: `q${i}`, x: c.x, y: c.y, type: c.type, progress: 0, ruin: false }]
+                    ? [{ key: `q${i}`, x: c.x, y: c.y, type: c.type, progress: 0, ruin: false, life: 0, maxLife: 0 }]
                     : [],
             ),
         ];
@@ -331,6 +401,8 @@ function IslandRenderer({
                             progress={b.progress}
                             ruin={b.ruin}
                             glow={b === hoveredBuilding}
+                            life={b.life}
+                            maxLife={b.maxLife}
                         />
                     );
                 })}
