@@ -65,12 +65,22 @@ function used(rel: string): "yes" | "template" | "no" {
     return new RegExp(`${dir}[^"'\`]*\\$\\{`).test(sources) ? "template" : "no";
 }
 
+/** Files put together from several frames or shapes of the SWFs, which no single export matches */
+const MADE_FROM: Readonly<Record<string, string>> = {
+    "ui/chat/frags.png": "gfx/sprites/DefineSprite_162 (mcAvatarInterface frag), frames 1 to 27 side by side",
+    "ui/chat/talk.png": "gfx/sprites/DefineSprite_159 (mcAvatarInterface talk), frames 1 and 2 side by side",
+    "ui/settings/close.svg": "gfx button 198 (mcParamPanel cross), up state: shape 195",
+    "ui/settings/close_over.svg": "gfx button 198 (mcParamPanel cross), over state: shapes 196 and 197",
+};
+
 function originOf(path: string): string {
     const name = (p: string) =>
         p.startsWith(repo) ? relative(repo, p) : relative(cache, p).replace(/^(svg|png)\//, "");
     const original = byHash.get(md5(path));
     if (original) return `${name(original)} (same bytes)`;
     if (extname(path) === ".woff2") return "a font of the SWFs, converted by fonts.py";
+    const made = MADE_FROM[relative(assets, path)];
+    if (made) return made;
     const image = extname(path) === ".png" ? tryDecode(path) : null;
     if (!image) return "NOT FOUND in the originals";
     let best: { d: number; path: string } | null = null;

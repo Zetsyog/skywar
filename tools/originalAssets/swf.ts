@@ -41,6 +41,16 @@ export interface Placement {
     matrix?: Matrix;
     /** Instance name, as the code reaches it (`mc.bg`, `mc.smc`) */
     name?: string;
+    /** A colour transform: each channel becomes channel × mult + add (mult 1 and add 0 when unchanged) */
+    color?: ColorTransform;
+    /** For a mask: the last depth it clips */
+    clipDepth?: number;
+}
+
+export interface ColorTransform {
+    /** Red, green, blue, alpha */
+    mult: [number, number, number, number];
+    add: [number, number, number, number];
 }
 
 export interface Font {
@@ -145,14 +155,16 @@ function readMatrix(data: Buffer, pos: number): { matrix: Matrix; end: number } 
     return { matrix, end: bits.end() };
 }
 
-function skipColorTransform(data: Buffer, pos: number): number {
+/** A CXFORMWITHALPHA record */
+function readColorTransform(data: Buffer, pos: number): { color: ColorTransform; end: number } {
     const bits = new Bits(data, pos);
     const hasAdd = bits.ubits(1);
     const hasMult = bits.ubits(1);
     const n = bits.ubits(4);
-    if (hasMult) for (let i = 0; i < 4; i++) bits.sbits(n);
-    if (hasAdd) for (let i = 0; i < 4; i++) bits.sbits(n);
-    return bits.end();
+    const color: ColorTransform = { mult: [1, 1, 1, 1], add: [0, 0, 0, 0] };
+    if (hasMult) for (let i = 0; i < 4; i++) color.mult[i] = bits.sbits(n) / 256;
+    if (hasAdd) for (let i = 0; i < 4; i++) color.add[i] = bits.sbits(n);
+    return { color, end: bits.end() };
 }
 
 function cstring(data: Buffer, pos: number): { text: string; end: number } {
@@ -271,9 +283,18 @@ export function parseSwf(path: string): Swf {
                         placed.matrix = m.matrix;
                         p = m.end;
                     }
-                    if (flags & 8) p = skipColorTransform(data, p);
+                    if (flags & 8) {
+                        const c = readColorTransform(data, p);
+                        placed.color = c.color;
+                        p = c.end;
+                    }
                     if (flags & 16) p += 2;
-                    if (flags & 32) placed.name = cstring(data, p).text;
+                    if (flags & 32) {
+                        const n = cstring(data, p);
+                        placed.name = n.text;
+                        p = n.end;
+                    }
+                    if (flags & 64) placed.clipDepth = data.readUInt16LE(p);
                     depths.set(depth, placed);
                     break;
                 }
