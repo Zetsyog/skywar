@@ -3,7 +3,6 @@ import type { GameInfo, IslandInfo } from "@skywar/common";
 import { failOnPageErrors, getGame, initialMapScroll, MAP_MARGIN } from "./helpers.ts";
 
 // Playwright loads @skywar/common without the "source" condition: import only types from it, not enums
-const APICOPTER = "apicopter";
 const BALLOON = "balloon";
 
 /** From client/src/components/MapScreen.tsx */
@@ -113,9 +112,10 @@ test("sends the Balloon to a free island, where it lands", async ({ page }) => {
     await page.mouse.click(fleet.x, fleet.y);
     await expect(page.locator("#fleet-info-panel")).toBeVisible();
 
-    // Keep only the Balloon selected
-    for (const icon of await page.getByRole("img", { name: APICOPTER }).all()) await icon.click();
+    // Ctrl-click keeps only the Balloon selected
+    await page.getByRole("img", { name: BALLOON }).click({ modifiers: ["ControlOrMeta"] });
     await expect(page.getByRole("img", { name: BALLOON }).locator("..")).toHaveClass(/selected/);
+    await expect(page.locator("#fleet-info-panel .ship-icon.selected")).toHaveCount(1);
     await page.getByRole("button", { name: "Automatic landing" }).click();
     await expect(page.getByRole("button", { name: "Automatic landing" })).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("button", { name: "send" }).click();
@@ -144,8 +144,12 @@ test("scraps a unit from the home fleet", async ({ page }) => {
     await page.mouse.click(box.x + worldPos(home).x - scroll.x, box.y + worldPos(home).y - scroll.y - DOCKED_FLEET_Y);
     await expect(page.locator("#fleet-info-panel")).toBeVisible();
 
-    // Keep only the first ship selected
-    for (const icon of (await page.locator("#fleet-info-panel .ship-icon img").all()).slice(1)) await icon.click();
+    // Ctrl-click keeps only the first ship selected
+    await page
+        .locator("#fleet-info-panel .ship-icon img")
+        .first()
+        .click({ modifiers: ["ControlOrMeta"] });
+    await expect(page.locator("#fleet-info-panel .ship-icon.selected")).toHaveCount(1);
     // Delete scraps the selected ships, once confirmed
     await page.keyboard.press("Delete");
     await page.getByRole("alertdialog").getByRole("button", { name: "Yes" }).click();
