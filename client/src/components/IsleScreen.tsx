@@ -24,7 +24,7 @@ import { ApiError, remote } from "../remote.ts";
 import { BuildingPanel } from "./BuildingPanel.tsx";
 import { IslandInfoPanel } from "./IslandInfoPanel.tsx";
 import { IsleTerrain } from "./IsleTerrain.tsx";
-import { TILE_H, TILE_W, pixelToTileCoord, tileToPixelCoord } from "./iso.ts";
+import { TILE_H, TILE_W, compareBuildingDepth, pixelToTileCoord, tileToPixelCoord } from "./iso.ts";
 
 const STAGE_WIDTH = 800;
 const STAGE_HEIGHT = 500;
@@ -88,8 +88,31 @@ function buildingDy(big: boolean, built: boolean): number {
     return built ? -67 : -66;
 }
 
-function Building({ x, y, type, progress }: { x: number; y: number; type: BuildingType; progress: number }) {
+function Building({
+    x,
+    y,
+    type,
+    progress,
+    ruin,
+}: {
+    x: number;
+    y: number;
+    type: BuildingType;
+    progress: number;
+    ruin: boolean;
+}) {
     const big = buildingSize(type) === 2;
+    if (ruin) {
+        return (
+            <TextureSprite
+                url={asset(`island/buildings/${type}.png`)}
+                x={x}
+                y={y + buildingDy(big, true)}
+                tint={RUIN_TINT}
+                alpha={RUIN_ALPHA}
+            />
+        );
+    }
     let spriteName: string = type;
     if (progress < 1) {
         spriteName = (progress === 0 ? "planned_" : "progress_") + (big ? "2x2" : "1x1");
@@ -139,26 +162,6 @@ function DebugLayer({ grid }: { grid: Tile[][] }) {
     return <pixiGraphics draw={draw} />;
 }
 
-function RuinLayer({ ruins }: { ruins: Ruin[] }) {
-    return (
-        <>
-            {ruins.map((ruin) => {
-                const p = tileToPixelCoord(ruin.x, ruin.y);
-                return (
-                    <TextureSprite
-                        key={`r${ruin.x}x${ruin.y}`}
-                        url={asset(`island/buildings/${ruin.type}.png`)}
-                        x={p.x}
-                        y={p.y + buildingDy(buildingSize(ruin.type) === 2, true)}
-                        tint={RUIN_TINT}
-                        alpha={RUIN_ALPHA}
-                    />
-                );
-            })}
-        </>
-    );
-}
-
 function IslandRenderer({
     islandId,
     grid,
@@ -184,18 +187,26 @@ function IslandRenderer({
         g.fill({ color: 0xffffff, alpha: 0.2 });
     }, []);
 
-    // Buildings and planned constructions, drawn back to front
+    // Ruins, buildings and planned constructions, drawn back to front
     const buildings = useMemo(() => {
         const items = [
-            ...placedBuildings.map((b) => ({ key: `b${b.id}`, x: b.x, y: b.y, type: b.type, progress: b.progress })),
+            ...ruins.map((r) => ({ key: `r${r.x}x${r.y}`, x: r.x, y: r.y, type: r.type, progress: 1, ruin: true })),
+            ...placedBuildings.map((b) => ({
+                key: `b${b.id}`,
+                x: b.x,
+                y: b.y,
+                type: b.type,
+                progress: b.progress,
+                ruin: false,
+            })),
             ...yard.flatMap((c, i) =>
                 c.x !== undefined && c.y !== undefined && isBuildingType(c.type)
-                    ? [{ key: `q${i}`, x: c.x, y: c.y, type: c.type, progress: 0 }]
+                    ? [{ key: `q${i}`, x: c.x, y: c.y, type: c.type, progress: 0, ruin: false }]
                     : [],
             ),
         ];
-        return items.sort((a, b) => (a.y === b.y ? a.x - b.x : a.y - b.y));
-    }, [placedBuildings, yard]);
+        return items.map((item) => ({ ...item, big: buildingSize(item.type) === 2 })).sort(compareBuildingDepth);
+    }, [ruins, placedBuildings, yard]);
 
     const tileUnder = (e: FederatedPointerEvent): Tilepos | null => {
         const local = e.getLocalPosition(e.currentTarget);
@@ -227,10 +238,9 @@ function IslandRenderer({
                 }}
             >
                 <IsleTerrain grid={grid} seed={islandId} />
-                <RuinLayer ruins={ruins} />
                 {buildings.map((b) => {
                     const p = tileToPixelCoord(b.x, b.y);
-                    return <Building key={b.key} x={p.x} y={p.y} type={b.type} progress={b.progress} />;
+                    return <Building key={b.key} x={p.x} y={p.y} type={b.type} progress={b.progress} ruin={b.ruin} />;
                 })}
                 {DEBUG && <DebugLayer grid={grid} />}
                 {hoverPixel && <pixiGraphics x={hoverPixel.x} y={hoverPixel.y} draw={drawHover} />}
