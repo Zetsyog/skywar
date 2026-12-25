@@ -30,6 +30,7 @@ To do, in this order:
 [Nice to have](#nice-to-have):
 
 - [ ] Responsive client, for phones and tablets
+- [ ] Transitions between screens: loading icon, old screen kept until the new one is ready, zoom into the island
 - [ ] Mobile app for iOS and Android
 - [ ] Clans and avatars
 - [ ] Dockerfile for production
@@ -331,6 +332,10 @@ medals, credits, rankings, and their pages), plus AI players.
 ## Nice to have
 
 - **Responsive client**: the game screens on phones and tablets.
+- **Transitions between screens** ([`Inter.hx`](../archive/client/jeu/src/Inter.hx): `mcLoading`, `nbLoading`,
+  `initZoom` / `updateZoom`): while a screen loads, a loading icon shows at the bottom left of the overlay, and the
+  old screen stays until the new one is ready. Opening an island zooms in from its place on the map to the island
+  screen, and back out to the map.
 - **Mobile app** for iOS and Android.
 - **Clans and avatars** (`archive/client/avatar`, [`Skin.hx`](../archive/com/Skin.hx)), and the clan Duel that
   waits for clans.
