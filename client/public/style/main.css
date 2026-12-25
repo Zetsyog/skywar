@@ -842,87 +842,102 @@ body {
 }
 
 /*
-    Fleet panel, laid out as in the original (archive/client/jeu/src/inter/pan/Fleet.hx, screenshots 13a-13e)
+    Fleet panel (archive/client/jeu/src/inter/pan/Fleet.hx), mcPanel frame 5 for the player's own fleet and 6
+    for another's, in board coordinates
 */
 #fleet-info-panel {
-    background: url("../assets/ui/race0/panel/529.png") no-repeat;
+    background:
+        url("../assets/ui/race0/panel/fleet/controls.png") 2px 293px no-repeat,
+        url("../assets/ui/race0/panel/fleet/bg_target_bottom.png") 8px 462px no-repeat,
+        url("../assets/ui/race0/panel/fleet.png") no-repeat;
 }
 
+#fleet-info-panel.foreign {
+    background:
+        url("../assets/ui/race0/panel/fleet/bg_target_bottom.png") 8px 462px no-repeat,
+        url("../assets/ui/race0/panel/fleet.png") no-repeat;
+}
+
+/* fieldTitle at 98 %: Georgia bold 17.64, its glyphs at (19.81, 14.76), 205.8 px wide */
 #fleet-info-panel .isle-title {
-    position: relative;
+    top: 14.76px;
+    left: 19.81px;
+    width: 205.8px;
+    font-size: 17.64px;
 }
 
-/* the round buttons at the ends of the title capsule (Fleet.hx board.root.prev / next) */
+/* board.root.prev and next: mcprevfleet_skatch and mcnextfleet_skatch, out, over and pressed (Trick.makeButton) */
+/* inside the title, whose glyphs start at (19.81, 14.76): the buttons' bitmaps at (19, 15) and (206, 15) */
 #fleet-info-panel .fleet-cycle {
     position: absolute;
-    top: 15px;
+    top: 0.24px;
     width: 19px;
     height: 19px;
     padding: 0;
-    border: 2px solid #8b7a4c;
-    border-radius: 50%;
-    background: radial-gradient(circle at 40% 35%, #b9a676, #7d6c42);
-    color: #f4ecd2;
-    font-family: var(--font-ui);
-    font-size: 13px;
-    font-weight: bold;
-    line-height: 14px;
-    cursor: pointer;
-}
-
-#fleet-info-panel .fleet-cycle:hover {
-    background: radial-gradient(circle at 40% 35%, #d5c290, #93804f);
+    border: none;
+    background: no-repeat;
 }
 
 #fleet-info-panel .fleet-cycle.prev {
-    left: 19px;
+    left: -0.81px;
+    background-image: url("../assets/ui/race0/panel/fleet/prev.png");
+}
+
+#fleet-info-panel .fleet-cycle.prev:hover {
+    background-image: url("../assets/ui/race0/panel/fleet/prev_over.png");
+}
+
+#fleet-info-panel .fleet-cycle.prev:active {
+    background-image: url("../assets/ui/race0/panel/fleet/prev_down.png");
 }
 
 #fleet-info-panel .fleet-cycle.next {
-    right: 19px;
+    left: 186.19px;
+    background-image: url("../assets/ui/race0/panel/fleet/next.png");
 }
 
-#fleet-info-panel .fleet-cycle.prev::before {
-    content: "«";
+#fleet-info-panel .fleet-cycle.next:hover {
+    background-image: url("../assets/ui/race0/panel/fleet/next_over.png");
 }
 
-#fleet-info-panel .fleet-cycle.next::before {
-    content: "»";
+#fleet-info-panel .fleet-cycle.next:active {
+    background-image: url("../assets/ui/race0/panel/fleet/next_down.png");
 }
 
-/* 3 slots of 70 x 83 a row, with a scrollbar (Fleet.hx display, genSlider) */
+/* the slider from y 42, 252 px high (420 for another player's fleet); slotShip three a row at x 11, 70 × 83 */
 #fleet-info-panel .ship-list {
     position: absolute;
-    top: 59px;
-    left: 9px;
+    top: 42px;
+    left: 0;
     box-sizing: border-box;
-    width: 226px;
-    height: 243px;
+    width: 235px;
+    height: 252px;
     margin: 0;
-    padding: 6px 0 0 0;
+    padding: 0 0 0 11px;
     list-style: none;
     display: grid;
     grid-template-columns: repeat(3, 70px);
     grid-auto-rows: 83px;
     align-content: start;
     overflow-y: scroll;
-    scrollbar-color: #7e7a55 #1e221b;
+    overflow-x: hidden;
 }
 
 #fleet-info-panel.foreign .ship-list {
     height: 420px;
 }
 
+/* slotShip: the slot, the cream frame (sel), the vignette in its 56 × 54 window, the life bar and its text */
 .ship-icon {
     position: relative;
-    width: 67px;
-    height: 82px;
-    background: url("../assets/ui/race0/panel/fleet/bg_ship_icon.png") no-repeat;
-    filter: brightness(0.4);
+    width: 71px;
+    height: 83px;
+    background: url("../assets/ui/race0/panel/fleet/ship_slot.png") no-repeat;
 }
 
-.ship-icon.selected {
-    filter: none;
+/* the ships left out of the selection, 60 % black (Fleet.updateSlotSelection) */
+.ship-icon:not(.selected) {
+    filter: brightness(0.4);
 }
 
 #fleet-info-panel .ship-icon {
@@ -933,51 +948,65 @@ body {
     cursor: default;
 }
 
+.ship-icon::after {
+    content: "";
+    position: absolute;
+    top: 5.5px;
+    left: 5.5px;
+    width: 58px;
+    height: 70px;
+    border: 2px solid #e6d9a6;
+    box-sizing: content-box;
+    margin: -1px;
+    pointer-events: none;
+}
+
 .ship-icon .icon {
     position: absolute;
-    top: 4px;
-    left: 4px;
-    width: 59px;
-    height: 57px;
-    object-fit: cover;
+    top: -6.5px;
+    left: -0.85px;
+    width: 76px;
+    height: 76px;
+    clip-path: inset(14px 11.65px 8px 8.35px);
 }
 
 .ship-icon .life-bar {
     position: absolute;
     top: 62px;
-    left: 5px;
-    width: 57px;
-    height: 15px;
-    background: #2a1a0f;
+    left: 7.5px;
+    width: 56px;
+    height: 14px;
 }
 
 .ship-icon .life-bar .progress {
     height: 100%;
-    background: url("../assets/ui/race0/panel/fleet/progress.png") 0 0 / 100% 100%;
+    background: url("../assets/ui/race0/panel/fleet/progress.png") 0 0 / 56px 14px no-repeat;
 }
 
-/* slotShip: Arial Black 9, white */
+/* slotShip field: Arial Black bold 9, white, centred, its glyphs at (9.95, 62.6), 51.25 px wide */
 .ship-icon .life-bar-text {
     position: absolute;
-    inset: 0;
+    top: 0.6px;
+    left: 2.45px;
+    width: 51.25px;
     color: #fff;
     font-family: var(--font-life);
     font-size: 9px;
     font-weight: bold;
-    line-height: 15px;
+    line-height: normal;
     text-align: center;
 }
 
-/* The orders, on the dark band at the top of the mission box (Fleet.hx display, at y 310) */
+/* genButton, moved to y 310 and 55 px to each side of x 124 when there are two (Fleet.display) */
 #fleet-info-panel .fleet-actions {
     position: absolute;
     z-index: 1;
-    top: 301px;
-    left: 4px;
-    width: 243px;
+    top: 298.5px;
+    left: 14px;
+    width: 220px;
     display: flex;
     justify-content: center;
-    gap: 3px;
+    gap: 0;
 }
 
 /* the yellow button of the original panels (Panel.genButton, mcYellowButton): 110×23, the label's line 4.8 px
@@ -1010,28 +1039,25 @@ body {
     cursor: default;
 }
 
-/* One way, continuous attack, auto-land, and the time left (Fleet.hx displayStatus, board.root.fieldTime) */
+/* butA, butB, butC (mcOrderButton1-3, 35 × 56) and fieldTime, drawn by mcPanel frame 5 */
 .race0 .objective-selector {
     position: absolute;
-    top: 297px;
-    left: 1px;
-    width: 241px;
-    height: 89px;
-    background: url("../assets/ui/race0/panel/fleet/bg_mission_type.png") no-repeat;
+    inset: 0;
+    pointer-events: none;
 }
 
 .race0 .objective-selector button {
     position: absolute;
-    top: 32px;
+    top: 326px;
     width: 35px;
     height: 56px;
     padding: 0;
     border: none;
-    cursor: pointer;
+    pointer-events: auto;
 }
 
 .race0 .objective-selector #oneway {
-    left: 18px;
+    left: 20px;
     background: url("../assets/ui/race0/panel/fleet/btn_oneway.png") no-repeat;
 }
 
@@ -1040,7 +1066,7 @@ body {
 }
 
 .race0 .objective-selector #round {
-    left: 54px;
+    left: 56px;
     background: url("../assets/ui/race0/panel/fleet/btn_round.png") no-repeat;
 }
 
@@ -1049,7 +1075,7 @@ body {
 }
 
 .race0 .objective-selector #autodrop {
-    left: 97px;
+    left: 100px;
     background: url("../assets/ui/race0/panel/fleet/btn_auto_drop.png") no-repeat;
 }
 
@@ -1062,104 +1088,105 @@ body {
     cursor: default;
 }
 
-/* mcPanel fieldTime: Verdana bold 10 */
+/* mcPanel fieldTime: Verdana bold 10 #aaa56b, centred */
 #fleet-info-panel .fleet-time {
     color: #aaa56b;
     font-family: var(--font-ui);
     font-size: 10px;
     font-weight: bold;
+    line-height: normal;
     text-align: center;
 }
 
+/* glyphs at (153.05, 329.2), 72.1 px wide, in the dark box of the controls */
 .race0 .objective-selector .fleet-time {
     position: absolute;
-    top: 30px;
-    left: 149px;
-    box-sizing: border-box;
-    width: 81px;
-    height: 19px;
-    border: 1px solid #575c48;
-    background: #262b23;
-    line-height: 17px;
+    top: 329.2px;
+    left: 153.05px;
+    width: 72.1px;
 }
 
-/* in the capsule at the bottom of another player's fleet panel (13e) */
+/* frame 6: glyphs at (15.45, 463.9), 214.55 px wide, in the capsule at the bottom */
 #fleet-info-panel .foreign-time {
     position: absolute;
-    top: 466px;
-    left: 40px;
-    width: 163px;
+    top: 463.9px;
+    left: 15.45px;
+    width: 214.55px;
     margin: 0;
 }
 
-/* What the fleet strikes first, each with its chance (Fleet.hx attachObjectives) */
+/* What the fleet strikes first (Fleet.attachObjectives): "Cibles" and mcObjectives at (13, 415) */
 .race0 .priority-selector {
     position: absolute;
-    top: 385px;
-    left: 3px;
-    width: 238px;
+    inset: 0;
+    pointer-events: none;
 }
 
+/* mcPanel: Verdana bold 14 #212322, its glyphs at (27, 389.35) */
 .race0 .priority-selector .priority-title {
-    height: 28px;
+    position: absolute;
+    top: 389.35px;
+    left: 27px;
     margin: 0;
-    padding: 0 0 0 18px;
-    background: url("../assets/ui/race0/panel/fleet/bg_target_top.png") no-repeat;
-    /* mcPanel "Cibles": Verdana bold 14 */
     color: #212322;
     font-family: var(--font-ui);
     font-size: 14px;
     font-weight: bold;
-    line-height: 28px;
+    line-height: normal;
 }
 
 .race0 .priority-selector ul {
+    position: absolute;
+    top: 414.5px;
+    left: 12.5px;
     display: grid;
     grid-template-columns: repeat(2, 110px);
     grid-auto-rows: 16px;
-    width: 233px;
-    height: 85px;
+    width: 221px;
+    height: 65px;
+    margin: 0;
+    padding: 0.5px 0 0 0.5px;
     box-sizing: border-box;
-    margin: 0 0 0 2px;
-    padding: 1px 0 0 6px;
     list-style: none;
-    background: #262b23 url("../assets/ui/race0/panel/fleet/bg_target_bottom.png") no-repeat bottom;
+    background: url("../assets/ui/race0/panel/fleet/objectives.png") no-repeat;
+    pointer-events: auto;
 }
 
+/* mcObjectif: 110 × 16, the chance's glyphs at (2.6, 2) centred on 26.5 px, the name's at (32.55, 2) */
 .race0 .priority-selector button {
-    display: flex;
-    width: 100%;
+    position: relative;
+    display: block;
+    width: 110px;
     height: 16px;
     padding: 0;
-    border: 1px solid #4a4f3e;
+    border: none;
     background: none;
-    /* mcObjectif: Verdana 10, the name #98a291 and the chance #c2c9be */
     color: #98a291;
     font-family: var(--font-ui);
     font-size: 10px;
-    line-height: 14px;
+    line-height: normal;
     text-align: left;
-    cursor: pointer;
-}
-
-.race0 .priority-selector button:disabled {
-    cursor: default;
 }
 
 .race0 .priority-selector button:hover:not(:disabled) {
-    background: #353b30;
+    background: rgb(255 255 255 / 6%);
 }
 
 .race0 .priority-selector .percent {
+    position: absolute;
+    top: 2px;
+    left: 2.6px;
+    width: 26.5px;
     color: #c2c9be;
-    flex: 0 0 30px;
-    border-right: 1px solid #4a4f3e;
     text-align: center;
 }
 
 .race0 .priority-selector .name {
+    position: absolute;
+    top: 2px;
+    left: 32.55px;
+    width: 75.15px;
     overflow: hidden;
-    padding-left: 4px;
     white-space: nowrap;
 }
 
