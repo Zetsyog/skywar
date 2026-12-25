@@ -159,22 +159,18 @@ export function Overlay() {
     return (
         <>
             <div id="overlay">
+                {/* First graphic overlay */}
                 <div id="topbar">
                     <img alt="" src={asset("ui/race0/border/top.png")} />
                 </div>
-                <UnitsIndicator />
-                <SettingsButton
-                    onClick={() => {
-                        setSettingsOpen((wasOpen) => !wasOpen);
-                    }}
-                />
-                <EndBanner />
+
                 <div id="sidebar-left">
                     <img alt="" src={asset("ui/race0/border/left.png")} />
                 </div>
                 <div id="sidebar-right">
                     <img alt="" src={asset("ui/race0/border/right.png")} />
                 </div>
+                {/* Useful overlay */}
                 <div id="bottombar">
                     <img alt="" src={asset("ui/race0/border/bot.png")} />
                     <NavigationBar />
@@ -192,6 +188,13 @@ export function Overlay() {
                         id="ether-indicator"
                     />
                 </div>
+                <UnitsIndicator />
+                <SettingsButton
+                    onClick={() => {
+                        setSettingsOpen((wasOpen) => !wasOpen);
+                    }}
+                />
+                <EndBanner />
             </div>
             {/* Outside the overlay, so that it shows above the screens' panels */}
             {settingsOpen && (

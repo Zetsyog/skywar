@@ -221,7 +221,7 @@ export function ResearchScreen() {
     const className = (...names: (string | false)[]) => names.filter(Boolean).join(" ");
 
     return (
-        <div id="research-screen" className={race}>
+        <div id="research-screen" className={`screen ${race}`}>
             <div
                 className="research-grid"
                 style={{ "--slot": `${SLOT.toString()}px`, "--gap": `${GAP.toString()}px` } as CSSProperties}
@@ -241,8 +241,8 @@ export function ResearchScreen() {
                             onClick={
                                 switchable
                                     ? () => {
-                                          order(() => remote.enableTechnology(technology, disabled));
-                                      }
+                                        order(() => remote.enableTechnology(technology, disabled));
+                                    }
                                     : undefined
                             }
                             {...dropProps(slot)}

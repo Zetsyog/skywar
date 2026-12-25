@@ -143,7 +143,7 @@ body {
     margin: 0;
     width: 68px;
     display: inline-block;
-    top: 32px;
+    top: 30px;
 }
 
 /* in the capsule at the top left of the frame (Inter.hx panelUnits) */
@@ -235,7 +235,7 @@ body {
 /* Yard navigation */
 .infoPanel .nav-panel {
     list-style-type: none;
-    margin: 18px 0 0 0;
+    margin: 12px 0 0 0;
     padding: 2px 0 0 8px;
     height: 39px;
 }
@@ -254,11 +254,12 @@ body {
 
 /* Yard content */
 .infoPanel .yard-content {
+    box-sizing: border-box;
     margin: 0;
     width: 242px;
     height: 350px;
     overflow: auto;
-    padding: 0 0 2px 8px;
+    padding: 4px 0 4px 12px;
 }
 
 .infoPanel .shipyard {
@@ -350,7 +351,7 @@ body {
 
 .infoPanel .yard .construct .name {
     position: absolute;
-    top: 10px;
+    top: 6px;
     left: 60px;
     color: white;
     font-family: Verdana, sans-serif;
@@ -360,10 +361,11 @@ body {
 /* fills the dark capsule of cadre_chantier.png, as in the original yard (screenshot 06) */
 .infoPanel .yard .construct .progress-bar {
     position: absolute;
+    box-sizing: border-box;
     top: 24px;
     left: 55px;
     width: 156px;
-    height: 16px;
+    height: 18px;
     overflow: hidden;
     border-radius: 4px;
 }
@@ -1062,7 +1064,6 @@ body {
     --research-line: rgb(120 240 230 / 75%);
 
     position: absolute;
-    inset: 40px 40px 80px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1110,7 +1111,6 @@ body {
     height: var(--slot);
     padding: 0;
     border: none;
-    background: #1fa79e;
     box-shadow: 0 0 0 2px var(--research-line);
     overflow: hidden;
 }
@@ -1133,7 +1133,7 @@ body {
     cursor: grab;
 }
 
-#research-screen .research-slot.queued > img:first-child {
+#research-screen .research-slot.queued>img:first-child {
     filter: grayscale(1);
     mix-blend-mode: overlay;
 }
@@ -1311,8 +1311,7 @@ body {
 }
 
 #settings-panel input[type="checkbox"]:checked {
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2 7l3 4 8-11' fill='none' stroke='%23ffa800' stroke-width='2.2'/%3E%3C/svg%3E")
-        center / 16px no-repeat;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2 7l3 4 8-11' fill='none' stroke='%23ffa800' stroke-width='2.2'/%3E%3C/svg%3E") center / 16px no-repeat;
 }
 
 #settings-panel footer {
@@ -1378,7 +1377,7 @@ body {
     margin: 4px 8px;
     font-family: Verdana, sans-serif;
     font-size: 10px;
-    color: #4a3214;
+    color: #e8dcb5;
 }
 
 /* Fight replay, over the whole game */
@@ -1422,6 +1421,7 @@ body {
     font-size: 11px;
     cursor: pointer;
 }
+
 /*
     Hint: the tooltip that follows the mouse (archive/client/jeu/src/Inter.hx mcHint)
 */
@@ -1462,7 +1462,7 @@ body {
     text-align: center;
 }
 
-#hint .hint-title + .hint-desc {
+#hint .hint-title+.hint-desc {
     text-align: center;
 }
 
@@ -1585,9 +1585,7 @@ body {
     padding: 0;
     border: 1px solid #ffffff;
     border-radius: 2px;
-    background: #ffffff55
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 3h12v7H7l-3 3v-3H2z' fill='%23333'/%3E%3C/svg%3E")
-        center / 14px no-repeat;
+    background: #ffffff55 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 3h12v7H7l-3 3v-3H2z' fill='%23333'/%3E%3C/svg%3E") center / 14px no-repeat;
     cursor: pointer;
     opacity: 0.45;
 }
@@ -1663,6 +1661,7 @@ body {
     from {
         opacity: 0.35;
     }
+
     to {
         opacity: 1;
     }
