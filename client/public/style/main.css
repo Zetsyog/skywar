@@ -117,6 +117,20 @@ body {
 }
 
 /*
+ * Whatever can be clicked shows the hand, as Flash does for every clip with an onPress (useHandCursor is true
+ * unless the code turns it off). Disabled buttons, whose handlers the original removes (Trick.butKill), do not.
+ */
+#App button:not(:disabled),
+.infoPanel .nav-panel li,
+.back-button {
+    cursor: pointer;
+}
+
+#App button:disabled {
+    cursor: default;
+}
+
+/*
     Main Navigation
 */
 .nav-main-btn {
