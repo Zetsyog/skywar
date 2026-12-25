@@ -23,12 +23,16 @@ import { edgePoint, islandLinks, LINK_NEAR_DISTANCE } from "../links.ts";
 import { ApiError, remote } from "../remote.ts";
 import { BuildingPanel } from "./BuildingPanel.tsx";
 import { IslandInfoPanel } from "./IslandInfoPanel.tsx";
+import { IsleTerrain } from "./IsleTerrain.tsx";
 import { TILE_H, TILE_W, pixelToTileCoord, tileToPixelCoord } from "./iso.ts";
 
 const STAGE_WIDTH = 800;
 const STAGE_HEIGHT = 500;
-/** Offset of the island grid inside the stage */
-const ORIGIN = { x: 250, y: -150 };
+/**
+ * Offset of the island grid inside the stage: the top-left corner of tile (0, 0)'s diamond. Isle.hx getX and
+ * getY put the tile's centre at ((800 - 243) / 2, -160); the diamond's corner is 30 px left and 16 px up.
+ */
+const ORIGIN = { x: 249, y: -176 };
 /** The whole stage, in grid container coordinates */
 const HIT_AREA = new Rectangle(-ORIGIN.x, -ORIGIN.y, STAGE_WIDTH, STAGE_HEIGHT);
 /** Show tile outlines and coordinates */
@@ -46,8 +50,6 @@ function drawDiamond(g: Graphics) {
 /** Ruins are their building's sprite, darkened (there is no ruin sprite in the assets) */
 const RUIN_TINT = 0x3a3a3a;
 const RUIN_ALPHA = 0.7;
-/** ether.png is a whole tile with its plume above: 16 px taller than a dirt tile */
-const GEYSER_DY = -16;
 
 function TextureSprite({
     url,
@@ -77,6 +79,15 @@ function Bar({ x, y, width, color, alpha }: { x: number; y: number; width: numbe
     return <pixiGraphics x={x} y={y} draw={draw} />;
 }
 
+/**
+ * How far above its tile's diamond a building's sprite starts: mcBuilding's shapes stand 84.5 px (1×1) or
+ * 98.5 px (2×2, on its front tile) above the tile's centre; a building in progress is its smc, 34.5 px up
+ */
+function buildingDy(big: boolean, built: boolean): number {
+    if (!big) return -68;
+    return built ? -67 : -66;
+}
+
 function Building({ x, y, type, progress }: { x: number; y: number; type: BuildingType; progress: number }) {
     const big = buildingSize(type) === 2;
     let spriteName: string = type;
@@ -87,7 +98,11 @@ function Building({ x, y, type, progress }: { x: number; y: number; type: Buildi
     const barX = (big ? TILE_W : TILE_W / 2) - barWidth / 2;
     return (
         <>
-            <TextureSprite url={asset(`island/buildings/${spriteName}.png`)} x={x} y={y - 70} />
+            <TextureSprite
+                url={asset(`island/buildings/${spriteName}.png`)}
+                x={x}
+                y={y + buildingDy(big, progress >= 1)}
+            />
             {progress > 0 && progress < 1 && (
                 <>
                     <Bar x={x + barX} y={y} width={barWidth} color={0x555555} alpha={0.8} />
@@ -96,80 +111,6 @@ function Building({ x, y, type, progress }: { x: number; y: number; type: Buildi
             )}
         </>
     );
-}
-
-/**
- * Sprite drawn on a void tile next to land, chosen from its land neighbours.
- */
-function borderSprite(grid: Tile[][], x: number, y: number): { name: string; dx: number; dy: number } | null {
-    const top = tileAt(grid, x, y - 1) !== Tile.EMPTY;
-    const bottom = tileAt(grid, x, y + 1) !== Tile.EMPTY;
-    const left = tileAt(grid, x - 1, y) !== Tile.EMPTY;
-    const right = tileAt(grid, x + 1, y) !== Tile.EMPTY;
-    const key = `${+top}${+bottom}${+left}${+right}`;
-    // top bottom left right -> sprite, offset
-    const table: Record<string, [string, number, number]> = {
-        "1000": ["1005", 20, 2], // simple bottom border
-        "0010": ["994", 0, 0], // simple right border
-        "0100": ["1021", 0, 11], // simple top border
-        "0001": ["1010", 22, 18], // simple left border
-        "1010": ["1008", 0, 0],
-        "1110": ["1027", 0, 0],
-        "1111": ["1035", 0, 0], // enclave
-        "1100": ["1025", 0, 0],
-        "0101": ["1029", 0, 11],
-        "0110": ["1023", 0, 0],
-        "1001": ["1017", 21, 0],
-        "1101": ["1033", 0, 0],
-        "1011": ["1019", 0, 0],
-        "0111": ["1031", 0, 0],
-        "0011": ["1015", 0, 0],
-    };
-    const entry = table[key];
-    return entry ? { name: entry[0], dx: entry[1], dy: entry[2] } : null;
-}
-
-/**
- * Static layer: land tiles, ether geysers and borders. Only recomputed when the grid changes.
- */
-function TerrainLayer({ grid }: { grid: Tile[][] }) {
-    const elements = useMemo(() => {
-        const out: React.ReactElement[] = [];
-        for (let x = 0; x < ISLAND_GRID_MAX; x++) {
-            for (let y = 0; y < ISLAND_GRID_MAX; y++) {
-                const p = tileToPixelCoord(x, y);
-                const tile = tileAt(grid, x, y);
-                if (tile === Tile.ETHER) {
-                    out.push(
-                        <TextureSprite
-                            key={`t${x}x${y}`}
-                            url={asset("island/buildings/ether.png")}
-                            x={p.x}
-                            y={p.y + GEYSER_DY}
-                        />,
-                    );
-                } else if (tile !== Tile.EMPTY) {
-                    out.push(
-                        <TextureSprite key={`t${x}x${y}`} url={asset("island/buildings/dirt_0.png")} x={p.x} y={p.y} />,
-                    );
-                } else {
-                    const border = borderSprite(grid, x, y);
-                    if (border) {
-                        out.push(
-                            <TextureSprite
-                                key={`b${x}x${y}`}
-                                url={asset(`island/${border.name}.png`)}
-                                x={p.x + border.dx}
-                                y={p.y + border.dy}
-                            />,
-                        );
-                    }
-                }
-            }
-        }
-        return out;
-    }, [grid]);
-    return <>{elements}</>;
 }
 
 function DebugLayer({ grid }: { grid: Tile[][] }) {
@@ -208,7 +149,7 @@ function RuinLayer({ ruins }: { ruins: Ruin[] }) {
                         key={`r${ruin.x}x${ruin.y}`}
                         url={asset(`island/buildings/${ruin.type}.png`)}
                         x={p.x}
-                        y={p.y - 70}
+                        y={p.y + buildingDy(buildingSize(ruin.type) === 2, true)}
                         tint={RUIN_TINT}
                         alpha={RUIN_ALPHA}
                     />
@@ -219,12 +160,14 @@ function RuinLayer({ ruins }: { ruins: Ruin[] }) {
 }
 
 function IslandRenderer({
+    islandId,
     grid,
     placedBuildings,
     ruins,
     yard,
     onTileClick,
 }: {
+    islandId: number;
     grid: Tile[][];
     placedBuildings: PlacedBuilding[];
     ruins: Ruin[];
@@ -283,7 +226,7 @@ function IslandRenderer({
                     if (t) onTileClick(t.x, t.y);
                 }}
             >
-                <TerrainLayer grid={grid} />
+                <IsleTerrain grid={grid} seed={islandId} />
                 <RuinLayer ruins={ruins} />
                 {buildings.map((b) => {
                     const p = tileToPixelCoord(b.x, b.y);
@@ -424,6 +367,7 @@ export function IsleScreen({ islandId }: { islandId: number }) {
     return (
         <div className="screen" id="isle-screen">
             <IslandRenderer
+                islandId={islandId}
                 grid={grid}
                 placedBuildings={islandInfo.attributes.placedBuildings}
                 ruins={islandInfo.attributes.ruins}

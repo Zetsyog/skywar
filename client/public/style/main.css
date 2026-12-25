@@ -383,8 +383,8 @@ body {
     height: 76px;
     overflow: hidden;
     background:
-        url("../assets/ui/race0/panel/slot_grass.png") -30px -16px / 60px 32px repeat,
-        url("../assets/ui/race0/panel/slot_grass.png") 0 0 / 60px 32px repeat;
+        url("../assets/island/ground/grass_0.png") -30px -16px / 60px 32px repeat,
+        url("../assets/island/ground/grass_0.png") 0 0 / 60px 32px repeat;
 }
 
 .construction-pic img {

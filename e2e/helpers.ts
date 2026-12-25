@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import type { GameInfo, IslandInfo } from "@skywar/common";
 
 /** Island view geometry, from client/src/components/IsleScreen.tsx and iso.ts */
-const ORIGIN = { x: 250, y: -150 };
+const ORIGIN = { x: 249, y: -176 };
 const TILE_W = 60;
 const TILE_H = 30;
 
