@@ -17,10 +17,14 @@ import { constructionTimeLeft, formatDuration, ticksToMs } from "../time.ts";
 
 /** Columns of the grid (archive Tec.hx CMAX); slot size and spacing in pixels, smaller than Tec.hx EC and MA so 5 rows fit */
 export const COLUMNS = 8;
-const SLOT = 64;
-const GAP = 6;
-/** How far the line goes past the end of a row, from the slot centre (Tec.hx `ral`) */
-const TURN = SLOT / 2 + 10;
+/** Tec.hx EC and MA: 76 px slots, 8 px apart */
+const SLOT = 76;
+const GAP = 8;
+/**
+ * How far the line goes past the end of a row, from the slot centre (Tec.hx `ral`): EC / 2 + 10, and 10 more as
+ * the grid's centre, MX, is past 90
+ */
+const TURN = SLOT / 2 + 20;
 
 /**
  * @returns the cell of the slot at a place: rows alternate left to right and right to left (Tec.hx getPos)
