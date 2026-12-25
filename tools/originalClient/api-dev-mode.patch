@@ -1,6 +1,99 @@
 --- a/Api.hx
 +++ b/Api.hx
-@@ -273,13 +273,13 @@
+@@ -8,7 +8,9 @@
+ 	#else
+ 		static var FAKE_LAG = 500;
+ 		static var DEV_MODE = MODE_PLAY;
+-		static var RANDOM_SHIP = false;
++		static var RANDOM_SHIP = true;
++		// Travels take the real time divided by this, so that a fleet arrives in seconds rather than hours.
++		static var DEV_TRAVEL_SPEEDUP = 60;
+ 	#end
+ 
+ 	public static var IS_YOTA = false;
+@@ -207,60 +209,45 @@
+ 			}
+ 
+ 			if(RANDOM_SHIP){
+-				// SHIPS + TRAVELS
++				// SHIPS + TRAVELS: every owned island has a docked fleet, and about half of the fake players send part
++				// of theirs to a neighbour. The player always has a BALLOON, which can colonise.
++				var types = [APICOPTER,DRAKKAR,BALLOON,BOMBER,HARPIE,MIRE,CONDOR];
+ 				var id = 0;
+ 				for( pl in planets ){
+ 					if( pl._owner!=null ){
+-						// SHIPS
+-						var max = 1+Std.random(80);
+ 						var cships = [];
++						var max = 4+Std.random(9);
+ 						for( i in 0...max ){
+-							var ship = { _id:ships.length, _status:0, _type:[APICOPTER,DRAKKAR,BALLOON,BOMBER,HARPIE,MIRE,CONDOR][Std.random(7)], _owner:pl._owner, _life:20+Std.random(80), _pid:pl._id, _tid:null };
++							var type = types[Std.random(types.length)];
++							if( i==0 && pl._owner==0 ) type = BALLOON;
++							var life = Tools.getShipCaracs(type,null,null,null).life;
++							var ship = { _id:ships.length, _status:0, _type:type, _owner:pl._owner, _life:life, _pid:pl._id, _tid:null };
+ 							ships.push(ship);
+ 							cships.push(ship);
+ 						}
+ 
+-						// TRAVELS
+-						var tmax = 1+Std.random(3);
+-						var a = list[id];
+-
+-						for( i in 0...tmax ){
++						var near = [];
++						for( pid in list[id] ) if( pid < 100+planets.length ) near.push(pid);
++						if( pl._owner!=0 && near.length>0 && Std.random(2)==0 ){
+ 							var tr:DataTravel = {
+-								_id:travels.length,
+-								_owner:pl._owner, _start:pl._id,
+-								_dest:null,
+-								_move:{_start:1000000.0-Std.random(50000),
+-								_end:1000000.0+Std.random(100000)},
++								_id:devTravelId++,
++								_owner:pl._owner,
++								_start:pl._id,
++								_dest:near[Std.random(near.length)],
++								_move:{_start:1000000.0-Std.random(60000), _end:1000000.0+20000+Std.random(70000)},
+ 								_status:{_priorities:new List(),_oneshot:true,_autocol:false},
+-								_origin:0,
++								_origin:pl._id,
+ 								_attributes:new List(),
+ 							};
+-							var flAdd = false;
+-							for( ship in cships ){
+-								if( ship._pid!=null && Std.random(3)==0 ){
+-									ship._pid = null;
+-									ship._tid = tr._id;
+-									flAdd = true;
+-								}
+-							}
+-
+-							//
+-							if(flAdd){
+-								var did = Std.random(a.length);
+-								tr._dest = a[did];
+-								a.splice(did,1);
+-								travels.push(tr);
++							travels.push(tr);
++							for( i in 0...Std.int(Math.max(1,cships.length/2)) ){
++								cships[i]._pid = null;
++								cships[i]._tid = tr._id;
+ 							}
+-
+-
+-							if(a.length==0)break;
+-
+-
+ 						}
+ 					}
+ 					id++;
+ 				}
+-
+ 			}
+ 			//
+ 			var data:DataGame = {
+@@ -273,13 +260,13 @@
  					_ships:ships,
  					_travels:travels,
  					_planets:planets,
@@ -16,7 +109,7 @@
  
  				_urlImg:"../img/",
  
-@@ -339,7 +339,7 @@
+@@ -339,7 +326,7 @@
  		#if prod
  		request(_ServerRequest.FightGet(id));
  		#else
@@ -25,7 +118,15 @@
  		#end
  	}
  
-@@ -368,7 +368,7 @@
+@@ -350,6 +337,7 @@
+ 		request(_ServerRequest.WorldStatus, onConfirm);
+ 		#else
+ 		var data = Game.me.world.data;
++		devResolveTravels(data);
+ 		data._time = Game.me.now();//+Game.me.timeDif;
+ 		haxe.Timer.delay( callback(receiveWorld, data, onConfirm), Std.random(FAKE_LAG) );
+ 		#end
+@@ -368,7 +356,7 @@
  				{ _id:0, _type:TOWNHALL, _life:100, _x:x, _y:y, _progress:1.0 },
  
  			];
@@ -34,7 +135,7 @@
  		#end
  
  	}
-@@ -440,8 +440,9 @@
+@@ -440,8 +428,9 @@
  		request(_ServerRequest.YardSwap(pid, id, id2), onConfirm);
  		#else
  			var pl = Game.me.getPlanet(pid);
@@ -45,7 +146,7 @@
  			var dp = devGenPlanet(pid);
  			haxe.Timer.delay( callback(receiveDataPlanet,dp,null,onConfirm), Std.random(FAKE_LAG) );
  		#end
-@@ -452,7 +453,15 @@
+@@ -452,7 +441,15 @@
  	static public function enableTec( t:_Tec, enabled:Bool, onConfirm ){
  		haxe.Firebug.trace("enableTec "+t+" "+enabled);
  		Inter.me.initLoading();
@@ -61,7 +162,7 @@
  	}
  
  	//  Change la position de la recherche [id] vers l'index [id2]
-@@ -461,23 +470,35 @@
+@@ -461,23 +458,35 @@
  		#if prod
  		request(_ServerRequest.SearchSwap(id, id2), onConfirm);
  		#else
@@ -107,7 +208,32 @@
  	}
  
  	// rase le batiment [bid] de la planète [pid]
-@@ -526,7 +547,7 @@
+@@ -496,15 +505,18 @@
+ 			//var world = Game.me.getLastWorld();
+ 			var world = Game.me.world.data;//Inter.me.map.lastWorld;
+ 			var now = Game.me.now();
+-			var prio = new List();
+-			prio.push(BT_RES);
++			var a = Game.me.getPlanet(from);
++			var b = Game.me.getPlanet(to);
++			var dx = b.x-a.x;
++			var dy = b.y-a.y;
++			var length = Tools.getTravelTime(Inter.me.map.move.speed,Math.sqrt(dx*dx+dy*dy)) / DEV_TRAVEL_SPEEDUP;
+ 			var tr = {
+-				_id:world._travels.length,
+-				_owner:Game.me.getPlanet(from).owner,
++				_id:devTravelId++,
++				_owner:Game.me.playerId,
+ 				_start:from,
+ 				_dest:to,
+-				_move:{_start:now,_end:now+5000+Std.random(100000)},
+-				_origin:0,
++				_move:{_start:now,_end:now+length},
++				_origin:from,
+ 				_status:fst,
+ 				_attributes:new List(),
+ 			};
+@@ -526,7 +538,7 @@
  			}
  
  
@@ -116,7 +242,7 @@
  		#end
  	}
  
-@@ -535,7 +556,7 @@
+@@ -535,7 +547,7 @@
  		#if prod
  			request(_ServerRequest.ModifyTravel(travelId, fst));
  		#else
@@ -125,7 +251,50 @@
  		#end
  	}
  
-@@ -594,14 +615,20 @@
+@@ -545,6 +557,18 @@
+ 		#if prod
+ 		request(_ServerRequest.CancelTravel(travelId), onConfirm);
+ 		#else
++		// Turn back where it is: the fleet keeps its place on the reversed line.
++		var world = Game.me.world.data;
++		var tr = Game.me.world.getTravel(travelId);
++		if( tr != null ){
++			var now = Game.me.now();
++			var length = tr._move._end - tr._move._start;
++			var elapsed = Math.max(0,Math.min(length,now-tr._move._start));
++			tr._start = tr._dest;
++			tr._dest = tr._origin;
++			tr._move = { _start:now-(length-elapsed), _end:now+elapsed };
++		}
++		haxe.Timer.delay( callback(receiveWorld, world, onConfirm), Std.random(FAKE_LAG) );
+ 		#end
+ 	}
+ 
+@@ -553,12 +577,22 @@
+ 		#if prod
+ 		request(_ServerRequest.Drop(isleId, units), onConfirm);
+ 		#else
+-		haxe.Timer.delay( callback(receiveWorld,null, onConfirm), Std.random(FAKE_LAG) );
++		var world = Game.me.world.data;
++		devRemoveShips(world, units);
++		for( pl in world._planets ) if( pl._id==isleId && pl._owner==null ) pl._owner = Game.me.playerId;
++		haxe.Timer.delay( callback(receiveWorld, world, onConfirm), Std.random(FAKE_LAG) );
+ 		#end
+ 	}
+ 
+ 	static public function destroyFleetUnits ( units:Array<Int>, onConfirm:Void->Void ){
++		#if prod
+ 		request(_ServerRequest.DestroyUnits( units), onConfirm);
++		#else
++		Inter.me.initLoading();
++		var world = Game.me.world.data;
++		devRemoveShips(world, units);
++		haxe.Timer.delay( callback(receiveWorld, world, onConfirm), Std.random(FAKE_LAG) );
++		#end
+ 	}
+ 
+ 	static public function getChat( onConfirm:Void->Void ){
+@@ -594,14 +628,20 @@
  
  	static public function next(isleId, onConfirm:Void->Void){
  		Inter.me.initLoading();
@@ -146,11 +315,69 @@
  	}
  
  	// SERVEUR --> CLIENT
-@@ -675,6 +702,42 @@
+@@ -675,6 +715,100 @@
  	// DEV ONLY
  	#if prod
  	#else
 +	static var devStatus : DataStatus;
++	static var devTravelId = 0;
++
++	static function devIsleOwner( world:DataWorld, pid:Int ) : Null<Int> {
++		for( pl in world._planets ) if( pl._id==pid ) return pl._owner;
++		return null;
++	}
++
++	// Ends the travels that are over. A one-way fleet facing an island held by another player goes back to its
++	// origin if that is still its owner's; otherwise the ships land. There are no fights.
++	static function devResolveTravels( world:DataWorld ){
++		var now = Game.me.now();
++		var travels = [];
++		for( tr in world._travels ){
++			if( tr._move._end > now ){
++				travels.push(tr);
++				continue;
++			}
++			var dest = devIsleOwner(world, tr._dest);
++			var flBack = tr._status._oneshot && dest!=null && dest!=tr._owner && tr._dest!=tr._origin
++				&& devIsleOwner(world, tr._origin)==tr._owner;
++			if( flBack ){
++				var length = tr._move._end - tr._move._start;
++				tr._start = tr._dest;
++				tr._dest = tr._origin;
++				tr._move = { _start:now, _end:now+length };
++				travels.push(tr);
++				continue;
++			}
++			for( sh in world._ships ){
++				if( sh._pid==null && sh._tid==tr._id ){
++					sh._pid = tr._dest;
++					sh._tid = null;
++				}
++			}
++		}
++		world._travels = travels;
++	}
++
++	// Removes the ships [units], and the travels left without a ship.
++	static function devRemoveShips( world:DataWorld, units:Array<Int> ){
++		var ships = [];
++		for( sh in world._ships ){
++			var flKeep = true;
++			for( id in units ) if( id==sh._id ) flKeep = false;
++			if( flKeep ) ships.push(sh);
++		}
++		world._ships = ships;
++		var travels = [];
++		for( tr in world._travels ){
++			for( sh in ships ){
++				if( sh._tid==tr._id ){
++					travels.push(tr);
++					break;
++				}
++			}
++		}
++		world._travels = travels;
++	}
 +
 +	// Only the research at the head of the queue runs: give it the timer, keeping its progress.
 +	static function devRunFirstResearch( a:Array<DataResearch> ){
@@ -189,7 +416,7 @@
  	static function devGenBlankPlanet(pid){
  		var data:DataPlanet = {
  			_id:pid,
-@@ -803,6 +866,7 @@
+@@ -803,6 +937,7 @@
  		return {
  			_tickMaterial:21,
  			_tickEther:5,

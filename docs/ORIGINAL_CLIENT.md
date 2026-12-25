@@ -40,6 +40,13 @@ island view, building queue (add, cancel, reorder), ship panel, technologies (re
 strategies) and fight reports all work against the generated data. Every action is answered locally after a short
 fake delay; nothing is sent to a server.
 
+Every island that has an owner starts with a fleet docked, and about half of the fake players have a fleet in
+flight. You can select a fleet on the map, pick ships in its panel, and send it, call it back, drop it (a BALLOON
+colonises an empty island) or delete ships (Del). Travels take the real travel time divided by 60, so a 45-minute
+hop takes 45 seconds; the travel time shown when you hover an island is still the real one. There are no fights:
+when it arrives, a fleet lands, except a one-way fleet that reaches another player's island. That fleet goes back
+to its origin, as on the server.
+
 Not available: avatars and chat portraits (they need the separate avatar movie, `archive/client/lecteur avatar`,
 which is not built), and anything that needs a real game to progress.
 
@@ -71,6 +78,13 @@ The offline mode was a development aid and was left incomplete. `api-dev-mode.pa
   Before, they left the loading overlay up while retrying a request that could not succeed.
 - Reordering the research queue moves the item (and gives the research timer to the new head) instead of
   rebuilding the status from a template; reordering the building queue moves the item instead of deleting it.
+- Generates fleets (`RANDOM_SHIP`, which was off and whose travels had no valid origin), and resolves travels
+  that are over when the world is fetched. Before, a fleet stayed at the end of its line, and the client
+  fetched the world again on every frame.
+- Sent fleets get the real travel time (sped up), their origin island and a unique id, instead of a random time,
+  origin `0` and an id that could be reused.
+- Answers calling back a fleet, dropping it and deleting ships locally. Before, the first two answered nothing and
+  `null`, and deleting ships sent a server request.
 
 The build copies the sources into the cache, so `build` throws away any edit made there. For a lasting change to
 the client, add a patch next to `api-dev-mode.patch` and apply it in `run.sh`.
