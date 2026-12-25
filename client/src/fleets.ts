@@ -1,7 +1,8 @@
 import type { GameInfo, TravelInfo } from "@skywar/common";
 
-/** A fleet on the map: the player's units on an island, or a fleet in flight */
-export type FleetSelection = { kind: "island"; islandId: number } | { kind: "travel"; travelId: number };
+/** A fleet on the map: the units of one player on an island, or a fleet in flight */
+export type FleetSelection =
+    { kind: "island"; islandId: number; ownerId: number } | { kind: "travel"; travelId: number };
 
 /** @returns how far along its leg a travel is, from 0 to 1, at `nowMs` */
 export function travelProgress(game: GameInfo, travel: TravelInfo, nowMs: number): number {
@@ -35,7 +36,10 @@ export function playerFleets(game: GameInfo, nowMs: number): FleetSelection[] {
     for (const island of islands) {
         const own = island.attributes.fleets.find((f) => f.ownerId === playerId);
         if (own && own.units.length > 0) {
-            fleets.push({ selection: { kind: "island", islandId: Number(island.id) }, x: island.attributes.x });
+            fleets.push({
+                selection: { kind: "island", islandId: Number(island.id), ownerId: own.ownerId },
+                x: island.attributes.x,
+            });
         }
     }
     for (const travel of travels) {
@@ -47,7 +51,7 @@ export function playerFleets(game: GameInfo, nowMs: number): FleetSelection[] {
 }
 
 function sameFleet(a: FleetSelection, b: FleetSelection): boolean {
-    if (a.kind === "island") return b.kind === "island" && a.islandId === b.islandId;
+    if (a.kind === "island") return b.kind === "island" && a.islandId === b.islandId && a.ownerId === b.ownerId;
     return b.kind === "travel" && a.travelId === b.travelId;
 }
 

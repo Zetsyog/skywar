@@ -8,7 +8,8 @@ const BALLOON = "balloon";
 
 /** From client/src/components/MapScreen.tsx */
 const MARGIN = MAP_MARGIN;
-const SHIP_ICON_LEN = 22;
+/** How far above its island a docked fleet is centred */
+const DOCKED_FLEET_Y = 30;
 /** A Balloon's range, from common/src/rules/ships.ts */
 const BALLOON_RANGE = 300;
 /** Height of the status bar drawn over the bottom of the map */
@@ -107,8 +108,8 @@ test("sends the Balloon to a free island, where it lands", async ({ page }) => {
     });
     const onScreen = (p: Point) => ({ x: box.x + p.x - scroll.x, y: box.y + p.y - scroll.y });
 
-    // The home fleet is drawn above the island, in rows of 6: click its first row
-    const fleet = onScreen({ x: worldPos(home).x - SHIP_ICON_LEN / 2, y: worldPos(home).y - 2.5 * SHIP_ICON_LEN });
+    // The home fleet is drawn centred above the island
+    const fleet = onScreen({ x: worldPos(home).x, y: worldPos(home).y - DOCKED_FLEET_Y });
     await page.mouse.click(fleet.x, fleet.y);
     await expect(page.locator("#fleet-info-panel")).toBeVisible();
 
@@ -117,12 +118,12 @@ test("sends the Balloon to a free island, where it lands", async ({ page }) => {
     await expect(page.getByRole("img", { name: BALLOON }).locator("..")).toHaveClass(/selected/);
     await page.getByRole("button", { name: "Automatic landing" }).click();
     await expect(page.getByRole("button", { name: "Automatic landing" })).toHaveAttribute("aria-pressed", "true");
-    await page.getByRole("button", { name: "Send" }).click();
-    await expect(page.locator("#send-hint")).toBeVisible();
+    await page.getByRole("button", { name: "send" }).click();
+    // While the destination is picked, the panel is hidden
+    await expect(page.locator("#fleet-info-panel")).toBeHidden();
 
     const dest = onScreen(worldPos(target));
-    await page.mouse.click(dest.x, dest.y);
-    await expect(page.locator("#send-hint")).toBeHidden();
+    await page.mouse.click(dest.x, dest.y + 2);
 
     await expect
         .poll(async () => {
@@ -140,16 +141,14 @@ test("scraps a unit from the home fleet", async ({ page }) => {
     const before = home.attributes.fleets.find((f) => f.ownerId === 0)!.units.length;
     const scroll = await scrollTo(page, game, worldPos(home));
 
-    await page.mouse.click(
-        box.x + worldPos(home).x - scroll.x - SHIP_ICON_LEN / 2,
-        box.y + worldPos(home).y - scroll.y - 2.5 * SHIP_ICON_LEN,
-    );
+    await page.mouse.click(box.x + worldPos(home).x - scroll.x, box.y + worldPos(home).y - scroll.y - DOCKED_FLEET_Y);
     await expect(page.locator("#fleet-info-panel")).toBeVisible();
 
     // Keep only the first ship selected
     for (const icon of (await page.locator("#fleet-info-panel .ship-icon img").all()).slice(1)) await icon.click();
-    page.once("dialog", (dialog) => void dialog.accept());
-    await page.getByRole("button", { name: "Scrap" }).click();
+    // Delete scraps the selected ships, once confirmed
+    await page.keyboard.press("Delete");
+    await page.getByRole("alertdialog").getByRole("button", { name: "Yes" }).click();
 
     await expect
         .poll(async () => {

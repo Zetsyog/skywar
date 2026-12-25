@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { BuildingType, ShipType } from "@skywar/common";
-import { constructionTimeLeft, cycleProgress, formatDuration, yardTotalTime } from "../src/time.ts";
+import {
+    constructionTimeLeft,
+    cycleProgress,
+    formatDuration,
+    formatShortDuration,
+    yardTotalTime,
+} from "../src/time.ts";
 import { construct as yardItem, gameInfo } from "./fixtures.ts";
 
 describe("construction time", () => {
@@ -18,6 +24,13 @@ describe("construction time", () => {
 
     it("shows negative durations as zero", () => {
         expect(formatDuration(-5)).toBe("0h 0m 0s");
+    });
+
+    it("leaves out the leading units that are zero in the short format", () => {
+        expect(formatShortDuration(33_400)).toBe("33s");
+        expect(formatShortDuration(2_685_000)).toBe("44m 45s");
+        expect(formatShortDuration(3_723_000)).toBe("1h 02m 03s");
+        expect(formatShortDuration(-5)).toBe("00s");
     });
 });
 

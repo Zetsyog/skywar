@@ -20,6 +20,21 @@ export function formatDuration(ms: number): string {
 }
 
 /**
+ * @returns the duration as the map and the fleet panel show it: "33s", "04m 05s", "1h 02m 03s", leaving out
+ * the leading units that are zero (archive/client/jeu/src/Cs.hx getTime)
+ */
+export function formatShortDuration(ms: number): string {
+    const total = Math.max(0, Math.floor(ms / 1000));
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor(total / 60) % 60;
+    const pad = (n: number) => n.toString().padStart(2, "0");
+    let text = `${pad(total % 60)}s`;
+    if (minutes > 0 || hours > 0) text = `${pad(minutes)}m ${text}`;
+    if (hours > 0) text = `${hours.toString()}h ${text}`;
+    return text;
+}
+
+/**
  * @returns the duration of a number of ticks, in milliseconds
  */
 export function ticksToMs(game: GameInfo, ticks: number): number {

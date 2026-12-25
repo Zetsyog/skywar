@@ -39,18 +39,28 @@ describe("fleets", () => {
 
     it("lists the player's fleets from left to right, in flight too", () => {
         expect(playerFleets(game, 5000)).toEqual([
-            { kind: "island", islandId: 1 },
-            { kind: "island", islandId: 0 },
+            { kind: "island", islandId: 1, ownerId: PLAYER.id },
+            { kind: "island", islandId: 0, ownerId: PLAYER.id },
             { kind: "travel", travelId: 1 },
         ]);
     });
 
     it("cycles through the fleets and wraps around", () => {
         const fleets = playerFleets(game, 5000);
-        expect(cycleFleet(fleets, { kind: "island", islandId: 0 }, 1)).toEqual({ kind: "travel", travelId: 1 });
-        expect(cycleFleet(fleets, { kind: "travel", travelId: 1 }, 1)).toEqual({ kind: "island", islandId: 1 });
-        expect(cycleFleet(fleets, { kind: "island", islandId: 1 }, -1)).toEqual({ kind: "travel", travelId: 1 });
-        expect(cycleFleet(fleets, null, 1)).toEqual({ kind: "island", islandId: 1 });
+        expect(cycleFleet(fleets, { kind: "island", islandId: 0, ownerId: PLAYER.id }, 1)).toEqual({
+            kind: "travel",
+            travelId: 1,
+        });
+        expect(cycleFleet(fleets, { kind: "travel", travelId: 1 }, 1)).toEqual({
+            kind: "island",
+            islandId: 1,
+            ownerId: PLAYER.id,
+        });
+        expect(cycleFleet(fleets, { kind: "island", islandId: 1, ownerId: PLAYER.id }, -1)).toEqual({
+            kind: "travel",
+            travelId: 1,
+        });
+        expect(cycleFleet(fleets, null, 1)).toEqual({ kind: "island", islandId: 1, ownerId: PLAYER.id });
         expect(cycleFleet([], null, 1)).toBeNull();
     });
 });

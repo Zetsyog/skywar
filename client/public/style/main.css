@@ -554,158 +554,379 @@ body {
     pointer-events: none;
 }
 
-/* Fleet panel */
+/*
+    Fleet panel, laid out as in the original (archive/client/jeu/src/inter/pan/Fleet.hx, screenshots 13a-13e)
+*/
 #fleet-info-panel {
-    background: url("../assets/ui/race0/panel/fleet/bg.svg") no-repeat;
+    background: url("../assets/ui/race0/panel/529.png") no-repeat;
 }
 
-.infoPanel .ship-list {
-    width: 224px;
-    height: 250px;
-    padding: 0 0 0 15px;
-    margin: 8px 0 0 0;
-    overflow: auto;
-    list-style-type: none;
-    display: flex;
-    flex-wrap: wrap;
+#fleet-info-panel .isle-title {
+    position: relative;
+    color: #1d1f30;
+    font-size: 19px;
+}
+
+/* the round buttons at the ends of the title capsule (Fleet.hx board.root.prev / next) */
+#fleet-info-panel .fleet-cycle {
+    position: absolute;
+    top: 15px;
+    width: 19px;
+    height: 19px;
+    padding: 0;
+    border: 2px solid #8b7a4c;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #b9a676, #7d6c42);
+    color: #f4ecd2;
+    font-family: Verdana, sans-serif;
+    font-size: 13px;
+    font-weight: bold;
+    line-height: 14px;
+    cursor: pointer;
+}
+
+#fleet-info-panel .fleet-cycle:hover {
+    background: radial-gradient(circle at 40% 35%, #d5c290, #93804f);
+}
+
+#fleet-info-panel .fleet-cycle.prev {
+    left: 19px;
+}
+
+#fleet-info-panel .fleet-cycle.next {
+    right: 19px;
+}
+
+#fleet-info-panel .fleet-cycle.prev::before {
+    content: "«";
+}
+
+#fleet-info-panel .fleet-cycle.next::before {
+    content: "»";
+}
+
+/* 3 slots of 70 x 83 a row, with a scrollbar (Fleet.hx display, genSlider) */
+#fleet-info-panel .ship-list {
+    position: absolute;
+    top: 44px;
+    left: 12px;
+    box-sizing: border-box;
+    width: 226px;
+    height: 252px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, 70px);
+    grid-auto-rows: 83px;
+    align-content: start;
+    overflow-y: scroll;
+    scrollbar-color: #7e7a55 #1e221b;
+}
+
+#fleet-info-panel.foreign .ship-list {
+    height: 420px;
 }
 
 .ship-icon {
+    position: relative;
     width: 67px;
     height: 82px;
     background: url("../assets/ui/race0/panel/fleet/bg_ship_icon.png") no-repeat;
-    opacity: 0.5;
+    filter: brightness(0.4);
 }
 
 .ship-icon.selected {
-    opacity: 1;
+    filter: none;
 }
 
-.ship-icon .icon {
-    width: 58px;
-    display: block;
-    margin-left: auto;
-    margin-right: auto;
-    padding-top: 4px;
-}
-
-.ship-icon .life-bar {
-    text-align: center;
-}
-
-.ship-icon .life-bar-text {
-    color: white;
-    font-size: 12px;
-}
-
-.race0 .send-fleet-btn {
-    background: url("../assets/ui/race0/panel/fleet/btn_continue.png") no-repeat;
-    width: 110px;
-    height: 23px;
-    margin: 4px 0 0 64px;
-    text-align: center;
-    color: #000;
-    border: none;
-    padding: 0;
-    font: inherit;
-    outline: inherit;
-    font-family: "arcade", serif;
-    font-size: 12px;
-}
-
-.race0 .objective-selector {
-    display: inline-block;
-    width: 100%;
-    height: 89px;
-    background: url("../assets/ui/race0/panel/fleet/bg_mission_type.svg") no-repeat;
-    margin: 0 0 0 2px;
-}
-
-.race0 .objective-selector #oneway {
-    background: url("../assets/ui/race0/panel/fleet/btn_oneway.png") no-repeat;
-    width: 35px;
-    height: 56px;
-    margin: 6px 0 0 18px;
-}
-
-.race0 .objective-selector #oneway.active {
-    background: url("../assets/ui/race0/panel/fleet/btn_oneway_active.png") no-repeat;
-}
-
-.race0 .objective-selector button {
-    width: 35px;
-    height: 56px;
-    border: none;
-    padding: 0;
+#fleet-info-panel .ship-icon {
     cursor: pointer;
-    vertical-align: top;
 }
 
-.race0 .objective-selector #round {
-    background: url("../assets/ui/race0/panel/fleet/btn_round.png") no-repeat;
-    margin: 6px 0 0 4px;
-}
-
-.race0 .objective-selector #round.active {
-    background: url("../assets/ui/race0/panel/fleet/btn_round_active.png") no-repeat;
-}
-
-.race0 .objective-selector #autodrop {
-    background: url("../assets/ui/race0/panel/fleet/btn_auto_drop.png") no-repeat;
-    margin: 6px 0 0 4px;
-}
-
-.race0 .objective-selector #autodrop.active {
-    background: url("../assets/ui/race0/panel/fleet/btn_auto_drop_active.png") no-repeat;
-}
-
-.race0 .objective-selector #autodrop:disabled {
-    background: url("../assets/ui/race0/panel/fleet/btn_auto_drop_disabled.png") no-repeat;
+#fleet-info-panel.foreign .ship-icon {
     cursor: default;
 }
 
-.infoPanel .fleet-stats {
-    margin: 2px 0 2px 0;
-    text-align: center;
+.ship-icon .icon {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 59px;
+    height: 57px;
+    object-fit: cover;
+}
+
+.ship-icon .life-bar {
+    position: absolute;
+    top: 62px;
+    left: 5px;
+    width: 57px;
+    height: 15px;
+    background: #2a1a0f;
+}
+
+.ship-icon .life-bar .progress {
+    height: 100%;
+    background: url("../assets/ui/race0/panel/fleet/progress.png") 0 0 / 100% 100%;
+}
+
+.ship-icon .life-bar-text {
+    position: absolute;
+    inset: 0;
     color: #fff;
     font-family: Verdana, sans-serif;
     font-size: 11px;
+    font-weight: bold;
+    line-height: 15px;
+    text-align: center;
+    text-shadow: 0 0 2px #2a1a0f;
 }
 
-.infoPanel .fleet-actions {
+/* The orders, on the dark band at the top of the mission box (Fleet.hx display, at y 310) */
+#fleet-info-panel .fleet-actions {
+    position: absolute;
+    z-index: 1;
+    top: 301px;
+    left: 4px;
+    width: 243px;
     display: flex;
     justify-content: center;
-    gap: 4px;
+    gap: 3px;
 }
 
-.race0 .fleet-actions .send-fleet-btn {
-    width: 72px;
-    margin: 4px 0 0 0;
-    background-size: 100% 100%;
+.race0 .send-fleet-btn {
+    width: 110px;
+    height: 23px;
+    padding: 0;
+    border: none;
+    background: url("../assets/ui/race0/panel/fleet/btn_continue_active.png") no-repeat;
+    color: #2a1d05;
+    font-family: Verdana, sans-serif;
+    font-size: 12px;
     cursor: pointer;
 }
 
-.race0 .fleet-actions .send-fleet-btn:disabled {
+.race0 .send-fleet-btn:hover:not(:disabled) {
+    filter: brightness(1.15);
+}
+
+.race0 .send-fleet-btn:disabled {
     opacity: 0.5;
     cursor: default;
 }
 
-#send-hint {
+/* One way, continuous attack, auto-land, and the time left (Fleet.hx displayStatus, board.root.fieldTime) */
+.race0 .objective-selector {
     position: absolute;
-    bottom: 64px;
-    left: 280px;
-    transform: translateX(-50%);
-    z-index: 30;
-    padding: 6px 10px;
-    background: rgba(40, 20, 0, 0.85);
-    border: 1px solid #cc8601;
-    color: #ffd27a;
-    font-family: Verdana, sans-serif;
-    font-size: 12px;
+    top: 297px;
+    left: 1px;
+    width: 241px;
+    height: 89px;
+    background: url("../assets/ui/race0/panel/fleet/bg_mission_type.png") no-repeat;
 }
 
-#send-hint button {
-    margin-left: 8px;
+.race0 .objective-selector button {
+    position: absolute;
+    top: 32px;
+    width: 35px;
+    height: 56px;
+    padding: 0;
+    border: none;
+    cursor: pointer;
+}
+
+.race0 .objective-selector #oneway {
+    left: 18px;
+    background: url("../assets/ui/race0/panel/fleet/btn_oneway.png") no-repeat;
+}
+
+.race0 .objective-selector #oneway.active {
+    background-image: url("../assets/ui/race0/panel/fleet/btn_oneway_active.png");
+}
+
+.race0 .objective-selector #round {
+    left: 54px;
+    background: url("../assets/ui/race0/panel/fleet/btn_round.png") no-repeat;
+}
+
+.race0 .objective-selector #round.active {
+    background-image: url("../assets/ui/race0/panel/fleet/btn_round_active.png");
+}
+
+.race0 .objective-selector #autodrop {
+    left: 97px;
+    background: url("../assets/ui/race0/panel/fleet/btn_auto_drop.png") no-repeat;
+}
+
+.race0 .objective-selector #autodrop.active {
+    background-image: url("../assets/ui/race0/panel/fleet/btn_auto_drop_active.png");
+}
+
+.race0 .objective-selector #autodrop:disabled {
+    background-image: url("../assets/ui/race0/panel/fleet/btn_auto_drop_disabled.png");
+    cursor: default;
+}
+
+#fleet-info-panel .fleet-time {
+    color: #f4ecd2;
+    font-family: Verdana, sans-serif;
+    font-size: 11px;
+    font-weight: bold;
+    text-align: center;
+}
+
+.race0 .objective-selector .fleet-time {
+    position: absolute;
+    top: 30px;
+    left: 149px;
+    box-sizing: border-box;
+    width: 81px;
+    height: 19px;
+    border: 1px solid #575c48;
+    background: #262b23;
+    line-height: 17px;
+}
+
+/* in the capsule at the bottom of another player's fleet panel (13e) */
+#fleet-info-panel .foreign-time {
+    position: absolute;
+    top: 466px;
+    left: 40px;
+    width: 163px;
+    margin: 0;
+    color: #d8d0b0;
+    font-size: 10px;
+}
+
+/* What the fleet strikes first, each with its chance (Fleet.hx attachObjectives) */
+.race0 .priority-selector {
+    position: absolute;
+    top: 385px;
+    left: 3px;
+    width: 238px;
+}
+
+.race0 .priority-selector .priority-title {
+    height: 28px;
+    margin: 0;
+    padding: 0 0 0 18px;
+    background: url("../assets/ui/race0/panel/fleet/bg_target_top.png") no-repeat;
+    color: #2a2418;
+    font-family: Verdana, sans-serif;
+    font-size: 15px;
+    line-height: 28px;
+}
+
+.race0 .priority-selector ul {
+    display: grid;
+    grid-template-columns: repeat(2, 110px);
+    grid-auto-rows: 16px;
+    width: 233px;
+    height: 85px;
+    box-sizing: border-box;
+    margin: 0 0 0 2px;
+    padding: 1px 0 0 6px;
+    list-style: none;
+    background: #262b23 url("../assets/ui/race0/panel/fleet/bg_target_bottom.png") no-repeat bottom;
+}
+
+.race0 .priority-selector button {
+    display: flex;
+    width: 100%;
+    height: 16px;
+    padding: 0;
+    border: 1px solid #4a4f3e;
+    background: none;
+    color: #d8d0b0;
+    font-family: Verdana, sans-serif;
+    font-size: 11px;
+    line-height: 14px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.race0 .priority-selector button:disabled {
+    cursor: default;
+}
+
+.race0 .priority-selector button:hover:not(:disabled) {
+    background: #353b30;
+}
+
+.race0 .priority-selector button.active {
+    color: #ffd27a;
+}
+
+.race0 .priority-selector .percent {
+    flex: 0 0 30px;
+    border-right: 1px solid #4a4f3e;
+    text-align: center;
+}
+
+.race0 .priority-selector .name {
+    overflow: hidden;
+    padding-left: 4px;
+    white-space: nowrap;
+}
+
+/*
+    Message box: a question over the game (archive/client/jeu/src/Inter.hx msgBox, screenshot 13d)
+*/
+.msg-box-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.msg-box {
+    width: 200px;
+    border: 1px solid #f5b13c;
+    background: rgb(214 128 16 / 55%);
+    font-family: Verdana, sans-serif;
+    text-align: center;
+}
+
+.msg-box h2 {
+    margin: 0;
+    padding: 2px 4px;
+    background: linear-gradient(#f7b445, #e99a24);
+    color: #3a2304;
+    font-size: 11px;
+    font-weight: bold;
+}
+
+.msg-box p {
+    margin: 8px 8px 10px;
+    color: #fff4d6;
+    font-size: 11px;
+    font-weight: bold;
+}
+
+.msg-box-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.msg-box-buttons button {
+    width: 60px;
+    height: 19px;
+    padding: 0;
+    border: 1px solid #f5c060;
+    background: rgb(255 200 90 / 20%);
+    color: #fff4d6;
+    font-family: Verdana, sans-serif;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.msg-box-buttons button:hover {
+    background: rgb(255 200 90 / 40%);
 }
 
 #loading {
@@ -727,37 +948,6 @@ body {
     font-family: Verdana, sans-serif;
     font-size: 12px;
     pointer-events: none;
-}
-
-/* Target priorities of a fleet */
-.race0 .priority-selector {
-    margin: 4px 2px;
-    font-family: Verdana, sans-serif;
-    font-size: 11px;
-    color: #e8dcb5;
-}
-
-.race0 .priority-selector ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.race0 .priority-selector button {
-    border: 1px solid #c9a25b;
-    background: #3a2a14;
-    color: #e8dcb5;
-    font-size: 10px;
-    padding: 2px 4px;
-    cursor: pointer;
-}
-
-.race0 .priority-selector button.active {
-    background: #c9a25b;
-    color: #2a1d0b;
 }
 
 /* Attack reports */
