@@ -2,10 +2,11 @@
 # Exports the fonts, bitmaps, shapes and sprites of the original game client's SWFs (archive/client/jeu/swf)
 # with JPEXS FFDec, then compares them with client/public/assets. See docs/ASSETS.md.
 #
-# Usage: tools/originalAssets/extract.sh [export|compare|styles|clean]
+# Usage: tools/originalAssets/extract.sh [export|compare|styles|fonts|clean]
 #   export   (default) export the SWFs if needed, then run compare
 #   compare  print where each file of client/public/assets comes from (needs a previous export)
 #   styles   print the text fields of every exported symbol: font, size, colour, bounds
+#   fonts    convert the embedded fonts to WOFF2 in client/public/assets/font/original (needs an export)
 #   clean    delete the cache
 set -euo pipefail
 
@@ -30,8 +31,18 @@ case $command in
         ;;
     compare) exec node "$here/compare.ts" "$cache" ;;
     styles) exec node "$here/styles.ts" "$cache" ;;
+    fonts)
+        [[ -f $cache/svg/gfx/.done ]] || die "run the export first"
+        command -v nix >/dev/null || die "fonts needs Nix (for Python with fontTools and brotli)"
+        nix_out() { nix --option warn-dirty false build --no-link --print-out-paths --inputs-from "$repo" "nixpkgs#$1" | tail -n 1; }
+        python=$(nix_out python3)
+        site=$(echo "$python"/lib/python3.*/site-packages)
+        site=${site#"$python"}
+        PYTHONPATH="$(nix_out python3Packages.fonttools)$site:$(nix_out python3Packages.brotli)$site" \
+            exec "$python/bin/python3" "$here/fonts.py" "$cache" "$repo/client/public/assets/font/original"
+        ;;
     export) ;;
-    *) die "unknown command '$command' (export, compare, styles or clean)" ;;
+    *) die "unknown command '$command' (export, compare, styles, fonts or clean)" ;;
 esac
 
 for tool in curl node sha256sum unzip; do

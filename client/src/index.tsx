@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import "./pixi.ts";
 import { App } from "./App.tsx";
+import { loadFonts } from "./fonts.ts";
 
 const container = document.getElementById("app-container");
 if (!container) throw new Error("#app-container is missing from index.html");
@@ -10,4 +11,7 @@ if (!container) throw new Error("#app-container is missing from index.html");
 // destroys the application in the cleanup and then rebuilds it on the same
 // canvas, whose WebGL context is now lost. Firefox, which initialises fast,
 // then freezes on the island screen.
-createRoot(container).render(<App />);
+// Pixi's canvas text is drawn once: start when its fonts are there
+void loadFonts().then(() => {
+    createRoot(container).render(<App />);
+});

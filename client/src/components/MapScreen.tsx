@@ -32,6 +32,7 @@ import {
 import { asset, useTexture } from "../assets.ts";
 import { playerColor } from "../colors.ts";
 import { cycleFleet, playerFleets, travelProgress, type FleetSelection } from "../fleets.ts";
+import { UI_FONT } from "../fonts.ts";
 import { useGame } from "../gameContext.ts";
 import { firstOwnIslandId } from "../links.ts";
 import { ApiError, remote } from "../remote.ts";
@@ -70,19 +71,20 @@ const BOB_AMPLITUDE = 2;
 const DASH = 4;
 const DASH_PERIOD = 8;
 
-/** Island names (Cs.hx COLOR_TEXT), bold as in Map.hx */
+/** Island names (mcIsleName, Cs.hx COLOR_TEXT), bold as Map.hx writes them in <b> */
 const NAME_STYLE: Partial<TextStyleOptions> = {
     fill: 0xff9900,
     fontSize: 10,
     fontWeight: "bold",
-    fontFamily: ["Verdana", "DejaVu Sans", "sans-serif"],
+    fontFamily: UI_FONT,
 };
 const nameStyle = new TextStyle(NAME_STYLE);
-/** The time to the hovered island, while a fleet is being sent (Map.hx mcTimeTravel) */
+/** The time to the hovered island, while a fleet is being sent (mcTimeTravel, tinted COLOR_LINE) */
 const timeStyle = new TextStyle({
     fill: LINE_GOLD,
     fontSize: 10,
-    fontFamily: ["Verdana", "DejaVu Sans", "sans-serif"],
+    fontWeight: "bold",
+    fontFamily: UI_FONT,
 });
 /** The top of a free island's tiles (Cs.hx COLOR_SKY, as the tinted tile shows it) */
 const FREE_ISLAND_COLOR = 0xc68a1c;
@@ -460,9 +462,15 @@ function Island({
     );
 }
 
-/** The owner of an island, in their colour, under its name (Map.hx drawPlanet `playerField`) */
+/**
+ * The owner of an island, in their colour, under its name (Map.hx drawPlanet `playerField`): plain text,
+ * so not bold
+ */
 function OwnerName({ name, playerId, y }: { name: string; playerId: number; y: number }) {
-    const style = useMemo(() => new TextStyle({ ...NAME_STYLE, fill: playerColor(playerId) }), [playerId]);
+    const style = useMemo(
+        () => new TextStyle({ ...NAME_STYLE, fontWeight: "normal", fill: playerColor(playerId) }),
+        [playerId],
+    );
     return <pixiText text={`(${name})`} y={y} style={style} anchor={0.5} />;
 }
 
