@@ -1,6 +1,6 @@
 /**
  * Losing an island. `Isle.raz` and `Isle.isNeutralized` are not in the archive: what they
- * do is inferred from the fight resolver and the Archimortar (docs/ROADMAP.md, Phase 3).
+ * do is inferred from the fight resolver and the Archimortar (docs/ROADMAP.md, Combat).
  */
 import { BuildingType, IslandNewsKind } from "@skywar/common";
 import { getLogger } from "../../logger.ts";

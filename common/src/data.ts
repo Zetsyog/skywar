@@ -565,7 +565,7 @@ export interface IslandInfo extends ResourceObject {
 }
 
 /**
- * Special abilities of ships. Rules from archive/web/src/fight/ (see docs/ROADMAP.md, Phase 3).
+ * Special abilities of ships. Rules from archive/web/src/fight/ (see docs/ROADMAP.md, Combat).
  */
 export enum ShipCapacityType {
     /** Attacks before the units without it */
@@ -681,7 +681,7 @@ export interface TravelOptions {
     oneShot: boolean;
     /** A colonist lands on the destination if nobody holds it */
     autoColonize: boolean;
-    /** Building categories to hit first, in order (used by the fights, Phase 3) */
+    /** Building categories to hit first, in order (used by the fights) */
     priorities: BuildingCategory[];
 }
 

@@ -46,7 +46,7 @@ export interface ConstructionText {
 /**
  * Race0 building names and descriptions, translated from `Lang.BUILDING` and `Lang.IGH_BUILDING` in
  * archive/com/Lang.hx. The numbers are the original's, even where its tables differ (Canon).
- * TODO(phase-7): Race1
+ * TODO(race1): Race1
  */
 export const BUILDING_TEXTS: Readonly<Partial<Record<BuildingType, ConstructionText>>> = {
     [BuildingType.TOWNHALL]: {
@@ -108,7 +108,7 @@ export const BUILDING_TEXTS: Readonly<Partial<Record<BuildingType, ConstructionT
 
 /**
  * Race0 ship names, translated from `Lang.SHIP` in archive/com/Lang.hx
- * TODO(phase-7): Race1
+ * TODO(race1): Race1
  */
 export const SHIP_NAMES: Readonly<Partial<Record<ShipType, string>>> = {
     [ShipType.APICOPTER]: "Apicopter",

@@ -232,7 +232,7 @@ describe("once-only effects", () => {
         expect(dangren.ether).toBe(ether + CONCLAVE_AID_RESOURCES);
     });
 
-    // TODO(phase-7): test on summoned units, Hoplites and Goliaths once the Dangren ships are in the table
+    // TODO(race1): test on summoned units, Hoplites and Goliaths once the Dangren ships are in the table
     it("STEROID_OAT leaves other units alone and POROUS_MARBLE caps life at the maximum", () => {
         const { game } = setupGame();
         const dangren = addPlayer(game, "Dangren", Race.RACE1);

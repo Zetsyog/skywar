@@ -1,14 +1,40 @@
-# Roadmap: missing features
+# Roadmap
 
-This document lists what the original SkyWar had and OpenSkyWar does not have yet, in the order it should be built.
-Each item names the file in [`archive/`](../archive) that defines the rule and the modern files it will touch.
+What OpenSkyWar has, what it still needs, and in which order. Each feature names the file in
+[`archive/`](../archive) that defines the rule in the original SkyWar and the modern files it touches.
 
-Today the game has world generation with ether geysers, island grids, building placement, a production queue with
-cancel and reorder, demolition, building effects, the unit limit, resource income per cycle, population growth and
-starvation, fleets that travel between islands, colonisation and scrapping, fights with reports, joining, settling,
-giving up and the end of a game, and research, for Race0 (Skatch) only. The Race0 tables match the archive. The
-client has the screens of the original except race choice, with an animated fight replay, display settings, the
-chat, tooltips and updates pushed by the server.
+## Todo
+
+Done, for Race0 (Skatch):
+
+- [x] [Data tables and core rules](#data-tables-and-core-rules-done): cycles, population build bonus, starvation
+- [x] [Economy and yard](#economy-and-yard-done): ether geysers, building placement, building effects, unit limit,
+      cancel and reorder, demolish
+- [x] [Fleets and travel](#fleets-and-travel-done): send, call back, colonise, scrap
+- [x] [Combat](#combat-done): fights, sieges, reports
+- [x] [Game lifecycle and players](#game-lifecycle-and-players-done): joining, start island, give up, end of game
+- [x] [Technologies](#technologies-done): research queue and effects
+- [x] [Fog of war](#fog-of-war-done): the islands' view range
+- [x] [Client screens](#client-screens-done): settings, war panel, fight replay, quick links, tooltips
+- [x] [Chat](#chat-done)
+- [x] Server: REST API with per-player views, push updates (server-sent events), logging with winston
+
+To do, in this order:
+
+- [ ] [Website and accounts](#website-and-accounts): persistence (PostgreSQL, game snapshots), accounts and
+      authentication (password, then OAuth), the `web/` workspace, `/play/:gid` with the session
+- [ ] [Bots, game modes, rankings and medals](#bots-game-modes-rankings-and-medals): mode catalogue and
+      matchmaking, AI players, statistics, medals, credits and rankings
+- [ ] [Race1 (Dangren)](#race1-dangren)
+
+[Nice to have](#nice-to-have):
+
+- [ ] Responsive client, for phones and tablets
+- [ ] Mobile app for iOS and Android
+- [ ] Clans and avatars
+- [ ] Dockerfile for production
+
+Infrastructure items (`archive/` in Git LFS, ...) are tracked in [AUDIT.md](AUDIT.md#roadmap).
 
 ## Sources and gaps in the archive
 
@@ -23,28 +49,29 @@ The server's `db.*` classes (`Isle`, `Travel`, `GameUser`, ...) are **not** in t
 there (island neutralisation, travel resolution, research rate, start of game) are inferred from the client and the
 resolver. They are marked **(inferred)** below and need a decision when implemented.
 
-## Suggested order
+## Order
 
-Phases 0 to 3 give a playable Race0 game: build, send fleets, fight, colonise. Phase 4 adds a start and an end to a
-game. Phase 5 adds technologies, Phase 6 hides information, Phase 7 adds the second race. Client work (Phase 8) is
-listed separately but should ship together with each server phase.
+Race0 comes first, and every feature is finished for it before the second race is added. What is done gives a
+playable Race0 game with a start and an end, technologies and a fog of war. Client work ships together with the
+server feature it belongs to.
 
-Infrastructure (authentication, persistence, `archive/` in Git LFS) is tracked in
-[AUDIT.md](AUDIT.md#roadmap). Persistence matters more from Phase 2 on, because travels and research last hours.
+The website and accounts come next: games last hours, so they must survive a restart, and game modes, matchmaking,
+statistics and rankings all need accounts. Bots, game modes, rankings and medals follow, on top of the website.
+Race1 comes last: most of its rules depend on the Race0 ones, and its data tables can be added at any time.
 
 ---
 
-## Phase 0: data tables and core rules (done)
+## Data tables and core rules (done)
 
 The building and ship tables match [`Race0.hx`](../archive/com/Race0.hx) and
 [`ShipLogic.hx`](../archive/com/ShipLogic.hx), Archimortar included, with `maxUnits`, research bonuses,
 `requiresEtherSource` and `technologyRequirements` (`common/test/tables.test.ts` checks them). Income is paid
 once per cycle. The yard applies the population build bonus and the Factory bonus to ships while an item is being
 built, and stops when the island has nobody. A ship's population is taken when it is finished. Starvation removes
-people and adds a `Starvation` news item. Left for later phases: the effects of these fields (unit limit and
-geysers in Phase 1, Archimortar in Phase 3, technologies in Phase 5).
+people and adds a `Starvation` news item. The effects of these fields came later (the unit limit and
+geysers with the economy and yard, the Archimortar with combat, the rest with technologies).
 
-## Phase 1: economy and yard (done)
+## Economy and yard (done)
 
 - **Ether geysers**: `1 + type` land tiles outside the 3×3 centre become geysers (`Tile.ETHER`, port of
   `Tools.buildIsle`). Buildings with `requiresEtherSource` stand on one, and no other building may cover one. The
@@ -57,13 +84,13 @@ geysers in Phase 1, Archimortar in Phase 3, technologies in Phase 5).
 - **Yard actions**: several ships in one order (`count`), cancel one item or a stack of queued ships (refunded once
   started), reorder with at most 3 items started, and pause while a required building or technology is missing.
 - **Demolish** (`POST /:gid/destroy`): not the townhall; RECYCLE refunds the cost; no ruin is left.
-- **Ruins**: `island.ruins`, drawn on the island, cleared by a new building; `addRuin` is ready for Phase 3.
+- **Ruins**: `island.ruins`, drawn on the island, cleared by a new building; `addRuin` is used by combat.
 - **Island news** `NEW_BUILDING` and `NEW_SHIP`, and **player power** (`costToPower`), sent as `PlayerInfo.power`.
 
-Left for later phases: the Race1 hooks (Mine, Purification tank, Source, Forest, Temple, Stone forge, Magic tree,
-wait for the Race1 tables (Phase 7). The Archimortar (Phase 3) and the Fountain's STERILIZING_BATH (Phase 5) are done.
+Left for later: the Race1 hooks (Mine, Purification tank, Source, Forest, Temple, Stone forge, Magic tree,
+wait for the Race1 tables. The Archimortar (combat) and the Fountain's STERILIZING_BATH (technologies) are done.
 
-## Phase 2: fleets and travel (done)
+## Fleets and travel (done)
 
 Sources: [`Protocol.hx`](../archive/com/Protocol.hx), `DataTravel` and `FleetStatus` in
 [`Datas.hx`](../archive/com/Datas.hx), [`inter/pan/Fleet.hx`](../archive/client/jeu/src/inter/pan/Fleet.hx),
@@ -84,16 +111,16 @@ Sources: [`Protocol.hx`](../archive/com/Protocol.hx), `DataTravel` and `FleetSta
 - **Change options** in flight (`PATCH /:gid/travel/:id`) and **call back** (`DELETE /:gid/travel/:id`): refused on
   the way back or if the origin is no longer yours. **(inferred)** The fleet turns around where it is.
 - **Arrival (inferred)**: on your own island the units join its fleet; on a free island they stay, and with
-  auto-colonise the first colonist lands. On an occupied island the fleet fights (Phase 3).
+  auto-colonise the first colonist lands. On an occupied island the fleet fights (see Combat).
 - **Land colonists** (`POST /:gid/drop`): on a free island nobody else holds; every selected colonist lands, the
   island is yours with their population cost as inhabitants, and a `colonize` news item names you.
 - **Scrap units** (`POST /:gid/units/destroy`): stationed units only, nothing refunded.
-- **Client**: the map's fleet panel and send mode (see Phase 8).
+- **Client**: the map's fleet panel and send mode (see Client screens).
 
-Left for later phases: enemy travels in the game view (Phase 6), the Golem launcher's
-`FleetAttribute.LAUNCHED` and GOLEMISSARY (Phase 7).
+Left for later: enemy travels in the game view (done with the fog of war), the Golem launcher's
+`FleetAttribute.LAUNCHED` and GOLEMISSARY (Race1).
 
-## Phase 3: combat (done)
+## Combat (done)
 
 A port of [`archive/web/src/fight/`](../archive/web/src/fight) (`Resolver.hx`, `FullUnit.hx`, `BuildingRandom.hx`,
 `Target.hx`, `Logger.hx`) in `server/src/rules/combat/`. Each fight runs inside one `withRng` call, so the same
@@ -121,18 +148,18 @@ state and seed give the same fight.
   `ISLE_RAZED`, `FRAG`.
 - **Client**: target priorities in the fleet panel; a "Report" button on attack news opens the fight log as text.
 
-The animated fight replay came with Phase 8.
+The animated fight replay came with the client screens.
 
-## Phase 4: game lifecycle and players (done)
+## Game lifecycle and players (done)
 
 - **Game status** `INSTALL → WAIT → PLAY → END`: `setStatus` refuses any other move. A new game waits for players.
 - **Joining** (`POST /:gid/join {name, race}`): only while waiting, up to `PLAYERS_MAX` (default 5), with a unique
-  name of 1 to 20 characters. The Dangren are refused until Phase 7. The reply is the player id, which the client keeps
+  name of 1 to 20 characters. The Dangren are refused until Race1. The reply is the player id, which the client keeps
   and sends as `X-Player-Id` (no authentication: [AUDIT.md](AUDIT.md) item 2.1).
 - **Settling** (`POST /:gid/settle {islandId, x, y}`, `StartThere`): a free island, once per player, with a finished
   townhall on a tile where it can stand and 1 inhabitant. **Inferred**: the game starts when it is full and every
   player has settled.
-- **Start**: `START_MATERIAL` 100, `START_ETHER` 30. No free technologies are granted (see Phase 5).
+- **Start**: `START_MATERIAL` 100, `START_ETHER` 30. No free technologies are granted (see Technologies).
 - **Giving up** (`POST /:gid/giveup`): status ABANDON and a `GIVE_UP` event. **Inferred**: the islands stay, but
   nothing grows or is built there any more.
 - **Death (inferred)**: a living player with no island and no unit is DEAD.
@@ -143,9 +170,9 @@ The animated fight replay came with Phase 8.
   `X-Player-Id` is player 0.
 - **Client**: a lobby to join and pick a start island and townhall tile, a "Give up" button and an end-of-game banner.
 
-Left for later: choosing a race (Phase 7), a game paused while waiting for players (`Lang.WAITING_PLAYERS`).
+Left for later: choosing a race (Race1), a game paused while waiting for players (`Lang.WAITING_PLAYERS`).
 
-## Phase 5: technologies (done)
+## Technologies (done)
 
 - **Table** in `common/src/rules/technologies.ts`: race, research time and price tier of the 63 technologies
   (`GamePlay.getTechno`), checked against the archive; names, descriptions and stories in `common/src/lang.ts`.
@@ -155,7 +182,7 @@ Left for later: choosing a race (Phase 7), a game paused while waiting for playe
   known, each once. A technology that stays in the queue keeps its progress. The first one advances every tick and
   takes `max(1, round(time × TIME_FACTOR × SEARCH_TIME_RATIO × rate))` ticks; a `SEARCH_DONE` event follows.
 - **Research rate (inferred)**: `1 / (1 + bonuses)`, derived from the finished buildings: School 0.25 and University
-  0.40 once per player, 0.10 per Laboratory (and 0.15 per Hot spring in Phase 7), 0.25 with ZORETH_STONE.
+  0.40 once per player, 0.10 per Laboratory (and 0.15 per Hot spring with Race1), 0.25 with ZORETH_STONE.
 - **Once, on completion**: DANGREN_HERITAGE +200 material; with CONCLAVE_AID +40 material and +40 ether per later
   research; units that exist, stationed or in flight, gain the life of SHIELDS, VARNISH (which also cures Parasite)
   and STEROID_OAT; POROUS_MARBLE caps life at the new maximum.
@@ -172,9 +199,9 @@ Left for later: choosing a race (Phase 7), a game paused while waiting for playe
 - **Client**: the research screen (queue with drag and arrows, available and known technologies, the ESCORT switch,
   saved orders) and the current research in the status bar.
 
-Left for later: the Race1 effects (Phase 7), the price if its meaning is ever found.
+Left for later: the Race1 effects (Race1), the price if its meaning is ever found.
 
-## Phase 6: fog of war (done)
+## Fog of war (done)
 
 The original server is not in the archive, so most of this is **inferred** from `DataMapPlanet._view`,
 `BuildingLogic.built` / `destroyed` and the original client's mock data. Everything is decided in
@@ -196,40 +223,25 @@ The original server is not in the archive, so most of this is **inferred** from 
 - **Client**: nothing new to draw; a building on another player's island can be looked at, but not demolished or
   cancelled.
 
-Left for later: the public island attributes `PA_WATCH_TOWER` and `PA_GOLEM_LAUNCHER` (Phase 7, nothing reads them
+Left for later: the public island attributes `PA_WATCH_TOWER` and `PA_GOLEM_LAUNCHER` (Race1, nothing reads them
 yet).
 
-## Phase 7: Race1 (Dangren)
-
-- **Buildings**: 22 entries from [`Race1.hx`](../archive/com/Race1.hx): Temple, Fountain, Corn, Menhir, Hut,
-  Sculptor, Gardener, Hot spring, Dojo, Golem, Forest, Mine, Cauldron, Stone forge, Shrine, Flowers, Purification
-  tank, Orb, Sprayer, Source, Magic tree, Golem launcher. Sprites are already in `client/public/assets`.
-- **Ships**: 10 entries from [`ShipLogic.hx`](../archive/com/ShipLogic.hx), Turtle to Skywalker, with the
-  capacities Scout, Corrosive, Regeneration, Aura(Pack) and FleetTarget.
-- **Build times**: Golem ×0.5 per Sculptor; Forest ×0.5 with FOSSIL_SEED; all buildings ×0.7 with DRAGONFLY_TROWEL;
-  summoned units (Turtle, Hippocamp, Snail, Giant turtle, Squid) ×0.85 per Shrine; other units ×0.9 per Sculptor and
-  ×0.5 with LASER_FIREFLY.
-- **Special rules**: the Golem launcher gives launched Hoplites and Goliaths +100 speed and +200 range; with
-  GOLEMISSARY a Hoplite or Goliath attacking alone does double damage.
-- **Power**: `2 × material + 2 × ether`.
-- Most of the rules depend on Phases 1 to 5. The data tables can be added at any time.
-
-## Phase 8: client screens (done)
+## Client screens (done)
 
 The Flash panels in [`archive/client/jeu/src/inter/`](../archive/client/jeu/src/inter) show the original layout.
-Most screens came with the server phase they belong to:
+Most screens came with the server feature they belong to:
 
-- **Island** (Phase 1): geysers and ruins on the grid; a yard panel with progress, cancel (shift-click for a stack of
+- **Island** (economy and yard): geysers and ruins on the grid; a yard panel with progress, cancel (shift-click for a stack of
   ships) and drag to reorder; building details with demolish; build menus that grey out what cannot be built and
   say why.
-- **Map** (Phases 2 and 3): unit selection with range and speed, the range and travel time when hovering an island,
+- **Map** (fleets and combat): unit selection with range and speed, the range and travel time when hovering an island,
   one-way / continuous / auto-land, land, scrap, target priorities; travels drawn on their route with moving ships,
   call back and change options.
-- **Research** screen (Phase 5): queue, saved orders, the ESCORT switch.
-- **Status bar**: units / unit limit, income per cycle (Phase 1), current research (Phase 5).
-- **Lobby** (Phase 4): name and start island.
+- **Research** screen (technologies): queue, saved orders, the ESCORT switch.
+- **Status bar**: units / unit limit, income per cycle, current research.
+- **Lobby** (game lifecycle): name and start island.
 
-Phase 8 added the rest:
+The client screens then added the rest:
 
 - **Yard total time** under the yard (`PAR_DISPLAY_YARD_TOTAL_TIME`, [`pan/Yard.hx`](../archive/client/jeu/src/inter/pan/Yard.hx)):
   what is left of the item being built, then every other item one after the other.
@@ -257,7 +269,7 @@ Phase 8 added the rest:
 - **Push updates** ([AUDIT.md](AUDIT.md) item 3.9): `GET /game/:gid/events` streams a message after each tick and
   each accepted order; the client refetches then, and polls only every 30 s while the stream is open.
 
-Left for later: choosing a race in the lobby (Phase 7).
+Left for later: choosing a race in the lobby (Race1).
 
 Matching the screenshots of the original (`docs/original-client/screenshots/`) then added:
 
@@ -272,21 +284,55 @@ Matching the screenshots of the original (`docs/original-client/screenshots/`) t
   (`building/img<n>.jpg`, numbered as `_Bld`), the war cards with a header in the player's colour, and the
   yard's progress filling its capsule.
 
-## Phase 9 (late): social and site features
+## Chat (done)
 
-- **Chat** (done) ([`mod/Chat.hx`](../archive/client/jeu/src/inter/mod/Chat.hx), `ChatGet`,
-  `ChatWrite(message, canal)`): the channel is a bitmask of players, so a message goes to everyone or to chosen
-  players; the server keeps every message (`GET` and `POST /game/:gid/chat`). The diplomacy screen has a frame
-  per player whose speech bubble adds or removes them (ctrl-click: only them, or everyone), the log with time,
-  readers and sender as the settings say, and a nav button that blinks on unread messages. Avatars are left out.
+Sources: [`mod/Chat.hx`](../archive/client/jeu/src/inter/mod/Chat.hx), `ChatGet`, `ChatWrite(message, canal)`.
+
+The channel is a bitmask of players, so a message goes to everyone or to chosen players; the server keeps every
+message (`GET` and `POST /game/:gid/chat`). The diplomacy screen has a frame per player whose speech bubble adds or
+removes them (ctrl-click: only them, or everyone), the log with time, readers and sender as the settings say, and a
+nav button that blinks on unread messages. Avatars are left out.
+
+## Website and accounts
+
+The website around the game, as the original had: persistence in PostgreSQL (games survive a restart), accounts with
+email + password and OAuth, the `web/` workspace with login and signup, and the game client at `/play/:gid`
+resolving the player from the session instead of `X-Player-Id`. The design is in [PLATFORM.md](PLATFORM.md), steps
+1 to 3 of its [implementation order](PLATFORM.md#implementation-order).
+
+## Bots, game modes, rankings and medals
+
+Steps 4 and 5 of [PLATFORM.md](PLATFORM.md#implementation-order) (mode catalogue, matchmaking, results, statistics,
+medals, credits, rankings, and their pages), plus AI players.
+
+- **Game modes** ([`GameMode.hx`](../archive/web/src/GameMode.hx)): Assault (and a beginners' Assault), Challenge,
+  Duel, private Duel, clan Duel, Skirmish. The Archimortar already spares allies in clan duels.
 - **AI players** ([`BotMap.hx`](../archive/web/src/BotMap.hx)): a unit power score, a danger map, choosing an island
   to colonise, the shortest path between islands within range. Only this map analysis is in the archive; the bot's
   decisions have to be designed.
-- **Game modes** ([`GameMode.hx`](../archive/web/src/GameMode.hx)): Assault (and a beginners' Assault), Challenge,
-  Duel, private Duel, clan Duel, Skirmish. The Archimortar already spares allies in clan duels.
 - **Statistics, rankings and medals** ([`Medail.hx`](../archive/web/src/Medail.hx)): per-player counters (wins,
   losses, ether, Gaias, islands, production, frags, damage), the medal levels, a weekly ranking.
-- How modes, matchmaking, statistics, medals and rankings fit with accounts and the website:
-  [PLATFORM.md](PLATFORM.md).
-- Not planned in detail: clans, avatars (`archive/client/avatar`, [`Skin.hx`](../archive/com/Skin.hx)), the help pages
-  of the original site.
+
+## Race1 (Dangren)
+
+- **Buildings**: 22 entries from [`Race1.hx`](../archive/com/Race1.hx): Temple, Fountain, Corn, Menhir, Hut,
+  Sculptor, Gardener, Hot spring, Dojo, Golem, Forest, Mine, Cauldron, Stone forge, Shrine, Flowers, Purification
+  tank, Orb, Sprayer, Source, Magic tree, Golem launcher. Sprites are already in `client/public/assets`.
+- **Ships**: 10 entries from [`ShipLogic.hx`](../archive/com/ShipLogic.hx), Turtle to Skywalker, with the
+  capacities Scout, Corrosive, Regeneration, Aura(Pack) and FleetTarget.
+- **Build times**: Golem ×0.5 per Sculptor; Forest ×0.5 with FOSSIL_SEED; all buildings ×0.7 with DRAGONFLY_TROWEL;
+  summoned units (Turtle, Hippocamp, Snail, Giant turtle, Squid) ×0.85 per Shrine; other units ×0.9 per Sculptor and
+  ×0.5 with LASER_FIREFLY.
+- **Special rules**: the Golem launcher gives launched Hoplites and Goliaths +100 speed and +200 range; with
+  GOLEMISSARY a Hoplite or Goliath attacking alone does double damage.
+- **Power**: `2 × material + 2 × ether`.
+- Most of the rules depend on the Race0 ones. The data tables can be added at any time.
+
+## Nice to have
+
+- **Responsive client**: the game screens on phones and tablets.
+- **Mobile app** for iOS and Android.
+- **Clans and avatars** (`archive/client/avatar`, [`Skin.hx`](../archive/com/Skin.hx)), and the clan Duel that
+  waits for clans.
+- **Dockerfile** for production.
+- Not planned: the help pages of the original site.

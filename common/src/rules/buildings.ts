@@ -41,7 +41,7 @@ const T = Technology;
 
 /**
  * Building stats, from archive/com/Race0.hx. The order is the display order of the build menu.
- * TODO(phase-7): Race1
+ * TODO(race1): Race1
  */
 const DEFS: readonly BuildingDef[] = [
     building({
@@ -210,7 +210,6 @@ const DEFS: readonly BuildingDef[] = [
         cost: { material: 900, ether: 400, population: 0 },
         buildingRequirements: [B.FACTORY],
         technologyRequirements: [T.CANON_POWDER],
-        // TODO(phase-3): hits the nearest enemy island every cycle
     }),
     building({
         race: RACE0,

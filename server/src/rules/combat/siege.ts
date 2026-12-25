@@ -1,7 +1,7 @@
 /**
  * Continuous attacks ("aller retour"): a fleet that stays on an island it did not take
  * fights again every cycle while someone else holds it. The server loop is not in the
- * archive: this is inferred from `FleetStatus._oneshot` (docs/ROADMAP.md, Phase 3).
+ * archive: this is inferred from `FleetStatus._oneshot` (docs/ROADMAP.md, Combat).
  */
 import { PlayerStatus } from "@skywar/common";
 import { getPlayer } from "../../game.ts";

@@ -2,7 +2,7 @@
  * A game's life: players join and settle on a start island, the game starts once it has
  * every player, players die or give up, and the game ends when one is left. The server
  * code is not in the archive: these rules come from the protocol (`StartThere`, `Settled`,
- * `GameEnded`) and are partly inferred (docs/ROADMAP.md, Phase 4).
+ * `GameEnded`) and are partly inferred (docs/ROADMAP.md, Game lifecycle).
  */
 import {
     BuildingType,
@@ -59,7 +59,7 @@ export function joinGame(game: Game, name: string, race: Race): Player {
     if (game.players.some((p) => p.name.toLowerCase() === trimmed.toLowerCase())) {
         throw new GameRuleError("This name is already taken");
     }
-    // TODO(phase-7): the Dangren tables
+    // TODO(race1): the Dangren tables
     if (race !== Race.RACE0) throw new GameRuleError("The Dangren cannot be played yet");
     const player = addPlayer(game, trimmed, race);
     logger.info("game %d: %s joins as player %d", game.id, player.name, player.id);

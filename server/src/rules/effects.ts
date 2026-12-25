@@ -4,7 +4,7 @@
  * building of its type: the original calls them per building (inferred, the
  * server loop that calls them is not in the archive).
  *
- * TODO(phase-7): Race1 hooks (Mine, Purification tank, Source, Forest, Temple, Stone forge, Magic tree)
+ * TODO(race1): Race1 hooks (Mine, Purification tank, Source, Forest, Temple, Stone forge, Magic tree)
  */
 import { BuildingType, getBuildingDef, ShipStatus, Technology, type Income } from "@skywar/common";
 import { fleetOf } from "../island.ts";

@@ -2,7 +2,7 @@
  * Research: each player researches the technologies of its queue one after the other.
  * The server code is not in the archive: the queue follows the protocol (`SearchOrder`,
  * `SearchSwap`, `EnableTec`, `SaveTecModels`) and the research rate is inferred
- * (docs/ROADMAP.md, Phase 5).
+ * (docs/ROADMAP.md, Technologies).
  */
 import {
     canBeDisabled,

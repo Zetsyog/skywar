@@ -60,7 +60,7 @@ export const CAULDRON_GOLEM_BONUS = 15;
 /** Shots and damage of each Field with MISSILE_STRAWMAN (Resolver.fieldsAttack) */
 export const STRAWMAN_SHOTS = 2;
 export const STRAWMAN_DAMAGE = 10;
-/** Target percent added by BOMBING_TACTIC (inferred: docs/ROADMAP.md, Phase 3) */
+/** Target percent added by BOMBING_TACTIC (inferred: docs/ROADMAP.md, Combat) */
 export const BOMBING_TACTIC_PERCENT = 60;
 /** Fight histories kept per game: older ones can no longer be opened */
 export const MAX_FIGHT_RECORDS = 200;

@@ -29,7 +29,7 @@ const T = Technology;
 
 /**
  * Ship stats, from archive/com/Race0.hx. The order is the display order of the build menu.
- * TODO(phase-7): Race1
+ * TODO(race1): Race1
  */
 const DEFS: readonly ShipDef[] = [
     ship({

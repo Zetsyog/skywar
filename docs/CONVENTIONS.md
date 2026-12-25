@@ -152,11 +152,11 @@ argument (see `worldGenerator.ts`). _(review)_
 - Exported functions get a TSDoc comment unless their name and types already say everything. Use `@returns` for
   what a check returns (`null` when allowed, otherwise the reason).
 - Every `TODO` has a tag:
-    - `TODO(phase-N)` for a [ROADMAP.md](ROADMAP.md) phase;
+    - `TODO(<feature>)` for a [ROADMAP.md](ROADMAP.md) feature, e.g. `race1`;
     - `TODO(audit-N.N)` for an [AUDIT.md](AUDIT.md) item;
     - `TODO(cleanup)` for a local improvement.
 
-    For example: `// TODO(phase-5): technology requirements`.
+    For example: `// TODO(race1): the Dangren tables`.
 
 - No commented-out code. Git keeps the history.
 - A change that adds an endpoint, a variable or a system updates [API.md](API.md),

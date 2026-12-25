@@ -171,7 +171,7 @@ Clients never receive the state itself, only views built in `views.ts`. `fullIsl
 island's owner. Everyone else gets `publicIslandView`: position, shape, name and owner, plus the buildings, ruins
 and fleets when the island is in sight (within the view range of one of the viewer's islands) or the viewer has units
 there. Other players' travels are sent while they are in sight, without their orders. The rules are in
-[ROADMAP.md](ROADMAP.md#phase-6-fog-of-war-done).
+[ROADMAP.md](ROADMAP.md#fog-of-war-done).
 
 ### Players
 

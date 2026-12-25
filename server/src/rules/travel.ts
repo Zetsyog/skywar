@@ -85,7 +85,7 @@ export function startTravel(
     const units = stationedUnits(game, player.id, island, unitIds);
     if (dest.id === island.id) throw new GameRuleError("The fleet is already on this island");
 
-    // TODO(phase-7): FleetAttribute.LAUNCHED for Hoplites and Goliaths leaving an island with a Golem launcher
+    // TODO(race1): FleetAttribute.LAUNCHED for Hoplites and Goliaths leaving an island with a Golem launcher
     const attributes: FleetAttribute[] = [];
     const range = fleetRange(fleetMembers(player, units, attributes), player.technologies);
     const distance = mapDistance(island, dest);

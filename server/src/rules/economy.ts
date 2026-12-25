@@ -81,7 +81,7 @@ export const TRACTOR_FIELD_FOOD = 4;
 export const BREEDING_FOOD = 3;
 /** archive/com/GamePlay.hx doMilitaryService */
 export const MILITARY_SERVICE_BONUS = 1;
-/** Attack added by STAKES (docs/ROADMAP.md, Phase 5, from the research description) */
+/** Attack added by STAKES (docs/ROADMAP.md, Technologies, from the research description) */
 export const STAKES_ATTACK_BONUS = 2;
 
 /**
@@ -106,7 +106,6 @@ export function islandCombatStats(owner: Player | undefined, island: Island): { 
  * of its finished buildings plus their effects (effects.ts)
  */
 export function islandIncome(owner: Player, island: Island): Income {
-    // TODO(phase-5): player modifiers
     const income = extraIncome(owner, island);
     for (const building of island.placedBuildings) {
         if (building.progress < 1) continue;

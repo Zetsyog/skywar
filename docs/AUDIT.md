@@ -42,7 +42,7 @@ these checks cannot become false later.
 | --- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
 | 2.1 | No identity: `getPlayerIdFromReq` always returned 0.                           | open (an `X-Player-Id` header is a dev placeholder)                                          |
 | 2.2 | `/island/:id` returned the yard, fleet and population of any island to anyone. | **fixed**: only the owner gets full details                                                  |
-| 2.3 | `getPublicIslandInfo` leaked fleets and buildings.                             | **fixed**, with a fog of war from the islands' view range (ROADMAP Phase 6)                  |
+| 2.3 | `getPublicIslandInfo` leaked fleets and buildings.                             | **fixed**, with a fog of war from the islands' view range (ROADMAP, fog of war)              |
 | 2.4 | CORS was set to `*`.                                                           | **fixed**: off by default, `CLIENT_ORIGIN` to allow an origin; in dev the Vite proxy is used |
 | 2.5 | Requests were validated by hand.                                               | **fixed**: a zod schema in `common`, shared with the client                                  |
 
@@ -90,7 +90,8 @@ TypeScript is pinned to 6.0 because `typescript-eslint` does not support TypeScr
 ## Roadmap
 
 Gameplay features (fleets, combat, technologies, fog of war, Race1, ...) are listed in detail in
-[ROADMAP.md](ROADMAP.md). Infrastructure, in rough priority order:
+[ROADMAP.md](ROADMAP.md), with the todo list. Authentication and persistence are its next item, "Website and
+accounts". Infrastructure, in rough priority order:
 
 1. **Authentication**: sessions, then replace the `X-Player-Id` placeholder ([PLATFORM.md](PLATFORM.md#authentication)).
 2. **Persistence**: write the `Game` state (already plain JSON) to PostgreSQL every few ticks and on shutdown, and

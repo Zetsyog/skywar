@@ -50,7 +50,7 @@ The client reads `VITE_API_URL` (default `/api/game/0`) and `VITE_DEBUG_ISLAND=1
 - [Development guide](docs/DEVELOPMENT.md): setup, adding buildings/ships/endpoints, tests, configuration
 - [Code conventions](docs/CONVENTIONS.md): the rules every change follows, and how they are enforced
 - [Audit](docs/AUDIT.md): code review and infrastructure roadmap
-- [Roadmap](docs/ROADMAP.md): missing gameplay features, compared with the original sources
+- [Roadmap](docs/ROADMAP.md): the todo list, and the gameplay features compared with the original sources
 - [Platform](docs/PLATFORM.md): the planned website, accounts, game modes, matchmaking and rewards
 - [Original client](docs/ORIGINAL_CLIENT.md): build and play the archived Flash client offline, for reference
 
@@ -67,28 +67,8 @@ docs/     architecture, HTTP API, development guide, conventions, audit, roadmap
 
 ## Todo
 
-See [docs/ROADMAP.md](docs/ROADMAP.md) for the detailed list of missing gameplay features, and
-[docs/AUDIT.md](docs/AUDIT.md#roadmap) for infrastructure.
-
-- [x] Phase 0: fix the data tables and core rules (cycles, population build bonus, starvation)
-- [x] Phase 1: economy and yard (ether geysers, building effects, unit limit, cancel/reorder, demolish)
-- [x] Phase 2: fleets and travel (send, call back, colonise, scrap)
-- [x] Phase 3: combat (fights, sieges, reports)
-- [x] Phase 4: game lifecycle (joining, start island, give up, end of game)
-- [x] Phase 5: technologies (research queue and effects)
-- [ ] Phase 6: fog of war
-- [ ] Phase 7: Race1
-- [x] Phase 8: client screens (settings, war panel, fight replay, quick links, push updates)
-- [ ] Phase 9: chat (done), bots, game modes, rankings and medals
-- [x] Push updates (server-sent events)
-- [ ] Authentication, persistence
-- [ ] (Low prio) Dockerfile for prod deployment
-- [x] Building placement constraints
-- [x] Multi-player aware API (per-player views)
-- [x] Logging with winston
-- [x] REST API instead of socket.io
-- [x] Race0 ships and buildings
-- [x] Build mechanic
+The todo list, with what is done, what comes next and the nice-to-have features, is in
+[docs/ROADMAP.md](docs/ROADMAP.md#todo). Infrastructure is tracked in [docs/AUDIT.md](docs/AUDIT.md#roadmap).
 
 ## License
 

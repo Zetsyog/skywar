@@ -138,7 +138,7 @@ Clan Duel waits for clans, which are out of scope.
   is not already queued or playing that mode.
 - A match forms when enough players wait: 2 for a Duel, the mode's count for an Assault. An Assault can also start
   after a timeout with fewer players, or be filled with bots once AI players exist
-  ([ROADMAP.md](ROADMAP.md#phase-9-late-social-and-site-features)).
+  ([ROADMAP.md](ROADMAP.md#bots-game-modes-rankings-and-medals)).
 - A private Duel is an invite link with a code instead of a queue.
 - The web page follows `GET /api/queue/events`, an event stream like the game's (`server/src/events.ts`). On
   `matched`, it goes to `/play/:gid`.

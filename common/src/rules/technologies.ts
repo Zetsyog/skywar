@@ -1,6 +1,6 @@
 /**
  * Technologies: their race, research time and price tier, from archive/com/GamePlay.hx getTechno.
- * What they do is spread over the rules that use them (docs/ROADMAP.md, Phase 5).
+ * What they do is spread over the rules that use them (docs/ROADMAP.md, Technologies).
  */
 import { Race, Technology } from "../data.ts";
 

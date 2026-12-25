@@ -42,7 +42,7 @@ function JoinForm() {
                     }}
                 />
             </label>
-            {/* TODO(phase-7): choose the Dangren */}
+            {/* TODO(race1): choose the Dangren */}
             <p className="race">Race: Skatch</p>
             <button type="submit">Join</button>
         </form>

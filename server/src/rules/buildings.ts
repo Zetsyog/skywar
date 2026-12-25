@@ -35,8 +35,7 @@ export function placeFinishedBuilding(game: Game, island: Island, type: Building
 
 /**
  * Leave a ruin where a building stood (`Isle.addRuin`). Called when a building
- * is destroyed by an attack.
- * TODO(phase-3): called by combat and the Archimortar
+ * is destroyed by an attack or the Archimortar.
  */
 export function addRuin(island: Island, building: PlacedBuilding) {
     island.ruins.push({ type: building.type, x: building.x, y: building.y });

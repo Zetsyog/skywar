@@ -34,7 +34,7 @@ export function unitStats(owner: Player, unit: Unit, attributes: readonly FleetA
     return effectiveShipStats(unitDef(unit), owner.technologies, attributes);
 }
 
-/** Unit limit added by COMMUNICATION (docs/ROADMAP.md, Phase 1) */
+/** Unit limit added by COMMUNICATION (docs/ROADMAP.md, Economy and yard) */
 export const COMMUNICATION_MAX_UNITS = 30;
 
 /**
