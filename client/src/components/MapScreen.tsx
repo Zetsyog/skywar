@@ -1053,6 +1053,11 @@ export function MapScreen() {
                     setHoveredId(hovered ? Number(island.id) : null);
                 }}
             />
+            {/*
+                closes the fleet panel on a click outside it, as the original mcBackBut (Inter.attachBackBut, from
+                pan/Fleet.hx); it also keeps the map from being dragged while the view follows the fleet
+            */}
+            {panel && <div className="back-button" onClick={closePanel} />}
             {panel}
             {box}
         </div>

@@ -179,3 +179,17 @@ test("scraps a unit from the home fleet", async ({ page }) => {
         })
         .toBe(before - 1);
 });
+
+test("closes the fleet panel on a click outside it", async ({ page }) => {
+    await page.goto("/");
+    const box = await mapBox(page);
+    const game = await getGame(page);
+    const home = game.attributes.islands.find((i) => i.id === "0")!;
+    const scroll = await scrollTo(page, game, worldPos(home));
+
+    await page.mouse.click(box.x + worldPos(home).x - scroll.x, box.y + worldPos(home).y - scroll.y - DOCKED_FLEET_Y);
+    await expect(page.locator("#fleet-info-panel")).toBeVisible();
+    // The top left corner of the map, away from the panel on the right
+    await page.mouse.click(box.x + 20, box.y + 20);
+    await expect(page.locator("#fleet-info-panel")).toBeHidden();
+});

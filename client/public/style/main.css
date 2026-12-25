@@ -799,7 +799,7 @@ body {
     text-transform: uppercase;
 }
 
-/* catches a click outside the building details or the build menu to close them, as the original's invisible mcBackBut */
+/* catches a click outside the building details, the build menu or the fleet panel to close them, as the original's invisible mcBackBut */
 .back-button {
     position: absolute;
     inset: 0;
