@@ -113,7 +113,9 @@ describe("WarPanel", () => {
             gameInfo: gameInfo({ players }),
         });
         const card = document.querySelector<HTMLElement>(".war-card")!;
-        expect(card.style.getPropertyValue("--player")).toBe("#df7448");
+        expect(card.style.getPropertyValue("--player")).toBe("#af88ff");
+        // The grey band under Col.setColor: 0x66 + 0xaf - 0xff, 0x66 + 0x88 - 0xff < 0, 0x66 + 0xff - 0xff
+        expect(card.style.getPropertyValue("--band")).toBe("#160066");
         await userEvent.click(screen.getByRole("button", { name: "Report" }));
         expect(screen.getByRole("heading", { name: "Attack report" })).toBeInTheDocument();
     });

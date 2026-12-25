@@ -1,6 +1,9 @@
-/** The players' colours (archive/client/jeu/src/Cs.hx COLORS) */
+/**
+ * The players' colours: archive/client/jeu/src/Cs.hx COLOR_DANGREN, which Cs.initColors puts in place of COLORS
+ * for both races before the game starts
+ */
 export const PLAYER_COLORS: readonly number[] = [
-    0xe0c339, 0xdf7448, 0x66d588, 0x8cd53b, 0xde6031, 0xc4bba6, 0x8799c0, 0xec76da,
+    0xdceeff, 0xaf88ff, 0xff72f1, 0xff6b60, 0xfc9504, 0xffea3c, 0x2de346, 0x33e8fd,
 ];
 
 /** Nobody's colour: free islands */
