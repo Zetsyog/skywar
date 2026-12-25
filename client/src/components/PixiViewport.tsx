@@ -1,6 +1,7 @@
 import { useApplication } from "@pixi/react";
-import type { Viewport } from "pixi-viewport";
-import { useEffect, useRef, type ReactNode } from "react";
+import type { DragEvent, Viewport } from "pixi-viewport";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { asset, useTexture } from "../assets.ts";
 
 export interface ViewportProps {
     width: number;
@@ -30,12 +31,24 @@ function ReadyViewport({ width, height, worldWidth, worldHeight, initialCenter, 
     const { app } = useApplication();
     const ref = useRef<Viewport>(null);
     const initialCenterRef = useRef(initialCenter);
+    // Where the drag started, in world coordinates
+    const [dragPoint, setDragPoint] = useState<{ x: number; y: number } | null>(null);
 
     useEffect(() => {
         const viewport = ref.current;
         if (!viewport) return;
         viewport.drag().clamp({ direction: "all", underflow: "center" });
+        const onDragStart = ({ world }: DragEvent) => {
+            setDragPoint({ x: world.x, y: world.y });
+        };
+        const onDragEnd = () => {
+            setDragPoint(null);
+        };
+        viewport.on("drag-start", onDragStart);
+        viewport.on("drag-end", onDragEnd);
         return () => {
+            viewport.off("drag-start", onDragStart);
+            viewport.off("drag-end", onDragEnd);
             viewport.plugins.removeAll();
         };
     }, []);
@@ -63,6 +76,16 @@ function ReadyViewport({ width, height, worldWidth, worldHeight, initialCenter, 
             worldHeight={worldHeight}
         >
             {children}
+            {dragPoint && <DragArrow x={dragPoint.x} y={dragPoint.y} />}
         </viewport>
     );
+}
+
+/**
+ * The arrows shown where the map was grabbed, blended in overlay; they stay at that point of the map, so they move
+ * with the pointer (archive/client/jeu/src/inter/Map.hx startDragMap, mcDragArrow)
+ */
+function DragArrow({ x, y }: { x: number; y: number }) {
+    const texture = useTexture(asset("ui/race0/drag_arrow.png"));
+    return <pixiSprite texture={texture} x={x} y={y} anchor={0.5} blendMode="overlay" />;
 }

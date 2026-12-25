@@ -27,7 +27,7 @@ a symbol (positions, scales, colour transforms, masks), which is where the layou
 
 ## Where the files come from
 
-All 405 files trace to an original; all are byte for byte the same, except `island/ground/grass_0.png`, which
+All 406 files trace to an original; all are byte for byte the same, except `island/ground/grass_0.png`, which
 has the same pixels as `base.swf` image 65.
 
 | Folder                 | Files | Origin                                                                                                 |
@@ -44,7 +44,7 @@ has the same pixels as `base.swf` image 65.
 | `ship/icon/`           |    20 | `archive`: the website's ship icons, the same pictures as `gfx.swf` `mcMapShip`                        |
 | `ship/square/`         |    20 | `gfx.swf`: the ship pictures of the build list                                                         |
 | `technology/`          |    66 | `archive`: the technology pictures                                                                     |
-| `ui/race0/`            |    58 | `archive/client/jeu/bmp` and `gfx.swf`/`base.swf`: frame, tabs, panels, buttons                        |
+| `ui/race0/`            |    59 | `archive/client/jeu/bmp` and `gfx.swf`/`base.swf`: frame, tabs, panels, buttons, the map's drag arrow  |
 | `ui/chat/`             |     3 | `gfx.swf` `mcAvatarInterface`: frame, frags (27 frames side by side), speech bubble (2 frames)         |
 | `ui/settings/`         |     4 | `gfx.swf` `mcParamPanel`: the checkbox's 2 frames, the close button's 2 states (SVG)                   |
 
@@ -139,7 +139,7 @@ The output of `npm run original-assets -- compare` when this page was written. S
 refers to the file, by its path (`yes`) or through a path it builds (`template`).
 
 <details>
-<summary>405 files</summary>
+<summary>406 files</summary>
 
 ```
 0_play_bg.jpg                                    yes       archive/web/www/gfx/0_play_bg.jpg (same bytes)
@@ -493,6 +493,7 @@ ui/race0/btn/chat_active.png                     yes       gfx/images/260.png (s
 ui/race0/btn/isle_active.png                     yes       gfx/images/256.png (same bytes)
 ui/race0/btn/map_active.png                      yes       gfx/images/254.png (same bytes)
 ui/race0/btn/research_active.png                 yes       gfx/images/258.png (same bytes)
+ui/race0/drag_arrow.png                          yes       base/sprites/DefineSprite_40_mcDragArrow/1.png (same bytes)
 ui/race0/panel/bt_close_down.png                 yes       archive/client/jeu/bmp/bt_close_down.png (same bytes)
 ui/race0/panel/bt_close_over.png                 yes       archive/client/jeu/bmp/bt_close_over.png (same bytes)
 ui/race0/panel/bt_close_up.png                   yes       archive/client/jeu/bmp/bt_close_up.png (same bytes)

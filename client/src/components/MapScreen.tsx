@@ -750,7 +750,7 @@ function WorldRenderer({
     const rangeIsland = range ? findIsland(gameInfo, range.islandId) : undefined;
 
     return (
-        <Application width={STAGE_WIDTH} height={STAGE_HEIGHT}>
+        <Application width={STAGE_WIDTH} height={STAGE_HEIGHT} useBackBuffer>
             <PixiViewport
                 width={STAGE_WIDTH}
                 height={STAGE_HEIGHT}
