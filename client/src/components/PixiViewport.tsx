@@ -17,8 +17,8 @@ export interface ViewportProps {
 }
 
 /**
- * Container dragged to pan (pixi-viewport), sharing the app ticker and events. It does not zoom: the original's
- * map did not (archive/client/jeu/src/inter/Map.hx, DragnDrop).
+ * Container dragged to pan (pixi-viewport), sharing the app ticker and events. The wheel neither zooms nor scrolls:
+ * the original's map moved only by dragging (archive/client/jeu/src/inter/Map.hx, DragnDrop).
  */
 export function PixiViewport(props: ViewportProps) {
     const { app, isInitialised } = useApplication();
@@ -40,7 +40,7 @@ function ReadyViewport({ width, height, worldWidth, worldHeight, initialCenter, 
     useEffect(() => {
         const viewport = ref.current;
         if (!viewport) return;
-        viewport.drag().clamp({ direction: "all", underflow: "center" });
+        viewport.drag({ wheel: false }).clamp({ direction: "all", underflow: "center" });
         const onDragStart = ({ world }: DragEvent) => {
             setDragPoint({ x: world.x, y: world.y });
         };
