@@ -13,7 +13,8 @@ export interface ViewportProps {
 }
 
 /**
- * Pannable / zoomable container (pixi-viewport) sharing the app ticker and events.
+ * Container dragged to pan (pixi-viewport), sharing the app ticker and events. It does not zoom: the original's
+ * map did not (archive/client/jeu/src/inter/Map.hx, DragnDrop).
  */
 export function PixiViewport(props: ViewportProps) {
     const { app, isInitialised } = useApplication();
@@ -33,12 +34,7 @@ function ReadyViewport({ width, height, worldWidth, worldHeight, initialCenter, 
     useEffect(() => {
         const viewport = ref.current;
         if (!viewport) return;
-        viewport
-            .drag()
-            .pinch()
-            .wheel()
-            .clampZoom({ minScale: 1, maxScale: 2 })
-            .clamp({ direction: "all", underflow: "center" });
+        viewport.drag().clamp({ direction: "all", underflow: "center" });
         return () => {
             viewport.plugins.removeAll();
         };
