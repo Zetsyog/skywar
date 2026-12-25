@@ -348,6 +348,33 @@ function dockedGroups(fleets: FleetInfo[], playerId: number | null): { fleet: Fl
     });
 }
 
+/** @returns where a fleet in flight is now, on its way from its start to its destination */
+function travelPoint(gameInfo: GameInfo, travel: TravelInfo, nowMs: number): { x: number; y: number } | null {
+    const start = findIsland(gameInfo, travel.startId);
+    const dest = findIsland(gameInfo, travel.destId);
+    if (!start || !dest) return null;
+    const progress = travelProgress(gameInfo, travel, nowMs);
+    const [sx, sy] = islandPos(start);
+    const [ex, ey] = islandPos(dest);
+    return { x: sx + (ex - sx) * progress, y: sy + (ey - sy) * progress };
+}
+
+/** @returns where the selected fleet is drawn on the map: the centre of its group of ships */
+function fleetPoint(gameInfo: GameInfo, selection: FleetSelection, nowMs: number): { x: number; y: number } | null {
+    if (selection.kind === "travel") {
+        const travel = gameInfo.attributes.travels.find((t) => t.id === selection.travelId);
+        return travel ? travelPoint(gameInfo, travel, nowMs) : null;
+    }
+    const island = findIsland(gameInfo, selection.islandId);
+    if (!island) return null;
+    const group = dockedGroups(island.attributes.fleets, gameInfo.attributes.playerId).find(
+        (g) => g.fleet.ownerId === selection.ownerId,
+    );
+    if (!group) return null;
+    const [x, y] = islandPos(island);
+    return { x: x + group.dx, y: y - DOCKED_FLEET_Y };
+}
+
 function Island({
     island,
     playerId,
@@ -556,14 +583,11 @@ function Travel({
     interactive: boolean;
     onSelected: (travel: TravelInfo) => void;
 }) {
-    const start = findIsland(gameInfo, travel.startId);
     const dest = findIsland(gameInfo, travel.destId);
-    if (!start || !dest) return null;
-    const progress = travelProgress(gameInfo, travel, nowMs);
-    const [sx, sy] = islandPos(start);
+    const point = travelPoint(gameInfo, travel, nowMs);
+    if (!dest || !point) return null;
+    const { x, y } = point;
     const [ex, ey] = islandPos(dest);
-    const x = sx + (ex - sx) * progress;
-    const y = sy + (ey - sy) * progress;
     return (
         <>
             <DashedLine x1={x} y1={y} x2={ex} y2={ey} color={playerColor(travel.ownerId)} alpha={0.9} arrow />
@@ -724,6 +748,7 @@ function WorldRenderer({
     hoveredId,
     nowMs,
     settings,
+    follow,
     onFleetSelected,
     onTravelSelected,
     onIslandSelected,
@@ -738,6 +763,8 @@ function WorldRenderer({
     range: { islandId: number; range: number } | null;
     hoveredId: number | null;
     nowMs: number;
+    /** The selected fleet, which the view follows while its panel is open */
+    follow: { x: number; y: number } | null;
     onIslandHovered: (island: IslandInfo, hovered: boolean) => void;
     onFleetSelected: (island: IslandInfo, ownerId: number) => void;
     onTravelSelected: (travel: TravelInfo) => void;
@@ -757,6 +784,7 @@ function WorldRenderer({
                 worldWidth={worldWidth}
                 worldHeight={worldHeight}
                 initialCenter={homeCenter(gameInfo)}
+                follow={follow}
             >
                 <WorldBackground width={worldWidth} height={worldHeight} />
                 {range && rangeIsland && !send && (
@@ -998,6 +1026,7 @@ export function MapScreen() {
                 hoveredId={hoveredId}
                 nowMs={nowMs}
                 settings={settings}
+                follow={panel && selection ? fleetPoint(gameInfo, selection, nowMs) : null}
                 onIslandSelected={(island) => {
                     if (send) {
                         pickDestination(island);

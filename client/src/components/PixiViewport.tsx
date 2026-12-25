@@ -1,7 +1,8 @@
-import { useApplication } from "@pixi/react";
+import { useApplication, useTick } from "@pixi/react";
 import type { DragEvent, Viewport } from "pixi-viewport";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { asset, useTexture } from "../assets.ts";
+import { followStep } from "../camera.ts";
 
 export interface ViewportProps {
     width: number;
@@ -10,6 +11,8 @@ export interface ViewportProps {
     worldHeight: number;
     /** World point shown in the middle when the viewport opens */
     initialCenter?: { x: number; y: number };
+    /** World point the view moves to and keeps in the middle, while it is set; the player cannot drag meanwhile */
+    follow?: { x: number; y: number } | null;
     children?: ReactNode;
 }
 
@@ -27,7 +30,7 @@ export function PixiViewport(props: ViewportProps) {
     return <ReadyViewport {...props} />;
 }
 
-function ReadyViewport({ width, height, worldWidth, worldHeight, initialCenter, children }: ViewportProps) {
+function ReadyViewport({ width, height, worldWidth, worldHeight, initialCenter, follow, children }: ViewportProps) {
     const { app } = useApplication();
     const ref = useRef<Viewport>(null);
     const initialCenterRef = useRef(initialCenter);
@@ -64,6 +67,25 @@ function ReadyViewport({ width, height, worldWidth, worldHeight, initialCenter, 
         if (!viewport || !center) return;
         viewport.moveCenter(center.x, center.y);
     }, []);
+
+    const following = Boolean(follow);
+    useEffect(() => {
+        const viewport = ref.current;
+        if (!viewport) return;
+        if (following) viewport.plugins.pause("drag");
+        else viewport.plugins.resume("drag");
+    }, [following]);
+
+    useTick({
+        callback: (ticker) => {
+            const viewport = ref.current;
+            if (!viewport || !follow) return;
+            const center = viewport.center;
+            const next = followStep(center, follow, { width, height, worldWidth, worldHeight }, ticker.deltaMS);
+            if (next.x !== center.x || next.y !== center.y) viewport.moveCenter(next.x, next.y);
+        },
+        isEnabled: following,
+    });
 
     return (
         <viewport

@@ -86,6 +86,21 @@ async function scrollTo(page: Page, game: GameInfo, target: Point): Promise<Poin
     return scroll;
 }
 
+/**
+ * @returns the scroll once the map has moved onto a selected fleet: the fleet in the middle of the stage, the view
+ * kept on the world (client/src/camera.ts followStep)
+ */
+function followedScroll(game: GameInfo, box: { width: number; height: number }, fleet: Point): Point {
+    const worldWidth = game.attributes.mapWidth + 2 * MARGIN;
+    const worldHeight = game.attributes.mapHeight + 2 * MARGIN;
+    const corner = (center: number, screen: number, size: number) =>
+        size <= screen ? (size - screen) / 2 : clamp(center - screen / 2, 0, size - screen);
+    return { x: corner(fleet.x, box.width, worldWidth), y: corner(fleet.y, box.height, worldHeight) };
+}
+
+/** The map eases onto a selected fleet: well under a second from anywhere on the map */
+const FOLLOW_SETTLE_MS = 1500;
+
 /** A free island within the Balloon's range of the home island */
 function freeIslandInRange(game: GameInfo, home: IslandInfo): IslandInfo {
     const island = game.attributes.islands.find(
@@ -105,12 +120,15 @@ test("sends the Balloon to a free island, where it lands", async ({ page }) => {
         x: (worldPos(home).x + worldPos(target).x) / 2,
         y: (worldPos(home).y + worldPos(target).y) / 2,
     });
-    const onScreen = (p: Point) => ({ x: box.x + p.x - scroll.x, y: box.y + p.y - scroll.y });
 
     // The home fleet is drawn centred above the island
-    const fleet = onScreen({ x: worldPos(home).x, y: worldPos(home).y - DOCKED_FLEET_Y });
-    await page.mouse.click(fleet.x, fleet.y);
+    const fleetPos = { x: worldPos(home).x, y: worldPos(home).y - DOCKED_FLEET_Y };
+    await page.mouse.click(box.x + fleetPos.x - scroll.x, box.y + fleetPos.y - scroll.y);
     await expect(page.locator("#fleet-info-panel")).toBeVisible();
+    // The map moves onto the selected fleet
+    await page.waitForTimeout(FOLLOW_SETTLE_MS);
+    const followed = followedScroll(game, box, fleetPos);
+    const onScreen = (p: Point) => ({ x: box.x + p.x - followed.x, y: box.y + p.y - followed.y });
 
     // Ctrl-click keeps only the Balloon selected
     await page.getByRole("img", { name: BALLOON }).click({ modifiers: ["ControlOrMeta"] });
