@@ -67,6 +67,7 @@ function used(rel: string): "yes" | "template" | "no" {
 
 /** Files put together from several frames or shapes of the SWFs, which no single export matches */
 const MADE_FROM: Readonly<Record<string, string>> = {
+    "island/selection.png": "base/sprites/DefineSprite_177 (mcDalleSelection), frames 1 to 41 side by side",
     "ui/chat/frags.png": "gfx/sprites/DefineSprite_162 (mcAvatarInterface frag), frames 1 to 27 side by side",
     "ui/chat/talk.png": "gfx/sprites/DefineSprite_159 (mcAvatarInterface talk), frames 1 and 2 side by side",
     "ui/settings/close.svg": "gfx button 198 (mcParamPanel cross), up state: shape 195",

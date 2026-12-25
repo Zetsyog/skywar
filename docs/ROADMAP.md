@@ -35,7 +35,6 @@ To do, in this order:
 - [ ] Dockerfile for production
 - [ ] [Eye candy](#eye-candy):
     - [ ] Transitions between screens: loading icon, old screen kept until the new one is ready, zoom into the island
-    - [ ] Tile selection with the original's selection sprite instead of a rectangle, behind the buildings in front
 
 Infrastructure items (`archive/` in Git LFS, ...) are tracked in [AUDIT.md](AUDIT.md#roadmap).
 
@@ -346,7 +345,3 @@ medals, credits, rankings, and their pages), plus AI players.
   `initZoom` / `updateZoom`): while a screen loads, a loading icon shows at the bottom left of the overlay, and the
   old screen stays until the new one is ready. Opening an island zooms in from its place on the map to the island
   screen, and back out to the map.
-- **Tile selection** ([`Isle.hx`](../archive/client/jeu/src/inter/Isle.hx), `rOverDalle`): the hovered or selected
-  tile shows the original's `mcDalleSelection` sprite, blended in `add` mode, instead of a plain rectangle. It is
-  drawn on the tile's own layer (`DP_SELECTION`), so buildings in front of the tile cover it. The sprite is not in
-  `client/public/assets` yet.

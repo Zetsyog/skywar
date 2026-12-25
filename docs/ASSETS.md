@@ -27,25 +27,26 @@ a symbol (positions, scales, colour transforms, masks), which is where the layou
 
 ## Where the files come from
 
-All 404 files trace to an original; all are byte for byte the same, except `island/ground/grass_0.png`, which
+All 405 files trace to an original; all are byte for byte the same, except `island/ground/grass_0.png`, which
 has the same pixels as `base.swf` image 65.
 
-| Folder              | Files | Origin                                                                                                 |
-| ------------------- | ----: | ------------------------------------------------------------------------------------------------------ |
-| `0_play_bg.jpg`     |     1 | `archive/web/www/gfx`                                                                                  |
-| `background/`       |     3 | `gfx.swf` bitmaps: the map (`map.png`), the island sky, the race 1 map (`map_race1.png`, not used yet) |
-| `building/`         |    88 | `archive`: the building pictures of the website                                                        |
-| `fight/`            |    47 | `gfx.swf` `mcIconesBatiments`: one icon per building, the construction site, the bare land             |
-| `font/original/`    |    10 | the fonts embedded in the SWFs, converted by `fonts.py` (below)                                        |
-| `island/border/`    |    20 | `gfx.swf`: the island's edges                                                                          |
-| `island/buildings/` |    48 | `gfx.swf`: the buildings drawn on the island                                                           |
-| `island/ground/`    |    16 | `gfx.swf` and `base.swf`: the ground tiles                                                             |
-| `ship/icon/`        |    20 | `archive`: the website's ship icons, the same pictures as `gfx.swf` `mcMapShip`                        |
-| `ship/square/`      |    20 | `gfx.swf`: the ship pictures of the build list                                                         |
-| `technology/`       |    66 | `archive`: the technology pictures                                                                     |
-| `ui/race0/`         |    58 | `archive/client/jeu/bmp` and `gfx.swf`/`base.swf`: frame, tabs, panels, buttons                        |
-| `ui/chat/`          |     3 | `gfx.swf` `mcAvatarInterface`: frame, frags (27 frames side by side), speech bubble (2 frames)         |
-| `ui/settings/`      |     4 | `gfx.swf` `mcParamPanel`: the checkbox's 2 frames, the close button's 2 states (SVG)                   |
+| Folder                 | Files | Origin                                                                                                 |
+| ---------------------- | ----: | ------------------------------------------------------------------------------------------------------ |
+| `0_play_bg.jpg`        |     1 | `archive/web/www/gfx`                                                                                  |
+| `background/`          |     3 | `gfx.swf` bitmaps: the map (`map.png`), the island sky, the race 1 map (`map_race1.png`, not used yet) |
+| `building/`            |    88 | `archive`: the building pictures of the website                                                        |
+| `fight/`               |    47 | `gfx.swf` `mcIconesBatiments`: one icon per building, the construction site, the bare land             |
+| `font/original/`       |    10 | the fonts embedded in the SWFs, converted by `fonts.py` (below)                                        |
+| `island/border/`       |    20 | `gfx.swf`: the island's edges                                                                          |
+| `island/buildings/`    |    48 | `gfx.swf`: the buildings drawn on the island                                                           |
+| `island/ground/`       |    16 | `gfx.swf` and `base.swf`: the ground tiles                                                             |
+| `island/selection.png` |     1 | `base.swf` `mcDalleSelection`: the hovered tile's glowing diamond, 41 frames side by side              |
+| `ship/icon/`           |    20 | `archive`: the website's ship icons, the same pictures as `gfx.swf` `mcMapShip`                        |
+| `ship/square/`         |    20 | `gfx.swf`: the ship pictures of the build list                                                         |
+| `technology/`          |    66 | `archive`: the technology pictures                                                                     |
+| `ui/race0/`            |    58 | `archive/client/jeu/bmp` and `gfx.swf`/`base.swf`: frame, tabs, panels, buttons                        |
+| `ui/chat/`             |     3 | `gfx.swf` `mcAvatarInterface`: frame, frags (27 frames side by side), speech bubble (2 frames)         |
+| `ui/settings/`         |     4 | `gfx.swf` `mcParamPanel`: the checkbox's 2 frames, the close button's 2 states (SVG)                   |
 
 Race 1 pictures stay in the tree even where the client does not use them yet (`map_race1.png`), for when race 1
 comes. `compare` lists them as not referenced.
@@ -138,7 +139,7 @@ The output of `npm run original-assets -- compare` when this page was written. S
 refers to the file, by its path (`yes`) or through a path it builds (`template`).
 
 <details>
-<summary>404 files</summary>
+<summary>405 files</summary>
 
 ```
 0_play_bg.jpg                                    yes       archive/web/www/gfx/0_play_bg.jpg (same bytes)
@@ -374,6 +375,7 @@ island/ground/rock_0.png                         template  gfx/images/957.png (s
 island/ground/rock_1.png                         template  gfx/images/959.png (same bytes)
 island/ground/rock_2.png                         template  gfx/images/961.png (same bytes)
 island/ground/rock_3.png                         template  gfx/images/963.png (same bytes)
+island/selection.png                             yes       base/sprites/DefineSprite_177 (mcDalleSelection), frames 1 to 41 side by side
 ship/icon/ic_apicopter.png                       template  archive/web/www/gfx/ships/ic_apicopter.png (same bytes)
 ship/icon/ic_atlas.png                           template  archive/web/www/gfx/ships/ic_atlas.png (same bytes)
 ship/icon/ic_balloon.png                         template  archive/web/www/gfx/ships/ic_balloon.png (same bytes)

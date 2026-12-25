@@ -1,6 +1,7 @@
-import { Application } from "@pixi/react";
-import { Rectangle, type FederatedPointerEvent, type Graphics } from "pixi.js";
-import { useCallback, useMemo, useState } from "react";
+import { Application, useTick } from "@pixi/react";
+import { GlowFilter } from "pixi-filters";
+import { Rectangle, Texture, type FederatedPointerEvent, type Graphics, type Sprite } from "pixi.js";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
     buildingFootprint,
     buildingSize,
@@ -43,13 +44,67 @@ interface Tilepos {
     y: number;
 }
 
-function drawDiamond(g: Graphics) {
-    g.poly([TILE_W / 2, 0, TILE_W, TILE_H / 2, TILE_W / 2, TILE_H, 0, TILE_H / 2]);
+/** mcDalleSelection (base.swf): its 41 frames side by side, played at the SWF's 40 frames a second */
+const SELECTION_FRAMES = 41;
+const SELECTION_FRAME_W = 72;
+const SELECTION_FRAME_H = 43;
+const SELECTION_FRAME_MS = 1000 / 40;
+
+/**
+ * The glowing diamond on the hovered or selected tile, blended in add mode and centred on the tile, as Isle.hx
+ * rOverDalle attaches it on the tile's own clip
+ */
+function TileSelection({ x, y }: { x: number; y: number }) {
+    const strip = useTexture(asset("island/selection.png"));
+    const frames = useMemo(
+        () =>
+            strip === Texture.EMPTY
+                ? [Texture.EMPTY]
+                : Array.from(
+                      { length: SELECTION_FRAMES },
+                      (_, i) =>
+                          new Texture({
+                              source: strip.source,
+                              frame: new Rectangle(i * SELECTION_FRAME_W, 0, SELECTION_FRAME_W, SELECTION_FRAME_H),
+                          }),
+                  ),
+        [strip],
+    );
+    useEffect(
+        () => () => {
+            for (const frame of frames) if (frame !== Texture.EMPTY) frame.destroy();
+        },
+        [frames],
+    );
+    const ref = useRef<Sprite>(null);
+    const elapsed = useRef(0);
+    useTick((ticker) => {
+        elapsed.current += ticker.deltaMS;
+        const frame = frames[Math.floor(elapsed.current / SELECTION_FRAME_MS) % frames.length];
+        if (ref.current && frame) ref.current.texture = frame;
+    });
+    const p = tileToPixelCoord(x, y);
+    return (
+        <pixiSprite
+            ref={ref}
+            texture={frames[0] ?? Texture.EMPTY}
+            x={p.x + TILE_W / 2}
+            y={p.y + TILE_H / 2}
+            anchor={0.5}
+            blendMode="add"
+        />
+    );
 }
 
 /** Ruins are their building's sprite, darkened (there is no ruin sprite in the assets) */
 const RUIN_TINT = 0x3a3a3a;
 const RUIN_ALPHA = 0.7;
+
+/** The white glows of the hovered building (Isle.hx rOverBat: Filt.glow(bat, 3, 4) and Filt.glow(bat, 12, 1)) */
+const HOVER_GLOW = [
+    new GlowFilter({ distance: 3, outerStrength: 4, color: 0xffffff, quality: 0.3 }),
+    new GlowFilter({ distance: 12, outerStrength: 1, color: 0xffffff, quality: 0.3 }),
+];
 
 function TextureSprite({
     url,
@@ -57,15 +112,26 @@ function TextureSprite({
     y,
     tint,
     alpha,
+    glow = false,
 }: {
     url: string;
     x: number;
     y: number;
     tint?: number;
     alpha?: number;
+    glow?: boolean;
 }) {
     const texture = useTexture(url);
-    return <pixiSprite texture={texture} x={x} y={y} tint={tint ?? 0xffffff} alpha={alpha ?? 1} />;
+    return (
+        <pixiSprite
+            texture={texture}
+            x={x}
+            y={y}
+            tint={tint ?? 0xffffff}
+            alpha={alpha ?? 1}
+            filters={glow ? HOVER_GLOW : []}
+        />
+    );
 }
 
 function Bar({ x, y, width, color, alpha }: { x: number; y: number; width: number; color: number; alpha: number }) {
@@ -94,12 +160,15 @@ function Building({
     type,
     progress,
     ruin,
+    glow,
 }: {
     x: number;
     y: number;
     type: BuildingType;
     progress: number;
     ruin: boolean;
+    /** The building is hovered */
+    glow: boolean;
 }) {
     const big = buildingSize(type) === 2;
     if (ruin) {
@@ -123,6 +192,7 @@ function Building({
         <>
             <TextureSprite
                 url={asset(`island/buildings/${spriteName}.png`)}
+                glow={glow}
                 x={x}
                 y={y + buildingDy(big, progress >= 1)}
             />
@@ -168,6 +238,7 @@ function IslandRenderer({
     placedBuildings,
     ruins,
     yard,
+    selected,
     onTileClick,
 }: {
     islandId: number;
@@ -175,17 +246,13 @@ function IslandRenderer({
     placedBuildings: PlacedBuilding[];
     ruins: Ruin[];
     yard: DataConstruct[];
+    /** The empty tile the build menu is open for */
+    selected: Tilepos | null;
     onTileClick: (x: number, y: number) => void;
 }) {
     const [hovered, setHovered] = useState<Tilepos | null>(null);
 
     const background = useTexture(asset("background/island.jpg"));
-
-    const drawHover = useCallback((g: Graphics) => {
-        g.clear();
-        drawDiamond(g);
-        g.fill({ color: 0xffffff, alpha: 0.2 });
-    }, []);
 
     // Ruins, buildings and planned constructions, drawn back to front
     const buildings = useMemo(() => {
@@ -214,7 +281,18 @@ function IslandRenderer({
         return tileAt(grid, t.x, t.y) !== Tile.EMPTY ? t : null;
     };
 
-    const hoverPixel = hovered ? tileToPixelCoord(hovered.x, hovered.y) : null;
+    // A hovered building glows; a hovered empty tile shows the selection, which stays on the selected tile while
+    // its build menu is open (Isle.hx rOverBat, rOverDalle)
+    const hoveredBuilding = hovered
+        ? buildings.find(
+              (b) =>
+                  !b.ruin &&
+                  buildingFootprint(b.x, b.y, b.big ? 2 : 1).some((t) => t.x === hovered.x && t.y === hovered.y),
+          )
+        : undefined;
+    const marked = [selected, hoveredBuilding ? null : hovered].filter(
+        (t, i, all): t is Tilepos => t !== null && all.findIndex((o) => o?.x === t.x && o.y === t.y) === i,
+    );
 
     return (
         <Application width={STAGE_WIDTH} height={STAGE_HEIGHT}>
@@ -238,12 +316,25 @@ function IslandRenderer({
                 }}
             >
                 <IsleTerrain grid={grid} seed={islandId} />
+                {/* under the buildings, so that those in front of the tile cover it, as DP_SELECTION does */}
+                {marked.map((t) => (
+                    <TileSelection key={`${t.x}x${t.y}`} x={t.x} y={t.y} />
+                ))}
                 {buildings.map((b) => {
                     const p = tileToPixelCoord(b.x, b.y);
-                    return <Building key={b.key} x={p.x} y={p.y} type={b.type} progress={b.progress} ruin={b.ruin} />;
+                    return (
+                        <Building
+                            key={b.key}
+                            x={p.x}
+                            y={p.y}
+                            type={b.type}
+                            progress={b.progress}
+                            ruin={b.ruin}
+                            glow={b === hoveredBuilding}
+                        />
+                    );
                 })}
                 {DEBUG && <DebugLayer grid={grid} />}
-                {hoverPixel && <pixiGraphics x={hoverPixel.x} y={hoverPixel.y} draw={drawHover} />}
             </pixiContainer>
         </Application>
     );
@@ -382,6 +473,7 @@ export function IsleScreen({ islandId }: { islandId: number }) {
                 placedBuildings={islandInfo.attributes.placedBuildings}
                 ruins={islandInfo.attributes.ruins}
                 yard={yard.filter((c) => !c.started)}
+                selected={selection?.kind === "tile" ? selection : null}
                 onTileClick={(x, y) => {
                     const building = buildingOnTile(islandInfo, x, y);
                     setSelection(
