@@ -19,7 +19,7 @@ import { useHint } from "../hint.ts";
 import { useClock } from "../hooks/useClock.ts";
 import { geyserLacks } from "../lacks.ts";
 import type { Settings } from "../settings.ts";
-import { constructionTimeLeft, formatDuration, yardTotalTime } from "../time.ts";
+import { constructionProgress, constructionTimeLeft, formatDuration, yardTotalTime } from "../time.ts";
 import { ConstructionHint } from "./ConstructionHint.tsx";
 import { ConstructionOrderBtn } from "./ConstructionOrderBtn.tsx";
 import { ConstructionPic } from "./ConstructionPic.tsx";
@@ -121,11 +121,14 @@ function YardTotalTime({ yard }: { yard: DataConstruct[] }) {
 
 function YardItem({
     entry,
+    head,
     onCancel,
     onDragStart,
     onDrop,
 }: {
     entry: YardEntry;
+    /** The first item of the yard: the only one that progresses */
+    head: boolean;
     onCancel: (group: boolean) => void;
     onDragStart: () => void;
     onDrop: () => void;
@@ -139,6 +142,7 @@ function YardItem({
         ? (construct.counter.end - construct.counter.start) * gameInfo.attributes.tickDuration * 1000
         : constructionTimeLeft(gameInfo, construct, now);
     const name = constructionName(construct.type);
+    const progress = head ? constructionProgress(gameInfo, construct, now) : construct.progress;
 
     const iconHint = useHint(
         <ConstructionHint type={construct.type} technologies={gameInfo.attributes.playerResources.technologies} />,
@@ -185,8 +189,8 @@ function YardItem({
                 {count > 1 && <span className="count"> ×{count}</span>}
             </span>
             <span className="time-left">{construct.paused ? "Paused" : formatDuration(ms)}</span>
-            <div className="progress-bar" role="progressbar" aria-valuenow={Math.round(construct.progress * 100)}>
-                <div className="progress" style={{ width: `${(construct.progress * 100).toString()}%` }} />
+            <div className="progress-bar" role="progressbar" aria-valuenow={Math.round(progress * 100)}>
+                <div className="progress" style={{ width: `${(progress * 100).toString()}%` }} />
             </div>
             <button
                 className="cancel"
@@ -216,10 +220,11 @@ function YardList({
     const [dragged, setDragged] = useState<number | null>(null);
     return (
         <div className="yard">
-            {stackYard(yard, settings.stackShips).map((entry) => (
+            {stackYard(yard, settings.stackShips).map((entry, index) => (
                 <YardItem
                     key={entry.construct.id}
                     entry={entry}
+                    head={index === 0}
                     onCancel={(group) => {
                         onCancel(entry.construct.id, group);
                     }}

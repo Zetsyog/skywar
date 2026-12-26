@@ -30,7 +30,7 @@ To do, in this order:
     - [ ] [Dynamic descriptions](#dynamic-descriptions): exact amounts for the current context, base and modifiers,
           stacking and caps
     - [x] [Unavailable constructions](#unavailable-constructions-done): list them in the build menus, with why
-    - [ ] [Real-time progress bars](#real-time-progress-bars): progress moves every second, not every tick
+    - [x] [Real-time progress bars](#real-time-progress-bars-done): progress moves every second, not every tick
 - [ ] [Website and accounts](#website-and-accounts), first public release: "play with accounts"
     - [ ] [Ready to scale](#1-ready-to-scale): the engine package, orders as data, `GameHost`, staggered ticks,
           view cache, pushed views, bounded state
@@ -398,12 +398,13 @@ their hint (`lackText` in `client/src/lacks.ts`):
 - a missing **building**: "Show the buildings and units whose building is missing", in "Changes from the original"
   (off by default). The entry is greyed, since the original never shows it.
 
-### Real-time progress bars
+### Real-time progress bars (done)
 
-The yard's capsule, the research progress and the travels move every second, interpolated from the start of the
-current tick (`client/src/time.ts`), instead of jumping once per tick. If the original jumped too
-([`pan/Yard.hx`](../archive/client/jeu/src/inter/pan/Yard.hx)), it is a change from the original and gets a
-setting.
+The bar of the item being built, in the yard and over the building on the island, moves every second
+(`constructionProgress` in `client/src/time.ts`), interpolated from its counter, instead of jumping once per tick.
+The original moved it every frame from its counter ([`pan/Yard.hx`](../archive/client/jeu/src/inter/pan/Yard.hx)
+`update`), so this is a fix and has no setting. The research ring and the travels already moved this way. Only the
+head of the yard is interpolated, since it is the only item that progresses; a waiting or paused item stays still.
 
 ## Website and accounts
 

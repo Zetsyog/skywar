@@ -21,9 +21,11 @@ import { cssColor, playerColor } from "../colors.ts";
 import { UI_FONT } from "../fonts.ts";
 import { useGame } from "../gameContext.ts";
 import { useHint } from "../hint.ts";
+import { useClock } from "../hooks/useClock.ts";
 import { usePolling } from "../hooks/usePolling.ts";
 import { edgePoint, islandLinks, LINK_NEAR_DISTANCE } from "../links.ts";
 import { ApiError, remote } from "../remote.ts";
+import { constructionProgress } from "../time.ts";
 import { BuildingPanel } from "./BuildingPanel.tsx";
 import { IslandInfoPanel } from "./IslandInfoPanel.tsx";
 import { IslandMemory } from "./IslandMemory.tsx";
@@ -530,6 +532,17 @@ export function IsleScreen({ islandId }: { islandId: number }) {
         refreshGame();
     }
 
+    // The building at the head of the yard: its bar moves on between ticks, as the yard's does
+    const head = islandInfo?.attributes.yard[0];
+    const growing = head?.started && !head.paused && head.x !== undefined ? head : undefined;
+    const now = useClock(1000, growing !== undefined);
+    const placedBuildings = useMemo(() => {
+        const placed = islandInfo?.attributes.placedBuildings ?? [];
+        if (!growing) return placed;
+        const progress = Math.max(0.01, constructionProgress(gameInfo, growing, now));
+        return placed.map((b) => (b.x === growing.x && b.y === growing.y && b.progress < 1 ? { ...b, progress } : b));
+    }, [islandInfo, growing, gameInfo, now]);
+
     if (!islandInfo) {
         return <div className="screen" id="isle-screen" />;
     }
@@ -546,7 +559,7 @@ export function IsleScreen({ islandId }: { islandId: number }) {
             <IslandRenderer
                 islandId={islandId}
                 grid={grid}
-                placedBuildings={islandInfo.attributes.placedBuildings}
+                placedBuildings={placedBuildings}
                 ruins={islandInfo.attributes.ruins}
                 yard={yard.filter((c) => !c.started)}
                 selected={selection?.kind === "tile" ? selection : null}

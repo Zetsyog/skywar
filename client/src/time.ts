@@ -9,6 +9,21 @@ export function constructionTimeLeft(game: GameInfo, construction: { counter: Co
 }
 
 /**
+ * @returns how far a construction is, from 0 to 1, at this moment: between two ticks it moves on from the
+ * progress the server sent, as the original's yard bar does every frame (archive/client/jeu/src/inter/pan/Yard.hx
+ * update, `Game.getCounterInfo`). Waiting or paused, it stays where it is.
+ */
+export function constructionProgress(game: GameInfo, construct: DataConstruct, nowMs = Date.now()): number {
+    if (!construct.started || construct.paused) return construct.progress;
+    const { start, end } = construct.counter;
+    if (end <= start) return construct.progress;
+    const startMs = game.attributes.startTime + ticksToMs(game, start);
+    const live = (nowMs - startMs) / ticksToMs(game, end - start);
+    // never back behind what the server said, should the clocks disagree
+    return Math.min(1, Math.max(construct.progress, live));
+}
+
+/**
  * @returns the duration as "1h 2m 3s"; negative durations show as zero
  */
 export function formatDuration(ms: number): string {

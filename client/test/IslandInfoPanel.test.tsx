@@ -187,7 +187,7 @@ describe("IslandInfoPanel", () => {
         const queued = islandInfo({
             yard: [construct(BuildingType.WEAVER, { started: true, progress: 0.4 }), construct(ShipType.APICOPTER)],
         });
-        renderPanel({ islandInfo: queued });
+        renderPanel({ islandInfo: queued }, gameInfo({ startTime: Date.now() }));
         expect(screen.getByRole("img", { name: BuildingType.WEAVER })).toHaveAttribute(
             "src",
             expect.stringMatching(/assets\/island\/buildings\/weaver\.png$/),
@@ -198,6 +198,19 @@ describe("IslandInfoPanel", () => {
         );
         expect(screen.getByText("Weaver")).toBeInTheDocument();
         expect(screen.getAllByRole("progressbar")[0]).toHaveAttribute("aria-valuenow", "40");
+    });
+
+    it("moves the bar of the item being built every second, between ticks", () => {
+        vi.useFakeTimers();
+        // 30 ticks of 5 s: the item ends 150 s after the start of the game
+        const building = islandInfo({ yard: [construct(BuildingType.WEAVER, { started: true, progress: 0 })] });
+        renderPanel({ islandInfo: building }, gameInfo({ startTime: Date.now() }));
+        const bar = screen.getByRole("progressbar");
+        expect(bar).toHaveAttribute("aria-valuenow", "0");
+        act(() => {
+            vi.advanceTimersByTime(75_000);
+        });
+        expect(bar).toHaveAttribute("aria-valuenow", "50");
     });
 
     it("shows the full duration of a construction that has not started", () => {

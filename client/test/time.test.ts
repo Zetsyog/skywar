@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BuildingType, ShipType } from "@skywar/common";
 import {
+    constructionProgress,
     constructionTimeLeft,
     cycleProgress,
     formatDuration,
@@ -16,6 +17,25 @@ describe("construction time", () => {
         const construct = yardItem(BuildingType.FARM, { started: true, counter: { start: 0, end: 10 } });
         expect(constructionTimeLeft(game, construct, 1_000_000)).toBe(50_000);
         expect(constructionTimeLeft(game, construct, 1_020_000)).toBe(30_000);
+    });
+
+    it("moves a started construction's progress on between ticks", () => {
+        const construct = yardItem(BuildingType.FARM, {
+            started: true,
+            progress: 0.2,
+            counter: { start: 0, end: 10 },
+        });
+        expect(constructionProgress(game, construct, 1_025_000)).toBeCloseTo(0.5);
+        // never behind the server's progress, never past the end
+        expect(constructionProgress(game, construct, 1_000_000)).toBe(0.2);
+        expect(constructionProgress(game, construct, 2_000_000)).toBe(1);
+    });
+
+    it("keeps a waiting or paused construction where it is", () => {
+        const counter = { start: 0, end: 10 };
+        expect(constructionProgress(game, yardItem(BuildingType.FARM, { counter, progress: 0 }), 1_025_000)).toBe(0);
+        const paused = yardItem(BuildingType.FARM, { started: true, paused: true, progress: 0.3, counter });
+        expect(constructionProgress(game, paused, 1_025_000)).toBe(0.3);
     });
 
     it("formats durations as hours, minutes and seconds", () => {
