@@ -96,3 +96,16 @@ The offline mode was a development aid and was left incomplete. `api-dev-mode.pa
 
 The build copies the sources into the cache, so `build` throws away any edit made there. For a lasting change to
 the client, add a patch next to `api-dev-mode.patch` and apply it in `run.sh`.
+
+## Changes from the original
+
+The modern client follows the original's behaviour. A client-only change gets a setting in the "Changes from the
+original" section of the settings panel (`client/src/settings.ts`), with the original's behaviour as the default
+unless the change is a fix. A change that cannot have a setting is listed here, with the reason.
+
+| Change                                                                                                   | Why there is no setting                                                                     |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| The fight replay's random delays and shakes are values that depend only on the time (`fight/replay.ts`). | The replay is a function of time so it can be paused, stepped and sought; random would not. |
+| The fight replay's plasma effect is a plain trail.                                                       | Only the look; the original's effect is not rebuilt yet.                                    |
+| No avatars or chat portraits.                                                                            | They need the avatar movie (`archive/client/lecteur avatar`), which is not ported.          |
+| No "Bonus" settings: the menu's slide (`PAR_MENU_ANIM`) and the island's wobble (`PAR_BLOB`).            | Both are off in the original by default, so the default looks the same; not ported yet.     |

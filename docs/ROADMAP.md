@@ -23,7 +23,7 @@ To do, in this order:
 
 - [ ] [Race0 polish](#race0-polish), in this order:
     - [ ] [Bug: the building selection cursor](#bug-selection-cursor) is drawn under the buildings in front of it
-    - [ ] [Client options](#client-options): every client-only change from the original gets its own setting
+    - [x] [Client options](#client-options-done): every client-only change from the original gets its own setting
     - [ ] [Vision and island memory](#vision-and-island-memory): document the fog of war, remember what was seen
     - [ ] [Research profiles](#research-profiles): named research orders per race, saved and loaded, kept in the
           browser
@@ -78,7 +78,7 @@ playable Race0 game with a start and an end, technologies and a fog of war. Clie
 server feature it belongs to.
 
 Race0 polish comes before the website: it is what playing Race0 showed was missing. Every client-only change of
-behaviour from the original has a setting, so it can be switched back (see [Client options](#client-options)).
+behaviour from the original has a setting, so it can be switched back (see [Client options](#client-options-done)).
 
 The website and accounts come next: games last hours, so they must survive a restart, and game modes, matchmaking,
 statistics and rankings all need accounts. Bots, game modes, rankings and medals follow, on top of the website.
@@ -290,8 +290,8 @@ The client screens then added the rest:
 - **Settings** (`_ParamFlag`, [`Param.hx`](../archive/client/jeu/src/Param.hx)), opened by a button or Esc and kept
   in the browser, with the original's defaults: in-game help (hints on the navigation, island counters and tabs),
   quick links (all islands or own only), yard total time, island names and unit life on the map. The technology
-  mask and ship stacking flags are left out (ships are always stacked, unknown technologies are greyed out). The
-  chat flags (time, name, readers) came with the chat.
+  mask and ship stacking flags came with the [client options](#client-options-done). The chat flags (time, name,
+  readers) came with the chat.
 - **Push updates** ([AUDIT.md](AUDIT.md) item 3.9): `GET /game/:gid/events` streams a message after each tick and
   each accepted order; the client refetches then, and polls only every 30 s while the stream is open.
 
@@ -329,16 +329,19 @@ On the island screen, the cursor of the selected or hovered building (`marked` i
 `client/src/components/IsleScreen.tsx`) is sometimes hidden by a building in front of it. It should always show:
 drawn on top of the buildings, or sorted by the front tile as the 2×2 buildings are.
 
-### Client options
+### Client options (done)
 
 Any client behaviour that differs from the original client gets its own entry in `Settings`
 (`client/src/settings.ts`), so it can be switched back. The default keeps the original's behaviour unless the change
-is a fix. These settings are grouped in a "Changes from the original" section of the settings panel.
+is a fix. These settings are grouped in a "Changes from the original" section of the settings panel. The rule is in
+[CONVENTIONS.md](CONVENTIONS.md#9-client).
 
-- Audit the changes made so far (the fight replay's fixed delays instead of random ones, ships always stacked, the
-  technology mask left out, ...): add a setting where one can be added, or a line in
-  [ORIGINAL_CLIENT.md](ORIGINAL_CLIENT.md) saying why there is none.
-- Add the rule to [CONVENTIONS.md](CONVENTIONS.md).
+- The audit found two of the original's own flags missing: the **technology mask** (`PAR_TECHNO_MASK`, on by
+  default) and **ship stacking** (`PAR_STACK_SHIP`, on by default). Both are now in the Island section. With the
+  mask off, the build menus list the constructions that lack only a technology, with the technology in their hint
+  ([`Planet.hx`](../archive/client/jeu/src/Planet.hx)).
+- The changes that cannot have a setting (the fight replay's fixed delays, avatars, the "Bonus" flags) are listed
+  in [ORIGINAL_CLIENT.md](ORIGINAL_CLIENT.md#changes-from-the-original), with why.
 
 ### Vision and island memory
 
@@ -390,7 +393,7 @@ the client.
 The build menus (`client/src/components/IslandInfoPanel.tsx`) hide the buildings and ships whose building or
 technology is missing (`isRequirementLack`), as the original did. They also list them, greyed, with what is missing
 in their hint (`lackText` in `client/src/lacks.ts` already words it). A change from the original: behind a setting
-(see [Client options](#client-options)).
+(see [Client options](#client-options-done)).
 
 ### Real-time progress bars
 

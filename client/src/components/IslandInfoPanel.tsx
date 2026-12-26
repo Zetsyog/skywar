@@ -29,10 +29,13 @@ type Panel = "activity" | "ship" | "queue";
 
 /**
  * A lack that keeps a construction out of the build menus: the original lists only what the island may
- * build (`availableBld`, `availableShp`), and leaves unmet requirements out rather than greying them.
+ * build (`availableBld`, `availableShp`), and leaves unmet requirements out rather than greying them. A missing
+ * technology does so only with the technology mask; without it the construction is listed, and its hint says
+ * which technology it needs (archive/client/jeu/src/Planet.hx, `PAR_TECHNO_MASK`).
  */
-function isRequirementLack(lack: Lack): boolean {
-    return lack.kind === "building" || lack.kind === "technology" || lack.kind === "unique";
+function isRequirementLack(lack: Lack, technologyMask: boolean): boolean {
+    if (lack.kind === "technology") return technologyMask;
+    return lack.kind === "building" || lack.kind === "unique";
 }
 
 /**
@@ -52,12 +55,13 @@ function OrderList<T extends ShipType | BuildingType>({
     excluded?: (type: T) => boolean;
     onSelect: (type: T) => void;
 }) {
-    const { gameInfo } = useGame();
+    const { gameInfo, settings } = useGame();
     return (
         <div className={className}>
             {orders.map((order) => {
                 const { type } = order;
-                if (!isType(type) || order.lacks.some(isRequirementLack) || excluded?.(type)) return null;
+                const hidden = order.lacks.some((lack) => isRequirementLack(lack, settings.technologyMask));
+                if (!isType(type) || hidden || excluded?.(type)) return null;
                 return (
                     <ConstructionOrderBtn
                         key={type}
@@ -81,14 +85,15 @@ interface YardEntry {
 }
 
 /**
- * Stack consecutive queued ships of the same type, as the original yard panel
- * does (archive/client/jeu/src/inter/pan/Yard.hx)
+ * Stack consecutive queued ships of the same type, as the original yard panel does with `PAR_STACK_SHIP`
+ * (archive/client/jeu/src/inter/pan/Yard.hx); without `stack`, one entry per item
  */
-export function stackYard(yard: DataConstruct[]): YardEntry[] {
+export function stackYard(yard: DataConstruct[], stack = true): YardEntry[] {
     const entries: YardEntry[] = [];
     for (const construct of yard) {
         const last = entries.at(-1);
         const stacks =
+            stack &&
             isShipType(construct.type) &&
             !construct.started &&
             last !== undefined &&
@@ -207,7 +212,7 @@ function YardList({
     const [dragged, setDragged] = useState<number | null>(null);
     return (
         <div className="yard">
-            {stackYard(yard).map((entry) => (
+            {stackYard(yard, settings.stackShips).map((entry) => (
                 <YardItem
                     key={entry.construct.id}
                     entry={entry}

@@ -9,6 +9,10 @@ export interface Settings {
     fastLinks: boolean;
     /** Those arrows only for the player's own islands (`PAR_FAST_LINK_SELF`) */
     fastLinksOwnOnly: boolean;
+    /** Leave the buildings and ships of unknown technologies out of the build menus (`PAR_TECHNO_MASK`) */
+    technologyMask: boolean;
+    /** Show consecutive queued ships of the same type as one line of the yard (`PAR_STACK_SHIP`) */
+    stackShips: boolean;
     /** The time until the whole yard is done (`PAR_DISPLAY_YARD_TOTAL_TIME`) */
     yardTotalTime: boolean;
     /** Island names on the map (`PAR_DISPLAY_ISLAND_INFO`) */
@@ -30,6 +34,8 @@ export const DEFAULT_SETTINGS: Settings = {
     inGameHelp: true,
     fastLinks: false,
     fastLinksOwnOnly: false,
+    technologyMask: true,
+    stackShips: true,
     yardTotalTime: false,
     islandInfoOnMap: true,
     unitLifeOnMap: false,
@@ -46,6 +52,8 @@ export const SETTING_SECTIONS: readonly { title: string; settings: readonly { ke
         settings: [
             { key: "fastLinks", label: "Show quick links to the islands nearby" },
             { key: "fastLinksOwnOnly", label: "Quick links to my own islands only" },
+            { key: "technologyMask", label: "Hide the buildings and units of unknown technologies" },
+            { key: "stackShips", label: "Stack the units in the yard" },
             { key: "yardTotalTime", label: "Show the total time of the yard" },
         ],
     },

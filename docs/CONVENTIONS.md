@@ -140,6 +140,10 @@ argument (see `worldGenerator.ts`). _(review)_
   in `hooks/usePolling.ts`.
 - **No game rules in the client.** It reads stats from `@skywar/common` to display them, and the server decides.
   Refused orders come back as errors.
+- **The client behaves as the original.** A client-only change of behaviour gets a setting in the "Changes from
+  the original" section of `client/src/settings.ts`, whose default is the original's behaviour unless the change
+  is a fix. A change that cannot have one gets a line in
+  [ORIGINAL_CLIENT.md](ORIGINAL_CLIENT.md#changes-from-the-original) saying why. _(review)_
 - Pixi classes used as JSX elements are registered in `client/src/pixi.ts`.
 - Browser-only state (screen, selection) stays in React state. Game data comes from polling `remote`.
 - Environment variables are declared in `client/src/env.d.ts`.

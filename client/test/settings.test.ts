@@ -10,6 +10,8 @@ describe("settings", () => {
         expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
         expect(DEFAULT_SETTINGS.inGameHelp).toBe(true);
         expect(DEFAULT_SETTINGS.fastLinks).toBe(false);
+        expect(DEFAULT_SETTINGS.technologyMask).toBe(true);
+        expect(DEFAULT_SETTINGS.stackShips).toBe(true);
     });
 
     it("keeps what was saved", () => {

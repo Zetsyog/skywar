@@ -1,7 +1,7 @@
 import { act, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BuildingType, IslandNewsKind, ShipType, Tile, type ConstructionOrder } from "@skywar/common";
+import { BuildingType, IslandNewsKind, ShipType, Technology, Tile, type ConstructionOrder } from "@skywar/common";
 import { IslandInfoPanel, stackYard } from "../src/components/IslandInfoPanel.tsx";
 import { remote } from "../src/remote.ts";
 import { DEFAULT_SETTINGS, type Settings } from "../src/settings.ts";
@@ -116,6 +116,29 @@ describe("IslandInfoPanel", () => {
             "aria-disabled",
             "true",
         );
+    });
+
+    it("lists the constructions that lack only a technology when the technology mask is off", () => {
+        const locked = islandInfo({
+            availableConstructions: [
+                { ...order(BuildingType.WEAVER, 120), lacks: [{ kind: "building", building: BuildingType.SCHOOL }] },
+                {
+                    ...order(BuildingType.PUMP, 60),
+                    lacks: [{ kind: "technology", technology: Technology.GEOLOGY }],
+                },
+            ],
+        });
+        const { unmount } = renderPanel({ islandInfo: locked, showBuildingSelector: true });
+        expect(screen.queryByRole("img", { name: BuildingType.PUMP })).not.toBeInTheDocument();
+        unmount();
+        renderPanel({ islandInfo: locked, showBuildingSelector: true }, gameInfo(), {
+            ...DEFAULT_SETTINGS,
+            technologyMask: false,
+        });
+        expect(screen.queryByRole("img", { name: BuildingType.WEAVER })).not.toBeInTheDocument();
+        const pump = screen.getByRole("img", { name: BuildingType.PUMP }).closest(".construction-order");
+        expect(pump).toHaveAttribute("aria-disabled", "true");
+        expect(pump).toHaveAttribute("aria-description", "Needs the geology technology");
     });
 
     it("hides the tabs in the build menu, as the original's build skin has none (Board.setSkin)", () => {
@@ -338,5 +361,13 @@ describe("stackYard", () => {
             [2, 1],
             [3, 1],
         ]);
+    });
+});
+
+describe("stackYard without stacking", () => {
+    it("gives each queued ship its own entry", () => {
+        const yard = [construct(ShipType.APICOPTER, { id: 0 }), construct(ShipType.APICOPTER, { id: 1 })];
+        expect(stackYard(yard).map((e) => e.count)).toEqual([2]);
+        expect(stackYard(yard, false).map((e) => e.count)).toEqual([1, 1]);
     });
 });
