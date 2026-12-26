@@ -18,38 +18,22 @@ import {
     TravelRequestSchema,
     YardCancelRequestSchema,
     YardSwapRequestSchema,
+    type Order,
 } from "@skywar/common";
 import {
-    cancelProduction,
-    cancelTravel,
+    applyOrder,
     chatView,
     createGame,
-    demolishBuilding,
-    destroyUnits,
-    dropColonists,
-    enableTechnology,
-    enqueueBuildingOrder,
-    enqueueShipOrder,
     fightView,
     type Game,
     type GameConfig,
     gameView,
     getIsland,
     getPlayer,
-    giveUp,
     islandView,
-    joinGame,
-    modifyTravel,
     type Player,
-    saveResearchModels,
     seedDevGame,
-    setResearchOrder,
-    settle,
-    startTravel,
-    swapProduction,
-    swapResearch,
     tick,
-    writeChat,
 } from "@skywar/engine";
 import { GameEvents, type GameUpdate } from "./events.ts";
 import { getLogger } from "./logger.ts";
@@ -77,6 +61,19 @@ function playerLocals(res: Response): { game: Game; player: Player } {
         throw new HttpError(StatusCodes.UNAUTHORIZED, "Not logged in", "Join the game first (X-Player-Id header)");
     }
     return { game, player };
+}
+
+/**
+ * Apply an order of the player making the request, and answer with no content. The order is made after the
+ * player is checked, so a request without a player is a 401 even when its body is wrong.
+ * @param makeOrder parses the request into the order
+ * @throws HttpError 401 when the request names no player, 400 when its body is wrong; GameRuleError when the rules
+ * refuse the order
+ */
+function sendOrder(res: Response, makeOrder: () => Order) {
+    const { game, player } = playerLocals(res);
+    applyOrder(game, player.id, makeOrder());
+    sendEmptyOk(res);
 }
 
 function parseId(raw: string | undefined, what: string): number {
@@ -179,46 +176,31 @@ export class GameManager {
         this.router.post("/:gid/join", (req, res) => {
             const { game } = locals(res);
             const order = parseBody(JoinRequestSchema, req.body);
-            const player = joinGame(game, order.name, order.race);
-            sendOk(res, { type: "players", id: player.id.toString(), attributes: { playerId: player.id } });
+            const { playerId } = applyOrder(game, null, { kind: "join", ...order });
+            sendOk(res, { type: "players", id: playerId.toString(), attributes: { playerId } });
         });
 
         // take a start island
         this.router.post("/:gid/settle", (req, res) => {
-            const { game, player } = playerLocals(res);
-            const order = parseBody(SettleRequestSchema, req.body);
-            settle(game, player.id, order.islandId, order.x, order.y);
-            sendEmptyOk(res);
+            sendOrder(res, () => ({ kind: "settle", ...parseBody(SettleRequestSchema, req.body) }));
         });
 
         // research queue
         this.router.put("/:gid/research", (req, res) => {
-            const { game, player } = playerLocals(res);
-            const order = parseBody(ResearchOrderRequestSchema, req.body);
-            setResearchOrder(game, player.id, order.list);
-            sendEmptyOk(res);
+            sendOrder(res, () => ({ kind: "setResearch", ...parseBody(ResearchOrderRequestSchema, req.body) }));
         });
 
         this.router.post("/:gid/research/swap", (req, res) => {
-            const { game, player } = playerLocals(res);
-            const order = parseBody(ResearchSwapRequestSchema, req.body);
-            swapResearch(game, player.id, order.a, order.b);
-            sendEmptyOk(res);
+            sendOrder(res, () => ({ kind: "swapResearch", ...parseBody(ResearchSwapRequestSchema, req.body) }));
         });
 
         this.router.put("/:gid/research/models", (req, res) => {
-            const { game, player } = playerLocals(res);
-            const order = parseBody(ResearchModelsRequestSchema, req.body);
-            saveResearchModels(game, player.id, order.models);
-            sendEmptyOk(res);
+            sendOrder(res, () => ({ kind: "saveResearchModels", ...parseBody(ResearchModelsRequestSchema, req.body) }));
         });
 
         // switch a technology on or off
         this.router.post("/:gid/technology", (req, res) => {
-            const { game, player } = playerLocals(res);
-            const order = parseBody(EnableTechnologyRequestSchema, req.body);
-            enableTechnology(game, player.id, order.technology, order.enabled);
-            sendEmptyOk(res);
+            sendOrder(res, () => ({ kind: "enableTechnology", ...parseBody(EnableTechnologyRequestSchema, req.body) }));
         });
 
         // chat: the messages the player can read, after `since` when given
@@ -229,17 +211,16 @@ export class GameManager {
         });
 
         this.router.post("/:gid/chat", (req, res) => {
-            const { game, player } = playerLocals(res);
-            const order = parseBody(ChatWriteRequestSchema, req.body);
-            writeChat(game, player.id, order.text, order.channel, Date.now());
-            sendEmptyOk(res);
+            sendOrder(res, () => ({
+                kind: "writeChat",
+                ...parseBody(ChatWriteRequestSchema, req.body),
+                time: Date.now(),
+            }));
         });
 
         // leave the game
         this.router.post("/:gid/giveup", (_req, res) => {
-            const { game, player } = playerLocals(res);
-            giveUp(game, player.id);
-            sendEmptyOk(res);
+            sendOrder(res, () => ({ kind: "giveUp" }));
         });
 
         // island info
@@ -274,77 +255,56 @@ export class GameManager {
 
         // start a construction
         this.router.post("/:gid/build", (req, res) => {
-            const { game, player } = playerLocals(res);
-            const order = parseBody(BuildRequestSchema, req.body);
-            if (order.kind === "building") {
-                enqueueBuildingOrder(game, player.id, order.islandId, order.type, order.x, order.y);
-            } else {
-                enqueueShipOrder(game, player.id, order.islandId, order.type, order.count);
-            }
-            sendEmptyOk(res);
+            sendOrder(res, () => {
+                const order = parseBody(BuildRequestSchema, req.body);
+                return order.kind === "building"
+                    ? { ...order, kind: "buildBuilding" }
+                    : { ...order, kind: "buildShip" };
+            });
         });
 
         // cancel a construction, or its stack of ships
         this.router.post("/:gid/yard/cancel", (req, res) => {
-            const { game, player } = playerLocals(res);
-            const order = parseBody(YardCancelRequestSchema, req.body);
-            cancelProduction(game, player.id, order.islandId, order.id, order.group);
-            sendEmptyOk(res);
+            sendOrder(res, () => ({ kind: "cancelProduction", ...parseBody(YardCancelRequestSchema, req.body) }));
         });
 
         // move a construction in the yard
         this.router.post("/:gid/yard/swap", (req, res) => {
-            const { game, player } = playerLocals(res);
-            const order = parseBody(YardSwapRequestSchema, req.body);
-            swapProduction(game, player.id, order.islandId, order.id, order.destId);
-            sendEmptyOk(res);
+            sendOrder(res, () => ({ kind: "swapProduction", ...parseBody(YardSwapRequestSchema, req.body) }));
         });
 
         // demolish a building
         this.router.post("/:gid/destroy", (req, res) => {
-            const { game, player } = playerLocals(res);
-            const order = parseBody(DemolishRequestSchema, req.body);
-            demolishBuilding(game, player.id, order.islandId, order.x, order.y);
-            sendEmptyOk(res);
+            sendOrder(res, () => ({ kind: "demolish", ...parseBody(DemolishRequestSchema, req.body) }));
         });
 
         // send a fleet
         this.router.post("/:gid/travel", (req, res) => {
-            const { game, player } = playerLocals(res);
-            const order = parseBody(TravelRequestSchema, req.body);
-            startTravel(game, player.id, order.islandId, order.units, order.destId, order.options);
-            sendEmptyOk(res);
+            sendOrder(res, () => ({ kind: "sendTravel", ...parseBody(TravelRequestSchema, req.body) }));
         });
 
         // change what a fleet in flight does when it arrives
         this.router.patch("/:gid/travel/:id", (req, res) => {
-            const { game, player } = playerLocals(res);
-            const options = parseBody(TravelOptionsSchema, req.body);
-            modifyTravel(game, player.id, parseId(req.params.id, "travel"), options);
-            sendEmptyOk(res);
+            sendOrder(res, () => ({
+                kind: "modifyTravel",
+                options: parseBody(TravelOptionsSchema, req.body),
+                travelId: parseId(req.params.id, "travel"),
+            }));
         });
 
         // call a fleet back
         this.router.delete("/:gid/travel/:id", (req, res) => {
-            const { game, player } = playerLocals(res);
-            cancelTravel(game, player.id, parseId(req.params.id, "travel"));
-            sendEmptyOk(res);
+            sendOrder(res, () => ({ kind: "cancelTravel", travelId: parseId(req.params.id, "travel") }));
         });
 
         // land colonists
         this.router.post("/:gid/drop", (req, res) => {
-            const { game, player } = playerLocals(res);
-            const order = parseBody(DropRequestSchema, req.body);
-            dropColonists(game, player.id, order.islandId, order.units);
-            sendEmptyOk(res);
+            sendOrder(res, () => ({ kind: "dropColonists", ...parseBody(DropRequestSchema, req.body) }));
         });
 
         // scrap units
         this.router.post("/:gid/units/destroy", (req, res) => {
-            const { game, player } = playerLocals(res);
-            const order = parseBody(DestroyUnitsRequestSchema, req.body);
-            destroyUnits(game, player.id, order.units);
-            sendEmptyOk(res);
+            sendOrder(res, () => ({ kind: "destroyUnits", ...parseBody(DestroyUnitsRequestSchema, req.body) }));
         });
     }
 

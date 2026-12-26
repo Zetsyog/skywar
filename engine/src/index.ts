@@ -6,6 +6,7 @@ export * from "./devGame.ts";
 export * from "./game.ts";
 export * from "./island.ts";
 export * from "./log.ts";
+export * from "./orders.ts";
 export * from "./player.ts";
 export * from "./random.ts";
 export * from "./rules/index.ts";
