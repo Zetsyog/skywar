@@ -25,6 +25,8 @@ To do, in this order:
     - [ ] [Bug: the building selection cursor](#bug-selection-cursor) is drawn under the buildings in front of it
     - [ ] [Client options](#client-options): every client-only change from the original gets its own setting
     - [ ] [Vision and island memory](#vision-and-island-memory): document the fog of war, remember what was seen
+    - [ ] [Research profiles](#research-profiles): named research orders per race, saved and loaded, kept in the
+          browser
     - [ ] [Dynamic descriptions](#dynamic-descriptions): exact amounts for the current context, base and modifiers,
           stacking and caps
     - [ ] [Unavailable constructions](#unavailable-constructions): list them in the build menus, with why
@@ -209,8 +211,9 @@ Left for later: choosing a race (Race1), a game paused while waiting for players
   has more than one and the unit limit allows. It is the only technology that can be switched off
   (`POST /:gid/technology {technology, enabled}`).
 - **Saved research orders** (`PUT /:gid/research/models`): up to 12, named 1 to 20 characters.
-- **Client**: the research screen (queue with drag and arrows, available and known technologies, the ESCORT switch,
-  saved orders) and the current research in the status bar.
+- **Client**: the research screen (queue with drag and arrows, available and known technologies, the ESCORT switch)
+  and the current research in the status bar. Its save and load buttons do nothing yet: see
+  [Research profiles](#research-profiles).
 
 Left for later: the Race1 effects (Race1), the price if its meaning is ever found.
 
@@ -343,6 +346,20 @@ players on it.
   (per ship, for example the Scout), and the attacked island for the length of the fight. Look in the archive
   (`DataMapPlanet._view`, `Api.hx`, the ship tables) for a view value before inventing one.
 
+### Research profiles
+
+The research screen's save and load buttons (`PresetButton` in `client/src/components/ResearchScreen.tsx`) save the
+queue as a named profile, and load one in its place. A profile is the order of the technologies, so it is kept per
+race and only the profiles of the player's race are offered. Loading one queues its technologies not yet known, in
+its order, through `PUT /:gid/research`.
+
+- **Storage**: in the browser's local storage for now (as `client/src/settings.ts` does), so a profile outlives the
+  game. It moves to the account with [Website and accounts](#website-and-accounts).
+- **Limits** as the original's research models: up to 12 per race, named 1 to 20 characters. Saving under a name
+  that exists replaces that profile; a profile can be renamed and deleted.
+- The per-game `PUT /:gid/research/models` is no longer used by the client; it is removed when the profiles move to
+  the account.
+
 ### Dynamic descriptions
 
 The hints and descriptions of buildings and ships (`ConstructionHint.tsx`, `common/src/lang.ts`) give the exact
@@ -376,7 +393,9 @@ setting.
 
 The website around the game, as the original had: persistence in PostgreSQL (games survive a restart), accounts with
 email + password and OAuth, the `web/` workspace with login and signup, and the game client at `/play/:gid`
-resolving the player from the session instead of `X-Player-Id`. The design is in [PLATFORM.md](PLATFORM.md), steps
+resolving the player from the session instead of `X-Player-Id`. The [research profiles](#research-profiles) and the
+[settings](#client-screens-done) move from the browser to the account, synced between devices: the browser's are
+imported on the first login. The design is in [PLATFORM.md](PLATFORM.md), steps
 1 to 3 of its [implementation order](PLATFORM.md#implementation-order).
 
 ## Bots, game modes, rankings and medals
