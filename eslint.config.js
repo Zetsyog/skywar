@@ -94,6 +94,26 @@ export default tseslint.config(
         rules: { "no-console": "error" },
     },
     {
+        // The engine is pure rules over plain data: no HTTP, no logging library, no I/O, nothing of the server
+        // (CONVENTIONS.md, "Packages")
+        files: ["engine/src/**/*.ts"],
+        rules: {
+            "no-restricted-imports": [
+                "error",
+                {
+                    paths: ["express", "cors", "http-status-codes", "winston", "@skywar/server", "@skywar/client"],
+                    patterns: [
+                        {
+                            group: ["node:*", "fs", "fs/*", "http", "https", "net", "child_process", "worker_threads"],
+                            message: "The engine does no I/O: the server does it.",
+                        },
+                        { group: ["**/server/**", "**/client/**"], message: "The engine never imports the apps." },
+                    ],
+                },
+            ],
+        },
+    },
+    {
         files: ["client/**/*.{ts,tsx}"],
         languageOptions: { globals: globals.browser },
         plugins: { "react-hooks": reactHooks },
