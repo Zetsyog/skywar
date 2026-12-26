@@ -9,6 +9,10 @@ import { tileToPixelCoord } from "./components/iso.ts";
 
 /** Something to draw: an image of client/public/assets, its top-left corner, and the part of it shown */
 export interface TerrainSprite {
+    /** The tile whose clip (mcDalle) it is part of, which decides when it is drawn (isleDepth.ts) */
+    tile: { x: number; y: number };
+    /** The rock under a land tile, its ground (grass, tree or geyser), or the edge piece of an empty tile */
+    kind: "rock" | "ground" | "edge";
     path: string;
     x: number;
     y: number;
@@ -121,6 +125,8 @@ export function terrainSprites(grid: Grid, seed: number): TerrainSprite[] {
                 const cropTop = Math.max(0, Math.round(p.y + ROCK_MASK_Y - rockY));
                 if (cropTop < ROCK_HEIGHT) {
                     out.push({
+                        tile: { x, y },
+                        kind: "rock",
                         path: `island/ground/rock_${String(rock)}.png`,
                         x: p.x,
                         y: rockY + cropTop,
@@ -132,6 +138,8 @@ export function terrainSprites(grid: Grid, seed: number): TerrainSprite[] {
                     const variant = random(ETHER_DY.length);
                     const dy = ETHER_DY[variant] ?? 0;
                     out.push({
+                        tile: { x, y },
+                        kind: "ground",
                         path: `island/ground/ether_${String(variant)}.png`,
                         x: p.x,
                         y: p.y + dy,
@@ -141,6 +149,8 @@ export function terrainSprites(grid: Grid, seed: number): TerrainSprite[] {
                 } else {
                     const grass = GRASS_FRAMES[random(GRASS_FRAMES.length)] ?? 0;
                     out.push({
+                        tile: { x, y },
+                        kind: "ground",
                         path: `island/ground/grass_${String(grass)}.png`,
                         x: p.x,
                         y: p.y + (GRASS_DY[grass] ?? 0),
@@ -158,8 +168,33 @@ export function terrainSprites(grid: Grid, seed: number): TerrainSprite[] {
             if (!variants) continue;
             const [image, dx, dy] = variants[variants.length > 1 ? random(variants.length) : 0] ??
                 variants[0] ?? [0, 0, 0];
-            out.push({ path: `island/border/${String(image)}.png`, x: p.x + dx, y: p.y + dy, cropTop: 0, fog });
+            out.push({
+                tile: { x, y },
+                kind: "edge",
+                path: `island/border/${String(image)}.png`,
+                x: p.x + dx,
+                y: p.y + dy,
+                cropTop: 0,
+                fog,
+            });
         }
     }
     return out;
+}
+
+/** @returns the key of a tile in the sets of tiles below */
+export function tileKey(x: number, y: number): string {
+    return `${String(x)},${String(y)}`;
+}
+
+/**
+ * @returns the sprites with plain grass for the ground of every tile a building covers: no tree, flowers or geyser
+ * shows through it (Isle.hx installBld: ground frame 1, smc frame 1). The other tiles keep what was drawn for them.
+ */
+export function clearUnderBuildings(sprites: readonly TerrainSprite[], covered: ReadonlySet<string>): TerrainSprite[] {
+    return sprites.map((s) => {
+        if (s.kind !== "ground" || !covered.has(tileKey(s.tile.x, s.tile.y))) return s;
+        const p = tileToPixelCoord(s.tile.x, s.tile.y);
+        return { ...s, path: "island/ground/grass_0.png", x: p.x, y: p.y + (GRASS_DY[0] ?? 0) };
+    });
 }

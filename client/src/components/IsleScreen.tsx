@@ -23,14 +23,16 @@ import { useGame } from "../gameContext.ts";
 import { useHint } from "../hint.ts";
 import { useClock } from "../hooks/useClock.ts";
 import { usePolling } from "../hooks/usePolling.ts";
+import { islandDrawOrder } from "../isleDepth.ts";
+import { clearUnderBuildings, terrainSprites, tileKey } from "../isleTerrain.ts";
 import { edgePoint, islandLinks, LINK_NEAR_DISTANCE } from "../links.ts";
 import { ApiError, remote } from "../remote.ts";
 import { constructionProgress } from "../time.ts";
 import { BuildingPanel } from "./BuildingPanel.tsx";
 import { IslandInfoPanel } from "./IslandInfoPanel.tsx";
 import { IslandMemory } from "./IslandMemory.tsx";
-import { IsleTerrain } from "./IsleTerrain.tsx";
-import { TILE_H, TILE_W, compareBuildingDepth, pixelToTileCoord, tileToPixelCoord } from "./iso.ts";
+import { TerrainRun, useTerrainLooks } from "./IsleTerrain.tsx";
+import { TILE_H, TILE_W, pixelToTileCoord, tileToPixelCoord } from "./iso.ts";
 
 const STAGE_WIDTH = 800;
 const STAGE_HEIGHT = 500;
@@ -294,6 +296,19 @@ function DebugLayer({ grid }: { grid: Tile[][] }) {
     return <pixiGraphics draw={draw} />;
 }
 
+/**
+ * @returns `value` as it was when `key` last changed: a value rebuilt on every render keeps its identity while
+ * what it stands for stays the same
+ */
+function useStableBy<T>(value: T, key: string): T {
+    const [kept, setKept] = useState({ key, value });
+    if (kept.key !== key) {
+        setKept({ key, value });
+        return value;
+    }
+    return kept.value;
+}
+
 function IslandRenderer({
     islandId,
     grid,
@@ -319,7 +334,7 @@ function IslandRenderer({
 
     const background = useTexture(asset("background/island.jpg"));
 
-    // Ruins, buildings and planned constructions, drawn back to front
+    // Ruins, buildings and planned constructions
     const buildings = useMemo(() => {
         const items = [
             ...ruins.map((r) => ({
@@ -348,8 +363,26 @@ function IslandRenderer({
                     : [],
             ),
         ];
-        return items.map((item) => ({ ...item, big: buildingSize(item.type) === 2 })).sort(compareBuildingDepth);
+        return items.map((item) => ({ ...item, big: buildingSize(item.type) === 2 }));
     }, [ruins, placedBuildings, yard]);
+
+    // Where the buildings stand: kept while it stays the same, so that the cached ground is not drawn again when
+    // only a building's progress or life changes
+    const layout = useStableBy(
+        buildings.map(({ key, x, y, big }) => ({ key, x, y, big })),
+        buildings.map((b) => `${b.key}@${tileKey(b.x, b.y)}${b.big ? "+" : ""}`).join(" "),
+    );
+    const current = new Map(buildings.map((b) => [b.key, b]));
+
+    // The ground, with plain grass under the buildings (Isle.hx installBld)
+    const allTerrain = useMemo(() => terrainSprites(grid, islandId), [grid, islandId]);
+    const terrain = useMemo(() => {
+        const covered = new Set(
+            layout.flatMap((b) => buildingFootprint(b.x, b.y, b.big ? 2 : 1).map((t) => tileKey(t.x, t.y))),
+        );
+        return clearUnderBuildings(allTerrain, covered);
+    }, [allTerrain, layout]);
+    const look = useTerrainLooks(terrain);
 
     const tileUnder = (e: FederatedPointerEvent): Tilepos | null => {
         const local = e.getLocalPosition(e.currentTarget);
@@ -369,7 +402,12 @@ function IslandRenderer({
     const marked = [selected, hoveredBuilding ? null : hovered].filter(
         (t, i, all): t is Tilepos => t !== null && all.findIndex((o) => o?.x === t.x && o.y === t.y) === i,
     );
-    const selection = marked.map((t) => <TileSelection key={`${t.x}x${t.y}`} x={t.x} y={t.y} />);
+    // Every tile's ground, building and selection, in the original's depth order (isleDepth.ts)
+    const markedTiles = useStableBy(marked, marked.map((t) => tileKey(t.x, t.y)).join(" "));
+    const items = useMemo(
+        () => islandDrawOrder(terrain, layout, markedTiles, selectionOnTop),
+        [terrain, layout, markedTiles, selectionOnTop],
+    );
 
     return (
         <Application width={STAGE_WIDTH} height={STAGE_HEIGHT}>
@@ -392,26 +430,37 @@ function IslandRenderer({
                     if (t) onTileClick(t.x, t.y);
                 }}
             >
-                <IsleTerrain grid={grid} seed={islandId} />
-                {/* under the buildings, so that those in front of the tile cover it, as DP_SELECTION does */}
-                {!selectionOnTop && selection}
-                {buildings.map((b) => {
-                    const p = tileToPixelCoord(b.x, b.y);
-                    return (
-                        <Building
-                            key={b.key}
-                            x={p.x}
-                            y={p.y}
-                            type={b.type}
-                            progress={b.progress}
-                            ruin={b.ruin}
-                            glow={b === hoveredBuilding}
-                            life={b.life}
-                            maxLife={b.maxLife}
-                        />
-                    );
+                {items.map((item) => {
+                    switch (item.kind) {
+                        case "terrain": {
+                            const first = item.sprites[0]?.tile;
+                            if (!look || !first) return null;
+                            return (
+                                <TerrainRun key={`t${tileKey(first.x, first.y)}`} sprites={item.sprites} look={look} />
+                            );
+                        }
+                        case "selection":
+                            return <TileSelection key={`s${tileKey(item.x, item.y)}`} x={item.x} y={item.y} />;
+                        case "building": {
+                            const b = current.get(item.building.key);
+                            if (!b) return null;
+                            const p = tileToPixelCoord(b.x, b.y);
+                            return (
+                                <Building
+                                    key={b.key}
+                                    x={p.x}
+                                    y={p.y}
+                                    type={b.type}
+                                    progress={b.progress}
+                                    ruin={b.ruin}
+                                    glow={b === hoveredBuilding}
+                                    life={b.life}
+                                    maxLife={b.maxLife}
+                                />
+                            );
+                        }
+                    }
                 })}
-                {selectionOnTop && selection}
                 {DEBUG && <DebugLayer grid={grid} />}
             </pixiContainer>
         </Application>

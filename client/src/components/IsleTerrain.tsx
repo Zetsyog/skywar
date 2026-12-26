@@ -1,8 +1,7 @@
 import { Assets, ColorMatrixFilter, Rectangle, Texture, type Container } from "pixi.js";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Grid } from "@skywar/common";
 import { asset } from "../assets.ts";
-import { FOG_COLOR, terrainSprites, type TerrainSprite } from "../isleTerrain.ts";
+import { FOG_COLOR, type TerrainSprite } from "../isleTerrain.ts";
 
 /** @returns the filter of Col.setPercentColor: the colours blended towards FOG_COLOR by `fog` */
 function fogFilter(fog: number): ColorMatrixFilter {
@@ -21,13 +20,21 @@ function croppedTexture(texture: Texture, cropTop: number): Texture {
     return new Texture({ source: texture.source, frame: new Rectangle(x, y + cropTop, width, height - cropTop) });
 }
 
+/** What a terrain piece is drawn with */
+export interface TerrainLook {
+    texture: Texture;
+    filter: ColorMatrixFilter | undefined;
+}
+
+/** Plain grass, put under the buildings (isleTerrain.ts clearUnderBuildings) */
+const PLAIN_GRASS = "island/ground/grass_0.png";
+
 /**
- * The island's ground: rock pillars, grass, geysers and edges (isleTerrain.ts). It does not change once
- * drawn, so it is drawn once, filters included, and kept as a texture.
+ * @returns a function giving the texture and fog filter of a terrain piece, once the island's ground is loaded;
+ * null until then
  */
-export function IsleTerrain({ grid, seed }: { grid: Grid; seed: number }) {
-    const sprites = useMemo(() => terrainSprites(grid, seed), [grid, seed]);
-    const urls = useMemo(() => [...new Set(sprites.map((s) => asset(s.path)))], [sprites]);
+export function useTerrainLooks(sprites: readonly TerrainSprite[]): ((sprite: TerrainSprite) => TerrainLook) | null {
+    const urls = useMemo(() => [...new Set([PLAIN_GRASS, ...sprites.map((s) => s.path)].map(asset))], [sprites]);
     const [textures, setTextures] = useState<Record<string, Texture> | null>(null);
 
     useEffect(() => {
@@ -44,42 +51,62 @@ export function IsleTerrain({ grid, seed }: { grid: Grid; seed: number }) {
         };
     }, [urls]);
 
-    const views = useMemo(() => {
+    return useMemo(() => {
         if (!textures) return null;
         const filters = new Map<number, ColorMatrixFilter>();
-        return sprites.map((s: TerrainSprite) => {
-            const texture = textures[asset(s.path)] ?? Texture.EMPTY;
+        const cropped = new Map<string, Texture>();
+        return (s: TerrainSprite): TerrainLook => {
+            const key = `${s.path}@${String(s.cropTop)}`;
+            let texture = cropped.get(key);
+            if (!texture) {
+                texture = croppedTexture(textures[asset(s.path)] ?? Texture.EMPTY, s.cropTop);
+                cropped.set(key, texture);
+            }
             let filter: ColorMatrixFilter | undefined;
             if (s.fog > 0) {
                 filter = filters.get(s.fog) ?? fogFilter(s.fog);
                 filters.set(s.fog, filter);
             }
-            return { ...s, texture: croppedTexture(texture, s.cropTop), filter };
-        });
-    }, [sprites, textures]);
+            return { texture, filter };
+        };
+    }, [textures]);
+}
 
+/**
+ * Terrain pieces drawn one after the other between two buildings (isleDepth.ts). They do not change while the
+ * buildings stay, so they are drawn once, filters included, and kept as a texture.
+ */
+export function TerrainRun({
+    sprites,
+    look,
+}: {
+    sprites: readonly TerrainSprite[];
+    look: (sprite: TerrainSprite) => TerrainLook;
+}) {
     const container = useRef<Container>(null);
     useEffect(() => {
         const root = container.current;
-        if (!views || !root) return;
+        if (!root) return;
         root.cacheAsTexture(true);
         return () => {
             root.cacheAsTexture(false);
         };
-    }, [views]);
+    }, [sprites, look]);
 
-    if (!views) return null;
     return (
         <pixiContainer ref={container} eventMode="none">
-            {views.map((v, i) => (
-                <pixiSprite
-                    key={i}
-                    texture={v.texture}
-                    x={v.x}
-                    y={Math.round(v.y)}
-                    filters={v.filter ? [v.filter] : undefined}
-                />
-            ))}
+            {sprites.map((s, i) => {
+                const { texture, filter } = look(s);
+                return (
+                    <pixiSprite
+                        key={i}
+                        texture={texture}
+                        x={s.x}
+                        y={Math.round(s.y)}
+                        filters={filter ? [filter] : undefined}
+                    />
+                );
+            })}
         </pixiContainer>
     );
 }

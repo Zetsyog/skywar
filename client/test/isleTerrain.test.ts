@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ISLAND_GRID_MAX, Tile } from "@skywar/common";
 import { tileToPixelCoord } from "../src/components/iso.ts";
-import { seededRandom, terrainSprites } from "../src/isleTerrain.ts";
+import { clearUnderBuildings, seededRandom, terrainSprites, tileKey } from "../src/isleTerrain.ts";
 
 function grid(land: [number, number, Tile?][]): Tile[][] {
     const g = Array.from({ length: ISLAND_GRID_MAX }, () => Array<Tile>(ISLAND_GRID_MAX).fill(Tile.EMPTY));
@@ -79,5 +79,25 @@ describe("seededRandom", () => {
             expect(n).toBeGreaterThanOrEqual(0);
             expect(n).toBeLessThan(27);
         }
+    });
+});
+
+describe("clearUnderBuildings", () => {
+    it("puts plain grass under the buildings only, keeping the rest and its order", () => {
+        const land = grid([
+            [20, 20],
+            [21, 20, Tile.ETHER],
+            [22, 20],
+        ]);
+        const sprites = terrainSprites(land, 7);
+        const cleared = clearUnderBuildings(sprites, new Set([tileKey(21, 20)]));
+        expect(cleared).toHaveLength(sprites.length);
+        const groundAt = (list: typeof sprites, x: number) => list.find((s) => s.kind === "ground" && s.tile.x === x);
+        expect(groundAt(cleared, 21)).toMatchObject({
+            path: "island/ground/grass_0.png",
+            y: tileToPixelCoord(21, 20).y,
+        });
+        expect(groundAt(cleared, 20)).toBe(groundAt(sprites, 20));
+        expect(cleared.filter((s) => s.kind !== "ground")).toEqual(sprites.filter((s) => s.kind !== "ground"));
     });
 });

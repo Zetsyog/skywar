@@ -309,6 +309,10 @@ Matching the screenshots of the original (`docs/original-client/screenshots/`) t
   map as tinted miniatures with their geysers and their owner in colour, the arched illustration of a building
   (`building/img<n>.jpg`, numbered as `_Bld`), the war cards with a header in the player's colour, and the
   yard's progress filling its capsule.
+- **Depth order of the island** (`Isle.hx updateDepths`): every tile's rock, ground, building and selection are
+  drawn together, tile by tile, in the original's depth order (`client/src/isleDepth.ts`), so a tree in front of a
+  building covers it and the selection is under the tiles in front. The tiles under a building show plain grass
+  (`installBld`). The ground is still cached, in runs between the buildings.
 
 ## Chat (done)
 

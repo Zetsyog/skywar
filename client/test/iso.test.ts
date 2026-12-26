@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TILE_H, TILE_W, compareBuildingDepth, pixelToTileCoord, tileToPixelCoord } from "../src/components/iso.ts";
+import { TILE_H, TILE_W, buildingDepth, pixelToTileCoord, tileToPixelCoord } from "../src/components/iso.ts";
 
 describe("isometric coordinates", () => {
     it("maps the center of every tile back to that tile", () => {
@@ -34,7 +34,8 @@ describe("building depth", () => {
             { x: 16, y: 12, big: false },
             { x: 13, y: 14, big: false },
         ];
-        for (const b of behind) expect(compareBuildingDepth(b, fort)).toBeLessThan(0);
-        for (const b of inFront) expect(compareBuildingDepth(fort, b)).toBeLessThan(0);
+        const depth = (b: { x: number; y: number; big: boolean }) => buildingDepth(b.x, b.y, b.big);
+        for (const b of behind) expect(depth(b)).toBeLessThan(depth(fort));
+        for (const b of inFront) expect(depth(b)).toBeGreaterThan(depth(fort));
     });
 });

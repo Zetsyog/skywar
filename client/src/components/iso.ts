@@ -32,11 +32,3 @@ export function pixelToTileCoord(px: number, py: number): { x: number; y: number
 export function buildingDepth(x: number, y: number, big: boolean): number {
     return big ? (x + 1 + y) * 2 - 1 : (x + y) * 2;
 }
-
-/** Sorts buildings back to front, by their depth, then left to right so that the order stays the same */
-export function compareBuildingDepth(
-    a: { x: number; y: number; big: boolean },
-    b: { x: number; y: number; big: boolean },
-): number {
-    return buildingDepth(a.x, a.y, a.big) - buildingDepth(b.x, b.y, b.big) || a.x - b.x;
-}
