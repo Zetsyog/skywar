@@ -205,11 +205,12 @@ describe("HTTP API: yard and demolish", () => {
             expect((await post("/game/0/build", order, at)).status).toBe(200);
             expect(island.yard).toHaveLength(3);
 
-            const swap = await post("/game/0/yard/swap", { islandId: 0, index: 2, dest: 0 }, at);
+            const [first, , third] = island.yard.map((p) => p.id);
+            const swap = await post("/game/0/yard/swap", { islandId: 0, id: third, destId: first }, at);
             expect(swap.status).toBe(200);
             expect(island.yard.filter((p) => p.started)).toHaveLength(2);
 
-            const cancel = await post("/game/0/yard/cancel", { islandId: 0, index: 2, group: true }, at);
+            const cancel = await post("/game/0/yard/cancel", { islandId: 0, id: island.yard[2]?.id, group: true }, at);
             expect(cancel.status).toBe(200);
             expect(island.yard.map((p) => p.type)).toEqual([ShipType.APICOPTER, ShipType.APICOPTER]);
         } finally {
@@ -234,7 +235,7 @@ describe("HTTP API: yard and demolish", () => {
     it("validates the bodies", async () => {
         for (const [path, body] of [
             ["/game/0/yard/cancel", { islandId: 0 }],
-            ["/game/0/yard/swap", { islandId: 0, index: -1, dest: 0 }],
+            ["/game/0/yard/swap", { islandId: 0, id: -1, destId: 0 }],
             ["/game/0/destroy", { islandId: 0, x: 40, y: 0 }],
             ["/game/0/build", { kind: "ship", islandId: 0, type: "apicopter", count: 0 }],
         ] as const) {
@@ -245,9 +246,9 @@ describe("HTTP API: yard and demolish", () => {
     });
 
     it("reports a refused cancel as 400", async () => {
-        const res = await post("/game/0/yard/cancel", { islandId: 0, index: 50 });
+        const res = await post("/game/0/yard/cancel", { islandId: 0, id: 50 });
         expect(res.status).toBe(400);
-        expect(res.json.errors[0]?.detail).toMatch(/no construction/);
+        expect(res.json.errors[0]?.detail).toMatch(/no longer in the yard/);
     });
 });
 

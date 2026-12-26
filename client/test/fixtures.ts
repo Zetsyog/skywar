@@ -97,10 +97,13 @@ export function gameInfo(attributes: Partial<GameInfo["attributes"]> = {}): Game
     };
 }
 
-/** A yard item: started ones have a counter from tick 0, queued ones start at -1 */
+let nextConstructId = 0;
+
+/** A yard item with a new id: started ones have a counter from tick 0, queued ones start at -1 */
 export function construct(type: DataConstruct["type"], attributes: Partial<DataConstruct> = {}): DataConstruct {
     const started = attributes.started ?? false;
     return {
+        id: nextConstructId++,
         type,
         counter: started ? { start: 0, end: 30 } : { start: -1, end: 29 },
         started,

@@ -46,14 +46,14 @@ describe("ship count", () => {
 
 describe("yard and demolish requests", () => {
     it("validates a cancel", () => {
-        expect(YardCancelRequestSchema.safeParse({ islandId: 0, index: 2 }).success).toBe(true);
-        expect(YardCancelRequestSchema.safeParse({ islandId: 0, index: 2, group: true }).success).toBe(true);
-        expect(YardCancelRequestSchema.safeParse({ islandId: 0, index: -1 }).success).toBe(false);
+        expect(YardCancelRequestSchema.safeParse({ islandId: 0, id: 2 }).success).toBe(true);
+        expect(YardCancelRequestSchema.safeParse({ islandId: 0, id: 2, group: true }).success).toBe(true);
+        expect(YardCancelRequestSchema.safeParse({ islandId: 0, id: -1 }).success).toBe(false);
     });
 
     it("validates a swap", () => {
-        expect(YardSwapRequestSchema.safeParse({ islandId: 0, index: 2, dest: 0 }).success).toBe(true);
-        expect(YardSwapRequestSchema.safeParse({ islandId: 0, index: 2 }).success).toBe(false);
+        expect(YardSwapRequestSchema.safeParse({ islandId: 0, id: 2, destId: 0 }).success).toBe(true);
+        expect(YardSwapRequestSchema.safeParse({ islandId: 0, id: 2 }).success).toBe(false);
     });
 
     it("validates a demolish", () => {

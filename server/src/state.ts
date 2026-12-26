@@ -167,6 +167,8 @@ export interface Travel {
 }
 
 interface ProductionBase {
+    /** Unique in the game: orders name the item by it, since its place in the yard changes as items finish */
+    id: number;
     /** Whether it has started (and been paid for); false while waiting in the queue */
     started: boolean;
     /** From 0 to 1. A ship at 1 waits for enough population to be finished */
@@ -249,6 +251,7 @@ export interface Game {
     currentTime: number;
     nextUnitId: number;
     nextBuildingId: number;
+    nextProductionId: number;
     nextTravelId: number;
     nextFightId: number;
     nextChatId: number;

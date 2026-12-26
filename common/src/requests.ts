@@ -16,8 +16,8 @@ const coordinate = z
 
 const islandId = z.number().int().min(0);
 
-/** Index in an island's yard */
-const yardIndex = z.number().int().min(0);
+/** A yard item, by the id the island view gives it: its place in the yard changes as items finish */
+const yardId = z.number().int().min(0);
 
 /**
  * Body of POST /game/:gid/build
@@ -49,19 +49,19 @@ export type ShipBuildRequest = Extract<BuildRequest, { kind: "ship" }>;
  */
 export const YardCancelRequestSchema = z.object({
     islandId,
-    index: yardIndex,
+    id: yardId,
     group: z.boolean().optional(),
 });
 
 export type YardCancelRequest = z.infer<typeof YardCancelRequestSchema>;
 
 /**
- * Body of POST /game/:gid/yard/swap: move the item at `index` to `dest`
+ * Body of POST /game/:gid/yard/swap: move the item `id` to the place of the item `destId`
  */
 export const YardSwapRequestSchema = z.object({
     islandId,
-    index: yardIndex,
-    dest: yardIndex,
+    id: yardId,
+    destId: yardId,
 });
 
 export type YardSwapRequest = z.infer<typeof YardSwapRequestSchema>;

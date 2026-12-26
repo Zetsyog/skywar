@@ -222,6 +222,7 @@ describe("attacking an island", () => {
     it("keeps the damage done to a building under construction", () => {
         const { game, target } = setup(5);
         target.yard.push({
+            id: 0,
             kind: "building",
             type: BuildingType.TOWNHALL,
             x: 12,

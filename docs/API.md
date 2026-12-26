@@ -91,7 +91,8 @@ One island: an `IslandInfo` resource. You get the full view of your own islands 
 `grid` is a 40×40 array indexed `grid[x][y]`: 0 is void, 1 is land, 2 is land with an ether geyser. Buildings that
 need an ether source (Pump, Foundry) stand on a geyser, and no other building may cover one.
 
-Each `yard` entry has a `counter` in ticks. `counter.start` is `-1` while the item waits in the queue; otherwise the
+Each `yard` entry has an `id`, unique in the game, which the cancel and swap orders name it by: its place in the
+yard changes as the items before it finish. It has a `counter` in ticks. `counter.start` is `-1` while the item waits in the queue; otherwise the
 item is expected to end at tick `counter.end`. The end is an estimate at the current duration, which changes with the
 population: it moves when the population changes, and is very far away while the island has nobody. Each entry also
 has `started`, `paused` (started, but the island has nobody or lost a required building or technology) and
@@ -235,21 +236,21 @@ queue was empty.
 
 ### `POST /game/:gid/yard/cancel`
 
-Cancel the yard item at `index` on one of your islands. With `group: true`, also cancel the queued (not started)
+Cancel the yard item `id` on one of your islands. With `group: true`, also cancel the queued (not started)
 ships of the same type right before and after it, the stack the yard panel draws. A started item refunds its full
 cost; a building under construction is removed from the island.
 
 ```json
-{ "islandId": 0, "index": 2, "group": true }
+{ "islandId": 0, "id": 17, "group": true }
 ```
 
 ### `POST /game/:gid/yard/swap`
 
-Move the yard item at `index` to `dest` (clamped to the end of the yard). Started items keep their progress; the new
+Move the yard item `id` to the place of the item `destId`. Started items keep their progress; the new
 head starts at once. At most 3 items may be started at once.
 
 ```json
-{ "islandId": 0, "index": 2, "dest": 0 }
+{ "islandId": 0, "id": 17, "destId": 15 }
 ```
 
 ### `POST /game/:gid/destroy`
@@ -367,7 +368,7 @@ Reasons given with `Order refused`:
 - `This building is unique and you already have one` / `This building is unique per island and this island already has one`
 - `Not enough resources` / `Not enough population`
 - `You have reached the maximum number of units`
-- `There is no construction at this place in the yard`
+- `This construction is no longer in the yard`
 - `At most 3 constructions can be in progress at once`
 - `There is no building here` / `You cannot demolish your townhall: you would lose the game` /
   `This building is under construction: cancel it in the yard`

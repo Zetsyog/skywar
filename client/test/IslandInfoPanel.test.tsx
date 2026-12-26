@@ -201,10 +201,10 @@ describe("IslandInfoPanel", () => {
     it("stacks queued ships of the same type, and cancels one or, with shift, the whole stack", async () => {
         const yard = islandInfo({
             yard: [
-                construct(ShipType.APICOPTER, { started: true }),
-                construct(ShipType.APICOPTER),
-                construct(ShipType.APICOPTER),
-                construct(ShipType.BALLOON),
+                construct(ShipType.APICOPTER, { id: 10, started: true }),
+                construct(ShipType.APICOPTER, { id: 11 }),
+                construct(ShipType.APICOPTER, { id: 12 }),
+                construct(ShipType.BALLOON, { id: 13 }),
             ],
         });
         const { onCancel } = renderPanel({ islandInfo: yard });
@@ -213,17 +213,20 @@ describe("IslandInfoPanel", () => {
         const cancels = screen.getAllByRole("button", { name: "Cancel Apicopter" });
         expect(cancels).toHaveLength(2);
         await userEvent.click(cancels[1]!);
-        expect(onCancel).toHaveBeenLastCalledWith(1, false);
+        expect(onCancel).toHaveBeenLastCalledWith(11, false);
 
         const user = userEvent.setup();
         await user.keyboard("{Shift>}");
         await user.click(cancels[1]!);
-        expect(onCancel).toHaveBeenLastCalledWith(1, true);
+        expect(onCancel).toHaveBeenLastCalledWith(11, true);
     });
 
     it("moves an item where it is dropped", () => {
         const yard = islandInfo({
-            yard: [construct(BuildingType.WEAVER, { started: true }), construct(ShipType.APICOPTER)],
+            yard: [
+                construct(BuildingType.WEAVER, { id: 20, started: true }),
+                construct(ShipType.APICOPTER, { id: 21 }),
+            ],
         });
         const { onSwap } = renderPanel({ islandInfo: yard });
         const [first, second] = document.querySelectorAll(".construct");
@@ -232,8 +235,8 @@ describe("IslandInfoPanel", () => {
         fireEvent.dragStart(second!, { dataTransfer });
         fireEvent.dragOver(first!, { dataTransfer });
         fireEvent.drop(first!, { dataTransfer });
-        expect(onSwap).toHaveBeenCalledWith(1, 0);
-        expect(dataTransfer.setData).toHaveBeenCalledWith("text/plain", "1");
+        expect(onSwap).toHaveBeenCalledWith(21, 20);
+        expect(dataTransfer.setData).toHaveBeenCalledWith("text/plain", "21");
 
         // dropping an item on itself does nothing
         fireEvent.dragStart(first!, { dataTransfer });
@@ -324,12 +327,12 @@ describe("IslandInfoPanel", () => {
 describe("stackYard", () => {
     it("never stacks buildings or started ships", () => {
         const entries = stackYard([
-            construct(ShipType.APICOPTER, { started: true }),
-            construct(ShipType.APICOPTER),
-            construct(BuildingType.FARM),
-            construct(BuildingType.FARM),
+            construct(ShipType.APICOPTER, { id: 0, started: true }),
+            construct(ShipType.APICOPTER, { id: 1 }),
+            construct(BuildingType.FARM, { id: 2 }),
+            construct(BuildingType.FARM, { id: 3 }),
         ]);
-        expect(entries.map((e) => [e.index, e.count])).toEqual([
+        expect(entries.map((e) => [e.construct.id, e.count])).toEqual([
             [0, 1],
             [1, 1],
             [2, 1],

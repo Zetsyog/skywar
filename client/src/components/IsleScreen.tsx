@@ -576,10 +576,8 @@ export function IsleScreen({ islandId }: { islandId: number }) {
                             }}
                             onCancel={() => {
                                 closeSelection();
-                                const index = yard.findIndex(
-                                    (c) => c.x === selectedBuilding.x && c.y === selectedBuilding.y,
-                                );
-                                if (index >= 0) void order(() => remote.cancelProduction({ islandId, index }));
+                                const item = yard.find((c) => c.x === selectedBuilding.x && c.y === selectedBuilding.y);
+                                if (item) void order(() => remote.cancelProduction({ islandId, id: item.id }));
                             }}
                         />
                     )
@@ -594,11 +592,11 @@ export function IsleScreen({ islandId }: { islandId: number }) {
                 onShipSelected={(type, count) => {
                     void order(() => remote.sendBuild({ kind: "ship", islandId, type, count }));
                 }}
-                onCancel={(index, group) => {
-                    void order(() => remote.cancelProduction({ islandId, index, group }));
+                onCancel={(id, group) => {
+                    void order(() => remote.cancelProduction({ islandId, id, group }));
                 }}
-                onSwap={(index, dest) => {
-                    void order(() => remote.swapProduction({ islandId, index, dest }));
+                onSwap={(id, destId) => {
+                    void order(() => remote.swapProduction({ islandId, id, destId }));
                 }}
             />
         </div>

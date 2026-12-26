@@ -75,9 +75,8 @@ function OrderList<T extends ShipType | BuildingType>({
 
 /** A line of the yard panel: one item, or a stack of queued ships of the same type */
 interface YardEntry {
+    /** The first item of the stack */
     construct: DataConstruct;
-    /** Index of the first item in the yard */
-    index: number;
     count: number;
 }
 
@@ -87,7 +86,7 @@ interface YardEntry {
  */
 export function stackYard(yard: DataConstruct[]): YardEntry[] {
     const entries: YardEntry[] = [];
-    yard.forEach((construct, index) => {
+    for (const construct of yard) {
         const last = entries.at(-1);
         const stacks =
             isShipType(construct.type) &&
@@ -98,9 +97,9 @@ export function stackYard(yard: DataConstruct[]): YardEntry[] {
         if (stacks) {
             last.count++;
         } else {
-            entries.push({ construct, index, count: 1 });
+            entries.push({ construct, count: 1 });
         }
-    });
+    }
     return entries;
 }
 
@@ -159,7 +158,7 @@ function YardItem({
             onDragStart={(e) => {
                 e.dataTransfer.effectAllowed = "move";
                 // Firefox only starts a drag with some data
-                e.dataTransfer.setData("text/plain", entry.index.toString());
+                e.dataTransfer.setData("text/plain", entry.construct.id.toString());
                 onDragStart();
             }}
             onDragOver={(e) => {
@@ -199,8 +198,10 @@ function YardList({
     onSwap,
 }: {
     yard: DataConstruct[];
-    onCancel: (index: number, group: boolean) => void;
-    onSwap: (index: number, dest: number) => void;
+    /** Cancel the item with this id, or with `group` its stack */
+    onCancel: (id: number, group: boolean) => void;
+    /** Move the item `id` to the place of the item `destId` */
+    onSwap: (id: number, destId: number) => void;
 }) {
     const { settings } = useGame();
     const [dragged, setDragged] = useState<number | null>(null);
@@ -208,16 +209,16 @@ function YardList({
         <div className="yard">
             {stackYard(yard).map((entry) => (
                 <YardItem
-                    key={entry.index}
+                    key={entry.construct.id}
                     entry={entry}
                     onCancel={(group) => {
-                        onCancel(entry.index, group);
+                        onCancel(entry.construct.id, group);
                     }}
                     onDragStart={() => {
-                        setDragged(entry.index);
+                        setDragged(entry.construct.id);
                     }}
                     onDrop={() => {
-                        if (dragged !== null && dragged !== entry.index) onSwap(dragged, entry.index);
+                        if (dragged !== null && dragged !== entry.construct.id) onSwap(dragged, entry.construct.id);
                         setDragged(null);
                     }}
                 />
@@ -310,8 +311,10 @@ export function IslandInfoPanel({
     buildingDetail?: ReactElement | null;
     onBuildingSelected: (type: BuildingType | null) => void;
     onShipSelected: (type: ShipType, count: number) => void;
-    onCancel: (index: number, group: boolean) => void;
-    onSwap: (index: number, dest: number) => void;
+    /** Cancel the item with this id, or with `group` its stack */
+    onCancel: (id: number, group: boolean) => void;
+    /** Move the item `id` to the place of the item `destId` */
+    onSwap: (id: number, destId: number) => void;
 }) {
     const [currentPanel, setCurrentPanel] = useState<Panel>("queue");
     const [shipCount, setShipCount] = useState(1);

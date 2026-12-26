@@ -37,12 +37,12 @@ describe("remote", () => {
     }
 
     it("posts yard cancels, yard swaps and demolitions as JSON", async () => {
-        const cancel = { islandId: 0, index: 2, group: true };
+        const cancel = { islandId: 0, id: 2, group: true };
         reply(200, { data: [] });
         await remote.cancelProduction(cancel);
         expectPost("/yard/cancel", cancel);
 
-        const swap = { islandId: 0, index: 2, dest: 0 };
+        const swap = { islandId: 0, id: 2, destId: 0 };
         reply(200, { data: [] });
         await remote.swapProduction(swap);
         expectPost("/yard/swap", swap);

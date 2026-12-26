@@ -152,6 +152,7 @@ function yardView(game: Game, island: Island): DataConstruct[] {
             counter = { start: end - duration, end };
         }
         const construct: DataConstruct = {
+            id: p.id,
             type: p.type,
             counter,
             started: p.started,

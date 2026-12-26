@@ -293,7 +293,7 @@ export class GameManager {
         this.router.post("/:gid/yard/cancel", (req, res) => {
             const { game, player } = playerLocals(res);
             const order = parseBody(YardCancelRequestSchema, req.body);
-            cancelProduction(game, player.id, order.islandId, order.index, order.group);
+            cancelProduction(game, player.id, order.islandId, order.id, order.group);
             sendEmptyOk(res);
         });
 
@@ -301,7 +301,7 @@ export class GameManager {
         this.router.post("/:gid/yard/swap", (req, res) => {
             const { game, player } = playerLocals(res);
             const order = parseBody(YardSwapRequestSchema, req.body);
-            swapProduction(game, player.id, order.islandId, order.index, order.dest);
+            swapProduction(game, player.id, order.islandId, order.id, order.destId);
             sendEmptyOk(res);
         });
 

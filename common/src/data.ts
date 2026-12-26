@@ -244,6 +244,8 @@ export type Lack =
  * TODO(cleanup): better name
  */
 export interface DataConstruct {
+    /** Names the item in cancel and swap orders */
+    id: number;
     type: ShipType | BuildingType;
     counter: Counter;
     /** Started (and paid for); a started item moved down the queue keeps its progress */

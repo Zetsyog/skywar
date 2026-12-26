@@ -18,7 +18,7 @@ import {
     ShipType,
     Technology,
 } from "@skywar/common";
-import { getIsland, getPlayer, newBuildingId, newUnitId, ownerOf } from "../game.ts";
+import { getIsland, getPlayer, newBuildingId, newProductionId, newUnitId, ownerOf } from "../game.ts";
 import { addUnits, hasBuilding } from "../island.ts";
 import { getLogger } from "../logger.ts";
 import { addPower, canAfford, pay, refund } from "../player.ts";
@@ -286,6 +286,7 @@ export function enqueueBuildingOrder(
     if (reason) throw new GameRuleError(reason);
 
     island.yard.push({
+        id: newProductionId(game),
         kind: "building",
         type,
         x,
@@ -314,6 +315,7 @@ export function enqueueShipOrder(game: Game, playerId: number, islandId: number,
 
     for (let i = 0; i < count; i++) {
         island.yard.push({
+            id: newProductionId(game),
             kind: "ship",
             type,
             started: false,
@@ -460,17 +462,25 @@ function cancelRange(yard: Production[], index: number, group: boolean): [number
 }
 
 /**
+ * @returns the place in the yard of the item with this id
+ * @throws GameRuleError if it is not there (finished or cancelled since the player saw it)
+ */
+function yardIndexOf(island: Island, id: number): number {
+    const index = island.yard.findIndex((p) => p.id === id);
+    if (index < 0) throw new GameRuleError("This construction is no longer in the yard");
+    return index;
+}
+
+/**
  * Cancel an item of the yard, or with `group` its whole stack. A started item
  * gives back its full cost, and its units since they are derived from the yard;
  * a building under construction is removed from the island.
  * Port of archive/web/src/Yard.hx cancelProduction.
  * @throws GameRuleError if the order is refused
  */
-export function cancelProduction(game: Game, playerId: number, islandId: number, index: number, group = false) {
+export function cancelProduction(game: Game, playerId: number, islandId: number, id: number, group = false) {
     const { player, island } = getOwnedIsland(game, playerId, islandId);
-    if (!Number.isInteger(index) || index < 0 || index >= island.yard.length) {
-        throw new GameRuleError("There is no construction at this place in the yard");
-    }
+    const index = yardIndexOf(island, id);
 
     const [first, last] = cancelRange(island.yard, index, group);
     const cancelled = island.yard.splice(first, last - first + 1);
@@ -489,19 +499,17 @@ export function cancelProduction(game: Game, playerId: number, islandId: number,
 }
 
 /**
- * Move an item of the yard to another place. Started items keep their
+ * Move the item `id` to the place of the item `destId`. Started items keep their
  * progress, but at most MAX_STARTED_PRODUCTIONS items may be started: a move
  * that would start one more is refused.
  * Port of archive/web/src/Yard.hx swapProduction.
  * @throws GameRuleError if the order is refused
  */
-export function swapProduction(game: Game, playerId: number, islandId: number, index: number, dest: number) {
+export function swapProduction(game: Game, playerId: number, islandId: number, id: number, destId: number) {
     const { island } = getOwnedIsland(game, playerId, islandId);
     const { yard } = island;
-    if (!Number.isInteger(index) || index < 0 || index >= yard.length || !Number.isInteger(dest) || dest < 0) {
-        throw new GameRuleError("There is no construction at this place in the yard");
-    }
-    const target = Math.min(dest, yard.length - 1);
+    const index = yardIndexOf(island, id);
+    const target = yardIndexOf(island, destId);
     if (target === index) return;
 
     const reordered = [...yard];

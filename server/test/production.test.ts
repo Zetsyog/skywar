@@ -19,7 +19,15 @@ import {
     swapProduction,
     tick,
 } from "../src/rules/index.ts";
+import type { Game } from "../src/state.ts";
 import { placeFinished, setupGame } from "./helpers.ts";
+
+/** @returns the id of the item at this place in the yard of island 0 */
+function yardId(game: Game, index: number): number {
+    const item = game.islands[0]?.yard[index];
+    if (!item) throw new Error(`no item ${index.toString()} in the yard`);
+    return item.id;
+}
 
 describe("production queue", () => {
     it("charges a building once, when it starts, and completes it after its duration", () => {
@@ -384,7 +392,7 @@ describe("unit limit", () => {
         const { game, player } = shipyard();
         enqueueShipOrder(game, 0, 0, ShipType.BALLOON);
         const units = playerUnits(game, player);
-        cancelProduction(game, 0, 0, 0);
+        cancelProduction(game, 0, 0, yardId(game, 0));
         expect(playerUnits(game, player)).toBe(units - 5);
     });
 });
@@ -418,7 +426,7 @@ describe("cancelling a production", () => {
         enqueueShipOrder(game, 0, 0, ShipType.APICOPTER, 2);
         expect(player.material).toBe(material - apicopter.cost.material);
 
-        cancelProduction(game, 0, 0, 0);
+        cancelProduction(game, 0, 0, yardId(game, 0));
         // refunded, then the next one started and paid
         expect(player.material).toBe(material - apicopter.cost.material);
         expect(island.yard).toHaveLength(1);
@@ -429,7 +437,7 @@ describe("cancelling a production", () => {
         const { game, player, island } = shipyard();
         enqueueShipOrder(game, 0, 0, ShipType.APICOPTER, 2);
         const material = player.material;
-        cancelProduction(game, 0, 0, 1);
+        cancelProduction(game, 0, 0, yardId(game, 1));
         expect(player.material).toBe(material);
         expect(island.yard).toHaveLength(1);
     });
@@ -440,7 +448,7 @@ describe("cancelling a production", () => {
         enqueueBuildingOrder(game, 0, 0, BuildingType.FIELD, 10, 10);
         expect(island.placedBuildings.some((b) => b.type === BuildingType.FIELD)).toBe(true);
 
-        cancelProduction(game, 0, 0, 0);
+        cancelProduction(game, 0, 0, yardId(game, 0));
         expect(island.placedBuildings.some((b) => b.type === BuildingType.FIELD)).toBe(false);
         expect(player.material).toBe(material);
         // the tile is free again
@@ -453,7 +461,7 @@ describe("cancelling a production", () => {
         enqueueShipOrder(game, 0, 0, ShipType.BALLOON);
         enqueueShipOrder(game, 0, 0, ShipType.APICOPTER, 2);
 
-        cancelProduction(game, 0, 0, 1, true);
+        cancelProduction(game, 0, 0, yardId(game, 1), true);
         expect(island.yard.map((p) => [p.type, p.started])).toEqual([
             [ShipType.APICOPTER, true],
             [ShipType.BALLOON, false],
@@ -461,16 +469,31 @@ describe("cancelling a production", () => {
             [ShipType.APICOPTER, false],
         ]);
 
-        cancelProduction(game, 0, 0, 0, true); // a started item is never part of a stack
+        cancelProduction(game, 0, 0, yardId(game, 0), true); // a started item is never part of a stack
         expect(island.yard).toHaveLength(3);
         expect(island.yard[0]).toMatchObject({ type: ShipType.BALLOON, started: true });
     });
 
-    it("refuses an index outside the yard", () => {
+    it("refuses an item that is no longer in the yard", () => {
         const { game } = shipyard();
+        enqueueShipOrder(game, 0, 0, ShipType.APICOPTER);
+        const id = yardId(game, 0);
+        cancelProduction(game, 0, 0, id);
         expect(() => {
-            cancelProduction(game, 0, 0, 0);
-        }).toThrow("There is no construction at this place in the yard");
+            cancelProduction(game, 0, 0, id);
+        }).toThrow("This construction is no longer in the yard");
+    });
+
+    it("cancels the item named, even after the items before it finished", () => {
+        const { game, island } = shipyard();
+        game.config.TIME_FACTOR = 1;
+        enqueueShipOrder(game, 0, 0, ShipType.APICOPTER);
+        enqueueBuildingOrder(game, 0, 0, BuildingType.FIELD, 10, 10);
+        enqueueShipOrder(game, 0, 0, ShipType.BALLOON);
+        const balloon = yardId(game, 2);
+        while (island.yard[0]?.type === ShipType.APICOPTER) tick(game);
+        cancelProduction(game, 0, 0, balloon);
+        expect(island.yard.map((p) => p.type)).toEqual([BuildingType.FIELD]);
     });
 });
 
@@ -484,7 +507,7 @@ describe("reordering the yard", () => {
         const progress = island.yard[0]!.progress;
         expect(progress).toBeGreaterThan(0);
 
-        swapProduction(game, 0, 0, 1, 0);
+        swapProduction(game, 0, 0, yardId(game, 1), yardId(game, 0));
         expect(island.yard.map((p) => [p.type, p.started])).toEqual([
             [ShipType.BALLOON, true],
             [ShipType.APICOPTER, true],
@@ -493,47 +516,50 @@ describe("reordering the yard", () => {
 
         // moving it back does not charge it again
         const material = game.players[0]!.material;
-        swapProduction(game, 0, 0, 1, 0);
+        swapProduction(game, 0, 0, yardId(game, 1), yardId(game, 0));
         expect(game.players[0]!.material).toBe(material);
         expect(island.yard[0]!.progress).toBe(progress);
     });
 
-    it("clamps the destination to the end of the yard", () => {
+    it("moves an item to the end of the yard", () => {
         const { game, island } = shipyard();
         enqueueShipOrder(game, 0, 0, ShipType.APICOPTER);
         enqueueShipOrder(game, 0, 0, ShipType.BALLOON);
         enqueueBuildingOrder(game, 0, 0, BuildingType.FIELD, 10, 10);
-        swapProduction(game, 0, 0, 1, 99);
+        swapProduction(game, 0, 0, yardId(game, 1), yardId(game, 2));
         expect(island.yard.map((p) => p.type)).toEqual([ShipType.APICOPTER, BuildingType.FIELD, ShipType.BALLOON]);
     });
 
     it(`refuses to start more than ${MAX_STARTED_PRODUCTIONS} items`, () => {
         const { game, island } = shipyard();
         enqueueShipOrder(game, 0, 0, ShipType.APICOPTER, 4);
-        swapProduction(game, 0, 0, 1, 0); // 2 started
-        swapProduction(game, 0, 0, 2, 0); // 3 started
+        swapProduction(game, 0, 0, yardId(game, 1), yardId(game, 0)); // 2 started
+        swapProduction(game, 0, 0, yardId(game, 2), yardId(game, 0)); // 3 started
         expect(island.yard.filter((p) => p.started)).toHaveLength(3);
 
         expect(() => {
-            swapProduction(game, 0, 0, 3, 0);
+            swapProduction(game, 0, 0, yardId(game, 3), yardId(game, 0));
         }).toThrow(/At most 3/);
         // moving the head down is refused too when the item behind it has not started
-        swapProduction(game, 0, 0, 3, 1);
+        swapProduction(game, 0, 0, yardId(game, 3), yardId(game, 1));
         expect(island.yard.map((p) => p.started)).toEqual([true, false, true, true]);
         expect(() => {
-            swapProduction(game, 0, 0, 0, 3);
+            swapProduction(game, 0, 0, yardId(game, 0), yardId(game, 3));
         }).toThrow(/At most 3/);
         // started items can still be reordered
-        swapProduction(game, 0, 0, 2, 0);
+        swapProduction(game, 0, 0, yardId(game, 2), yardId(game, 0));
         expect(island.yard.filter((p) => p.started)).toHaveLength(3);
     });
 
-    it("refuses an index outside the yard", () => {
+    it("refuses an item that is not in the yard", () => {
         const { game } = shipyard();
         enqueueShipOrder(game, 0, 0, ShipType.APICOPTER);
         expect(() => {
-            swapProduction(game, 0, 0, 3, 0);
-        }).toThrow("There is no construction at this place in the yard");
+            swapProduction(game, 0, 0, 999, yardId(game, 0));
+        }).toThrow("This construction is no longer in the yard");
+        expect(() => {
+            swapProduction(game, 0, 0, yardId(game, 0), 999);
+        }).toThrow("This construction is no longer in the yard");
     });
 });
 
