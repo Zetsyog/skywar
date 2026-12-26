@@ -451,6 +451,12 @@ body {
     cursor: not-allowed;
 }
 
+/* Listed although a building is missing (a change from the original, which leaves it out) */
+.construction-order.greyed .construction-pic {
+    filter: grayscale(1);
+    opacity: 0.6;
+}
+
 .construction-order .cadre {
     position: absolute;
     top: 0;

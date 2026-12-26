@@ -141,6 +141,24 @@ describe("IslandInfoPanel", () => {
         expect(pump).toHaveAttribute("aria-description", "Needs the geology technology");
     });
 
+    it("lists, greyed, the constructions whose building is missing when that setting is on", () => {
+        const locked = islandInfo({
+            availableConstructions: [
+                { ...order(BuildingType.WEAVER, 120), lacks: [{ kind: "building", building: BuildingType.SCHOOL }] },
+                { ...order(BuildingType.FIELD, 15), lacks: [{ kind: "unique" }] },
+            ],
+        });
+        renderPanel({ islandInfo: locked, showBuildingSelector: true }, gameInfo(), {
+            ...DEFAULT_SETTINGS,
+            showUnavailable: true,
+        });
+        expect(screen.queryByRole("img", { name: BuildingType.FIELD })).not.toBeInTheDocument();
+        const weaver = screen.getByRole("img", { name: BuildingType.WEAVER }).closest(".construction-order");
+        expect(weaver).toHaveClass("greyed");
+        expect(weaver).toHaveAttribute("aria-disabled", "true");
+        expect(weaver).toHaveAttribute("aria-description", "Needs a School");
+    });
+
     it("hides the tabs in the build menu, as the original's build skin has none (Board.setSkin)", () => {
         renderPanel({ showBuildingSelector: true });
         expect(screen.queryByRole("img", { name: "Ships" })).not.toBeInTheDocument();

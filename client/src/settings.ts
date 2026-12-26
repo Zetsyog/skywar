@@ -31,6 +31,8 @@ export interface Settings {
 
     /** Draw the tile selection over the buildings, where the original lets those in front hide it */
     selectionOnTop: boolean;
+    /** List, greyed, the constructions whose building is missing, which the original leaves out of the build menus */
+    showUnavailable: boolean;
 }
 
 export type SettingKey = keyof Settings;
@@ -49,6 +51,7 @@ export const DEFAULT_SETTINGS: Settings = {
     chatName: true,
     chatChannel: true,
     selectionOnTop: false,
+    showUnavailable: false,
 };
 
 /** The settings panel, by section (archive/com/Lang.hx PARAM_SECTION and PARAMS) */
@@ -81,7 +84,10 @@ export const SETTING_SECTIONS: readonly { title: string; settings: readonly { ke
     },
     {
         title: "Changes from the original",
-        settings: [{ key: "selectionOnTop", label: "Show the selected tile over the buildings" }],
+        settings: [
+            { key: "selectionOnTop", label: "Show the selected tile over the buildings" },
+            { key: "showUnavailable", label: "Show the buildings and units whose building is missing" },
+        ],
     },
 ];
 

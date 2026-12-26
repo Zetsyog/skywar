@@ -29,7 +29,7 @@ To do, in this order:
           browser
     - [ ] [Dynamic descriptions](#dynamic-descriptions): exact amounts for the current context, base and modifiers,
           stacking and caps
-    - [ ] [Unavailable constructions](#unavailable-constructions): list them in the build menus, with why
+    - [x] [Unavailable constructions](#unavailable-constructions-done): list them in the build menus, with why
     - [ ] [Real-time progress bars](#real-time-progress-bars): progress moves every second, not every tick
 - [ ] [Website and accounts](#website-and-accounts), first public release: "play with accounts"
     - [ ] [Ready to scale](#1-ready-to-scale): the engine package, orders as data, `GameHost`, staggered ticks,
@@ -387,12 +387,16 @@ the client.
   island or per player) and what caps it (`MAX_UNITS`, School and University once per player, only the largest view
   counts, ...). These facts are declared next to the effect in the rules, so the text cannot drift from them.
 
-### Unavailable constructions
+### Unavailable constructions (done)
 
 The build menus (`client/src/components/IslandInfoPanel.tsx`) hide the buildings and ships whose building or
-technology is missing (`isRequirementLack`), as the original did. They also list them, greyed, with what is missing
-in their hint (`lackText` in `client/src/lacks.ts` already words it). A change from the original: behind a setting
-(see [Client options](#client-options-done)).
+technology is missing (`isRequirementLack`), as the original did. Two settings list them, with what is missing in
+their hint (`lackText` in `client/src/lacks.ts`):
+
+- a missing **technology**: the original's own technology mask, in the Island section (see
+  [Client options](#client-options-done)). As in the original, the entry is drawn as the others;
+- a missing **building**: "Show the buildings and units whose building is missing", in "Changes from the original"
+  (off by default). The entry is greyed, since the original never shows it.
 
 ### Real-time progress bars
 

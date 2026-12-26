@@ -18,6 +18,7 @@ import { ISLAND_HELP, TAB_HELP, YARD_CANCEL_HELP, type TitledHelp } from "../hel
 import { useHint } from "../hint.ts";
 import { useClock } from "../hooks/useClock.ts";
 import { geyserLacks } from "../lacks.ts";
+import type { Settings } from "../settings.ts";
 import { constructionTimeLeft, formatDuration, yardTotalTime } from "../time.ts";
 import { ConstructionHint } from "./ConstructionHint.tsx";
 import { ConstructionOrderBtn } from "./ConstructionOrderBtn.tsx";
@@ -31,11 +32,13 @@ type Panel = "activity" | "ship" | "queue";
  * A lack that keeps a construction out of the build menus: the original lists only what the island may
  * build (`availableBld`, `availableShp`), and leaves unmet requirements out rather than greying them. A missing
  * technology does so only with the technology mask; without it the construction is listed, and its hint says
- * which technology it needs (archive/client/jeu/src/Planet.hx, `PAR_TECHNO_MASK`).
+ * which technology it needs (archive/client/jeu/src/Planet.hx, `PAR_TECHNO_MASK`). A missing building does so
+ * unless the player chose to see those constructions, greyed (a change from the original).
  */
-function isRequirementLack(lack: Lack, technologyMask: boolean): boolean {
-    if (lack.kind === "technology") return technologyMask;
-    return lack.kind === "building" || lack.kind === "unique";
+function isRequirementLack(lack: Lack, settings: Settings): boolean {
+    if (lack.kind === "technology") return settings.technologyMask;
+    if (lack.kind === "building") return !settings.showUnavailable;
+    return lack.kind === "unique";
 }
 
 /**
@@ -60,12 +63,13 @@ function OrderList<T extends ShipType | BuildingType>({
         <div className={className}>
             {orders.map((order) => {
                 const { type } = order;
-                const hidden = order.lacks.some((lack) => isRequirementLack(lack, settings.technologyMask));
+                const hidden = order.lacks.some((lack) => isRequirementLack(lack, settings));
                 if (!isType(type) || hidden || excluded?.(type)) return null;
                 return (
                     <ConstructionOrderBtn
                         key={type}
                         order={order}
+                        greyed={order.lacks.some((lack) => lack.kind === "building")}
                         technologies={gameInfo.attributes.playerResources.technologies}
                         onSelect={() => {
                             onSelect(type);

@@ -7,16 +7,19 @@ import { ConstructionPic } from "./ConstructionPic.tsx";
 
 /**
  * A construction in a build menu, with what it does in its hint. When it cannot be ordered it does nothing
- * when clicked, and its hint says why; it is drawn as the others, as the original never greys a slot out.
+ * when clicked, and its hint says why; it is drawn as the others, as the original never greys a slot out, unless
+ * `greyed`: one listed although a building is missing, which the original leaves out.
  */
 export function ConstructionOrderBtn({
     order,
     technologies = [],
+    greyed = false,
     onSelect,
 }: {
     order: ConstructionOrder;
     /** The player's technologies, for the stats of a ship */
     technologies?: readonly Technology[];
+    greyed?: boolean;
     onSelect: (order: ConstructionOrder) => void;
 }) {
     const { type } = order;
@@ -27,7 +30,7 @@ export function ConstructionOrderBtn({
     });
     return (
         <div
-            className="construction-order"
+            className={greyed ? "construction-order greyed" : "construction-order"}
             aria-disabled={!available}
             aria-description={available ? undefined : reasons.join("\n")}
             {...hint}
