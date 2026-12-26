@@ -3,3 +3,4 @@ export * from "./fight.ts";
 export * from "./requests.ts";
 export * from "./rules/index.ts";
 export * from "./lang.ts";
+export * from "./orders.ts";

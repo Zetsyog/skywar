@@ -19,24 +19,34 @@ const islandId = z.number().int().min(0);
 /** A yard item, by the id the island view gives it: its place in the yard changes as items finish */
 const yardId = z.number().int().min(0);
 
+/** The fields of a building order: the island and the tile */
+const BuildingOrderFields = {
+    islandId,
+    type: z.enum(BuildingType),
+    x: coordinate,
+    y: coordinate,
+};
+
+/** The fields of a ship order: the island, and how many ships */
+const ShipOrderFields = {
+    islandId,
+    type: z.enum(ShipType),
+    count: z.number().int().min(1).max(MAX_SHIP_ORDER).optional(),
+};
+
+/** A building order without its `kind`, as the Order union takes it */
+export const BuildingBuildRequestSchema = z.object(BuildingOrderFields);
+
+/** A ship order without its `kind`, as the Order union takes it */
+export const ShipBuildRequestSchema = z.object(ShipOrderFields);
+
 /**
  * Body of POST /game/:gid/build
  * Buildings require a tile, ships must not have one. `count` queues several ships at once.
  */
 export const BuildRequestSchema = z.discriminatedUnion("kind", [
-    z.object({
-        kind: z.literal("building"),
-        islandId,
-        type: z.enum(BuildingType),
-        x: coordinate,
-        y: coordinate,
-    }),
-    z.object({
-        kind: z.literal("ship"),
-        islandId,
-        type: z.enum(ShipType),
-        count: z.number().int().min(1).max(MAX_SHIP_ORDER).optional(),
-    }),
+    z.object({ kind: z.literal("building"), ...BuildingOrderFields }),
+    z.object({ kind: z.literal("ship"), ...ShipOrderFields }),
 ]);
 
 export type BuildRequest = z.infer<typeof BuildRequestSchema>;
