@@ -29,15 +29,15 @@ For how the code is organised, see [ARCHITECTURE.md](ARCHITECTURE.md); for day-t
 
 ## 2. Files and naming
 
-| What                                 | Style                        | Example                               |
-| ------------------------------------ | ---------------------------- | ------------------------------------- |
-| Files and directories                | camelCase                    | `gameManager.ts`, `worldGenerator.ts` |
-| React component files                | PascalCase, as the component | `IslandInfoPanel.tsx`                 |
-| Types, interfaces, enums, classes    | PascalCase                   | `BuildingDef`, `GameRuleError`        |
-| Enum members, module-level constants | UPPER_SNAKE                  | `BuildingType.WATCH_TOWER`, `TILE_W`  |
-| Functions, variables, parameters     | camelCase                    | `islandIncome`, `growTime`            |
-| React components                     | PascalCase                   | `function Overlay()`                  |
-| Unused parameters                    | leading `_`                  | `(_req, res) => ...`                  |
+| What                                 | Style                        | Example                              |
+| ------------------------------------ | ---------------------------- | ------------------------------------ |
+| Files and directories                | camelCase                    | `gameRouter.ts`, `worldGenerator.ts` |
+| React component files                | PascalCase, as the component | `IslandInfoPanel.tsx`                |
+| Types, interfaces, enums, classes    | PascalCase                   | `BuildingDef`, `GameRuleError`       |
+| Enum members, module-level constants | UPPER_SNAKE                  | `BuildingType.WATCH_TOWER`, `TILE_W` |
+| Functions, variables, parameters     | camelCase                    | `islandIncome`, `growTime`           |
+| React components                     | PascalCase                   | `function Overlay()`                 |
+| Unused parameters                    | leading `_`                  | `(_req, res) => ...`                 |
 
 - One exported component per `.tsx` file, named after the file. Small helper components used only in that file stay
   private to it.
@@ -108,7 +108,7 @@ These rules keep a game saveable with `JSON.stringify` and replayable from its s
 Use functions and plain data. Classes are allowed only for:
 
 - `Error` subclasses (`GameRuleError`, `HttpError`, `ApiError`);
-- long-lived services that own resources, such as `GameManager` (a timer and a router).
+- long-lived services that own resources, such as `InProcessGameHost` (the games and a timer).
 
 Anything else, such as a builder holding a random generator, is a set of functions with an explicit context
 argument (see `worldGenerator.ts`). _(review)_
@@ -122,7 +122,7 @@ argument (see `worldGenerator.ts`). _(review)_
   context and rethrows.
 - In the client, all HTTP goes through `remote.ts`, which turns error documents into `ApiError`. Components show
   `err.message` to the player with `notify()`.
-- One game failing a tick must not stop the others: `GameManager.update()` catches and logs per game. Keep this
+- One game failing a tick must not stop the others: `InProcessGameHost.update()` catches and logs per game. Keep this
   boundary; do not add more catch-alls inside the rules.
 
 ## 8. Logging

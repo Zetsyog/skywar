@@ -433,9 +433,10 @@ them. Each ships on its own, in this order:
 - **Orders as data** (done): every request that changes a game is a typed `Order` (`common/src/orders.ts`, built
   from the request schemas), applied by one `applyOrder(game, playerId, order)` in the engine. The HTTP API did not
   change: each route only turns its request into an Order.
-- **`GameHost`**: `GameManager` splits into the HTTP routes and an `InProcessGameHost` (`create`, `applyOrder`,
-  `view`, `subscribe`, `snapshot`, `restore`); the routes and the platform only see the interface. Game ids come
-  from the host, ready to come from a Postgres sequence.
+- **`GameHost`** (done): `GameManager` split into the HTTP routes (`server/src/gameRouter.ts`) and an
+  `InProcessGameHost` (`server/src/gameHost.ts`: `create`, `applyOrder`, `view`, `subscribe`, `snapshot`,
+  `restore`, and the tick loop); the routes only see the `GameHost` interface. Game ids come from an allocator
+  the host is given, ready to come from a Postgres sequence.
 - **Staggered ticks**: each game ticks from its own origin instead of all at once.
 - **Views**: cached per game, player and revision, with `ETag` / `304`; gzip on the API.
 - **Pushed views**: the event stream carries the player's view (or what changed in it) instead of a ping that makes

@@ -51,17 +51,17 @@ They only meet through URLs (`/play/:gid`, `/results/:gid`, `/login`) and the se
 
 ## Server: one process, two layers
 
-The server stays a single process (a modular monolith). Games live in memory in `GameManager` and are ticked
+The server stays a single process (a modular monolith). Games live in memory in a `GameHost` and are ticked
 there, and matchmaking creates them there, so splitting into services would only add a network hop and a protocol.
 
 ```
 server/src/
-  game/          today's code: gameManager (routes, tick loop), events; the rules are in @skywar/engine
+  game/          today's code: gameHost (games, tick loop), gameRouter, events; the rules are in @skywar/engine
   platform/
     auth/          passwords (argon2id), OAuth (Discord, GitHub), sessions, the requireAccount middleware
     accounts/      profile, display name, settings, saved research models
     modes/         the mode catalogue, turned into a GameConfig
-    matchmaking/   one queue per mode, private duel codes; a match calls GameManager to create the game
+    matchmaking/   one queue per mode, private duel codes; a match calls the GameHost to create the game
     results/       the end-of-game hook: statistics, medals, credits, ranking points
     stats/         career counters, medals (port of Medail.hx), rankings and their weekly snapshot
     credits/       the append-only ledger and the balance
@@ -75,7 +75,7 @@ server/src/
 │ login, profile, rankings, │─HTTP──►│ platform/ ── auth, accounts, modes, matchmaking, stats, credits │
 │ modes, queue, results     │◄─SSE───┤     │  creates games, reads results          │                  │
 └───────────────────────────┘        │     ▼                                        ▼                  │
-┌──── client (browser) ─────┐        │ game/ ── GameManager, engine          db/ ── Postgres           │
+┌──── client (browser) ─────┐        │ game/ ── GameHost, engine             db/ ── Postgres           │
 │ the game at /play/:gid    │─HTTP──►│     ▲  (no DB, no accounts)                  ▲                  │
 │                           │◄─SSE───┤     └──────── persistence/ (snapshots) ──────┘                  │
 └───────────────────────────┘        └─────────────────────────────────────────────────────────────────┘
@@ -85,11 +85,11 @@ server/src/
 the server (ESLint already checks that, see [CONVENTIONS.md](CONVENTIONS.md#3-modules)). The rules stay pure over
 plain data, as today. The platform drives the games through a small interface:
 
-| `GameManager` method              | Used by                                                     |
+| `GameHost` method                 | Used by                                                     |
 | --------------------------------- | ----------------------------------------------------------- |
-| `createGame(config, players)`     | matchmaking, with the players already joined                |
+| `create(seed, options)` (done)    | matchmaking, then joins its players with `applyOrder`       |
 | `onGameEnded(listener)`           | results, called from `checkGameEnd` in `rules/lifecycle.ts` |
-| `snapshot(gid)`, `restore(state)` | persistence                                                 |
+| `snapshot(gid)`, `restore` (done) | persistence                                                 |
 
 An ESLint `import-x/no-restricted-paths` rule enforces the direction, next to `import-x/no-cycle`
 (see [CONVENTIONS.md](CONVENTIONS.md)).
@@ -135,7 +135,7 @@ Everything is served from one origin, so the session cookie reaches the API and 
   from its last snapshot; review chat reports (a player reports a message from the diplomacy screen).
 - Every admin action is written to an `admin_log` table.
 
-**In the game API**, `resolvePlayer` (`server/src/gameManager.ts`) finds the player from the session: session →
+**In the game API**, `resolvePlayer` (`server/src/gameRouter.ts`) finds the player from the session: session →
 account → the `game_players` row of that game. This replaces the `X-Player-Id` header. The header stays accepted
 in dev games (`DEV_SEED`) only, so the fake players, the e2e tests and the original-client tools keep working.
 
@@ -163,7 +163,7 @@ Clan Duel waits for clans, which are out of scope.
 - The web page follows `GET /api/queue/events`, an event stream like the game's (`server/src/events.ts`). On
   `matched`, it goes to `/play/:gid`.
 - Forming a match is one transaction: debit the entry credits, write the `games` and `game_players` rows, then
-  create the game in `GameManager`, with every player already joined.
+  create the game in the `GameHost`, with every player already joined.
 - Queues are lost on restart. That is acceptable: the waiting page shows the error and the player enters again.
 
 ## The game client after authentication
@@ -198,7 +198,7 @@ Clan Duel waits for clans, which are out of scope.
 
 ## End of game and rewards
 
-When `checkGameEnd` ends a game, `GameManager` calls its `onGameEnded` listeners with the game and its ranking
+When `checkGameEnd` ends a game, the `GameHost` calls its `onGameEnded` listeners with the game and its ranking
 (`ranking` in `rules/lifecycle.ts`). The results module then, in one transaction:
 
 1. writes the final rank and result in `game_players`, and the final state in `games`;
@@ -271,8 +271,8 @@ With them, one process should hold a few thousand players at once, enough for mo
   applied by one `applyOrder(game, player, order)`. Players, bots, a worker's messages and the order log all go
   through it.
 - **`GameHost`** between the HTTP routes and the platform on one side and the games on the other: `create`,
-  `applyOrder`, `view`, `subscribe`, `snapshot`, `restore`. `GameManager` today mixes the router, the loop and the
-  store; it splits into the routes and an `InProcessGameHost`.
+  `applyOrder`, `view`, `subscribe`, `snapshot`, `restore`. Done: `server/src/gameHost.ts`, with the routes in
+  `gameRouter.ts`. Its methods are synchronous; a host in a worker thread makes them return promises.
 - **Process-local state behind interfaces**: the update publisher (in memory, then Postgres `LISTEN / NOTIFY` or
   Redis), the queue store, and game ids from a Postgres sequence.
 

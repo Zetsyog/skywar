@@ -16,13 +16,13 @@ every 30 s while the stream is open and every tick when it is not.
 
 ```
 ┌──────────── client (browser) ────────────┐        ┌──────────────── server (Node) ────────────────┐
-│ App ── usePolling ──► remote.ts ─────────┼─HTTP──►│ app.ts ─► GameManager.router ─► engine        │
+│ App ── usePolling ──► remote.ts ─────────┼─HTTP──►│ app.ts ─► gameRouter ─► GameHost ─► engine    │
 │  │    useGameEvents ◄────────────────────┼──SSE───┤ events.ts (GameEvents) ◄── ticks, orders      │
 │  │                                       │  /api  │                │                    │         │
 │  ├─ MapScreen  (Pixi, pixi-viewport)     │        │                ▼                    ▼         │
 │  ├─ IsleScreen (Pixi)                    │        │        Map<id, Game> ── Island, Player        │
 │  └─ Overlay / panels (DOM)               │        │                ▲                              │
-└──────────────────────────────────────────┘        │   tick loop ───┘ (GameManager.start)          │
+└──────────────────────────────────────────┘        │   tick loop ───┘ (GameHost.start)             │
                                                     └───────────────────────────────────────────────┘
 ```
 
@@ -47,15 +47,16 @@ the condition and uses `common/dist`, which `npm run build` creates first.
 
 ## server
 
-| File             | Role                                                                                              |
-| ---------------- | ------------------------------------------------------------------------------------------------- |
-| `index.ts`       | Bootstrap: configure rules, start one game, listen, start the tick loop, handle shutdown signals. |
-| `config.ts`      | Environment variables, each with a default.                                                       |
-| `logger.ts`      | Winston setup; `getLogger(module)`. The engine's lines go there too (`setLogSink`).               |
-| `app.ts`         | Express app: JSON body parsing, optional CORS, routes, 404, and the error handler.                |
-| `gameManager.ts` | Holds the running games, defines the `/game` routes, runs the tick loop.                          |
-| `events.ts`      | `GameEvents`: the open event streams of each game, told about every tick and accepted order.      |
-| `network.ts`     | `HttpError` and JSON:API response helpers (`sendOk`, `sendError`).                                |
+| File            | Role                                                                                                                                     |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.ts`      | Bootstrap: configure rules, start one game, listen, start the tick loop, handle shutdown signals.                                        |
+| `config.ts`     | Environment variables, each with a default.                                                                                              |
+| `logger.ts`     | Winston setup; `getLogger(module)`. The engine's lines go there too (`setLogSink`).                                                      |
+| `app.ts`        | Express app: JSON body parsing, optional CORS, routes, 404, and the error handler.                                                       |
+| `gameHost.ts`   | `GameHost`: where the games live (create, orders, views, subscriptions, snapshots, tick loop); `InProcessGameHost` keeps them in memory. |
+| `gameRouter.ts` | The `/game` routes: request → `Order` or view request → host → response. No game, no rule.                                               |
+| `events.ts`     | `GameEvents`: the open event streams; each follows its game with `GameHost.subscribe`.                                                   |
+| `network.ts`    | `HttpError` and JSON:API response helpers (`sendOk`, `sendError`).                                                                       |
 
 ## engine
 
@@ -131,7 +132,7 @@ Game time is counted in **ticks**. `Game.currentTime` is the current tick, and `
 seconds. All durations in the rules (build times, population growth) are in ticks. They are scaled by `TIME_FACTOR`,
 which is 0.01 in dev so everything runs 100 times faster.
 
-`GameManager.start()` schedules ticks against the wall clock: if the process is late, it runs the missed ticks to
+`GameHost.start()` schedules ticks against the wall clock: if the process is late, it runs the missed ticks to
 catch up. Each game updates inside its own `try/catch`, so a bug in one game logs an error and does not stop the
 server.
 
@@ -200,7 +201,7 @@ there. Other players' travels are sent while they are in sight, without their or
 
 ### Players
 
-There is no authentication yet. `resolvePlayer` in `gameManager.ts` reads the `X-Player-Id` header and defaults to
+There is no authentication yet. `resolvePlayer` in `gameRouter.ts` reads the `X-Player-Id` header and defaults to
 player 0. With `DEV_SEED`, the server creates five players, gives player 0 the first island, 10 Apicopters and a
 Balloon to colonise with (15 units, below a townhall's unit limit of 20, so more ships can be built once it stands),
 and sets the starting resources to 9999.
