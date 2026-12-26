@@ -5,6 +5,7 @@ import {
     researchTicks,
     TECHNOLOGY_TEXTS,
     technologyName,
+    type Race,
     type ResearchInfo,
     type Technology,
 } from "@skywar/common";
@@ -13,6 +14,16 @@ import { useGame } from "../gameContext.ts";
 import { useHint } from "../hint.ts";
 import { useClock } from "../hooks/useClock.ts";
 import { ApiError, remote } from "../remote.ts";
+import {
+    deleteProfile,
+    isProfileName,
+    loadProfiles,
+    MAX_PROFILE_NAME,
+    MAX_PROFILES,
+    queueFromProfile,
+    saveProfile,
+    type ResearchProfile,
+} from "../researchProfiles.ts";
 import { constructionTimeLeft, formatDuration, ticksToMs } from "../time.ts";
 
 /** Columns of the grid (archive Tec.hx CMAX); slot size and spacing in pixels, smaller than Tec.hx EC and MA so 5 rows fit */
@@ -105,14 +116,171 @@ function Slot({
     );
 }
 
-/** A preset button, with its hint (Tec.hx SAVE_TECHNO, LOAD_TECHNO) */
-function PresetButton({ load }: { load: boolean }) {
+/** A preset button, with its hint (Tec.hx initInter: SAVE_TECHNO, LOAD_TECHNO, TOO_MANY_SAVE_TECHNO) */
+function PresetButton({ load, disabled, onClick }: { load: boolean; disabled: boolean; onClick: () => void }) {
     const label = load ? "Load preset" : "Save preset";
-    const hint = useHint(`${load ? "Load" : "Save"} the order of the technologies (to do)`);
+    let text = `${load ? "Load" : "Save"} the order of the technologies`;
+    if (disabled && !load) text = "Too many saved orders. Delete one to save again.";
+    const hint = useHint(text);
     return (
-        <button aria-label={label} disabled {...hint}>
+        <button
+            aria-label={label}
+            aria-disabled={disabled}
+            className={disabled ? "off" : undefined}
+            {...hint}
+            onClick={disabled ? undefined : onClick}
+        >
             <PresetIcon load={load} />
         </button>
+    );
+}
+
+/** A panel over the research screen, as the message box, with a cross to close it (Tec.hx mcTecNewModel, mcTecBuildPanel) */
+function PresetPanel({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+    return (
+        <div className="msg-box-layer">
+            <div className="msg-box preset-panel" role="dialog" aria-label={title}>
+                <h2>{title}</h2>
+                <button className="preset-close" aria-label="Close" onClick={onClose}>
+                    ×
+                </button>
+                {children}
+            </div>
+        </div>
+    );
+}
+
+/** Name the current order and save it (Tec.hx loadNewModelPanel, saveModel) */
+function SavePanel({ onSave, onClose }: { onSave: (name: string) => void; onClose: () => void }) {
+    const [name, setName] = useState("");
+    return (
+        <PresetPanel title="Save the order" onClose={onClose}>
+            <form
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    if (isProfileName(name)) onSave(name);
+                }}
+            >
+                <input
+                    aria-label="Name"
+                    autoFocus
+                    maxLength={MAX_PROFILE_NAME}
+                    value={name}
+                    onChange={(e) => {
+                        setName(e.target.value);
+                    }}
+                />
+                <button type="submit" disabled={!isProfileName(name)}>
+                    Save
+                </button>
+            </form>
+        </PresetPanel>
+    );
+}
+
+/** The saved orders of the race: a click loads one, its cross deletes it (Tec.hx loadBuildPanel) */
+function LoadPanel({
+    profiles,
+    onLoad,
+    onDelete,
+    onClose,
+}: {
+    profiles: readonly ResearchProfile[];
+    onLoad: (profile: ResearchProfile) => void;
+    onDelete: (profile: ResearchProfile) => void;
+    onClose: () => void;
+}) {
+    return (
+        <PresetPanel title="Load an order" onClose={onClose}>
+            <ul className="preset-list">
+                {profiles.map((profile) => (
+                    <li key={profile.name}>
+                        <button
+                            className="preset-name"
+                            onClick={() => {
+                                onLoad(profile);
+                            }}
+                        >
+                            {profile.name}
+                        </button>
+                        <button
+                            className="preset-delete"
+                            aria-label={`Delete ${profile.name}`}
+                            onClick={() => {
+                                onDelete(profile);
+                            }}
+                        >
+                            ×
+                        </button>
+                    </li>
+                ))}
+            </ul>
+        </PresetPanel>
+    );
+}
+
+/** The save and load buttons, and their panels; the profiles are kept in this browser, per race */
+function ResearchPresets({
+    race,
+    known,
+    queue,
+    onLoad,
+}: {
+    race: Race;
+    known: readonly Technology[];
+    queue: readonly Technology[];
+    onLoad: (queue: Technology[]) => void;
+}) {
+    const [profiles, setProfiles] = useState(() => loadProfiles(race));
+    const [panel, setPanel] = useState<"save" | "load" | null>(null);
+    const close = () => {
+        setPanel(null);
+    };
+    return (
+        <>
+            <div className="research-presets">
+                <PresetButton
+                    load={false}
+                    disabled={profiles.length >= MAX_PROFILES}
+                    onClick={() => {
+                        setPanel("save");
+                    }}
+                />
+                <PresetButton
+                    load
+                    disabled={profiles.length === 0}
+                    onClick={() => {
+                        setPanel("load");
+                    }}
+                />
+            </div>
+            {panel === "save" && (
+                <SavePanel
+                    onClose={close}
+                    onSave={(name) => {
+                        saveProfile(race, name, [...known, ...queue]);
+                        setProfiles(loadProfiles(race));
+                        close();
+                    }}
+                />
+            )}
+            {panel === "load" && (
+                <LoadPanel
+                    profiles={profiles}
+                    onClose={close}
+                    onLoad={(profile) => {
+                        close();
+                        onLoad(queueFromProfile(profile, queue));
+                    }}
+                    onDelete={(profile) => {
+                        deleteProfile(race, profile.name);
+                        const left = loadProfiles(race);
+                        setProfiles(left);
+                        if (left.length === 0) close();
+                    }}
+                />
+            )}
+        </>
     );
 }
 
@@ -291,12 +459,17 @@ export function ResearchScreen() {
                         </Slot>
                     );
                 })}
-                {/* TODO: save the queue as a preset, and load one (the server keeps them: remote.saveResearchModels) */}
-                <div className="research-presets">
-                    <PresetButton load={false} />
-                    <PresetButton load />
-                </div>
             </div>
+            {race && (
+                <ResearchPresets
+                    race={race}
+                    known={technologies}
+                    queue={queue}
+                    onLoad={(reordered) => {
+                        order(() => remote.setResearchOrder(reordered));
+                    }}
+                />
+            )}
         </div>
     );
 }

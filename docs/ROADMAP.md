@@ -25,7 +25,7 @@ To do, in this order:
     - [x] [Client options](#client-options-done): every client-only change from the original gets its own setting
     - [x] [Selection cursor on top](#selection-cursor-on-top-done): a setting to keep it over the buildings in front
     - [x] [Vision and island memory](#vision-and-island-memory-done): document the fog of war, remember what was seen
-    - [ ] [Research profiles](#research-profiles): named research orders per race, saved and loaded, kept in the
+    - [x] [Research profiles](#research-profiles-done): named research orders per race, saved and loaded, kept in the
           browser
     - [ ] [Dynamic descriptions](#dynamic-descriptions): exact amounts for the current context, base and modifiers,
           stacking and caps
@@ -222,8 +222,8 @@ Left for later: choosing a race (Race1), a game paused while waiting for players
   (`POST /:gid/technology {technology, enabled}`).
 - **Saved research orders** (`PUT /:gid/research/models`): up to 12, named 1 to 20 characters.
 - **Client**: the research screen (queue with drag and arrows, available and known technologies, the ESCORT switch)
-  and the current research in the status bar. Its save and load buttons do nothing yet: see
-  [Research profiles](#research-profiles).
+  and the current research in the status bar. Its save and load buttons came with the
+  [research profiles](#research-profiles-done).
 
 Left for later: the Race1 effects (Race1), the price if its meaning is ever found.
 
@@ -356,17 +356,19 @@ How vision works is written down in [VISION.md](VISION.md).
 - **Sources of sight**: islands only, decided after looking in the archive: `DataMapPlanet._view` is the only view
   value, and the Scout capacity acts only in fights. No view around fleets.
 
-### Research profiles
+### Research profiles (done)
 
-The research screen's save and load buttons (`PresetButton` in `client/src/components/ResearchScreen.tsx`) save the
-queue as a named profile, and load one in its place. A profile is the order of the technologies, so it is kept per
-race and only the profiles of the player's race are offered. Loading one queues its technologies not yet known, in
-its order, through `PUT /:gid/research`.
+The research screen's save and load buttons (`ResearchPresets` in `client/src/components/ResearchScreen.tsx`, as
+[`Tec.hx`](../archive/client/jeu/src/inter/mod/Tec.hx) `saveModel` and `loadBuildPanel`) save the known technologies
+and the queue as a named profile, and load one. A profile is the order of the technologies, so it is kept per race
+and only the profiles of the player's race are offered. Loading one puts its technologies still queued first, in
+its order, then the rest of the queue, through `PUT /:gid/research`.
 
 - **Storage**: in the browser's local storage for now (as `client/src/settings.ts` does), so a profile outlives the
   game. It moves to the account with [Website and accounts](#website-and-accounts).
 - **Limits** as the original's research models: up to 12 per race, named 1 to 20 characters. Saving under a name
-  that exists replaces that profile; a profile can be renamed and deleted.
+  that exists replaces that profile; the load panel deletes one. There is no rename, as in the original: saving
+  again under the new name and deleting the old one does it.
 - The per-game `PUT /:gid/research/models` is no longer used by the client; it is removed when the profiles move to
   the account.
 
@@ -463,7 +465,7 @@ flake or a `docker compose` file.
 - **`/play/:gid`**: the client takes the game from the URL and the player from the session, as in
   [PLATFORM.md](PLATFORM.md#the-game-client-after-authentication). `X-Player-Id` stays for dev games only.
 - **Settings and research profiles in the account**: the [settings](#client-screens-done) and the
-  [research profiles](#research-profiles) move from the browser to the account, synced between devices. The
+  [research profiles](#research-profiles-done) move from the browser to the account, synced between devices. The
   browser's are imported on the first login.
 
 ### 5. Administration

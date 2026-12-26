@@ -9,6 +9,7 @@ import { renderWithGame } from "./renderWithGame.tsx";
 
 afterEach(() => {
     vi.restoreAllMocks();
+    window.localStorage.clear();
 });
 
 type Resources = GameInfo["attributes"]["playerResources"];
@@ -127,10 +128,30 @@ describe("ResearchScreen", () => {
         expect(escort.querySelector(".research-disabled")).not.toBeNull();
     });
 
-    it("has save and load preset buttons, not working yet", () => {
+    it("saves the order under a name, then loads it in place of the queue", async () => {
+        const setOrder = vi.spyOn(remote, "setResearchOrder").mockResolvedValue();
         renderWithGame(<ResearchScreen />, { gameInfo: withResources(QUEUE) });
-        expect(screen.getByRole("button", { name: "Save preset" })).toBeDisabled();
-        expect(screen.getByRole("button", { name: "Load preset" })).toBeDisabled();
+        const load = screen.getByRole("button", { name: "Load preset" });
+        expect(load).toHaveAttribute("aria-disabled", "true");
+
+        await userEvent.click(screen.getByRole("button", { name: "Save preset" }));
+        await userEvent.type(screen.getByRole("textbox", { name: "Name" }), "Rush{Enter}");
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        expect(load).toHaveAttribute("aria-disabled", "false");
+
+        await userEvent.click(load);
+        await userEvent.click(screen.getByRole("button", { name: "Rush" }));
+        expect(setOrder).toHaveBeenCalledWith([Technology.SHIELDS, Technology.VRILLE]);
+    });
+
+    it("deletes a saved order", async () => {
+        renderWithGame(<ResearchScreen />, { gameInfo: withResources(QUEUE) });
+        await userEvent.click(screen.getByRole("button", { name: "Save preset" }));
+        await userEvent.type(screen.getByRole("textbox", { name: "Name" }), "Rush{Enter}");
+        await userEvent.click(screen.getByRole("button", { name: "Load preset" }));
+        await userEvent.click(screen.getByRole("button", { name: "Delete Rush" }));
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Load preset" })).toHaveAttribute("aria-disabled", "true");
     });
 
     it("reports a refused order", async () => {

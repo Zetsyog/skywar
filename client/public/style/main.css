@@ -1546,10 +1546,11 @@ body {
 }
 
 /* mcTecIco at (755, 410) to save and (755, 380) to load (Tec.initInter), at 10 % when unavailable */
+/* Tec.hx initInter: the icons at (Cs.mcw - 45, Cs.mch - 90 - 30 × id), the save icon under the load one */
 #research-screen .research-presets {
     position: absolute;
-    top: 348px;
-    left: 687px;
+    top: 380px;
+    left: 755px;
     display: flex;
     flex-direction: column-reverse;
 }
@@ -1562,8 +1563,10 @@ body {
     background: none;
 }
 
-#research-screen .research-presets button:disabled {
+/* An icon that cannot be used is at 10% (Tec.hx initInter), and keeps its hint */
+#research-screen .research-presets button.off {
     opacity: 0.1;
+    cursor: default;
 }
 
 #research-screen .research-presets svg {
@@ -1571,6 +1574,79 @@ body {
     stroke: var(--research-line);
     stroke-width: 1.8;
     stroke-linejoin: round;
+}
+
+/* The save and load panels of the research presets, as the message box with a close cross */
+.preset-panel {
+    padding: 25px 5px 6px;
+    color: #ffaa00;
+}
+
+.preset-panel .preset-close {
+    position: absolute;
+    top: 0;
+    right: 3px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: #7e5500;
+    font: inherit;
+    font-size: 14px;
+    line-height: 18px;
+}
+
+.preset-panel form {
+    display: flex;
+    gap: 5px;
+}
+
+.preset-panel input {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid #ffaa00;
+    background: #5a3d00;
+    color: #ffaa00;
+    font: inherit;
+}
+
+.preset-panel button {
+    border: 1px solid #ffaa00;
+    background: #7e5500;
+    color: #ffaa00;
+    font: inherit;
+}
+
+.preset-panel button:hover:enabled {
+    background: #ffaa00;
+    color: #7e5500;
+}
+
+.preset-panel button:disabled {
+    opacity: 0.5;
+}
+
+.preset-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.preset-list li {
+    display: flex;
+    gap: 5px;
+    margin-top: 5px;
+}
+
+.preset-list .preset-name {
+    flex: 1;
+    height: 20px;
+    text-align: left;
+}
+
+.preset-list .preset-delete {
+    width: 20px;
+    height: 20px;
+    padding: 0;
 }
 
 /* Settings: the heart next to the units opens them (screenshot 11) */
