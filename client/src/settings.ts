@@ -25,6 +25,12 @@ export interface Settings {
     chatName: boolean;
     /** Who reads each chat message, as a coloured bar per player (`PAR_CHAT_CANAL`) */
     chatChannel: boolean;
+
+    // Changes from the original: off by default, so the client behaves as the original unless asked
+    // (docs/CONVENTIONS.md, Client)
+
+    /** Draw the tile selection over the buildings, where the original lets those in front hide it */
+    selectionOnTop: boolean;
 }
 
 export type SettingKey = keyof Settings;
@@ -42,6 +48,7 @@ export const DEFAULT_SETTINGS: Settings = {
     chatTime: true,
     chatName: true,
     chatChannel: true,
+    selectionOnTop: false,
 };
 
 /** The settings panel, by section (archive/com/Lang.hx PARAM_SECTION and PARAMS) */
@@ -71,6 +78,10 @@ export const SETTING_SECTIONS: readonly { title: string; settings: readonly { ke
             { key: "chatName", label: "Show the name of the sender" },
             { key: "chatChannel", label: "Show who reads the messages" },
         ],
+    },
+    {
+        title: "Changes from the original",
+        settings: [{ key: "selectionOnTop", label: "Show the selected tile over the buildings" }],
     },
 ];
 

@@ -22,8 +22,8 @@ Done, for Race0 (Skatch):
 To do, in this order:
 
 - [ ] [Race0 polish](#race0-polish), in this order:
-    - [ ] [Bug: the building selection cursor](#bug-selection-cursor) is drawn under the buildings in front of it
     - [x] [Client options](#client-options-done): every client-only change from the original gets its own setting
+    - [x] [Selection cursor on top](#selection-cursor-on-top-done): a setting to keep it over the buildings in front
     - [ ] [Vision and island memory](#vision-and-island-memory): document the fog of war, remember what was seen
     - [ ] [Research profiles](#research-profiles): named research orders per race, saved and loaded, kept in the
           browser
@@ -323,11 +323,12 @@ nav button that blinks on unread messages. Avatars are left out.
 
 What playing Race0 showed was missing, in the order of the [Todo](#todo).
 
-### Bug: selection cursor
+### Selection cursor on top (done)
 
-On the island screen, the cursor of the selected or hovered building (`marked` in
-`client/src/components/IsleScreen.tsx`) is sometimes hidden by a building in front of it. It should always show:
-drawn on top of the buildings, or sorted by the front tile as the 2×2 buildings are.
+On the island screen, the selection of the hovered or selected tile (`marked` in
+`client/src/components/IsleScreen.tsx`) can be hidden by a building in front of it. The original does the same: its
+`DP_SELECTION` is under the buildings, and a hovered building glows instead. So this is not a bug but a change from
+the original: the "Show the selected tile over the buildings" setting draws it on top (off by default).
 
 ### Client options (done)
 

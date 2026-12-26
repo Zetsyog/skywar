@@ -298,6 +298,7 @@ function IslandRenderer({
     ruins,
     yard,
     selected,
+    selectionOnTop,
     onTileClick,
 }: {
     islandId: number;
@@ -307,6 +308,8 @@ function IslandRenderer({
     yard: DataConstruct[];
     /** The empty tile the build menu is open for */
     selected: Tilepos | null;
+    /** Draw the selection over the buildings instead of under them (a change from the original) */
+    selectionOnTop: boolean;
     onTileClick: (x: number, y: number) => void;
 }) {
     const [hovered, setHovered] = useState<Tilepos | null>(null);
@@ -363,6 +366,7 @@ function IslandRenderer({
     const marked = [selected, hoveredBuilding ? null : hovered].filter(
         (t, i, all): t is Tilepos => t !== null && all.findIndex((o) => o?.x === t.x && o.y === t.y) === i,
     );
+    const selection = marked.map((t) => <TileSelection key={`${t.x}x${t.y}`} x={t.x} y={t.y} />);
 
     return (
         <Application width={STAGE_WIDTH} height={STAGE_HEIGHT}>
@@ -387,9 +391,7 @@ function IslandRenderer({
             >
                 <IsleTerrain grid={grid} seed={islandId} />
                 {/* under the buildings, so that those in front of the tile cover it, as DP_SELECTION does */}
-                {marked.map((t) => (
-                    <TileSelection key={`${t.x}x${t.y}`} x={t.x} y={t.y} />
-                ))}
+                {!selectionOnTop && selection}
                 {buildings.map((b) => {
                     const p = tileToPixelCoord(b.x, b.y);
                     return (
@@ -406,6 +408,7 @@ function IslandRenderer({
                         />
                     );
                 })}
+                {selectionOnTop && selection}
                 {DEBUG && <DebugLayer grid={grid} />}
             </pixiContainer>
         </Application>
@@ -504,7 +507,7 @@ function IslandLinks({ islandId }: { islandId: number }) {
 type Selection = { kind: "tile"; x: number; y: number } | { kind: "building"; x: number; y: number };
 
 export function IsleScreen({ islandId }: { islandId: number }) {
-    const { gameInfo, refreshGame, notify, revision, pollIntervalMs } = useGame();
+    const { gameInfo, refreshGame, notify, revision, pollIntervalMs, settings } = useGame();
     const [islandInfo, setIslandInfo] = useState<IslandInfo | null>(null);
     const [selection, setSelection] = useState<Selection | null>(null);
 
@@ -546,6 +549,7 @@ export function IsleScreen({ islandId }: { islandId: number }) {
                 ruins={islandInfo.attributes.ruins}
                 yard={yard.filter((c) => !c.started)}
                 selected={selection?.kind === "tile" ? selection : null}
+                selectionOnTop={settings.selectionOnTop}
                 onTileClick={(x, y) => {
                     const building = buildingOnTile(islandInfo, x, y);
                     setSelection(
