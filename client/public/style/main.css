@@ -2039,6 +2039,21 @@ body {
     color: #cc0000;
 }
 
+/* What a building brings where it is: a source not there yet is greyed (docs/ROADMAP.md, Dynamic descriptions) */
+#hint .hint-effects {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+#hint .hint-effects .inactive {
+    color: #8a7d62;
+}
+
+#hint .hint-stacking {
+    font-style: italic;
+}
+
 /* The cycle slider on the rail of the bottom bar */
 #cycle-slider {
     position: absolute;

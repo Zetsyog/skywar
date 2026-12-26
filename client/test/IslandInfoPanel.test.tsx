@@ -159,6 +159,19 @@ describe("IslandInfoPanel", () => {
         expect(weaver).toHaveAttribute("aria-description", "Needs a School");
     });
 
+    it("says in a building's hint what it brings on this island, and where it comes from", async () => {
+        const windmill = { type: BuildingType.WINDMILL, size: 1, x: 3, y: 3, id: 9, life: 1, maxLife: 1, progress: 1 };
+        const fields = islandInfo({
+            placedBuildings: [windmill],
+            availableConstructions: [order(BuildingType.FIELD, 15)],
+        });
+        renderPanel({ islandInfo: fields, showBuildingSelector: true });
+        await userEvent.hover(screen.getByRole("img", { name: BuildingType.FIELD }));
+        const effects = screen.getByRole("tooltip").querySelector(".hint-effects")!;
+        expect(effects).toHaveTextContent("+4 food (base +2, Windmill +2, Ethereal fertilizer +2, Tractor +4)");
+        expect(effects.querySelectorAll(".inactive")).toHaveLength(2);
+    });
+
     it("hides the tabs in the build menu, as the original's build skin has none (Board.setSkin)", () => {
         renderPanel({ showBuildingSelector: true });
         expect(screen.queryByRole("img", { name: "Ships" })).not.toBeInTheDocument();

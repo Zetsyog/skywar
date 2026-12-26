@@ -1,4 +1,4 @@
-import { type ConstructionOrder, type Technology } from "@skywar/common";
+import { type ConstructionOrder, type EffectContext, type Technology } from "@skywar/common";
 import { asset } from "../assets.ts";
 import { useHint } from "../hint.ts";
 import { lackText } from "../lacks.ts";
@@ -14,20 +14,26 @@ export function ConstructionOrderBtn({
     order,
     technologies = [],
     greyed = false,
+    context,
     onSelect,
 }: {
     order: ConstructionOrder;
     /** The player's technologies, for the stats of a ship */
     technologies?: readonly Technology[];
     greyed?: boolean;
+    /** Where a building would stand, for what it brings there */
+    context?: EffectContext;
     onSelect: (order: ConstructionOrder) => void;
 }) {
     const { type } = order;
     const reasons = order.lacks.map(lackText);
     const available = reasons.length === 0;
-    const hint = useHint(<ConstructionHint type={type} technologies={technologies} lacks={reasons} />, {
-        force: true,
-    });
+    const hint = useHint(
+        <ConstructionHint type={type} technologies={technologies} lacks={reasons} context={context} />,
+        {
+            force: true,
+        },
+    );
     return (
         <div
             className={greyed ? "construction-order greyed" : "construction-order"}

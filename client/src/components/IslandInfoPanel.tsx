@@ -6,6 +6,7 @@ import {
     MAX_SHIP_ORDER,
     type BuildingType,
     type ConstructionOrder,
+    type EffectContext,
     type DataConstruct,
     type IslandInfo,
     type Lack,
@@ -13,6 +14,7 @@ import {
     type Tile,
 } from "@skywar/common";
 import { asset } from "../assets.ts";
+import { effectContext } from "../effects.ts";
 import { useGame } from "../gameContext.ts";
 import { ISLAND_HELP, TAB_HELP, YARD_CANCEL_HELP, type TitledHelp } from "../help.ts";
 import { useHint } from "../hint.ts";
@@ -48,12 +50,15 @@ function isRequirementLack(lack: Lack, settings: Settings): boolean {
 function OrderList<T extends ShipType | BuildingType>({
     className,
     orders,
+    context,
     isType,
     excluded,
     onSelect,
 }: {
     className: string;
     orders: ConstructionOrder[];
+    /** Where the buildings would stand, for what they bring there */
+    context?: EffectContext;
     isType: (type: string) => type is T;
     excluded?: (type: T) => boolean;
     onSelect: (type: T) => void;
@@ -70,6 +75,7 @@ function OrderList<T extends ShipType | BuildingType>({
                         key={type}
                         order={order}
                         greyed={order.lacks.some((lack) => lack.kind === "building")}
+                        context={context}
                         technologies={gameInfo.attributes.playerResources.technologies}
                         onSelect={() => {
                             onSelect(type);
@@ -122,6 +128,7 @@ function YardTotalTime({ yard }: { yard: DataConstruct[] }) {
 function YardItem({
     entry,
     head,
+    context,
     onCancel,
     onDragStart,
     onDrop,
@@ -129,6 +136,8 @@ function YardItem({
     entry: YardEntry;
     /** The first item of the yard: the only one that progresses */
     head: boolean;
+    /** The island and player, for what a building brings */
+    context: EffectContext;
     onCancel: (group: boolean) => void;
     onDragStart: () => void;
     onDrop: () => void;
@@ -145,7 +154,11 @@ function YardItem({
     const progress = head ? constructionProgress(gameInfo, construct, now) : construct.progress;
 
     const iconHint = useHint(
-        <ConstructionHint type={construct.type} technologies={gameInfo.attributes.playerResources.technologies} />,
+        <ConstructionHint
+            type={construct.type}
+            technologies={gameInfo.attributes.playerResources.technologies}
+            context={context}
+        />,
         { force: true },
     );
     const cancelHint = useHint(
@@ -207,10 +220,12 @@ function YardItem({
 /** The yard: drag an item onto another to move it there */
 function YardList({
     yard,
+    context,
     onCancel,
     onSwap,
 }: {
     yard: DataConstruct[];
+    context: EffectContext;
     /** Cancel the item with this id, or with `group` its stack */
     onCancel: (id: number, group: boolean) => void;
     /** Move the item `id` to the place of the item `destId` */
@@ -225,6 +240,7 @@ function YardList({
                     key={entry.construct.id}
                     entry={entry}
                     head={index === 0}
+                    context={context}
                     onCancel={(group) => {
                         onCancel(entry.construct.id, group);
                     }}
@@ -330,8 +346,10 @@ export function IslandInfoPanel({
     /** Move the item `id` to the place of the item `destId` */
     onSwap: (id: number, destId: number) => void;
 }) {
+    const { gameInfo } = useGame();
     const [currentPanel, setCurrentPanel] = useState<Panel>("queue");
     const [shipCount, setShipCount] = useState(1);
+    const context = effectContext(gameInfo, islandInfo);
 
     const available = islandInfo.attributes.availableConstructions;
 
@@ -341,6 +359,7 @@ export function IslandInfoPanel({
             <OrderList
                 className="buildingyard"
                 orders={available}
+                context={context}
                 isType={isBuildingType}
                 excluded={(type) => selectedTile !== undefined && geyserLacks(type, selectedTile).length > 0}
                 onSelect={onBuildingSelected}
@@ -373,7 +392,7 @@ export function IslandInfoPanel({
             </>
         );
     } else if (currentPanel === "queue") {
-        panel = <YardList yard={islandInfo.attributes.yard} onCancel={onCancel} onSwap={onSwap} />;
+        panel = <YardList yard={islandInfo.attributes.yard} context={context} onCancel={onCancel} onSwap={onSwap} />;
     } else {
         panel = <WarPanel events={islandInfo.attributes.events} />;
     }

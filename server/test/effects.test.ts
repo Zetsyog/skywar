@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { BuildingType, ShipType, Technology, getBuildingDef, getShipDef } from "@skywar/common";
+import { BuildingType, ShipType, Technology, WINDMILL_FIELD_FOOD, getBuildingDef, getShipDef } from "@skywar/common";
 import {
     FIRE_STATION_REPAIR,
     RESTORE_REPAIR,
-    WINDMILL_FIELD_FOOD,
     addShipToIsland,
     cycleTicks,
     islandIncome,

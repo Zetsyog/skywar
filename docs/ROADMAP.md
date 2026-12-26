@@ -27,7 +27,7 @@ To do, in this order:
     - [x] [Vision and island memory](#vision-and-island-memory-done): document the fog of war, remember what was seen
     - [x] [Research profiles](#research-profiles-done): named research orders per race, saved and loaded, kept in the
           browser
-    - [ ] [Dynamic descriptions](#dynamic-descriptions): exact amounts for the current context, base and modifiers,
+    - [x] [Dynamic descriptions](#dynamic-descriptions-done): exact amounts for the current context, base and modifiers,
           stacking and caps
     - [x] [Unavailable constructions](#unavailable-constructions-done): list them in the build menus, with why
     - [x] [Real-time progress bars](#real-time-progress-bars-done): progress moves every second, not every tick
@@ -372,20 +372,22 @@ its order, then the rest of the queue, through `PUT /:gid/research`.
 - The per-game `PUT /:gid/research/models` is no longer used by the client; it is removed when the profiles move to
   the account.
 
-### Dynamic descriptions
+### Dynamic descriptions (done)
 
-The hints and descriptions of buildings and ships (`ConstructionHint.tsx`, `common/src/lang.ts`) give the exact
-amount they bring **in the current context**: the player's technologies and race, the island's modifiers and
-buildings. This covers income, food, view, attack, armour, build time, research rate and unit limit. The amounts come
-from the rules the server uses (`common/src/rules/`, `islandModifiers`, `effectiveShipStats`), never from a copy in
-the client.
+The hint of a building in the build menu and in the yard gives the exact amounts it brings **on that island**,
+after its description: food, attack, defence, view, income, research speed and unit limit. They come from
+`buildingEffects` in `common/src/rules/modifiers.ts`, which the server also adds up for the island's food, attack,
+defence, view and income (`islandStat`), so the hint cannot disagree with the game. Ships already showed their
+stats with the player's technologies (`effectiveShipStats`).
 
-- **Format**: the total first, then its breakdown: "**+6 food** (base 2, Windmill +2, FERTILIZER +2)". The total is
-  what the player wants to know; the breakdown says why. A source that is not there yet (a technology not known, a
-  building not built) is shown greyed, so the hint also says what would raise the amount.
-- **Stacking and caps**: every building that applies a modifier says whether it stacks (per building, or once per
-  island or per player) and what caps it (`MAX_UNITS`, School and University once per player, only the largest view
-  counts, ...). These facts are declared next to the effect in the rules, so the text cannot drift from them.
+- **Format**: the total first, then its breakdown: "**+6 food** (base +2, Windmill +2, Ethereal fertilizer +2,
+  Tractor +4)". A source that is not there yet (a technology not known, a building not built) is greyed, and not
+  in the total, so the hint also says what would raise the amount.
+- **Stacking**: declared with each effect: per building, one per island, once per player (School, University: the
+  hint says when the player has one already) or only the largest (view). The Windmill's food per Field shows on the
+  Windmill and on each Field, and is counted once.
+
+Left for later: armour and build time, and the cap of the unit limit (`MAX_UNITS` is not sent to the client).
 
 ### Unavailable constructions (done)
 

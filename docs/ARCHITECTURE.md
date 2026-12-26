@@ -34,8 +34,9 @@ Imported by both sides as `@skywar/common`.
   `tileAt`, `buildingFootprint`, `getMinMaxGrid`).
 - `rules/`: the stats of every building and ship, as data tables (`BUILDINGS`, `SHIPS`, `getBuildingDef`,
   `getShipDef`, `buildingSize`), and the fleet rules both sides need: ship stats with technologies
-  (`effectiveShipStats`), fleet range and speed (`fleetRange`, `fleetSpeed`) and travel time (`travelDuration`). The
-  server applies them; the client reads them to show costs, sizes, range and travel times.
+  (`effectiveShipStats`), fleet range and speed (`fleetRange`, `fleetSpeed`) and travel time (`travelDuration`), and
+  what each building brings to its island, with where it comes from (`buildingEffects`, `islandStat`). The server
+  applies them; the client reads them to show costs, sizes, range, travel times and building effects.
 - `requests.ts`: zod schemas for request bodies. The server validates with them; the client uses the inferred types.
 - `lang.ts`: island names (`ISLAND_NAMES`).
 
@@ -79,21 +80,21 @@ checks that a restored game keeps evolving exactly like the original. To keep it
 The rules (`server/src/rules/`) are functions that take the game and change it. They hold no state of their own.
 Each system has its own module; new systems go in new modules and get called from `tick()`.
 
-| Module          | Rules                                                                                                 |
-| --------------- | ----------------------------------------------------------------------------------------------------- |
-| `placement.ts`  | Where a building may stand: land, geysers, overlap, uniqueness.                                       |
-| `production.ts` | The yard: orders, start, progress, pause, cancel, reorder, lacks for the build menus.                 |
-| `economy.ts`    | Cycles, island modifiers (Windmill included), income, population growth and starvation.               |
-| `effects.ts`    | Hooks per building type: extra income (Quarry, Pump), per-cycle effects (Workshop, Archimortar, ...). |
-| `units.ts`      | Unit stats, and the unit limit: units owned, travelling and being built, against the limit.           |
-| `buildings.ts`  | Demolition and ruins.                                                                                 |
-| `travel.ts`     | Fleets in flight: send, range and speed, call back, change orders, arrival.                           |
-| `fleet.ts`      | Orders to stationed units: land colonists (and auto-colonise), scrap.                                 |
-| `combat/`       | Fights (`resolver.ts`), target tables, razing, sieges, unit statuses, the Archimortar, fight logs.    |
-| `lifecycle.ts`  | Join, settle, give up, player death, end of game and ranking.                                         |
-| `research.ts`   | Research rate, queue, once-only technology effects, switches and saved orders.                        |
-| `chat.ts`       | Chat messages: the channel bitmask of the readers; who reads what is decided in `views.ts`.           |
-| `vision.ts`     | What each player sees, and their memory of the islands they saw ([VISION.md](VISION.md)).             |
+| Module          | Rules                                                                                               |
+| --------------- | --------------------------------------------------------------------------------------------------- |
+| `placement.ts`  | Where a building may stand: land, geysers, overlap, uniqueness.                                     |
+| `production.ts` | The yard: orders, start, progress, pause, cancel, reorder, lacks for the build menus.               |
+| `economy.ts`    | Cycles, island modifiers and income (summed from `buildingEffects`), population growth, starvation. |
+| `effects.ts`    | Hooks per building type: per-cycle effects (Workshop, Archimortar, Fire station, ...).              |
+| `units.ts`      | Unit stats, and the unit limit: units owned, travelling and being built, against the limit.         |
+| `buildings.ts`  | Demolition and ruins.                                                                               |
+| `travel.ts`     | Fleets in flight: send, range and speed, call back, change orders, arrival.                         |
+| `fleet.ts`      | Orders to stationed units: land colonists (and auto-colonise), scrap.                               |
+| `combat/`       | Fights (`resolver.ts`), target tables, razing, sieges, unit statuses, the Archimortar, fight logs.  |
+| `lifecycle.ts`  | Join, settle, give up, player death, end of game and ranking.                                       |
+| `research.ts`   | Research rate, queue, once-only technology effects, switches and saved orders.                      |
+| `chat.ts`       | Chat messages: the channel bitmask of the readers; who reads what is decided in `views.ts`.         |
+| `vision.ts`     | What each player sees, and their memory of the islands they saw ([VISION.md](VISION.md)).           |
 
 ### Fleets and travels
 

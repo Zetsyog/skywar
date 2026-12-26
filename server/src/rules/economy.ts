@@ -1,25 +1,20 @@
 import {
     BASE_VIEW,
-    BuildingType,
-    getBuildingDef,
     IslandNewsKind,
+    islandStat,
     Technology,
+    type EffectContext,
     type Income,
     type IslandModifier,
 } from "@skywar/common";
 import { ownerOf } from "../game.ts";
-import { hasBuilding } from "../island.ts";
 import { getLogger } from "../logger.ts";
 import type { Game, GameConfig, Island, Player } from "../state.ts";
-import { extraIncome } from "./effects.ts";
 
 const logger = getLogger("economy");
 
 /** Used as "never" for durations expressed in ticks */
 export const NEVER = 1_000_000_000;
-
-/** Food added by a Windmill for each Field on its island (archive/com/Race0.hx WindMill.BONUS) */
-export const WINDMILL_FIELD_FOOD = 2;
 
 /**
  * @returns the length of a cycle in ticks (the original TICK = 10 × TIME_FACTOR), at least 1
@@ -35,30 +30,24 @@ export function isCycleTick(game: Game): boolean {
     return game.currentTime % cycleTicks(game.config) === 0;
 }
 
+/** What the island's buildings bring depends on (`buildingEffects`); nothing there counts once per player */
+function effectContext(island: Island, technologies: readonly Technology[]): EffectContext {
+    return { island: island.placedBuildings, player: island.placedBuildings, technologies };
+}
+
 /**
- * Food, attack, defense and view granted by the island's finished buildings.
- * A Windmill adds food per Field: derived here, where the original updated it
- * in WindMill.built / destroyed and Field.built / destroyed.
+ * Food, attack, defense and view granted by the island's finished buildings (`buildingEffects` in
+ * @skywar/common: a Windmill adds food per Field, FERTILIZER and TRACTOR per Field), plus BREEDING once per island
  */
 export function islandModifiers(island: Island, technologies: readonly Technology[] = []): IslandModifier {
-    const total: IslandModifier = { food: 0, attack: 0, defense: 0, view: 0 };
-    for (const building of island.placedBuildings) {
-        if (building.progress < 1) continue;
-        const mod = getBuildingDef(building.type)?.islandModifier;
-        if (!mod) continue;
-        total.food += mod.food;
-        total.attack += mod.attack;
-        total.defense += mod.defense;
-        // archive/com/BuildingLogic.hx built: the largest view wins
-        total.view = Math.max(total.view, mod.view);
-    }
-    const fields = island.placedBuildings.filter((b) => b.type === BuildingType.FIELD && b.progress >= 1).length;
-    if (hasBuilding(island, BuildingType.WINDMILL)) total.food += fields * WINDMILL_FIELD_FOOD;
-    // archive/com/Race0.hx Field.built
-    if (technologies.includes(Technology.FERTILIZER)) total.food += fields * FERTILIZER_FIELD_FOOD;
-    if (technologies.includes(Technology.TRACTOR)) total.food += fields * TRACTOR_FIELD_FOOD;
-    if (technologies.includes(Technology.BREEDING)) total.food += BREEDING_FOOD;
-    return total;
+    const ctx = effectContext(island, technologies);
+    const food = islandStat("food", ctx) + (technologies.includes(Technology.BREEDING) ? BREEDING_FOOD : 0);
+    return {
+        food,
+        attack: islandStat("attack", ctx),
+        defense: islandStat("defense", ctx),
+        view: islandStat("view", ctx),
+    };
 }
 
 /**
@@ -74,9 +63,6 @@ export function islandViewRange(island: Island): number {
  */
 export const ISLAND_BASE_ATTACK = 1;
 export const ISLAND_BASE_DEFENSE = 1;
-/** Food per Field with FERTILIZER and TRACTOR (archive/com/GamePlay.hx TEC_FERTILIZER_BONUS, TEC_TRACTOR_BONUS) */
-export const FERTILIZER_FIELD_FOOD = 2;
-export const TRACTOR_FIELD_FOOD = 4;
 /** Food per island with BREEDING (archive/com/GamePlay.hx BREEDING_BONUS; where it applies is inferred) */
 export const BREEDING_FOOD = 3;
 /** archive/com/GamePlay.hx doMilitaryService */
@@ -102,20 +88,12 @@ export function islandCombatStats(owner: Player | undefined, island: Island): { 
 }
 
 /**
- * Resources produced by the island every cycle for its owner: the table income
- * of its finished buildings plus their effects (effects.ts)
+ * Resources produced by the island every cycle for its owner: the income of its finished buildings, technologies
+ * included (`buildingEffects`: Quarry with GEOLOGY, Pump with ETHERODUC)
  */
 export function islandIncome(owner: Player, island: Island): Income {
-    const income = extraIncome(owner, island);
-    for (const building of island.placedBuildings) {
-        if (building.progress < 1) continue;
-        const def = getBuildingDef(building.type);
-        if (def) {
-            income.material += def.tickResources.material;
-            income.ether += def.tickResources.ether;
-        }
-    }
-    return income;
+    const ctx = effectContext(island, owner.technologies);
+    return { material: islandStat("material", ctx), ether: islandStat("ether", ctx) };
 }
 
 /**
