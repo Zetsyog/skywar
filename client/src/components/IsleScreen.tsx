@@ -26,6 +26,7 @@ import { edgePoint, islandLinks, LINK_NEAR_DISTANCE } from "../links.ts";
 import { ApiError, remote } from "../remote.ts";
 import { BuildingPanel } from "./BuildingPanel.tsx";
 import { IslandInfoPanel } from "./IslandInfoPanel.tsx";
+import { IslandMemory } from "./IslandMemory.tsx";
 import { IsleTerrain } from "./IsleTerrain.tsx";
 import { TILE_H, TILE_W, compareBuildingDepth, pixelToTileCoord, tileToPixelCoord } from "./iso.ts";
 
@@ -558,6 +559,7 @@ export function IsleScreen({ islandId }: { islandId: number }) {
                 }}
             />
             <IslandLinks islandId={islandId} />
+            <IslandMemory seenAt={islandInfo.attributes.seenAt} />
             {/*
                 closes the building details or the build menu on a click outside them, as the original mcBackBut
                 (Inter.attachBackBut, from pan/Building.hx and pan/ConstructBuilding.hx)

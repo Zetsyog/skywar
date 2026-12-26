@@ -554,6 +554,11 @@ export interface IslandInfo extends ResourceObject {
         grid: Tile[][];
         placedBuildings: PlacedBuilding[];
         ruins: Ruin[];
+        /**
+         * The tick the buildings and ruins were seen, when the island is out of the viewer's sight and they are
+         * what the viewer remembers; null when they are current, or never seen (docs/VISION.md)
+         */
+        seenAt: number | null;
 
         events: IslandNews[];
         availableConstructions: ConstructionOrder[];

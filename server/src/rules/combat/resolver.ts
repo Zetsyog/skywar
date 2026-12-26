@@ -25,6 +25,7 @@ import { addRuin } from "../buildings.ts";
 import { islandCombatStats } from "../economy.ts";
 import { colonize } from "../fleet.ts";
 import { unitDef } from "../units.ts";
+import { rememberIsland } from "../vision.ts";
 import { buildingArmor, createFighter, type Fighter } from "./fighter.ts";
 import {
     buildingActor,
@@ -669,6 +670,11 @@ export function resolveFight(
                 colonize(game, attacker, island, [colonist.unit]);
                 colonized = true;
             }
+        }
+
+        // both players see the island as the fight left it, even once they are gone (inferred)
+        for (const player of [attacker, victimId === null ? undefined : getPlayer(game, victimId)]) {
+            if (player && island.ownerId !== player.id) rememberIsland(game, player, island);
         }
 
         finishLog(fight.log);

@@ -93,6 +93,7 @@ Each system has its own module; new systems go in new modules and get called fro
 | `lifecycle.ts`  | Join, settle, give up, player death, end of game and ranking.                                         |
 | `research.ts`   | Research rate, queue, once-only technology effects, switches and saved orders.                        |
 | `chat.ts`       | Chat messages: the channel bitmask of the readers; who reads what is decided in `views.ts`.           |
+| `vision.ts`     | What each player sees, and their memory of the islands they saw ([VISION.md](VISION.md)).             |
 
 ### Fleets and travels
 
@@ -135,7 +136,8 @@ and unit statuses act (`updateUnitStatuses`). Then, for every island with a livi
    a `STARVATION` island news item (`updatePopulation`).
 
 Then every living player researches (`updateResearch`), players left with no island and no unit die, the game ends
-when at most one player is alive (`updatePlayerStatuses`), and `currentTime` is incremented.
+when at most one player is alive (`updatePlayerStatuses`), every player remembers the islands they see
+(`updateMemories`), and `currentTime` is incremented.
 
 A time unit lasts `TIME_FACTOR` ticks: build and growth times from the tables are multiplied by it. A cycle is
 `TIME_UNITS_PER_CYCLE` (10) time units, so `max(1, round(10 × TIME_FACTOR))` ticks (`cycleTicks`). With the dev

@@ -24,7 +24,7 @@ To do, in this order:
 - [ ] [Race0 polish](#race0-polish), in this order:
     - [x] [Client options](#client-options-done): every client-only change from the original gets its own setting
     - [x] [Selection cursor on top](#selection-cursor-on-top-done): a setting to keep it over the buildings in front
-    - [ ] [Vision and island memory](#vision-and-island-memory): document the fog of war, remember what was seen
+    - [x] [Vision and island memory](#vision-and-island-memory-done): document the fog of war, remember what was seen
     - [ ] [Research profiles](#research-profiles): named research orders per race, saved and loaded, kept in the
           browser
     - [ ] [Dynamic descriptions](#dynamic-descriptions): exact amounts for the current context, base and modifiers,
@@ -230,8 +230,8 @@ Left for later: the Race1 effects (Race1), the price if its meaning is ever foun
 ## Fog of war (done)
 
 The original server is not in the archive, so most of this is **inferred** from `DataMapPlanet._view`,
-`BuildingLogic.built` / `destroyed` and the original client's mock data. Everything is decided in
-`server/src/views.ts`.
+`BuildingLogic.built` / `destroyed` and the original client's mock data ([VISION.md](VISION.md) has the whole of
+it, island memory included). What a client receives is decided in `server/src/views.ts`.
 
 - **View range**: `islandViewRange` is the **largest** view of the island's finished buildings, and at least
   `BASE_VIEW` = 100 (`BuildingLogic.destroyed` resets it to 100). No building of the archive has a view; the
@@ -344,21 +344,17 @@ is a fix. These settings are grouped in a "Changes from the original" section of
 - The changes that cannot have a setting (the fight replay's fixed delays, avatars, the "Bonus" flags) are listed
   in [ORIGINAL_CLIENT.md](ORIGINAL_CLIENT.md#changes-from-the-original), with why.
 
-### Vision and island memory
+### Vision and island memory (done)
 
-Today only a player's islands (100 around each, 300 with a Watch tower) and their docked units give sight
-(`seesIsland` in `server/src/views.ts`), and nothing is remembered: out of sight, an island shows empty, even with
-players on it.
+How vision works is written down in [VISION.md](VISION.md).
 
-- **Document** how vision works in a `docs/VISION.md`: what gives sight, what is public, what is hidden, what is
-  remembered and when it is refreshed. Link it from [Fog of war](#fog-of-war-done).
-- **Memory (inferred)**: per player and per island, the last view they had: buildings (with their life), ruins, owner
-  and the tick it was taken. It is refreshed while the island is in sight, and by every fight of the player there
-  (attack or defence, from the `AttackSummary`). Out of sight, the island shows its last view, marked with its age. A
-  fleet coming back sees the buildings as they were at the last attack.
-- **More sources of sight (decision needed)**: candidates are a view range around fleets, stationed or in flight
-  (per ship, for example the Scout), and the attacked island for the length of the fight. Look in the archive
-  (`DataMapPlanet._view`, `Api.hx`, the ship tables) for a view value before inventing one.
+- **Memory (inferred)**: per player and per island they do not own, the last view they had (`Player.memory`): its
+  buildings, with their life, and its ruins, with the tick it was taken (`server/src/rules/vision.ts`). It is
+  refreshed at the end of every tick while the island is in sight, and after every fight there for the attacker,
+  and for the defender if they lost the island. Out of sight, the island view gives the memory and its tick
+  (`seenAt`), and the island screen says how long ago it was seen. The owner is public, so it is not remembered.
+- **Sources of sight**: islands only, decided after looking in the archive: `DataMapPlanet._view` is the only view
+  value, and the Scout capacity acts only in fights. No view around fleets.
 
 ### Research profiles
 

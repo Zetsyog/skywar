@@ -106,6 +106,16 @@ export interface Player {
     research: Research[];
     /** Research orders saved for later games (`TecModel`) */
     researchModels: ResearchModel[];
+    /** The last view the player had of each island they do not own, by island id (`rules/vision.ts`) */
+    memory: Record<number, IslandMemory>;
+}
+
+/** What a player saw of an island, and when: shown while it is out of their sight */
+export interface IslandMemory {
+    /** The tick it was seen */
+    tick: number;
+    placedBuildings: PlacedBuilding[];
+    ruins: Ruin[];
 }
 
 /** A technology in the research queue (`DataResearch`) */

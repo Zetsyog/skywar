@@ -51,6 +51,7 @@ export function islandInfo(attributes: Partial<IslandInfo["attributes"]> = {}, i
             availableConstructions: [],
             yard: [],
             growth: null,
+            seenAt: null,
             fleets: [],
             ...attributes,
         },

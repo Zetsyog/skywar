@@ -16,6 +16,7 @@ import {
     cycleTicks,
     enqueueBuildingOrder,
     productionDuration,
+    resolveFight,
     startTravel,
     tick,
 } from "../src/rules/index.ts";
@@ -135,6 +136,7 @@ describe("island view", () => {
             events: [],
             yard: [],
             growth: null,
+            seenAt: null,
         });
     });
 
@@ -355,5 +357,66 @@ describe("fog of war", () => {
         expect(seen!.units.map((u) => u.id)).toEqual([77]);
         // Its owner still sees the real orders
         expect(gameView(game, rival).attributes.travels[0]?.options).toEqual(options);
+    });
+});
+
+describe("island memory", () => {
+    /** The rival's island 1 is 200 away from player 0's island 0: in sight only with a Watch tower */
+    function setupMemory() {
+        const { game, owner, rival, island } = setup();
+        const far = game.islands[1]!;
+        attachIslandToPlayer(game, rival.id, far.id);
+        Object.assign(island, { x: 0, y: 0 });
+        Object.assign(far, { x: 200, y: 0, population: 4 });
+        far.grid = far.grid.map((col) => col.map(() => Tile.DIRT));
+        placeFinished(far, BuildingType.FARM, 12, 12);
+        for (const other of game.islands.slice(2)) Object.assign(other, { x: 5000, y: 5000 });
+        placeFinished(island, BuildingType.WATCH_TOWER, 5, 5);
+        return { game, owner, rival, island, far };
+    }
+
+    it("shows an island out of sight as it was last seen, with when", () => {
+        const { game, owner, island, far } = setupMemory();
+        tick(game);
+        expect(owner.memory[far.id]?.tick).toBe(0);
+        expect(islandView(game, far, owner).attributes.seenAt).toBeNull();
+
+        // Out of sight: a new building is not seen, the old view is kept
+        island.placedBuildings = island.placedBuildings.filter((b) => b.type !== BuildingType.WATCH_TOWER);
+        placeFinished(far, BuildingType.WEAVER, 20, 20);
+        tick(game);
+        const view = islandView(game, far, owner).attributes;
+        expect(view.seenAt).toBe(0);
+        expect(view.placedBuildings.map((b) => b.type)).toEqual([BuildingType.FARM]);
+        expect(view.fleets).toEqual([]);
+        expect(view.population).toBe(0);
+    });
+
+    it("refreshes the memory while the island is in sight", () => {
+        const { game, owner, far } = setupMemory();
+        tick(game);
+        placeFinished(far, BuildingType.WEAVER, 20, 20);
+        tick(game);
+        expect(owner.memory[far.id]?.tick).toBe(1);
+        expect(owner.memory[far.id]?.placedBuildings).toHaveLength(2);
+    });
+
+    it("never remembers the player's own islands, nor what was never seen", () => {
+        const { game, owner, island, far } = setupMemory();
+        island.placedBuildings = island.placedBuildings.filter((b) => b.type !== BuildingType.WATCH_TOWER);
+        tick(game);
+        expect(owner.memory).toEqual({});
+        expect(islandView(game, far, owner).attributes).toMatchObject({ placedBuildings: [], seenAt: null });
+    });
+
+    it("lets both players remember the island as a fight left it", () => {
+        const { game, owner, rival, island, far } = setupMemory();
+        island.placedBuildings = island.placedBuildings.filter((b) => b.type !== BuildingType.WATCH_TOWER);
+        game.currentTime = 7;
+        const orders = { priorities: [], autoColonize: false, attributes: [] };
+        resolveFight(game, owner.id, far, [{ id: 90, type: ShipType.APICOPTER, life: 1, status: [] }], orders);
+        expect(owner.memory[far.id]).toMatchObject({ tick: 7, placedBuildings: [{ type: BuildingType.FARM }] });
+        // The defender still owns it, so it needs no memory
+        expect(rival.memory[far.id]).toBeUndefined();
     });
 });

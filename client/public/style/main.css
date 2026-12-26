@@ -1752,6 +1752,25 @@ body {
     cursor: pointer;
 }
 
+/* The age of what is shown of an island out of sight: the player's memory of it (docs/VISION.md), boxed as the hint */
+.island-memory {
+    position: absolute;
+    z-index: 15;
+    top: 10px;
+    left: 278px;
+    transform: translateX(-50%);
+    margin: 0;
+    padding: 2px 5px 1px;
+    background: #bcac81;
+    border: 1px solid #6e6250;
+    box-shadow: 3px 3px 4px #00000040;
+    color: #494136;
+    font-family: var(--font-ui);
+    font-size: 10px;
+    line-height: 14.15px;
+    pointer-events: none;
+}
+
 /* Quick links to the islands nearby, on the island screen */
 .island-links {
     position: absolute;

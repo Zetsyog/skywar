@@ -32,6 +32,7 @@ import {
     islandCombatStats,
     islandIncome,
     islandModifiers,
+    inSight,
     islandViewRange,
     maxUnits,
     NEVER,
@@ -42,9 +43,12 @@ import {
     researchDuration,
     researchRate,
     researchTicksPerTime,
+    seesIsland,
+    sightOf,
     targetPercents,
     travelTicksPerUnit,
     unitStats,
+    type Sight,
 } from "./rules/index.ts";
 import type { FightRecord, Fleet, Game, Island, Player, Travel, Unit } from "./state.ts";
 
@@ -96,18 +100,6 @@ function travelView(owner: Player, travel: Travel, viewer: Player): TravelInfo {
     };
 }
 
-/** What a player sees of the map: a circle per island of theirs */
-export type Sight = readonly { x: number; y: number; range: number }[];
-
-function sightOf(game: Game, viewer: Player | undefined): Sight {
-    if (!viewer) return [];
-    return ownedIslands(game, viewer.id).map((i) => ({ x: i.x, y: i.y, range: islandViewRange(i) }));
-}
-
-function inSight(sight: Sight, x: number, y: number): boolean {
-    return sight.some((c) => Math.hypot(c.x - x, c.y - y) <= c.range);
-}
-
 /**
  * @returns where the travel is at the current tick, on the way from its start to its destination
  */
@@ -127,15 +119,6 @@ function seesTravel(game: Game, travel: Travel, viewer: Player, sight: Sight): b
     if (travel.ownerId === viewer.id) return true;
     const at = travelPosition(game, travel);
     return at !== undefined && inSight(sight, at.x, at.y);
-}
-
-/**
- * @returns whether the player sees what is on another player's island: it lies in sight of
- * one of their islands, or they have units there
- */
-function seesIsland(island: Island, viewer: Player | undefined, sight: Sight): boolean {
-    if (!viewer) return false;
-    return fleetOf(island, viewer.id) !== undefined || inSight(sight, island.x, island.y);
 }
 
 /**
@@ -200,6 +183,7 @@ export function fullIslandView(game: Game, island: Island): IslandInfo {
             availableConstructions: owner ? constructionOrders(game, owner, island) : [],
             placedBuildings: island.placedBuildings.map((b) => ({ ...b })),
             ruins: island.ruins.map((r) => ({ ...r })),
+            seenAt: null,
             fleets: island.fleets.map((fleet) => fleetView(game, fleet)),
             owner: owner ? playerInfo(owner) : null,
             events: island.news.map((n) => ({ ...n })),
@@ -231,7 +215,8 @@ function concerns(news: IslandNews, playerId: number): boolean {
 
 /**
  * Another player's island: position, shape and owner, and the news that names the viewer.
- * When the viewer can see it, its buildings, ruins and every fleet; otherwise only the viewer's units there.
+ * When the viewer can see it, its buildings, ruins and every fleet. Otherwise only the viewer's units there, and
+ * the buildings and ruins as the viewer last saw them, with the tick they were seen (`seenAt`).
  * Population, food, stats and the yard stay hidden.
  */
 export function publicIslandView(
@@ -245,6 +230,8 @@ export function publicIslandView(
     let fleets: FleetInfo[] = [];
     if (seen) fleets = island.fleets.map((fleet) => fleetView(game, fleet));
     else if (own) fleets = [fleetView(game, own)];
+    const memory = seen ? undefined : viewer?.memory[island.id];
+    const shown = seen ? island : memory;
     return {
         type: "islands",
         id: island.id.toString(),
@@ -259,8 +246,9 @@ export function publicIslandView(
             view: 0,
             grid: island.grid,
             availableConstructions: [],
-            placedBuildings: seen ? island.placedBuildings.map((b) => ({ ...b })) : [],
-            ruins: seen ? island.ruins.map((r) => ({ ...r })) : [],
+            placedBuildings: shown?.placedBuildings.map((b) => ({ ...b })) ?? [],
+            ruins: shown?.ruins.map((r) => ({ ...r })) ?? [],
+            seenAt: memory?.tick ?? null,
             fleets,
             owner: ownerInfo(game, island),
             events: viewer ? island.news.filter((n) => concerns(n, viewer.id)).map((n) => ({ ...n })) : [],
