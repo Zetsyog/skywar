@@ -21,6 +21,14 @@ Done, for Race0 (Skatch):
 
 To do, in this order:
 
+- [ ] [Race0 polish](#race0-polish), in this order:
+    - [ ] [Bug: the building selection cursor](#bug-selection-cursor) is drawn under the buildings in front of it
+    - [ ] [Client options](#client-options): every client-only change from the original gets its own setting
+    - [ ] [Vision and island memory](#vision-and-island-memory): document the fog of war, remember what was seen
+    - [ ] [Dynamic descriptions](#dynamic-descriptions): exact amounts for the current context, base and modifiers,
+          stacking and caps
+    - [ ] [Unavailable constructions](#unavailable-constructions): list them in the build menus, with why
+    - [ ] [Real-time progress bars](#real-time-progress-bars): progress moves every second, not every tick
 - [ ] [Website and accounts](#website-and-accounts): persistence (PostgreSQL, game snapshots), accounts and
       authentication (password, then OAuth), the `web/` workspace, `/play/:gid` with the session
 - [ ] [Bots, game modes, rankings and medals](#bots-game-modes-rankings-and-medals): mode catalogue and
@@ -56,6 +64,9 @@ resolver. They are marked **(inferred)** below and need a decision when implemen
 Race0 comes first, and every feature is finished for it before the second race is added. What is done gives a
 playable Race0 game with a start and an end, technologies and a fog of war. Client work ships together with the
 server feature it belongs to.
+
+Race0 polish comes before the website: it is what playing Race0 showed was missing. Every client-only change of
+behaviour from the original has a setting, so it can be switched back (see [Client options](#client-options)).
 
 The website and accounts come next: games last hours, so they must survive a restart, and game modes, matchmaking,
 statistics and rankings all need accounts. Bots, game modes, rankings and medals follow, on top of the website.
@@ -294,6 +305,72 @@ The channel is a bitmask of players, so a message goes to everyone or to chosen 
 message (`GET` and `POST /game/:gid/chat`). The diplomacy screen has a frame per player whose speech bubble adds or
 removes them (ctrl-click: only them, or everyone), the log with time, readers and sender as the settings say, and a
 nav button that blinks on unread messages. Avatars are left out.
+
+## Race0 polish
+
+What playing Race0 showed was missing, in the order of the [Todo](#todo).
+
+### Bug: selection cursor
+
+On the island screen, the cursor of the selected or hovered building (`marked` in
+`client/src/components/IsleScreen.tsx`) is sometimes hidden by a building in front of it. It should always show:
+drawn on top of the buildings, or sorted by the front tile as the 2×2 buildings are.
+
+### Client options
+
+Any client behaviour that differs from the original client gets its own entry in `Settings`
+(`client/src/settings.ts`), so it can be switched back. The default keeps the original's behaviour unless the change
+is a fix. These settings are grouped in a "Changes from the original" section of the settings panel.
+
+- Audit the changes made so far (the fight replay's fixed delays instead of random ones, ships always stacked, the
+  technology mask left out, ...): add a setting where one can be added, or a line in
+  [ORIGINAL_CLIENT.md](ORIGINAL_CLIENT.md) saying why there is none.
+- Add the rule to [CONVENTIONS.md](CONVENTIONS.md).
+
+### Vision and island memory
+
+Today only a player's islands (100 around each, 300 with a Watch tower) and their docked units give sight
+(`seesIsland` in `server/src/views.ts`), and nothing is remembered: out of sight, an island shows empty, even with
+players on it.
+
+- **Document** how vision works in a `docs/VISION.md`: what gives sight, what is public, what is hidden, what is
+  remembered and when it is refreshed. Link it from [Fog of war](#fog-of-war-done).
+- **Memory (inferred)**: per player and per island, the last view they had: buildings (with their life), ruins, owner
+  and the tick it was taken. It is refreshed while the island is in sight, and by every fight of the player there
+  (attack or defence, from the `AttackSummary`). Out of sight, the island shows its last view, marked with its age. A
+  fleet coming back sees the buildings as they were at the last attack.
+- **More sources of sight (decision needed)**: candidates are a view range around fleets, stationed or in flight
+  (per ship, for example the Scout), and the attacked island for the length of the fight. Look in the archive
+  (`DataMapPlanet._view`, `Api.hx`, the ship tables) for a view value before inventing one.
+
+### Dynamic descriptions
+
+The hints and descriptions of buildings and ships (`ConstructionHint.tsx`, `common/src/lang.ts`) give the exact
+amount they bring **in the current context**: the player's technologies and race, the island's modifiers and
+buildings. This covers income, food, view, attack, armour, build time, research rate and unit limit. The amounts come
+from the rules the server uses (`common/src/rules/`, `islandModifiers`, `effectiveShipStats`), never from a copy in
+the client.
+
+- **Format**: the total first, then its breakdown: "**+6 food** (base 2, Windmill +2, FERTILIZER +2)". The total is
+  what the player wants to know; the breakdown says why. A source that is not there yet (a technology not known, a
+  building not built) is shown greyed, so the hint also says what would raise the amount.
+- **Stacking and caps**: every building that applies a modifier says whether it stacks (per building, or once per
+  island or per player) and what caps it (`MAX_UNITS`, School and University once per player, only the largest view
+  counts, ...). These facts are declared next to the effect in the rules, so the text cannot drift from them.
+
+### Unavailable constructions
+
+The build menus (`client/src/components/IslandInfoPanel.tsx`) hide the buildings and ships whose building or
+technology is missing (`isRequirementLack`), as the original did. They also list them, greyed, with what is missing
+in their hint (`lackText` in `client/src/lacks.ts` already words it). A change from the original: behind a setting
+(see [Client options](#client-options)).
+
+### Real-time progress bars
+
+The yard's capsule, the research progress and the travels move every second, interpolated from the start of the
+current tick (`client/src/time.ts`), instead of jumping once per tick. If the original jumped too
+([`pan/Yard.hx`](../archive/client/jeu/src/inter/pan/Yard.hx)), it is a change from the original and gets a
+setting.
 
 ## Website and accounts
 
