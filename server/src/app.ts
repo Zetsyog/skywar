@@ -2,7 +2,9 @@ import cors from "cors";
 import express, { type ErrorRequestHandler, type Express } from "express";
 import { StatusCodes } from "http-status-codes";
 import { GameRuleError } from "@skywar/engine";
-import type { GameManager } from "./gameManager.ts";
+import { GameEvents } from "./events.ts";
+import type { GameHost } from "./gameHost.ts";
+import { createGameRouter } from "./gameRouter.ts";
 import { getLogger } from "./logger.ts";
 import { HttpError, sendError } from "./network.ts";
 
@@ -11,9 +13,11 @@ const logger = getLogger("http");
 export interface AppOptions {
     /** Allowed CORS origin. Undefined disables CORS headers (same-origin only). */
     clientOrigin?: string | undefined;
+    /** The event streams the routes open; the caller closes them on shutdown. A new set by default. */
+    events?: GameEvents;
 }
 
-export function createApp(manager: GameManager, options: AppOptions = {}): Express {
+export function createApp(host: GameHost, options: AppOptions = {}): Express {
     const app = express();
     app.disable("x-powered-by");
     app.use(express.json());
@@ -25,7 +29,7 @@ export function createApp(manager: GameManager, options: AppOptions = {}): Expre
         res.json({ status: "ok" });
     });
 
-    app.use("/game", manager.router);
+    app.use("/game", createGameRouter(host, options.events ?? new GameEvents()));
 
     app.use((req, res) => {
         sendError(res, StatusCodes.NOT_FOUND, "Not found", "No route matches", req.url);

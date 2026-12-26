@@ -4,8 +4,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BuildingType, GameStatus, Race, ShipType, Technology, Tile } from "@skywar/common";
 import { getIsland, setStatus } from "@skywar/engine";
 import { createApp, type AppOptions } from "../src/app.ts";
-import { GameManager } from "../src/gameManager.ts";
-import { createTestConfig, placeFinished } from "./helpers.ts";
+import { InProcessGameHost } from "../src/gameHost.ts";
+import { createTestConfig, placeFinished, startGame } from "./helpers.ts";
 
 interface Doc {
     data: {
@@ -22,12 +22,12 @@ interface Doc {
 
 /** Start a dev-seeded game behind a real HTTP server on a random port */
 async function startServer(options: AppOptions = {}) {
-    const manager = new GameManager(createTestConfig(), 1);
-    setStatus(manager.startGame("api-test", { devSeed: true }), GameStatus.PLAY);
-    const server: Server = createApp(manager, options).listen(0);
+    const host = new InProcessGameHost(createTestConfig(), { poolSize: 1 });
+    setStatus(startGame(host, "api-test", { devSeed: true }), GameStatus.PLAY);
+    const server: Server = createApp(host, options).listen(0);
     await new Promise((resolve) => server.once("listening", resolve));
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-    return { manager, server, base };
+    return { host, server, base };
 }
 
 let server: Server;
@@ -190,7 +190,7 @@ describe("HTTP API: yard and demolish", () => {
     /** A fresh game whose island 0 has a townhall, a workshop and a farm, and people */
     async function yardServer() {
         const started = await startServer();
-        const island = getIsland(started.manager.getGame(0)!, 0)!;
+        const island = getIsland(started.host.getGame(0)!, 0)!;
         placeFinished(island, BuildingType.TOWNHALL, 30, 30);
         placeFinished(island, BuildingType.WORKSHOP, 26, 26);
         placeFinished(island, BuildingType.FIELD, 24, 24);
@@ -275,7 +275,7 @@ describe("HTTP API: fleets", () => {
     /** A fresh dev game whose island 1 is free and 100 away from the home island */
     async function fleetServer() {
         const started = await startServer();
-        const game = started.manager.getGame(0)!;
+        const game = started.host.getGame(0)!;
         const [home, free] = game.islands;
         free!.x = home!.x + 100;
         free!.y = home!.y;
@@ -370,7 +370,7 @@ describe("HTTP API: fleets", () => {
 describe("HTTP API: fights", () => {
     it("serves the history of a fight to its players only", async () => {
         const started = await startServer();
-        const game = started.manager.getGame(0)!;
+        const game = started.host.getGame(0)!;
         game.fights.push({
             id: 3,
             tick: 0,
@@ -396,10 +396,10 @@ describe("HTTP API: fights", () => {
 
 describe("HTTP API: joining a game", () => {
     async function startLobby() {
-        const manager = new GameManager({ ...createTestConfig(), PLAYERS_MAX: 2 }, 1);
-        const game = manager.startGame("lobby");
+        const host = new InProcessGameHost({ ...createTestConfig(), PLAYERS_MAX: 2 }, { poolSize: 1 });
+        const game = startGame(host, "lobby");
         for (const island of game.islands) island.grid = island.grid.map((col) => col.map(() => Tile.DIRT));
-        const lobby: Server = createApp(manager).listen(0);
+        const lobby: Server = createApp(host).listen(0);
         await new Promise((resolve) => lobby.once("listening", resolve));
         return { game, lobby, at: `http://127.0.0.1:${(lobby.address() as AddressInfo).port}` };
     }
@@ -453,7 +453,7 @@ describe("HTTP API: research", () => {
 
     it("sets, swaps and saves the research orders, and switches ESCORT", async () => {
         const started = await startServer();
-        const player = started.manager.getGame(0)!.players[0]!;
+        const player = started.host.getGame(0)!.players[0]!;
         const at = started.base + "/game/0";
 
         expect(await send(at, "PUT", "/research", { list: [Technology.SHIELDS, Technology.VRILLE] })).toBe(200);

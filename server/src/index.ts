@@ -1,7 +1,8 @@
 import { createConfig, setLogSink } from "@skywar/engine";
 import { createApp } from "./app.ts";
 import { serverConfig } from "./config.ts";
-import { GameManager } from "./gameManager.ts";
+import { GameEvents } from "./events.ts";
+import { InProcessGameHost } from "./gameHost.ts";
 import { getLogger } from "./logger.ts";
 
 // The engine's modules log through winston, as the server's own
@@ -16,11 +17,12 @@ const gameConfig = createConfig({
     ...(serverConfig.devSeed && { START_MATERIAL: 9999, START_ETHER: 9999 }),
 });
 
-const manager = new GameManager(gameConfig, 10);
+const host = new InProcessGameHost(gameConfig, { poolSize: 10 });
 // A dev game starts at once; any other waits for its players to join and settle
-manager.startGame(serverConfig.seed, { devSeed: serverConfig.devSeed });
+host.create(serverConfig.seed, { devSeed: serverConfig.devSeed });
 
-const app = createApp(manager, { clientOrigin: serverConfig.clientOrigin });
+const events = new GameEvents();
+const app = createApp(host, { clientOrigin: serverConfig.clientOrigin, events });
 const server = app.listen(serverConfig.port, () => {
     logger.info(
         "server listening on port %d (tick %ds, time factor %d)",
@@ -30,11 +32,12 @@ const server = app.listen(serverConfig.port, () => {
     );
 });
 
-manager.start();
+host.start();
 
 function shutdown(signal: string) {
     logger.info("received %s, shutting down", signal);
-    manager.stop();
+    host.stop();
+    events.close();
     server.close(() => process.exit(0));
 }
 process.on("SIGINT", () => {

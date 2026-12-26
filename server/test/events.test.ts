@@ -4,23 +4,27 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { GameStatus, ShipType } from "@skywar/common";
 import { setStatus } from "@skywar/engine";
 import { createApp } from "../src/app.ts";
-import { GameManager } from "../src/gameManager.ts";
-import { createTestConfig } from "./helpers.ts";
+import { GameEvents } from "../src/events.ts";
+import { InProcessGameHost } from "../src/gameHost.ts";
+import { createTestConfig, startGame } from "./helpers.ts";
 
-let manager: GameManager;
+let host: InProcessGameHost;
+let events: GameEvents;
 let server: Server;
 let base: string;
 
 beforeEach(async () => {
-    manager = new GameManager(createTestConfig(), 1);
-    setStatus(manager.startGame("events-test", { devSeed: true }), GameStatus.PLAY);
-    server = createApp(manager).listen(0);
+    host = new InProcessGameHost(createTestConfig(), { poolSize: 1 });
+    setStatus(startGame(host, "events-test", { devSeed: true }), GameStatus.PLAY);
+    events = new GameEvents();
+    server = createApp(host, { events }).listen(0);
     await new Promise((resolve) => server.once("listening", resolve));
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port.toString()}`;
 });
 
 afterEach(() => {
-    manager.stop();
+    host.stop();
+    events.close();
     server.close();
 });
 
@@ -55,7 +59,7 @@ describe("game events", () => {
         const { res, next } = await openStream(controller);
         expect(res.headers.get("content-type")).toContain("text/event-stream");
         expect(await next()).toEqual({ tick: 0, status: GameStatus.PLAY });
-        manager.update();
+        host.update();
         expect(await next()).toEqual({ tick: 1, status: GameStatus.PLAY });
         controller.abort();
     });
@@ -75,7 +79,7 @@ describe("game events", () => {
         expect((await send("PUT", "/game/0/research", { list: [] })).status).toBe(200);
         // The refused order sent nothing: the next message is the accepted one
         expect(await next()).toEqual({ tick: 0, status: GameStatus.PLAY });
-        manager.update();
+        host.update();
         expect(await next()).toEqual({ tick: 1, status: GameStatus.PLAY });
         controller.abort();
     });
@@ -84,8 +88,8 @@ describe("game events", () => {
         const controller = new AbortController();
         const { next } = await openStream(controller);
         await next();
-        expect(manager.events.count(0)).toBe(1);
+        expect(events.count(0)).toBe(1);
         controller.abort();
-        await expect.poll(() => manager.events.count(0)).toBe(0);
+        await expect.poll(() => events.count(0)).toBe(0);
     });
 });

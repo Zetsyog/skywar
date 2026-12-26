@@ -1,5 +1,6 @@
 import { type BuildingType, buildingSize } from "@skywar/common";
-import { createConfig, type GameConfig, type Island } from "@skywar/engine";
+import { createConfig, type Game, type GameConfig, type Island } from "@skywar/engine";
+import type { CreateGameOptions, InProcessGameHost } from "../src/gameHost.ts";
 
 export function createTestConfig(): GameConfig {
     return createConfig({ TIME_FACTOR: 0.01 });
@@ -17,4 +18,9 @@ export function placeFinished(island: Island, type: BuildingType, x: number, y: 
         maxLife: 1,
         progress: 1,
     });
+}
+
+/** Create a game on the host, and give it back to look into and change */
+export function startGame(host: InProcessGameHost, seed: string, options?: CreateGameOptions): Game {
+    return host.getGame(host.create(seed, options))!;
 }
