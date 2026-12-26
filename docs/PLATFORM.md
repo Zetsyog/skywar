@@ -223,23 +223,82 @@ them to `Player` in `state.ts` first, as stored counters like `power` and `frags
 
 The look reuses the original site's images in [`archive/web/www/gfx`](../archive/web/www/gfx) (home, medals, flags).
 
+## Scaling
+
+One process is enough for a long time, if the costs below are kept down. Each game is independent, so the way out,
+when it is needed, is to shard by game rather than split into services. The seams for that are built first, the
+distribution only when one process is not enough.
+
+### Where the load is
+
+Measured on 2026-12-26 with dev games (5 players, 17 islands, early game) on one core:
+
+| One game                              | Cost            |
+| ------------------------------------- | --------------- |
+| A tick                                | ~0.1 ms         |
+| A player's view (`gameView` + `JSON`) | ~0.44 ms, 70 KB |
+| The whole state (a snapshot)          | 78 KB           |
+
+1. **Views, not rules.** Every tick and every accepted order pings every stream of the game, and each client then
+   fetches its whole view again (`GET /:gid`, the island, the chat when open). All games tick at the same moment, so
+   every client asks in the same second. With 5,000 players online that is ~5 s of blocked event loop and ~350 MB of
+   uncompressed JSON per minute, against ~0.1 s for ticking 1,000 games. One order makes all 5 players fetch.
+2. **State that grows**: `island.news` and `chat` are never trimmed, and the news goes out in every view. Late games
+   cost more than the figures above.
+3. **Snapshots**: writing the whole state of every game every N ticks rewrites mostly unchanged data.
+4. **One event loop** for ticks, views, HTTP and SSE. And state kept in the process blocks a second instance: game
+   ids (`nextGameId++`), the SSE streams, the matchmaking queues.
+
+### Cheap fixes
+
+With them, one process should hold a few thousand players at once, enough for most instances.
+
+- **Staggered ticks**: each game ticks from its own origin, so the fetches spread over the tick.
+- **View cache** per game, player and revision, with `ETag` / `304`, and gzip on the API.
+- **Push the view** (or what changed in it) on the event stream, instead of a ping followed by a fetch.
+- **Bounded state**: the news capped per island; chat and fight history in append-only tables, out of the game
+  state.
+- **Snapshots** only of the games that changed, at staggered times. Or the seed plus an order log, with a snapshot
+  now and then: the engine is deterministic (`withRng`), and the log also gives replays.
+
+### Seams
+
+- **The engine as a package** (`@skywar/engine`): state, rules and views, pure and deterministic, no Express, no
+  database. It is what `game/` above becomes.
+- **Orders as data**: every request that changes a game becomes a typed `Order` (the zod schemas in `common`),
+  applied by one `applyOrder(game, player, order)`. Players, bots, a worker's messages and the order log all go
+  through it.
+- **`GameHost`** between the HTTP routes and the platform on one side and the games on the other: `create`,
+  `applyOrder`, `view`, `subscribe`, `snapshot`, `restore`. `GameManager` today mixes the router, the loop and the
+  store; it splits into the routes and an `InProcessGameHost`.
+- **Process-local state behind interfaces**: the update publisher (in memory, then Postgres `LISTEN / NOTIFY` or
+  Redis), the queue store, and game ids from a Postgres sequence.
+
+### When one process is not enough
+
+1. **Worker threads**: one host per thread, games sharded by id; the main thread keeps HTTP and SSE.
+2. **Several processes**: each owns a set of games; the reverse proxy routes `/api/game/:gid` to its owner, the
+   publisher and the queues move to a shared store, and a game moves between nodes through its snapshot.
+
 ## Out of scope for now
 
 - Clans, clan Duel, avatars ([`Skin.hx`](../archive/com/Skin.hx)).
 - The original's paid "bank": credits are only earned.
 - Guest play.
-- Several server instances: queues and running games would need a shared store (Redis) and a way to move games.
+- Several server instances, until one process is not enough (see [Scaling](#when-one-process-is-not-enough)).
 
 ## Implementation order
 
 Each step ships on its own:
 
-1. Postgres, migrations, and the game snapshots (games survive a restart).
+1. The engine package, `Order` and `GameHost`, and the cheap fixes of [Scaling](#scaling); then Postgres,
+   migrations, and the game snapshots (games survive a restart).
 2. Accounts with OAuth, and the `web/` workspace with login.
 3. The game browser, `/play/:gid` in the client, and the game API resolving the player from the session.
 4. Administration.
 5. Self-hosting: configuration, Docker, Nix, the hosting guide. **First public release.**
-6. Password accounts with SMTP, news, account deletion and export, spectating and replays.
+6. Password accounts with SMTP, news, account deletion and export, spectating and replays; sharding when one
+   process is not enough.
 7. The mode catalogue, matchmaking, and the redirect to the game.
 8. Results: statistics, medals, credits, rankings, and their pages.
 

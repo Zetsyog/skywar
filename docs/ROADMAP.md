@@ -32,15 +32,17 @@ To do, in this order:
     - [ ] [Unavailable constructions](#unavailable-constructions): list them in the build menus, with why
     - [ ] [Real-time progress bars](#real-time-progress-bars): progress moves every second, not every tick
 - [ ] [Website and accounts](#website-and-accounts), first public release: "play with accounts"
-    - [ ] [Persistence](#1-persistence): PostgreSQL, migrations, game snapshots
-    - [ ] [Accounts](#2-accounts): OAuth login (Discord, GitHub, Google, OpenID Connect), the `web/` workspace,
+    - [ ] [Ready to scale](#1-ready-to-scale): the engine package, orders as data, `GameHost`, staggered ticks,
+          view cache, pushed views, bounded state
+    - [ ] [Persistence](#2-persistence): PostgreSQL, migrations, game snapshots of the games that changed
+    - [ ] [Accounts](#3-accounts): OAuth login (Discord, GitHub, Google, OpenID Connect), the `web/` workspace,
           i18n-ready
-    - [ ] [Playing](#3-playing): game browser, `/play/:gid` with the session, settings and research profiles in the
+    - [ ] [Playing](#4-playing): game browser, `/play/:gid` with the session, settings and research profiles in the
           account
-    - [ ] [Administration](#4-administration): admin role, accounts, games, chat reports
-    - [ ] [Self-hosting](#5-self-hosting): configuration, Docker, Nix, hosting guide
+    - [ ] [Administration](#5-administration): admin role, accounts, games, chat reports
+    - [ ] [Self-hosting](#6-self-hosting): configuration, Docker, Nix, hosting guide
 - [ ] [Website after the first release](#website-after-the-first-release): password accounts with email, news,
-      account deletion and export, spectating and replays
+      account deletion and export, spectating and replays, sharding when needed
 - [ ] [Bots, game modes, rankings and medals](#bots-game-modes-rankings-and-medals): mode catalogue and
       matchmaking, AI players, statistics, medals, credits and rankings
 - [ ] [Race1 (Dangren)](#race1-dangren)
@@ -401,20 +403,43 @@ setting.
 
 The website around the game, as the original had. The design is in [PLATFORM.md](PLATFORM.md); these are steps 1
 to 5 of its [implementation order](PLATFORM.md#implementation-order). The first public release is **"play with
-accounts"**: steps 1 to 5 below. Matchmaking, rewards and the extras come after it.
+accounts"**: steps 1 to 6 below. Matchmaking, rewards and the extras come after it.
 
 OpenSkyWar is open source and meant to be hosted by anyone, so every step keeps an instance easy to run: everything
 is configured by environment variables, and anything that needs an outside service (an OAuth provider, later SMTP)
 is optional and switched on by its configuration.
 
-### 1. Persistence
+### 1. Ready to scale
 
-PostgreSQL, the SQL migrations (run on start and by an npm script), and the game snapshots: every running game is
-written every N ticks and on shutdown, and restored on start, so games survive a restart. The `games` and
+The seams and cheap fixes of [PLATFORM.md](PLATFORM.md#scaling), before persistence, since snapshots go through
+them. Each ships on its own, in this order:
+
+- **Engine package** `@skywar/engine`: the state, rules and views of `server/src/` move there, with no Express and
+  no database; an ESLint rule keeps it so.
+- **Orders as data**: every request that changes a game becomes a typed `Order` (the zod schemas of `common`),
+  applied by one `applyOrder(game, player, order)`.
+- **`GameHost`**: `GameManager` splits into the HTTP routes and an `InProcessGameHost` (`create`, `applyOrder`,
+  `view`, `subscribe`, `snapshot`, `restore`); the routes and the platform only see the interface. Game ids come
+  from the host, ready to come from a Postgres sequence.
+- **Staggered ticks**: each game ticks from its own origin instead of all at once.
+- **Views**: cached per game, player and revision, with `ETag` / `304`; gzip on the API.
+- **Pushed views**: the event stream carries the player's view (or what changed in it) instead of a ping that makes
+  every client fetch.
+- **Bounded state**: the news capped per island; chat and fight history kept apart from the game state, so they go
+  to append-only tables with persistence.
+- **Load test**: a script that runs N games with M fake players fetching as the client does, and reports the event
+  loop delay and the bytes sent, to check the fixes and to know when one process is not enough.
+
+### 2. Persistence
+
+PostgreSQL, the SQL migrations (run on start and by an npm script), and the game snapshots: every running game that
+changed is written every N ticks, at staggered times, and on shutdown, and restored on start, so games survive a
+restart. **Decision needed**: snapshots alone, or the seed and an order log with a snapshot now and then (which
+also gives [replays](#website-after-the-first-release)). The `games` and
 `game_players` tables, as in [PLATFORM.md](PLATFORM.md#persistence). Postgres for dev and tests comes from the Nix
 flake or a `docker compose` file.
 
-### 2. Accounts
+### 3. Accounts
 
 - **OAuth only** at first: Discord, GitHub, Google and any OpenID Connect provider (Keycloak, Authentik, ...), with
   PKCE. A provider shows on the login page only when the instance configures it. The first login creates the account
@@ -429,7 +454,7 @@ flake or a `docker compose` file.
 - **i18n-ready**: English only, but every string of the website and of the game client goes through a translation
   layer (the client's `common/src/lang.ts` included), so another language is only a new file.
 
-### 3. Playing
+### 4. Playing
 
 - **Game browser**, until matchmaking and afterwards for custom games: the open games with their players and
   settings, a button to join, and a form to create one (players, map size, speed: a `GameConfig`). The creator can
@@ -441,7 +466,7 @@ flake or a `docker compose` file.
   [research profiles](#research-profiles) move from the browser to the account, synced between devices. The
   browser's are imported on the first login.
 
-### 4. Administration
+### 5. Administration
 
 - **Admin role**: an `ADMIN_ACCOUNTS` environment variable lists the admins (by provider and subject, or by email),
   and an npm script grants or removes the role on an existing account. Both work with Docker, Nix and a managed
@@ -454,7 +479,7 @@ flake or a `docker compose` file.
       its context; admins review it, dismiss it or act on the account.
 - Every admin action is logged (who, what, when) in an `admin_log` table.
 
-### 5. Self-hosting
+### 6. Self-hosting
 
 - **Configuration**: every setting is an environment variable (database, public URL, OAuth providers, admins,
   snapshot interval), checked on start with a clear message, and listed with its default in an `.env.example`.
@@ -477,6 +502,10 @@ In this order, each on its own:
 - **Spectating and replays**: watch a running game, or replay a finished one from its results page. **Decision
   needed**: what a spectator sees with the fog of war (everything, or one player's view after the end), and what a
   replay is built from (the snapshots, or a log of every order and the seed).
+- **Sharding, when the load test says one process is not enough**
+  ([PLATFORM.md](PLATFORM.md#when-one-process-is-not-enough)): first a `GameHost` per worker thread, games sharded by
+  id; then several processes, `/api/game/:gid` routed to the owner of the game, the update publisher and the queues in
+  a shared store (Postgres `LISTEN / NOTIFY` or Redis), game ids from a Postgres sequence.
 
 Matchmaking, game modes, results and rewards follow in the next section.
 
@@ -515,7 +544,7 @@ medals, credits, rankings, and their pages), plus AI players.
 - **Clans and avatars** (`archive/client/avatar`, [`Skin.hx`](../archive/com/Skin.hx)), and the clan Duel that
   waits for clans.
 - **Managed platforms**: a deployment template each for Fly.io (`fly.toml`), Railway and Render (`render.yaml`),
-  with their managed Postgres, on top of the Docker image of [Self-hosting](#5-self-hosting). They can be cheap ways
+  with their managed Postgres, on top of the Docker image of [Self-hosting](#6-self-hosting). They can be cheap ways
   to host an instance.
 - Not planned: the help pages of the original site.
 
