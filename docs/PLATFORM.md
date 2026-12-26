@@ -6,7 +6,11 @@ describes what exists today.
 
 Decisions taken:
 
-- **Accounts** with email + password **and** OAuth (Discord, GitHub). Both log in to the same account.
+- **Accounts** with OAuth first (Discord, GitHub, Google, any OpenID Connect provider), then email + password once
+  the instance has SMTP. Both log in to the same account. Every player has an account: no guest play.
+- **Self-hostable**: anyone can run an instance. Everything is configured by environment variables, outside
+  services are optional, and Docker and Nix are both supported.
+- **English, i18n-ready**: every string goes through a translation layer.
 - **Rewards**: the medals of the original ([`Medail.hx`](../archive/web/src/Medail.hx)) **and** a credit currency.
   Credits are earned by playing and are never sold.
 - **A separate `web/` workspace** for the website. `client/` stays the game only.
@@ -19,6 +23,10 @@ landing ──► signup / login ──► home ──► game modes ──► q
             (password, OAuth)  (profile, credits,      (pick one) (waiting)      (game client)  (stats, medals,
                                 medals, rankings)                                                credits, rank)
 ```
+
+Until matchmaking exists, and afterwards for custom games, the home page leads to a **game browser** instead: the
+open games, join one, or create one with its `GameConfig` (players, map size, speed). The creator can start it early
+or cancel it while it waits.
 
 Everything before `/play/:gid` and after the end of the game is the website. Only the game itself is the client.
 
@@ -108,12 +116,22 @@ Everything is served from one origin, so the session cookie reaches the API and 
 | `identities` | account, provider (`password`, `discord`, `github`), subject, password hash for password |
 | `sessions`   | opaque id, account, created at, expires at                                               |
 
-- A password is hashed with argon2id. An OAuth login is the authorization-code flow with PKCE (library: `arctic`).
-  An account can link more identities from its settings page. The first OAuth login creates an account and asks
-  for a display name.
+- An OAuth login is the authorization-code flow with PKCE (library: `arctic`), for Discord, GitHub, Google and a
+  generic OpenID Connect provider. A provider is offered only when the instance configures it. An account can link
+  more identities from its settings page. The first OAuth login creates an account and asks for a display name.
+- Passwords come after the first release, with SMTP: hashed with argon2id, with email verification and reset.
+  Without SMTP an instance stays OAuth only, so no account depends on a password it cannot reset.
 - The session id is a random token in an `httpOnly`, `Secure`, `SameSite=Lax` cookie. Sessions live in Postgres,
   so they can be listed and revoked. Requests that change something also check the `Origin` header (CSRF).
-- Later: email verification and password reset (they need an SMTP provider), rate limiting on login and signup.
+- Rate limiting on login and signup.
+
+## Administration
+
+- **Admins**: the accounts listed in `ADMIN_ACCOUNTS` (provider and subject, or email), plus those given the role
+  by an npm script.
+- **Admin page** on the website: ban and unban accounts, force a new display name; stop, delete or restore a game
+  from its last snapshot; review chat reports (a player reports a message from the diplomacy screen).
+- Every admin action is written to an `admin_log` table.
 
 **In the game API**, `resolvePlayer` (`server/src/gameManager.ts`) finds the player from the session: session →
 account → the `game_players` row of that game. This replaces the `X-Player-Id` header. The header stays accepted
@@ -209,7 +227,7 @@ The look reuses the original site's images in [`archive/web/www/gfx`](../archive
 
 - Clans, clan Duel, avatars ([`Skin.hx`](../archive/com/Skin.hx)).
 - The original's paid "bank": credits are only earned.
-- Email flows (verification, reset), until there is an SMTP provider.
+- Guest play.
 - Several server instances: queues and running games would need a shared store (Redis) and a way to move games.
 
 ## Implementation order
@@ -217,7 +235,12 @@ The look reuses the original site's images in [`archive/web/www/gfx`](../archive
 Each step ships on its own:
 
 1. Postgres, migrations, and the game snapshots (games survive a restart).
-2. Accounts and authentication (password first, then OAuth), and the `web/` workspace with login and signup.
-3. `/play/:gid` in the client, and the game API resolving the player from the session.
-4. The mode catalogue, matchmaking, and the redirect to the game.
-5. Results: statistics, medals, credits, rankings, and their pages.
+2. Accounts with OAuth, and the `web/` workspace with login.
+3. The game browser, `/play/:gid` in the client, and the game API resolving the player from the session.
+4. Administration.
+5. Self-hosting: configuration, Docker, Nix, the hosting guide. **First public release.**
+6. Password accounts with SMTP, news, account deletion and export, spectating and replays.
+7. The mode catalogue, matchmaking, and the redirect to the game.
+8. Results: statistics, medals, credits, rankings, and their pages.
+
+[ROADMAP.md](ROADMAP.md#website-and-accounts) details each step.

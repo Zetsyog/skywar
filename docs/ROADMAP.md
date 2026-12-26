@@ -31,8 +31,16 @@ To do, in this order:
           stacking and caps
     - [ ] [Unavailable constructions](#unavailable-constructions): list them in the build menus, with why
     - [ ] [Real-time progress bars](#real-time-progress-bars): progress moves every second, not every tick
-- [ ] [Website and accounts](#website-and-accounts): persistence (PostgreSQL, game snapshots), accounts and
-      authentication (password, then OAuth), the `web/` workspace, `/play/:gid` with the session
+- [ ] [Website and accounts](#website-and-accounts), first public release: "play with accounts"
+    - [ ] [Persistence](#1-persistence): PostgreSQL, migrations, game snapshots
+    - [ ] [Accounts](#2-accounts): OAuth login (Discord, GitHub, Google, OpenID Connect), the `web/` workspace,
+          i18n-ready
+    - [ ] [Playing](#3-playing): game browser, `/play/:gid` with the session, settings and research profiles in the
+          account
+    - [ ] [Administration](#4-administration): admin role, accounts, games, chat reports
+    - [ ] [Self-hosting](#5-self-hosting): configuration, Docker, Nix, hosting guide
+- [ ] [Website after the first release](#website-after-the-first-release): password accounts with email, news,
+      account deletion and export, spectating and replays
 - [ ] [Bots, game modes, rankings and medals](#bots-game-modes-rankings-and-medals): mode catalogue and
       matchmaking, AI players, statistics, medals, credits and rankings
 - [ ] [Race1 (Dangren)](#race1-dangren)
@@ -42,7 +50,7 @@ To do, in this order:
 - [ ] Responsive client, for phones and tablets
 - [ ] Mobile app for iOS and Android
 - [ ] Clans and avatars
-- [ ] Dockerfile for production
+- [ ] Deployment templates for managed platforms: Fly.io, Railway, Render
 - [ ] [Eye candy](#eye-candy):
     - [ ] Transitions between screens: loading icon, old screen kept until the new one is ready, zoom into the island
 
@@ -391,16 +399,90 @@ setting.
 
 ## Website and accounts
 
-The website around the game, as the original had: persistence in PostgreSQL (games survive a restart), accounts with
-email + password and OAuth, the `web/` workspace with login and signup, and the game client at `/play/:gid`
-resolving the player from the session instead of `X-Player-Id`. The [research profiles](#research-profiles) and the
-[settings](#client-screens-done) move from the browser to the account, synced between devices: the browser's are
-imported on the first login. The design is in [PLATFORM.md](PLATFORM.md), steps
-1 to 3 of its [implementation order](PLATFORM.md#implementation-order).
+The website around the game, as the original had. The design is in [PLATFORM.md](PLATFORM.md); these are steps 1
+to 5 of its [implementation order](PLATFORM.md#implementation-order). The first public release is **"play with
+accounts"**: steps 1 to 5 below. Matchmaking, rewards and the extras come after it.
+
+OpenSkyWar is open source and meant to be hosted by anyone, so every step keeps an instance easy to run: everything
+is configured by environment variables, and anything that needs an outside service (an OAuth provider, later SMTP)
+is optional and switched on by its configuration.
+
+### 1. Persistence
+
+PostgreSQL, the SQL migrations (run on start and by an npm script), and the game snapshots: every running game is
+written every N ticks and on shutdown, and restored on start, so games survive a restart. The `games` and
+`game_players` tables, as in [PLATFORM.md](PLATFORM.md#persistence). Postgres for dev and tests comes from the Nix
+flake or a `docker compose` file.
+
+### 2. Accounts
+
+- **OAuth only** at first: Discord, GitHub, Google and any OpenID Connect provider (Keycloak, Authentik, ...), with
+  PKCE. A provider shows on the login page only when the instance configures it. The first login creates the account
+  and asks for a display name. An account can link more identities. Passwords come later, with email (see
+  [after the first release](#website-after-the-first-release)), so no account depends on a password that cannot be
+  reset.
+- **Every player has an account**: no guest play.
+- **Sessions** in Postgres, in an `httpOnly` cookie, listed and revoked from the settings page; the `Origin` check
+  against CSRF; rate limiting on login.
+- **The `web/` workspace** (React + React Router): landing, login, home, settings. The look is the original site's,
+  with its images in [`archive/web/www/gfx`](../archive/web/www/gfx).
+- **i18n-ready**: English only, but every string of the website and of the game client goes through a translation
+  layer (the client's `common/src/lang.ts` included), so another language is only a new file.
+
+### 3. Playing
+
+- **Game browser**, until matchmaking and afterwards for custom games: the open games with their players and
+  settings, a button to join, and a form to create one (players, map size, speed: a `GameConfig`). The creator can
+  start it early or cancel it while it waits. Running games of the account are listed on the home page ("back to the
+  game").
+- **`/play/:gid`**: the client takes the game from the URL and the player from the session, as in
+  [PLATFORM.md](PLATFORM.md#the-game-client-after-authentication). `X-Player-Id` stays for dev games only.
+- **Settings and research profiles in the account**: the [settings](#client-screens-done) and the
+  [research profiles](#research-profiles) move from the browser to the account, synced between devices. The
+  browser's are imported on the first login.
+
+### 4. Administration
+
+- **Admin role**: an `ADMIN_ACCOUNTS` environment variable lists the admins (by provider and subject, or by email),
+  and an npm script grants or removes the role on an existing account. Both work with Docker, Nix and a managed
+  platform.
+- **Admin page** on the website:
+    - **Accounts**: search, ban (sessions revoked, login refused, out of their games as if they gave up) and unban,
+      force a new display name.
+    - **Games**: list them, stop one, delete one, restore one from its last snapshot.
+    - **Chat reports**: a player reports a chat message from the diplomacy screen; the report keeps the message and
+      its context; admins review it, dismiss it or act on the account.
+- Every admin action is logged (who, what, when) in an `admin_log` table.
+
+### 5. Self-hosting
+
+- **Configuration**: every setting is an environment variable (database, public URL, OAuth providers, admins,
+  snapshot interval), checked on start with a clear message, and listed with its default in an `.env.example`.
+- **Docker**: a production image (server with `web/dist` and `client/dist`), and a `docker compose` file with
+  Postgres and Caddy.
+- **Nix**: a flake package and a NixOS module (service, Postgres, reverse proxy).
+- **Hosting guide** (`docs/HOSTING.md`): both setups, registering each OAuth app, the first admin, backups, updates.
+- Managed platforms are a [nice to have](#nice-to-have).
+
+## Website after the first release
+
+In this order, each on its own:
+
+- **Password accounts with email**: the instance configures an SMTP provider; then signup with email and password
+  (argon2id), email verification and password reset. Without SMTP, the instance stays OAuth only.
+- **News from Markdown**: the home page news are Markdown files in a folder of the instance (a default one in the
+  repo), with a date and a title. No editor in the website.
+- **Account deletion and data export**: an account downloads its data (profile, statistics, games, chat messages) as
+  JSON, and can delete itself. **Decision needed**: games and rankings keep a "deleted player" in its place.
+- **Spectating and replays**: watch a running game, or replay a finished one from its results page. **Decision
+  needed**: what a spectator sees with the fog of war (everything, or one player's view after the end), and what a
+  replay is built from (the snapshots, or a log of every order and the seed).
+
+Matchmaking, game modes, results and rewards follow in the next section.
 
 ## Bots, game modes, rankings and medals
 
-Steps 4 and 5 of [PLATFORM.md](PLATFORM.md#implementation-order) (mode catalogue, matchmaking, results, statistics,
+Steps 7 and 8 of [PLATFORM.md](PLATFORM.md#implementation-order) (mode catalogue, matchmaking, results, statistics,
 medals, credits, rankings, and their pages), plus AI players.
 
 - **Game modes** ([`GameMode.hx`](../archive/web/src/GameMode.hx)): Assault (and a beginners' Assault), Challenge,
@@ -432,7 +514,9 @@ medals, credits, rankings, and their pages), plus AI players.
 - **Mobile app** for iOS and Android.
 - **Clans and avatars** (`archive/client/avatar`, [`Skin.hx`](../archive/com/Skin.hx)), and the clan Duel that
   waits for clans.
-- **Dockerfile** for production.
+- **Managed platforms**: a deployment template each for Fly.io (`fly.toml`), Railway and Render (`render.yaml`),
+  with their managed Postgres, on top of the Docker image of [Self-hosting](#5-self-hosting). They can be cheap ways
+  to host an instance.
 - Not planned: the help pages of the original site.
 
 ### Eye candy
