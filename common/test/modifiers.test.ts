@@ -43,6 +43,15 @@ describe("buildingEffects", () => {
         expect(material).toMatchObject({ stat: "material", total: 5 });
     });
 
+    it("adds Etheroduc to a Pump's income", () => {
+        const [ether] = buildingEffects(BuildingType.PUMP, context([], [Technology.ETHERODUC]));
+        expect(ether).toMatchObject({ stat: "ether", total: 2 });
+    });
+
+    it("gives nothing for an unknown building type", () => {
+        expect(buildingEffects("unknown" as unknown as BuildingType, context([]))).toEqual([]);
+    });
+
     it("counts the School's research bonus once per player, and the Watch tower's view as the largest", () => {
         expect(buildingEffects(BuildingType.SCHOOL, context([]))).toEqual([
             expect.objectContaining({ stat: "research", total: 0.25, stacking: "perPlayer" }),
@@ -62,6 +71,11 @@ describe("islandStat", () => {
         const ctx = context(built(BuildingType.FIELD, BuildingType.FIELD, BuildingType.WINDMILL), [Technology.TRACTOR]);
         // 2 Fields × (2 base + 2 Windmill + 4 TRACTOR)
         expect(islandStat("food", ctx)).toBe(16);
+    });
+
+    it("leaves out the buildings not finished yet", () => {
+        const ctx = context([...built(BuildingType.FIELD), { type: BuildingType.FIELD, progress: 0.5 }]);
+        expect(islandStat("food", ctx)).toBe(2);
     });
 
     it("takes the largest view, not the sum", () => {
