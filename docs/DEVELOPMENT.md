@@ -73,11 +73,15 @@ Currently defined: the 21 Race0 buildings except Archimortar, and the 10 Race0 s
 ### Add an API endpoint
 
 1. If it takes a body, add a zod schema to `common/src/requests.ts` and export its type.
-2. Add the route in `GameManager.initRouter()`. Routes under `/:gid` already have `res.locals.game` and
-   `res.locals.player` set; read them with `locals(res)`.
+2. If it changes the game, add its variant to `OrderSchema` in `common/src/orders.ts` (the request schema
+   `.extend`ed with a `kind`), and its case in `applyOrder` (`engine/src/orders.ts`).
 3. Put the rule itself in a module under `engine/src/rules/`, not in the route.
-4. Add the client call in `client/src/remote.ts`.
-5. Add a test in `server/test/api.test.ts` and document the endpoint in [API.md](API.md).
+4. Add the route in `GameManager.initRouter()`. Routes under `/:gid` already have `res.locals.game` and
+   `res.locals.player` set; read them with `locals(res)`. A route that changes the game only builds the order:
+   `sendOrder(res, () => ({ kind: "...", ...parseBody(Schema, req.body) }))`.
+5. Add the client call in `client/src/remote.ts`.
+6. Add tests in `engine/test/orders.test.ts` and `server/test/api.test.ts`, and document the endpoint in
+   [API.md](API.md).
 
 ### Add a Pixi element type
 

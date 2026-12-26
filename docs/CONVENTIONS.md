@@ -95,8 +95,9 @@ These rules keep a game saveable with `JSON.stringify` and replayable from its s
   `game.rngState`.
 - **Stats come from the tables** in `@skywar/common` (`getBuildingDef`, `getShipDef`), never from the state.
 - **Rules are functions** that take the game (or part of it) and change it. They live in
-  `engine/src/rules/<system>.ts`, hold no state of their own, and are called from `tick()` or a route. A route
-  validates and translates the request, then calls one rule; the rule itself is never written in the route.
+  `engine/src/rules/<system>.ts`, hold no state of their own, and are called from `tick()` or `applyOrder`. A route
+  validates and translates the request into an `Order`, and `applyOrder` (`engine/src/orders.ts`) calls one rule;
+  the rule itself is never written in the route.
 - **A refused order throws `GameRuleError`** with a message the player can read.
 - **Visibility is decided only in `engine/src/views.ts`.** Nothing else turns state into what a client receives.
 - **Ported rules cite their source** in the archive, as file and symbol: `// archive/com/Race0.hx getIsleBuildTime`.

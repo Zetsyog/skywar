@@ -73,6 +73,7 @@ and an ESLint rule keeps it so (see [CONVENTIONS.md](CONVENTIONS.md#3-modules)).
 | `worldGenerator.ts`                 | Island layout and island shapes, ported from the original game. Deterministic for a given seed. |
 | `devGame.ts`                        | `seedDevGame`: the fake players of a dev game, joined and settled through the rules.            |
 | `random.ts`                         | `randInt` and `randSeed` over a seeded generator.                                               |
+| `orders.ts`                         | `applyOrder`: every change a player makes to a game, as an `Order`, sent to its rule.           |
 | `log.ts`                            | `getLogger(module)` with no dependency; the host sends the lines somewhere with `setLogSink`.   |
 
 ### State and rules
@@ -156,6 +157,14 @@ when at most one player is alive (`updatePlayerStatuses`), every player remember
 A time unit lasts `TIME_FACTOR` ticks: build and growth times from the tables are multiplied by it. A cycle is
 `TIME_UNITS_PER_CYCLE` (10) time units, so `max(1, round(10 × TIME_FACTOR))` ticks (`cycleTicks`). With the dev
 `TIME_FACTOR` of 0.01, a cycle is one tick.
+
+### Orders
+
+Every request that changes a game is an `Order` (`common/src/orders.ts`): a value tagged by `kind`, one variant per
+request, whose fields are the request's. A route parses its body with the request schema, builds the order and
+passes it to `applyOrder(game, playerId, order)` (`engine/src/orders.ts`), which calls the one rule for it. Ticks
+and orders are the only things that change a game, so bots, the order log and a game host in a worker will all
+send orders. An order carries everything it needs (a chat message its time), so it replays the same.
 
 ### Production queue
 

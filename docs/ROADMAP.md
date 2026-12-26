@@ -430,8 +430,9 @@ them. Each ships on its own, in this order:
 - **Engine package** `@skywar/engine` (done): the state, rules, views and the dev game moved from `server/src/` to
   `engine/`, with no Express, no winston and no I/O; an ESLint rule keeps it so. The engine logs through its own
   `getLogger`, which the server points at winston (`setLogSink`).
-- **Orders as data**: every request that changes a game becomes a typed `Order` (the zod schemas of `common`),
-  applied by one `applyOrder(game, player, order)`.
+- **Orders as data** (done): every request that changes a game is a typed `Order` (`common/src/orders.ts`, built
+  from the request schemas), applied by one `applyOrder(game, playerId, order)` in the engine. The HTTP API did not
+  change: each route only turns its request into an Order.
 - **`GameHost`**: `GameManager` splits into the HTTP routes and an `InProcessGameHost` (`create`, `applyOrder`,
   `view`, `subscribe`, `snapshot`, `restore`); the routes and the platform only see the interface. Game ids come
   from the host, ready to come from a Postgres sequence.
