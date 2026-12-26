@@ -1,10 +1,11 @@
 # Architecture
 
-OpenSkyWar is a TypeScript monorepo with three npm workspaces:
+OpenSkyWar is a TypeScript monorepo with four npm workspaces:
 
 ```
 common/  @skywar/common   types, enums, grid helpers and request schemas
-server/  @skywar/server   game state and rules, REST API
+engine/  @skywar/engine   game state, rules and views: pure, no HTTP, no I/O
+server/  @skywar/server   REST API, event streams, the tick loop; runs the engine
 client/  @skywar/client   React UI and Pixi rendering
 ```
 
@@ -15,7 +16,7 @@ every 30 s while the stream is open and every tick when it is not.
 
 ```
 ┌──────────── client (browser) ────────────┐        ┌──────────────── server (Node) ────────────────┐
-│ App ── usePolling ──► remote.ts ─────────┼─HTTP──►│ app.ts ─► GameManager.router ─► rules         │
+│ App ── usePolling ──► remote.ts ─────────┼─HTTP──►│ app.ts ─► GameManager.router ─► engine        │
 │  │    useGameEvents ◄────────────────────┼──SSE───┤ events.ts (GameEvents) ◄── ticks, orders      │
 │  │                                       │  /api  │                │                    │         │
 │  ├─ MapScreen  (Pixi, pixi-viewport)     │        │                ▼                    ▼         │
@@ -46,27 +47,39 @@ the condition and uses `common/dist`, which `npm run build` creates first.
 
 ## server
 
-| File                                | Role                                                                                              |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `index.ts`                          | Bootstrap: configure rules, start one game, listen, start the tick loop, handle shutdown signals. |
-| `config.ts`                         | Environment variables, each with a default.                                                       |
-| `logger.ts`                         | Winston setup; `getLogger(module)`.                                                               |
-| `app.ts`                            | Express app: JSON body parsing, optional CORS, routes, 404, and the error handler.                |
-| `gameManager.ts`                    | Holds the running games, defines the `/game` routes, runs the tick loop.                          |
-| `events.ts`                         | `GameEvents`: the open event streams of each game, told about every tick and accepted order.      |
-| `state.ts`                          | The game state types (`Game`, `Island`, `Player`, `Production`) and `GameConfig`.                 |
-| `game.ts`, `island.ts`, `player.ts` | Small helpers over the state: lookups, id counters, `withRng`, island queries, payments.          |
-| `rules/`                            | The rules, one module per system (see below); `tick()` in `index.ts`.                             |
-| `views.ts`                          | What each player may see: turns the state into the `GameInfo` / `IslandInfo` documents.           |
-| `worldGenerator.ts`                 | Island layout and island shapes, ported from the original game. Deterministic for a given seed.   |
-| `random.ts`                         | `randInt` and `randSeed` over a seeded generator.                                                 |
-| `network.ts`                        | `HttpError` and JSON:API response helpers (`sendOk`, `sendError`).                                |
+| File             | Role                                                                                              |
+| ---------------- | ------------------------------------------------------------------------------------------------- |
+| `index.ts`       | Bootstrap: configure rules, start one game, listen, start the tick loop, handle shutdown signals. |
+| `config.ts`      | Environment variables, each with a default.                                                       |
+| `logger.ts`      | Winston setup; `getLogger(module)`. The engine's lines go there too (`setLogSink`).               |
+| `app.ts`         | Express app: JSON body parsing, optional CORS, routes, 404, and the error handler.                |
+| `gameManager.ts` | Holds the running games, defines the `/game` routes, runs the tick loop.                          |
+| `events.ts`      | `GameEvents`: the open event streams of each game, told about every tick and accepted order.      |
+| `network.ts`     | `HttpError` and JSON:API response helpers (`sendOk`, `sendError`).                                |
+
+## engine
+
+Imported by the server as `@skywar/engine`, from its `index.ts` only. It is the game itself: the state, the rules
+and what each player sees, as plain functions over plain data. It has no Express, no logging library and no I/O,
+and an ESLint rule keeps it so (see [CONVENTIONS.md](CONVENTIONS.md#3-modules)). Its build, as the server's, uses
+`common/dist`.
+
+| File                                | Role                                                                                            |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `state.ts`                          | The game state types (`Game`, `Island`, `Player`, `Production`) and `GameConfig`.               |
+| `game.ts`, `island.ts`, `player.ts` | Small helpers over the state: lookups, id counters, `withRng`, island queries, payments.        |
+| `rules/`                            | The rules, one module per system (see below); `tick()` in `index.ts`.                           |
+| `views.ts`                          | What each player may see: turns the state into the `GameInfo` / `IslandInfo` documents.         |
+| `worldGenerator.ts`                 | Island layout and island shapes, ported from the original game. Deterministic for a given seed. |
+| `devGame.ts`                        | `seedDevGame`: the fake players of a dev game, joined and settled through the rules.            |
+| `random.ts`                         | `randInt` and `randSeed` over a seeded generator.                                               |
+| `log.ts`                            | `getLogger(module)` with no dependency; the host sends the lines somewhere with `setLogSink`.   |
 
 ### State and rules
 
-The game state (`server/src/state.ts`) is **plain data**: interfaces, no classes, no cycles. Objects refer to each
+The game state (`engine/src/state.ts`) is **plain data**: interfaces, no classes, no cycles. Objects refer to each
 other by id (`island.ownerId`), the build queue is a union tagged by `kind`, and each game carries its own
-`GameConfig`. A game can be saved with `JSON.stringify` and restored with `JSON.parse`; `server/test/state.test.ts`
+`GameConfig`. A game can be saved with `JSON.stringify` and restored with `JSON.parse`; `engine/test/state.test.ts`
 checks that a restored game keeps evolving exactly like the original. To keep it that way:
 
 - Do not store values that can be computed. Island food, attack, defense and view (`islandModifiers`), income
@@ -77,7 +90,7 @@ checks that a restored game keeps evolving exactly like the original. To keep it
   `game.rngState` and saves it back.
 - Building and ship stats come from the tables in `@skywar/common`, never from the state.
 
-The rules (`server/src/rules/`) are functions that take the game and change it. They hold no state of their own.
+The rules (`engine/src/rules/`) are functions that take the game and change it. They hold no state of their own.
 Each system has its own module; new systems go in new modules and get called from `tick()`.
 
 | Module          | Rules                                                                                               |

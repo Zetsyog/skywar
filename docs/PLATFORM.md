@@ -34,7 +34,8 @@ Everything before `/play/:gid` and after the end of the game is the website. Onl
 
 ```
 common/  @skywar/common   game types and rule tables, plus platform types: modes, medals, account DTOs, zod schemas
-server/  @skywar/server   one Node process: the game engine, the platform modules, Postgres
+engine/  @skywar/engine   the game: state, rules and views, pure and deterministic (no HTTP, no database)
+server/  @skywar/server   one Node process: hosts the engine's games, the platform modules, Postgres
 client/  @skywar/client   the game (React + Pixi), served at /play/:gid
 web/     @skywar/web      the website (React + React Router), served at /
 ```
@@ -55,7 +56,7 @@ there, and matchmaking creates them there, so splitting into services would only
 
 ```
 server/src/
-  game/          today's code: state, rules/, views, gameManager, events, worldGenerator
+  game/          today's code: gameManager (routes, tick loop), events; the rules are in @skywar/engine
   platform/
     auth/          passwords (argon2id), OAuth (Discord, GitHub), sessions, the requireAccount middleware
     accounts/      profile, display name, settings, saved research models
@@ -74,14 +75,15 @@ server/src/
 │ login, profile, rankings, │─HTTP──►│ platform/ ── auth, accounts, modes, matchmaking, stats, credits │
 │ modes, queue, results     │◄─SSE───┤     │  creates games, reads results          │                  │
 └───────────────────────────┘        │     ▼                                        ▼                  │
-┌──── client (browser) ─────┐        │ game/ ── GameManager, rules, views    db/ ── Postgres           │
+┌──── client (browser) ─────┐        │ game/ ── GameManager, engine          db/ ── Postgres           │
 │ the game at /play/:gid    │─HTTP──►│     ▲  (no DB, no accounts)                  ▲                  │
 │                           │◄─SSE───┤     └──────── persistence/ (snapshots) ──────┘                  │
 └───────────────────────────┘        └─────────────────────────────────────────────────────────────────┘
 ```
 
-**Dependency rule**: `game/` never imports `platform/`, `db/` or `persistence/`. It stays pure rules over plain
-data, as today. The platform drives it through a small interface:
+**Dependency rule**: `game/` never imports `platform/`, `db/` or `persistence/`, and the engine imports nothing of
+the server (ESLint already checks that, see [CONVENTIONS.md](CONVENTIONS.md#3-modules)). The rules stay pure over
+plain data, as today. The platform drives the games through a small interface:
 
 | `GameManager` method              | Used by                                                     |
 | --------------------------------- | ----------------------------------------------------------- |
@@ -185,14 +187,14 @@ Clan Duel waits for clans, which are out of scope.
 | `ranking_snapshots` | the weekly ranking, for the `First` medal and the history                                                    |
 | `research_models`   | the saved research orders, moved from `Player.researchModels` to the account ("saved for later games")       |
 
-- **Game snapshots**: the state is already plain JSON, and `server/test/state.test.ts` checks that a restored game
+- **Game snapshots**: the state is already plain JSON, and `engine/test/state.test.ts` checks that a restored game
   evolves like the original. The server writes every running game every N ticks and on shutdown, and restores the
   running games on start.
 - **Credits** are a ledger: the balance is the sum of the account's rows, cached in `accounts` if needed. Nothing
   ever updates a balance in place, so every credit can be traced to a game or a reason.
 - **Migrations** are SQL files in `server/src/db/migrations`, run on start and by an npm script.
 - **Dev and tests**: Postgres comes from the Nix flake (or a `docker compose` file without Nix). The API tests get
-  a throwaway database. The rule tests do not need one, since `game/` does not touch the database.
+  a throwaway database. The rule tests do not need one, since the engine does not touch the database.
 
 ## End of game and rewards
 
@@ -264,7 +266,7 @@ With them, one process should hold a few thousand players at once, enough for mo
 ### Seams
 
 - **The engine as a package** (`@skywar/engine`): state, rules and views, pure and deterministic, no Express, no
-  database. It is what `game/` above becomes.
+  database. Done: `engine/`.
 - **Orders as data**: every request that changes a game becomes a typed `Order` (the zod schemas in `common`),
   applied by one `applyOrder(game, player, order)`. Players, bots, a worker's messages and the order log all go
   through it.

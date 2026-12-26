@@ -95,7 +95,7 @@ export default tseslint.config(
     },
     {
         // The engine is pure rules over plain data: no HTTP, no logging library, no I/O, nothing of the server
-        // (CONVENTIONS.md, "Packages")
+        // (CONVENTIONS.md, "Modules")
         files: ["engine/src/**/*.ts"],
         rules: {
             "no-restricted-imports": [

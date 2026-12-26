@@ -4,7 +4,8 @@ Open source re-implementation of the game SkyWar by Motion Twin.
 All credits go to Motion Twin and the SkyWar game.
 Only the assets were taken as is; all of the code is original. The original sources in `archive/` are kept for reference.
 
-Everything is written in TypeScript: a React 19 + PixiJS 8 client (built with Vite) and an Express 5 REST server.
+Everything is written in TypeScript: a React 19 + PixiJS 8 client (built with Vite), an Express 5 REST server, and
+the game engine the server runs (`@skywar/engine`: the state, rules and views, with no HTTP and no I/O).
 
 ## Getting started
 
@@ -60,7 +61,8 @@ The client reads `VITE_API_URL` (default `/api/game/0`) and `VITE_DEBUG_ISLAND=1
 
 ```
 common/   @skywar/common: types, enums, building/ship tables and request schemas shared by client and server
-server/   @skywar/server: game state and rules, world generation, REST API
+engine/   @skywar/engine: game state and rules, views, world generation; no HTTP, no I/O
+server/   @skywar/server: REST API, event streams and the tick loop, over the engine
 client/   @skywar/client: React UI, Pixi rendering; static assets in client/public
 archive/  original Motion Twin sources (reference only)
 tools/    originalClient: builds and runs the archived Flash client (npm run original-client)

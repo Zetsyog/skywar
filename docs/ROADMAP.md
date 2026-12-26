@@ -101,10 +101,10 @@ geysers with the economy and yard, the Archimortar with combat, the rest with te
 - **Ether geysers**: `1 + type` land tiles outside the 3×3 centre become geysers (`Tile.ETHER`, port of
   `Tools.buildIsle`). Buildings with `requiresEtherSource` stand on one, and no other building may cover one. The
   island `type` is now drawn from 0 to 2, as `seed.random(3)` in the original (it was 0 to 3).
-- **Building effects** as hooks per building type in `server/src/rules/effects.ts`: extra income (Quarry + GEOLOGY,
+- **Building effects** as hooks per building type in `engine/src/rules/effects.ts`: extra income (Quarry + GEOLOGY,
   Pump + ETHERODUC) and per-cycle effects (Workshop + RESTORE, Fire station). The Windmill's food per Field is derived
   in `islandModifiers`.
-- **Unit limit**, derived and never stored (`server/src/rules/units.ts`): ships count `max(1, population)` from the
+- **Unit limit**, derived and never stored (`engine/src/rules/units.ts`): ships count `max(1, population)` from the
   moment they start, against the limit of the player's buildings plus COMMUNICATION, capped at `MAX_UNITS`.
 - **Yard actions**: several ships in one order (`count`), cancel one item or a stack of queued ships (refunded once
   started), reorder with at most 3 items started, and pause while a required building or technology is missing.
@@ -148,7 +148,7 @@ Left for later: enemy travels in the game view (done with the fog of war), the G
 ## Combat (done)
 
 A port of [`archive/web/src/fight/`](../archive/web/src/fight) (`Resolver.hx`, `FullUnit.hx`, `BuildingRandom.hx`,
-`Target.hx`, `Logger.hx`) in `server/src/rules/combat/`. Each fight runs inside one `withRng` call, so the same
+`Target.hx`, `Logger.hx`) in `engine/src/rules/combat/`. Each fight runs inside one `withRng` call, so the same
 state and seed give the same fight.
 
 - **Sides**: the arriving fleet, plus the attacker's units already on the island, against the island's other units,
@@ -231,7 +231,7 @@ Left for later: the Race1 effects (Race1), the price if its meaning is ever foun
 
 The original server is not in the archive, so most of this is **inferred** from `DataMapPlanet._view`,
 `BuildingLogic.built` / `destroyed` and the original client's mock data ([VISION.md](VISION.md) has the whole of
-it, island memory included). What a client receives is decided in `server/src/views.ts`.
+it, island memory included). What a client receives is decided in `engine/src/views.ts`.
 
 - **View range**: `islandViewRange` is the **largest** view of the island's finished buildings, and at least
   `BASE_VIEW` = 100 (`BuildingLogic.destroyed` resets it to 100). No building of the archive has a view; the
@@ -353,7 +353,7 @@ is a fix. These settings are grouped in a "Changes from the original" section of
 How vision works is written down in [VISION.md](VISION.md).
 
 - **Memory (inferred)**: per player and per island they do not own, the last view they had (`Player.memory`): its
-  buildings, with their life, and its ruins, with the tick it was taken (`server/src/rules/vision.ts`). It is
+  buildings, with their life, and its ruins, with the tick it was taken (`engine/src/rules/vision.ts`). It is
   refreshed at the end of every tick while the island is in sight, and after every fight there for the attacker,
   and for the defender if they lost the island. Out of sight, the island view gives the memory and its tick
   (`seenAt`), and the island screen says how long ago it was seen. The owner is public, so it is not remembered.
@@ -427,8 +427,9 @@ is optional and switched on by its configuration.
 The seams and cheap fixes of [PLATFORM.md](PLATFORM.md#scaling), before persistence, since snapshots go through
 them. Each ships on its own, in this order:
 
-- **Engine package** `@skywar/engine`: the state, rules and views of `server/src/` move there, with no Express and
-  no database; an ESLint rule keeps it so.
+- **Engine package** `@skywar/engine` (done): the state, rules, views and the dev game moved from `server/src/` to
+  `engine/`, with no Express, no winston and no I/O; an ESLint rule keeps it so. The engine logs through its own
+  `getLogger`, which the server points at winston (`setLogSink`).
 - **Orders as data**: every request that changes a game becomes a typed `Order` (the zod schemas of `common`),
   applied by one `applyOrder(game, player, order)`.
 - **`GameHost`**: `GameManager` splits into the HTTP routes and an `InProcessGameHost` (`create`, `applyOrder`,

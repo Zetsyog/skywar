@@ -1,7 +1,7 @@
 # Code conventions
 
-These rules apply to all code in `common/`, `server/`, `client/` and `e2e/`. `archive/` is the original game and is
-never edited.
+These rules apply to all code in `common/`, `engine/`, `server/`, `client/` and `e2e/`. `archive/` is the original game
+and is never edited.
 
 Most rules are enforced by `npm run lint` (configured in [`eslint.config.js`](../eslint.config.js)); the ones
 marked _(review)_ are checked in code review. When a rule and the code disagree, fix the code or change the rule
@@ -55,6 +55,9 @@ For how the code is organised, see [ARCHITECTURE.md](ARCHITECTURE.md); for day-t
   export.
 - **No `namespace`.** A module is already a namespace: export plain functions (`sendOk`, `isBuildingType`).
 - **Relative imports keep their extension:** `import { createGame } from "./game.ts"`. The build rewrites it.
+- **The engine stays pure**: `engine/src/` imports only `@skywar/common`, `seedrandom` and itself. No Express, no
+  winston, no Node I/O module, nothing of `server/` or `client/` (`no-restricted-imports`). The server imports the
+  engine from `@skywar/engine` only, never by a path into `engine/src/`.
 - **Shared code is imported from `@skywar/common`**, never by a relative path into another workspace
   (`import-x/no-relative-packages`).
 - **Type-only imports** use inline `type`: `import { tileAt, type Tile } from "@skywar/common"`.
@@ -62,7 +65,7 @@ For how the code is organised, see [ARCHITECTURE.md](ARCHITECTURE.md); for day-t
   sorted alphabetically, with no blank lines between them.
 - **No import cycles** (`import-x/no-cycle`).
 - **Barrel files** (`export * from`) only at a package entry point (`common/src/index.ts`) and at the entry of a
-  rule system (`server/src/rules/index.ts`, `common/src/rules/index.ts`).
+  rule system (`engine/src/rules/index.ts`, `common/src/rules/index.ts`).
 
 ## 4. Types
 
@@ -79,12 +82,12 @@ For how the code is organised, see [ARCHITECTURE.md](ARCHITECTURE.md); for day-t
   them handles every case (`switch-exhaustiveness-check`).
 - Use `===` and `!==` only (`eqeqeq`), and `??` / `?.` rather than `||` / `&&` chains for null checks.
 
-## 5. Game state and rules (server)
+## 5. Game state and rules (engine)
 
 These rules keep a game saveable with `JSON.stringify` and replayable from its seed.
-`server/test/state.test.ts` checks this.
+`engine/test/state.test.ts` checks this.
 
-- **The state is plain data**: the interfaces in `server/src/state.ts`. No classes, no functions, no cycles. Objects
+- **The state is plain data**: the interfaces in `engine/src/state.ts`. No classes, no functions, no cycles. Objects
   refer to each other by id (`island.ownerId`), not by reference.
 - **Do not store what can be derived.** Food, attack, defense, income and available constructions are computed when
   needed (`islandModifiers`, `availableConstructions`).
@@ -92,10 +95,10 @@ These rules keep a game saveable with `JSON.stringify` and replayable from its s
   `game.rngState`.
 - **Stats come from the tables** in `@skywar/common` (`getBuildingDef`, `getShipDef`), never from the state.
 - **Rules are functions** that take the game (or part of it) and change it. They live in
-  `server/src/rules/<system>.ts`, hold no state of their own, and are called from `tick()` or a route. A route
+  `engine/src/rules/<system>.ts`, hold no state of their own, and are called from `tick()` or a route. A route
   validates and translates the request, then calls one rule; the rule itself is never written in the route.
 - **A refused order throws `GameRuleError`** with a message the player can read.
-- **Visibility is decided only in `server/src/views.ts`.** Nothing else turns state into what a client receives.
+- **Visibility is decided only in `engine/src/views.ts`.** Nothing else turns state into what a client receives.
 - **Ported rules cite their source** in the archive, as file and symbol: `// archive/com/Race0.hx getIsleBuildTime`.
   When the modern rule differs on purpose, say why. _(review)_
 
@@ -123,8 +126,9 @@ argument (see `worldGenerator.ts`). _(review)_
 
 ## 8. Logging
 
-- Server code logs through `getLogger("module")`, named after the file. No `console` on the server or in `common`
-  (`no-console`). The client may use `console.warn` and `console.error`.
+- Server and engine code log through `getLogger("module")`, named after the file. No `console` on the server, in the
+  engine or in `common` (`no-console`). The engine's `getLogger` (`engine/src/log.ts`) goes to winston once the
+  server calls `setLogSink`; until then it is silent. The client may use `console.warn` and `console.error`.
 - Messages use printf placeholders, not string building: `logger.debug("island %d: started %s", island.id, type)`.
   Arguments without a placeholder are dropped.
 - Levels:
@@ -179,12 +183,13 @@ argument (see `worldGenerator.ts`). _(review)_
 
 ### Where tests go
 
-| Level             | Where                         | Runs with          |
-| ----------------- | ----------------------------- | ------------------ |
-| Rules, API, state | `server/test/**/*.test.ts`    | `npm test`         |
-| Tables, schemas   | `common/test/**/*.test.ts`    | `npm test`         |
-| Components, hooks | `client/test/**/*.test.ts(x)` | `npm test`         |
-| Whole game        | `e2e/**/*.spec.ts`            | `npm run test:e2e` |
+| Level               | Where                         | Runs with          |
+| ------------------- | ----------------------------- | ------------------ |
+| Rules, views, state | `engine/test/**/*.test.ts`    | `npm test`         |
+| API, tick loop      | `server/test/**/*.test.ts`    | `npm test`         |
+| Tables, schemas     | `common/test/**/*.test.ts`    | `npm test`         |
+| Components, hooks   | `client/test/**/*.test.ts(x)` | `npm test`         |
+| Whole game          | `e2e/**/*.spec.ts`            | `npm run test:e2e` |
 
 Tests live in `test/`, never next to the code, so `src/` only holds what ships.
 
@@ -195,7 +200,8 @@ Tests live in `test/`, never next to the code, so `src/` only holds what ships.
     - Use no wall clock: use `vi.useFakeTimers()` for timers and pass `now` explicitly where a function takes one.
     - Make no network calls outside the server under test.
 - **Build state with the helpers**, not by hand:
-    - `setupGame()` and `placeFinished()` in `server/test/helpers.ts`;
+    - `setupGame()` and `placeFinished()` in `engine/test/helpers.ts` (`placeFinished()` also in
+      `server/test/helpers.ts`);
     - `gameInfo()` and `islandInfo()` in `client/test/fixtures.ts`.
 - **One behaviour per `it`**, named as a sentence about the game: `"charges a building once, when it starts"`.
 - **Test through the public functions** of a module (the ones `rules/index.ts` exports), not private helpers.
@@ -206,8 +212,8 @@ Tests live in `test/`, never next to the code, so `src/` only holds what ships.
 
 ### Coverage
 
-`npm test` measures coverage of `server/src` and `common/src`, and fails below the thresholds in
-`server/vitest.config.ts` and `common/vitest.config.ts`. Raise the thresholds when coverage goes up. Never lower them
+`npm test` measures coverage of `engine/src`, `server/src` and `common/src`, and fails below the thresholds in
+their `vitest.config.ts`. Raise the thresholds when coverage goes up. Never lower them
 to get a change through.
 
 ## 12. Git
@@ -223,7 +229,7 @@ to get a change through.
     ```
 
     - Types: `feat`, `fix`, `refactor`, `test`, `docs`, `build`, `ci`, `perf`, `chore`.
-    - The scope is a workspace (`server`, `client`, `common`) or a system (`production`, `economy`, `world`,
+    - The scope is a workspace (`engine`, `server`, `client`, `common`) or a system (`production`, `economy`, `world`,
       `lint`), and is optional.
     - The subject is imperative, lower case, without a final period, 72 characters at most.
     - The body explains why. Mark a breaking change with `!` after the type and a `BREAKING CHANGE:` footer.

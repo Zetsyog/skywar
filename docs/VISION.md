@@ -3,8 +3,8 @@
 What each player sees of the other players' islands and fleets, and what they remember. The original server is not
 in the archive, so most of this is **inferred** from `DataMapPlanet._view` in
 [`Datas.hx`](../archive/com/Datas.hx), `BuildingLogic.built` / `destroyed` and the original client's mock data
-([`Api.hx`](../archive/client/jeu/src/Api.hx)). The rules are in `server/src/rules/vision.ts`, and what a client
-receives is decided in `server/src/views.ts`.
+([`Api.hx`](../archive/client/jeu/src/Api.hx)). The rules are in `engine/src/rules/vision.ts`, and what a client
+receives is decided in `engine/src/views.ts`.
 
 ## What gives sight
 

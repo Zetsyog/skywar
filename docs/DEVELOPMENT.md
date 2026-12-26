@@ -59,7 +59,7 @@ The rules for naming, modules, types, game state, errors, logging, comments, tes
 
     Take the values from the original definitions in `archive/com/Race0.hx` (the example above is the Archimortar
     from there). Special abilities, such as the Archimortar shooting at nearby islands, need code of their own in a
-    module under `server/src/rules/`.
+    module under `engine/src/rules/`.
 
 3. Add the sprites: `client/public/assets/island/buildings/<type>.png` (island view, build menu and yard) and
    `client/public/assets/fight/building/<type>.png` (fight replay, copied from `mcIconesBatiments` by
@@ -75,7 +75,7 @@ Currently defined: the 21 Race0 buildings except Archimortar, and the 10 Race0 s
 1. If it takes a body, add a zod schema to `common/src/requests.ts` and export its type.
 2. Add the route in `GameManager.initRouter()`. Routes under `/:gid` already have `res.locals.game` and
    `res.locals.player` set; read them with `locals(res)`.
-3. Put the rule itself in a module under `server/src/rules/`, not in the route.
+3. Put the rule itself in a module under `engine/src/rules/`, not in the route.
 4. Add the client call in `client/src/remote.ts`.
 5. Add a test in `server/test/api.test.ts` and document the endpoint in [API.md](API.md).
 
@@ -88,13 +88,14 @@ declare its props in the `PixiElements` interface there, as is done for `Viewpor
 
 | Where          | What                                                                                             | Tools                              |
 | -------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------- |
-| `server/test/` | Rules (production, placement, economy), views, tick loop, config, world, state, HTTP API         | Vitest                             |
+| `engine/test/` | Rules (production, placement, economy, ...), views, world, state, the dev game, the logger       | Vitest                             |
+| `server/test/` | Tick loop, config, event streams, HTTP API                                                       | Vitest                             |
 | `common/test/` | Data tables (invariants, sprites, parity with the archive), grid helpers, schemas                | Vitest                             |
 | `client/test/` | Hooks, `remote.ts`, DOM panels, isometric and time helpers                                       | Vitest, Testing Library, happy-dom |
 | `e2e/`         | The whole game in Chromium: map, fleets, island screen, build orders, refusals, demolish, cancel | Playwright                         |
 
 ```sh
-npm test                      # every workspace, with coverage for server and common
+npm test                      # every workspace, with coverage for engine, server and common
 npx vitest                    # inside a workspace: watch mode
 npm run test:e2e              # starts a server on :3100 and a client on :5174, then runs Playwright
 npx playwright test --ui      # interactive E2E runner
@@ -102,9 +103,10 @@ npx playwright test --ui      # interactive E2E runner
 
 Helpers:
 
-- `server/test/helpers.ts`: `setupGame()` builds a game where player 0 owns island 0 and that island is entirely
+- `engine/test/helpers.ts`: `setupGame()` builds a game where player 0 owns island 0 and that island is entirely
   land, so placement tests don't depend on the generated shape. `placeFinished()` adds a completed building without
-  going through the queue.
+  going through the queue. `server/test/helpers.ts` has `placeFinished()` and `createTestConfig()` for the API
+  tests.
 - `client/test/fixtures.ts`: `gameInfo()` and `islandInfo()` build the JSON:API documents a component receives;
   `client/test/renderWithGame.tsx` renders inside a `GameContext` with mock callbacks.
 - `e2e/helpers.ts`: `openBuildMenu(page, x, y)` clicks a tile of the island canvas; `getGame` and `getIsland` read
@@ -112,15 +114,15 @@ Helpers:
 
 Some tests are worth knowing about:
 
-- `server/test/world.test.ts` pins the world generated from the default seed with a hash. It changes only when world
+- `engine/test/world.test.ts` pins the world generated from the default seed with a hash. It changes only when world
   generation changes on purpose; update the snapshot (`npx vitest -u`) in that case only.
 - `common/test/tables.test.ts` compares the building and ship tables with the original values in
   `common/test/fixtures/archiveRace0.ts`. They must match exactly. When a modern rule differs on purpose, say why
   in the test.
 - The API tests start the Express app on a random port and call it with `fetch`.
 
-**Coverage.** `npm test` fails if coverage of `server/src` or `common/src` goes below the thresholds in their
-`vitest.config.ts`. The HTML report is in `<workspace>/coverage/`.
+**Coverage.** `npm test` fails if coverage of `engine/src`, `server/src` or `common/src` goes below the thresholds in
+their `vitest.config.ts`. The HTML report is in `<workspace>/coverage/`.
 
 **E2E browsers.** The Nix devshell provides Chromium (`PLAYWRIGHT_BROWSERS_PATH`). The `@playwright/test` version in
 `package.json` must match nixpkgs' `playwright-driver`; check it with
