@@ -15,7 +15,7 @@ import {
 } from "@skywar/common";
 import { addGameEvent, addPlayer, attachIslandToPlayer, ownedIslands, setStatus } from "../game.ts";
 import { fleetOf } from "../island.ts";
-import { getLogger } from "../logger.ts";
+import { getLogger } from "../log.ts";
 import type { Game, Player } from "../state.ts";
 import { placeFinishedBuilding } from "./buildings.ts";
 import { GameRuleError } from "./errors.ts";

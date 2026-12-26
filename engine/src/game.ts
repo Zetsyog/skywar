@@ -1,6 +1,6 @@
 import seedrandom from "seedrandom";
 import { GameStatus, PlayerStatus, TECHNOLOGIES, type GameEvent, type Race } from "@skywar/common";
-import { getLogger } from "./logger.ts";
+import { getLogger } from "./log.ts";
 import type { Game, GameConfig, Island, Player } from "./state.ts";
 import { generateWorld } from "./worldGenerator.ts";
 

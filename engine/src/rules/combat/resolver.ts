@@ -18,7 +18,7 @@ import {
     type PlacedBuilding,
 } from "@skywar/common";
 import { addGameEvent, getPlayer, newBuildingId, newFightId, ownerOf, withRng } from "../../game.ts";
-import { getLogger } from "../../logger.ts";
+import { getLogger } from "../../log.ts";
 import { randInt } from "../../random.ts";
 import type { BuildingProduction, Game, Island, Player, Unit } from "../../state.ts";
 import { addRuin } from "../buildings.ts";

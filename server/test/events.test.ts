@@ -2,8 +2,8 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { GameStatus, ShipType } from "@skywar/common";
+import { setStatus } from "@skywar/engine";
 import { createApp } from "../src/app.ts";
-import { setStatus } from "../src/game.ts";
 import { GameManager } from "../src/gameManager.ts";
 import { createTestConfig } from "./helpers.ts";
 

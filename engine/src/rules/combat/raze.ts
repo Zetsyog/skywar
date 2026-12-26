@@ -3,7 +3,7 @@
  * do is inferred from the fight resolver and the Archimortar (docs/ROADMAP.md, Combat).
  */
 import { BuildingType, IslandNewsKind } from "@skywar/common";
-import { getLogger } from "../../logger.ts";
+import { getLogger } from "../../log.ts";
 import type { Game, Island } from "../../state.ts";
 import { addRuin } from "../buildings.ts";
 

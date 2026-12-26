@@ -8,7 +8,7 @@ import {
     type IslandModifier,
 } from "@skywar/common";
 import { ownerOf } from "../game.ts";
-import { getLogger } from "../logger.ts";
+import { getLogger } from "../log.ts";
 import type { Game, GameConfig, Island, Player } from "../state.ts";
 
 const logger = getLogger("economy");

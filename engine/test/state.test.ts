@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { BuildingType, GameStatus, ShipType, Tile } from "@skywar/common";
-import { setStatus, withRng } from "../src/game.ts";
-import { GameManager } from "../src/gameManager.ts";
+import { seedDevGame } from "../src/devGame.ts";
+import { createGame, setStatus, withRng } from "../src/game.ts";
 import { enqueueBuildingOrder, enqueueShipOrder, startTravel, tick } from "../src/rules/index.ts";
 import type { Game } from "../src/state.ts";
 import { createTestConfig } from "./helpers.ts";
 
 function devGame(): Game {
-    const manager = new GameManager({ ...createTestConfig(), START_MATERIAL: 9999, START_ETHER: 9999 }, 1);
-    const game = manager.startGame("state-test", { devSeed: true });
+    const game = createGame(0, "state-test", { ...createTestConfig(), START_MATERIAL: 9999, START_ETHER: 9999 });
+    seedDevGame(game);
     setStatus(game, GameStatus.PLAY);
     const home = game.islands[0]!;
     home.grid = home.grid.map((col) => col.map(() => Tile.DIRT));

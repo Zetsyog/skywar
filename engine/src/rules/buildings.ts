@@ -4,7 +4,7 @@
 import { BuildingType, getBuildingDef, Technology, type PlacedBuilding } from "@skywar/common";
 import { getIsland, getPlayer, newBuildingId } from "../game.ts";
 import { getBuildingAt } from "../island.ts";
-import { getLogger } from "../logger.ts";
+import { getLogger } from "../log.ts";
 import { refund } from "../player.ts";
 import type { Game, Island } from "../state.ts";
 import { GameRuleError } from "./errors.ts";

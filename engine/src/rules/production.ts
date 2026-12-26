@@ -20,7 +20,7 @@ import {
 } from "@skywar/common";
 import { getIsland, getPlayer, newBuildingId, newProductionId, newUnitId, ownerOf } from "../game.ts";
 import { addUnits, hasBuilding } from "../island.ts";
-import { getLogger } from "../logger.ts";
+import { getLogger } from "../log.ts";
 import { addPower, canAfford, pay, refund } from "../player.ts";
 import type { Game, GameConfig, Island, Player, Production, Unit } from "../state.ts";
 import { NEVER, populationBuildBonus } from "./economy.ts";

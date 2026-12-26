@@ -2,8 +2,8 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BuildingType, GameStatus, Race, ShipType, Technology, Tile } from "@skywar/common";
+import { getIsland, setStatus } from "@skywar/engine";
 import { createApp, type AppOptions } from "../src/app.ts";
-import { getIsland, setStatus } from "../src/game.ts";
 import { GameManager } from "../src/gameManager.ts";
 import { createTestConfig, placeFinished } from "./helpers.ts";
 

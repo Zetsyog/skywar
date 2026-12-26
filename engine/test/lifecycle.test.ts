@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildingFootprint, BuildingType, GameEventKind, GameStatus, PlayerStatus, Race, Tile } from "@skywar/common";
+import { seedDevGame } from "../src/devGame.ts";
 import { createGame, setStatus } from "../src/game.ts";
-import { GameManager } from "../src/gameManager.ts";
 import {
     checkGameEnd,
     giveUp,
@@ -170,8 +170,8 @@ describe("leaving", () => {
 
 describe("the dev game", () => {
     it("is seeded through joins and settles, and starts at once", () => {
-        const manager = new GameManager(createTestConfig(), 1);
-        const game = manager.startGame("dev", { devSeed: true });
+        const game = createGame(0, "dev", createTestConfig());
+        seedDevGame(game);
         expect(game.status).toBe(GameStatus.PLAY);
         expect(game.players).toHaveLength(game.config.PLAYERS_MAX);
         for (const player of game.players) {

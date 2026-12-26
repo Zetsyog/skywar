@@ -124,7 +124,7 @@ export const DestroyUnitsRequestSchema = z.object({
 
 export type DestroyUnitsRequest = z.infer<typeof DestroyUnitsRequestSchema>;
 
-/** Longest player name (server/src/rules/lifecycle.ts) */
+/** Longest player name (engine/src/rules/lifecycle.ts) */
 export const MAX_PLAYER_NAME = 20;
 
 /**

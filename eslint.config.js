@@ -86,11 +86,11 @@ export default tseslint.config(
         },
     },
     {
-        files: ["server/**/*.ts", "common/**/*.ts", "e2e/**/*.ts", "*.{js,ts}"],
+        files: ["server/**/*.ts", "engine/**/*.ts", "common/**/*.ts", "e2e/**/*.ts", "*.{js,ts}"],
         languageOptions: { globals: globals.node },
     },
     {
-        files: ["server/**/*.ts", "common/**/*.ts"],
+        files: ["server/**/*.ts", "engine/**/*.ts", "common/**/*.ts"],
         rules: { "no-console": "error" },
     },
     {

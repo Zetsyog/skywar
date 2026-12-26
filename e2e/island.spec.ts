@@ -7,7 +7,7 @@ const FIELD = "field";
 /** Tile.DIRT */
 const DIRT = 1;
 
-// Every island's 3×3 centre, tiles 11 to 13, is land (server/src/worldGenerator.ts)
+// Every island's 3×3 centre, tiles 11 to 13, is land (engine/src/worldGenerator.ts)
 
 test.beforeEach(({ page }) => {
     failOnPageErrors(page);

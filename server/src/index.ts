@@ -1,8 +1,11 @@
+import { createConfig, setLogSink } from "@skywar/engine";
 import { createApp } from "./app.ts";
 import { serverConfig } from "./config.ts";
 import { GameManager } from "./gameManager.ts";
 import { getLogger } from "./logger.ts";
-import { createConfig } from "./state.ts";
+
+// The engine's modules log through winston, as the server's own
+setLogSink(getLogger);
 
 const logger = getLogger("server");
 

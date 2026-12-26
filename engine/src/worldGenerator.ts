@@ -1,6 +1,6 @@
 import seedrandom, { type PRNG } from "seedrandom";
 import { ISLAND_GRID_MAX, ISLAND_NAMES, Tile, tileAt } from "@skywar/common";
-import { getLogger } from "./logger.ts";
+import { getLogger } from "./log.ts";
 import { randInt, randSeed } from "./random.ts";
 import type { GameConfig, Island } from "./state.ts";
 

@@ -1,10 +1,10 @@
 import cors from "cors";
 import express, { type ErrorRequestHandler, type Express } from "express";
 import { StatusCodes } from "http-status-codes";
+import { GameRuleError } from "@skywar/engine";
 import type { GameManager } from "./gameManager.ts";
 import { getLogger } from "./logger.ts";
 import { HttpError, sendError } from "./network.ts";
-import { GameRuleError } from "./rules/index.ts";
 
 const logger = getLogger("http");
 

@@ -4,6 +4,7 @@
     "type": "module",
     "workspaces": [
         "common",
+        "engine",
         "server",
         "client"
     ],
@@ -12,7 +13,7 @@
     },
     "scripts": {
         "dev": "concurrently -k -n server,client -c blue,green \"npm run dev -w server\" \"npm run dev -w client\"",
-        "build": "npm run build -w common && npm run build -w server && npm run build -w client",
+        "build": "npm run build -w common && npm run build -w engine && npm run build -w server && npm run build -w client",
         "start": "npm run start -w server",
         "typecheck": "npm run typecheck --workspaces --if-present && tsc -p tsconfig.json",
         "lint": "eslint .",

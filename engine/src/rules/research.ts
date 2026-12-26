@@ -22,7 +22,7 @@ import {
 } from "@skywar/common";
 import { addGameEvent, ownedIslands } from "../game.ts";
 import { fleetOf } from "../island.ts";
-import { getLogger } from "../logger.ts";
+import { getLogger } from "../log.ts";
 import type { Game, GameConfig, Player, ResearchModel, Unit } from "../state.ts";
 import { NEVER } from "./economy.ts";
 import { GameRuleError } from "./errors.ts";

@@ -4,7 +4,7 @@
  */
 import { GameEventKind, getBuildingDef, IslandNewsKind, mapDistance, type AttackSummary } from "@skywar/common";
 import { addGameEvent, ownerOf, withRng } from "../../game.ts";
-import { getLogger } from "../../logger.ts";
+import { getLogger } from "../../log.ts";
 import { randInt } from "../../random.ts";
 import type { Game, Island, Player } from "../../state.ts";
 import { addRuin } from "../buildings.ts";

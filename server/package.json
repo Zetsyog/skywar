@@ -12,17 +12,16 @@
     },
     "dependencies": {
         "@skywar/common": "*",
+        "@skywar/engine": "*",
         "cors": "^2.8.6",
         "express": "^5.3.0",
         "http-status-codes": "^2.3.0",
-        "seedrandom": "^3.0.5",
         "ts-json-api": "^1.2.0",
         "winston": "^3.19.0"
     },
     "devDependencies": {
         "@types/cors": "^2.8.19",
         "@types/express": "^5.0.6",
-        "@types/seedrandom": "^3.0.8",
         "tsx": "^4.23.16"
     }
 }

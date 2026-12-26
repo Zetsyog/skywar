@@ -4,7 +4,7 @@
 import { GameEventKind, getShipDef, hasCapacity, IslandNewsKind, ShipCapacityType } from "@skywar/common";
 import { addGameEvent, getIsland, getPlayer } from "../game.ts";
 import { fleetOf, removeUnits } from "../island.ts";
-import { getLogger } from "../logger.ts";
+import { getLogger } from "../log.ts";
 import type { Game, Island, Player, Unit } from "../state.ts";
 import { GameRuleError } from "./errors.ts";
 import { unitStats } from "./units.ts";

@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GameStatus, ShipType } from "@skywar/common";
-import { setStatus } from "../src/game.ts";
+import { type Game, setStatus } from "@skywar/engine";
 import { GameManager } from "../src/gameManager.ts";
-import type { Game } from "../src/state.ts";
 import { createTestConfig } from "./helpers.ts";
 
 const TICK_MS = 1000;

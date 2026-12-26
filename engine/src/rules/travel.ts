@@ -17,7 +17,7 @@ import {
 } from "@skywar/common";
 import { getIsland, getPlayer, newTravelId } from "../game.ts";
 import { addUnits, fleetOf, hasBuilding, isOccupied, removeUnits } from "../island.ts";
-import { getLogger } from "../logger.ts";
+import { getLogger } from "../log.ts";
 import type { Game, GameConfig, Island, Player, Travel, Unit } from "../state.ts";
 import { resolveFight } from "./combat/resolver.ts";
 import { GameRuleError } from "./errors.ts";
