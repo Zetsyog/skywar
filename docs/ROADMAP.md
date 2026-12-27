@@ -38,8 +38,8 @@ To do, in this order:
     - [x] [Accounts](#3-accounts-done): OAuth login (Discord, GitHub, Google, OpenID Connect), the `web/` workspace,
           i18n-ready
     - [ ] [Playing](#4-playing): game browser, `/play/:gid` with the session, settings and research profiles in the
-          account, the website pages: headers, presentation, signup, bonus, home, players, history and results,
-          mail, error pages
+          account; the website pages are done (headers, presentation, signup, bonus, home, players, history and
+          results, mail, error pages)
     - [ ] [Administration](#5-administration): admin role, accounts, games, chat reports
     - [ ] [Self-hosting](#6-self-hosting): configuration, Docker, Nix, hosting guide
 - [ ] [Website after the first release](#website-after-the-first-release): password accounts with email, news,
@@ -503,7 +503,8 @@ the Nix flake (`npm run db:start`); the tests run on PGlite. Since the accounts,
   game").
 - **`/play/:gid`**: the client takes the game from the URL and the player from the session, as in
   [PLATFORM.md](PLATFORM.md#the-game-client-after-authentication). `X-Player-Id` stays for dev games only.
-- **Website pages** ([PLATFORM.md](PLATFORM.md#website-pages)), in the original's look, from screenshots of it:
+- **Website pages** (done, [PLATFORM.md](PLATFORM.md#website-pages)), in the original's look, from screenshots of
+  it. What they still wait for from the game browser is listed there:
     - **Public pages**: the landing at `/` (the `intro.jpg` frame, a small login form, links to the signup and the
       presentation), `/present`, `/login`, `/signup`, `/welcome` and `/bonus` (the wallpapers). Every other page
       needs a login.

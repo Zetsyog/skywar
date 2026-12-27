@@ -195,7 +195,7 @@ Clan Duel waits for clans, which are out of scope.
 | Table                  | Holds                                                                                                                                               |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `games` (done)         | id, status, seed, dev game, state version, tick, `state` (`jsonb`: the plain-JSON `Game`), created and saved at; mode, started and ended at to come |
-| `game_players`         | game, account, player id in the game, race, final rank, result, the player's statistics at the end (`jsonb`: frags, power, islands, ...)            |
+| `game_players` (done)  | game, account, player id in the game, race, final rank, result, the player's statistics at the end (`jsonb`: frags, power, islands, ...)            |
 | `chat_messages` (done) | game, message id, sender, channel, text, time: the `GameHistory` chat, append-only                                                                  |
 | `fights` (done)        | game, fight id, tick, the record (`jsonb`: island, attacker, defender, units, buildings, history), append-only                                      |
 | `account_stats`        | the career counters of `MedailCounters`: victories, losses, ether, Gaias, islands, production, frags, damage                                        |
@@ -203,7 +203,7 @@ Clan Duel waits for clans, which are out of scope.
 | `credit_ledger`        | account, amount (+ or −), reason, game, time                                                                                                        |
 | `ranking_snapshots`    | the weekly ranking, for the `First` medal and the history                                                                                           |
 | `research_models`      | the saved research orders, moved from `Player.researchModels` to the account ("saved for later games")                                              |
-| `mail`                 | account, kind, parameters (`jsonb`, translated when shown), created at, read at; kept 90 days                                                       |
+| `mail` (done)          | account, kind, parameters (`jsonb`, translated when shown), created at, read at; kept 90 days                                                       |
 | `friendships`          | two accounts, state (requested, accepted, blocked), who asked, created and updated at                                                               |
 | `direct_messages`      | id, sender, recipient, text, sent at, read at                                                                                                       |
 
@@ -236,8 +236,15 @@ them to `Player` in `state.ts` first, as stored counters like `power` and `frags
 
 ## Website pages
 
-The exact look of the public pages follows screenshots of the original, to come with their implementation. This
-section sets what each page holds and who may open it.
+The look follows screenshots of the original site. This section sets what each page holds and who may open it.
+
+Done (`web/src/pages/`): the public pages, both headers, home, players and profiles, history, results, mail and the
+error pages, with their routes ([API.md](API.md#the-site)). What waits for the game browser, which joins accounts to
+games (`game_players`): until then the history, the results and the profiles' counts stay empty, the home page's
+"Find a game" is disabled, and the game links go to `/play/` without a game id. The client's end-of-game banner
+does not link to `/results/:gid` yet, nor are the game mails but `gameEnded` written (joined, started, defeated,
+cancelled). Not built: news, games, social, rankings, terms (their menu entries and the social button are left out
+until they exist).
 
 ### Public pages
 
@@ -374,7 +381,8 @@ The `platform/mail/` module writes the mail; `game/` does not know it. The game 
 
 ### API
 
-`GET /api/me` gains the unread mail and social counts, the credit balance and the current game. The new routes all
+`GET /api/me` gains the unread mail and social counts, the credit balance and the current game (done, in its
+`meta`). The new routes all
 need a session: the public pages use none but the login's.
 
 | Route                                                                         | For                                 |
