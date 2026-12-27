@@ -38,11 +38,12 @@ To do, in this order:
     - [x] [Accounts](#3-accounts-done): OAuth login (Discord, GitHub, Google, OpenID Connect), the `web/` workspace,
           i18n-ready
     - [ ] [Playing](#4-playing): game browser, `/play/:gid` with the session, settings and research profiles in the
-          account
+          account, the website pages: headers, presentation, signup, bonus, home, players, history and results,
+          mail, error pages
     - [ ] [Administration](#5-administration): admin role, accounts, games, chat reports
     - [ ] [Self-hosting](#6-self-hosting): configuration, Docker, Nix, hosting guide
 - [ ] [Website after the first release](#website-after-the-first-release): password accounts with email, news,
-      account deletion and export, spectating and replays, sharding when needed
+      friends and private messages, account deletion and export, spectating and replays, sharding when needed
 - [ ] [Bots, game modes, rankings and medals](#bots-game-modes-rankings-and-medals): mode catalogue and
       matchmaking, AI players, statistics, medals, credits and rankings
 - [ ] [Race1 (Dangren)](#race1-dangren)
@@ -502,6 +503,21 @@ the Nix flake (`npm run db:start`); the tests run on PGlite. Since the accounts,
   game").
 - **`/play/:gid`**: the client takes the game from the URL and the player from the session, as in
   [PLATFORM.md](PLATFORM.md#the-game-client-after-authentication). `X-Player-Id` stays for dev games only.
+- **Website pages** ([PLATFORM.md](PLATFORM.md#website-pages)), in the original's look, from screenshots of it:
+    - **Public pages**: the landing at `/` (the `intro.jpg` frame, a small login form, links to the signup and the
+      presentation), `/present`, `/login`, `/signup`, `/welcome` and `/bonus` (the wallpapers). Every other page
+      needs a login.
+    - **Two headers**: the visitor's (`bg_menu_visitor.jpg` and one of `banner1.jpg` to `banner4.jpg` at random) and
+      the player's (`head_bg.jpg`: the menu bar, the credit counter, the settings, social, mail and logout buttons).
+    - **Home**: back to the current game, or start a new one with the race, then the game browser. One game at a time
+      per account.
+    - **Players**: search by name, and the profiles with the games played, won, lost and given up.
+    - **History and results**: the player's own games, and `/results/:gid` (the podium and every player's
+      statistics), also linked from the end-of-game banner. Only the game's players open it.
+    - **Mail**: the messages of the instance, for the games (joined, started, defeated, ended, cancelled) and the
+      account (new browser, identities); `mailblink.gif` in the header while one is unread.
+    - **Error pages**: the original's red panel (`error_top.png`) for 404, 403, an unreachable server, the login
+      errors and a page that crashes; the green one (`confirm.png`) for confirmations.
 - **Settings and research profiles in the account**: the [settings](#client-screens-done) and the
   [research profiles](#research-profiles-done) move from the browser to the account, synced between devices. The
   browser's are imported on the first login.
@@ -526,6 +542,8 @@ the Nix flake (`npm run db:start`); the tests run on PGlite. Since the accounts,
 - **Docker**: a production image (server with `web/dist` and `client/dist`), and a `docker compose` file with
   Postgres and Caddy.
 - **Nix**: a flake package and a NixOS module (service, Postgres, reverse proxy).
+- **Error page for the proxy**: a static `error.html`, with the images of the error pages, for when the server is
+  down (`502`, `503`).
 - **Hosting guide** (`docs/HOSTING.md`): both setups, registering each OAuth app, the first admin, backups, updates.
 - Managed platforms are a [nice to have](#nice-to-have).
 
@@ -535,8 +553,12 @@ In this order, each on its own:
 
 - **Password accounts with email**: the instance configures an SMTP provider; then signup with email and password
   (argon2id), email verification and password reset. Without SMTP, the instance stays OAuth only.
-- **News from Markdown**: the home page news are Markdown files in a folder of the instance (a default one in the
-  repo), with a date and a title. No editor in the website.
+- **News from Markdown**: the news are Markdown files in a folder of the instance (a default one in the repo), with a
+  date and a title. No editor in the website. The `/news` page lists them, `/news/:slug` shows one, the home page the
+  latest; a new item also makes a mail.
+- **Friends and private messages**: the social page (`/friends`, the round button of the header): friend requests
+  from a profile, accept, decline, remove, block; private messages between friends, which can be reported to the
+  admins.
 - **Account deletion and data export**: an account downloads its data (profile, statistics, games, chat messages) as
   JSON, and can delete itself. **Decision needed**: games and rankings keep a "deleted player" in its place.
 - **Spectating and replays**: watch a running game, or replay a finished one from its results page. **Decision
@@ -561,6 +583,10 @@ medals, credits, rankings, and their pages), plus AI players.
   decisions have to be designed.
 - **Statistics, rankings and medals** ([`Medail.hx`](../archive/web/src/Medail.hx)): per-player counters (wins,
   losses, ether, Gaias, islands, production, frags, damage), the medal levels, a weekly ranking.
+- **Website** ([PLATFORM.md](PLATFORM.md#website-pages)): the home page's new game form leads to the game modes and
+  the queue; the profile gains the career counters, the medals and the rank; the results page the medals and credits
+  each player gained; the header's counter shows the credit balance; mail for the medals, credits and the weekly
+  ranking.
 
 ## Race1 (Dangren)
 

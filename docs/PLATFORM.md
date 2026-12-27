@@ -60,15 +60,17 @@ server/src/
   platform/
     auth/          OAuth (Discord, GitHub, Google, OpenID Connect), sessions, the Origin check, requireAccount (done);
                    passwords (argon2id) later
-    accounts/      display name, linked identities, sessions (done); settings, saved research models
+    accounts/      display name, linked identities, sessions (done); settings, saved research models, player search
     modes/         the mode catalogue, turned into a GameConfig
     matchmaking/   one queue per mode, private duel codes; a match calls the GameHost to create the game
     results/       the end-of-game hook: statistics, medals, credits, ranking points
     stats/         career counters, medals (port of Medail.hx), rankings and their weekly snapshot
     credits/       the append-only ledger and the balance
+    mail/          the messages of the instance to an account, written on game and account events
+    social/        friends, blocks, private messages
   db/            Postgres pool, query builder (Kysely), migrations, repositories
   persistence/   save and load the Game snapshots
-  app.ts         mounts /auth, /me, /players, /rankings, /modes, /queue and /game
+  app.ts         mounts /auth, /me, /players, /results, /news, /mail, /friends, /rankings, /modes, /queue and /game
 ```
 
 ```
@@ -86,11 +88,12 @@ server/src/
 the server (ESLint already checks that, see [CONVENTIONS.md](CONVENTIONS.md#3-modules)). The rules stay pure over
 plain data, as today. The platform drives the games through a small interface:
 
-| `GameHost` method                 | Used by                                                     |
-| --------------------------------- | ----------------------------------------------------------- |
-| `create(seed, options)` (done)    | matchmaking, then joins its players with `applyOrder`       |
-| `onGameEnded(listener)`           | results, called from `checkGameEnd` in `rules/lifecycle.ts` |
-| `snapshot(gid)`, `restore` (done) | persistence                                                 |
+| `GameHost` method                   | Used by                                                     |
+| ----------------------------------- | ----------------------------------------------------------- |
+| `create(seed, options)` (done)      | matchmaking, then joins its players with `applyOrder`       |
+| `onGameEnded(listener)`             | results, called from `checkGameEnd` in `rules/lifecycle.ts` |
+| `onGameStarted`, `onPlayerDefeated` | mail                                                        |
+| `snapshot(gid)`, `restore` (done)   | persistence                                                 |
 
 An ESLint `import-x/no-restricted-paths` rule enforces the direction, next to `import-x/no-cycle`
 (see [CONVENTIONS.md](CONVENTIONS.md)).
@@ -99,12 +102,13 @@ An ESLint `import-x/no-restricted-paths` rule enforces the direction, next to `i
 
 Everything is served from one origin, so the session cookie reaches the API and there is no CORS:
 
-| Path                                                           | Served by |
-| -------------------------------------------------------------- | --------- |
-| `/`, `/login`, `/signup`, `/modes`, `/queue`, `/rankings`, ... | web       |
-| `/players/:id`, `/results/:gid`, `/settings`                   | web       |
-| `/play/:gid`                                                   | client    |
-| `/api/*`                                                       | server    |
+| Path                                                                       | Served by    |
+| -------------------------------------------------------------------------- | ------------ |
+| `/`, `/present`, `/login`, `/signup`, `/welcome`, `/bonus`                 | web (public) |
+| `/games`, `/news`, `/players`, `/players/:id`, `/history`, `/results/:gid` | web          |
+| `/mail`, `/friends`, `/settings`, `/modes`, `/queue`, `/rankings`, ...     | web          |
+| `/play/:gid`                                                               | client       |
+| `/api/*`                                                                   | server       |
 
 - **Dev** (done): `npm run dev` runs the server (3000), the web app (5173) and the client (5174). The web's Vite
   server proxies `/api` to the server and `/play` to the client's Vite server (built with `base: "/play/"`), so
@@ -180,7 +184,8 @@ Clan Duel waits for clans, which are out of scope.
 
 - The game id comes from the URL (`/play/:gid`) instead of `VITE_API_URL`.
 - The player is known from the cookie: `storedPlayerId` and `forgetPlayer` (`client/src/remote.ts`) and the name
-  form of `LobbyScreen` go away. The lobby keeps picking the start island and the townhall tile.
+  form of `LobbyScreen` go away. The race is chosen on the website before joining (see
+  [Home](#home-the-current-game-or-a-new-one)). The lobby keeps picking the start island and the townhall tile.
 - A `401` sends the player to the web's `/login`, back to the game afterwards. A `403` (not in this game) goes to
   the home page.
 - The end-of-game banner links to `/results/:gid`.
@@ -190,7 +195,7 @@ Clan Duel waits for clans, which are out of scope.
 | Table                  | Holds                                                                                                                                               |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `games` (done)         | id, status, seed, dev game, state version, tick, `state` (`jsonb`: the plain-JSON `Game`), created and saved at; mode, started and ended at to come |
-| `game_players`         | game, account, player id in the game, final rank, result                                                                                            |
+| `game_players`         | game, account, player id in the game, race, final rank, result, the player's statistics at the end (`jsonb`: frags, power, islands, ...)            |
 | `chat_messages` (done) | game, message id, sender, channel, text, time: the `GameHistory` chat, append-only                                                                  |
 | `fights` (done)        | game, fight id, tick, the record (`jsonb`: island, attacker, defender, units, buildings, history), append-only                                      |
 | `account_stats`        | the career counters of `MedailCounters`: victories, losses, ether, Gaias, islands, production, frags, damage                                        |
@@ -198,6 +203,9 @@ Clan Duel waits for clans, which are out of scope.
 | `credit_ledger`        | account, amount (+ or −), reason, game, time                                                                                                        |
 | `ranking_snapshots`    | the weekly ranking, for the `First` medal and the history                                                                                           |
 | `research_models`      | the saved research orders, moved from `Player.researchModels` to the account ("saved for later games")                                              |
+| `mail`                 | account, kind, parameters (`jsonb`, translated when shown), created at, read at; kept 90 days                                                       |
+| `friendships`          | two accounts, state (requested, accepted, blocked), who asked, created and updated at                                                               |
+| `direct_messages`      | id, sender, recipient, text, sent at, read at                                                                                                       |
 
 - **Game snapshots**: the state is already plain JSON, and `engine/test/state.test.ts` checks that a restored game
   evolves like the original. The server writes every game that changed at most every `SAVE_INTERVAL` and on
@@ -216,7 +224,8 @@ Clan Duel waits for clans, which are out of scope.
 When `checkGameEnd` ends a game, the `GameHost` calls its `onGameEnded` listeners with the game and its ranking
 (`ranking` in `rules/lifecycle.ts`). The results module then, in one transaction:
 
-1. writes the final rank and result in `game_players`, and the final state in `games`;
+1. writes the final rank, the result and the player's statistics in `game_players`, and the final state in `games`;
+   the [results page](#history-and-results) reads them;
 2. adds the game's counters to each account's `account_stats`;
 3. runs the port of `Medail.computeRewards` and stores new medals, removes the ones replaced or expired;
 4. credits each account: taking part, winning, the first game of the day;
@@ -227,18 +236,157 @@ them to `Player` in `state.ts` first, as stored counters like `power` and `frags
 
 ## Website pages
 
-| Page                 | Content                                                                            |
-| -------------------- | ---------------------------------------------------------------------------------- |
-| Home                 | news, credits, medals, running games (done: a greeting and the link to the game)   |
-| Signup, login        | password form and OAuth buttons (done: OAuth buttons and the dev login)            |
-| Profile, player page | statistics, medals, game history; the public page shows what others may see        |
-| Rankings             | the weekly ranking and the all-time high scores, per counter                       |
-| Game modes           | the catalogue, entry costs, the button to enter the queue                          |
-| Queue                | waiting, players found so far, cancel                                              |
-| Results              | the ranking of a game, what each player gained: medals, credits, rank              |
-| Settings             | display name, password, linked OAuth identities, sessions (done, but the password) |
+The exact look of the public pages follows screenshots of the original, to come with their implementation. This
+section sets what each page holds and who may open it.
 
-The look reuses the original site's images in [`archive/web/www/gfx`](../archive/web/www/gfx) (home, medals, flags).
+### Public pages
+
+Only these open without a login:
+
+| Page         | URL        | Content                                                                                                                                                                                                             |
+| ------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Landing      | `/`        | Logged out: the `intro.jpg` frame (done), with a small login form (the providers' buttons, the dev login when it is on, name and password later), a link to the signup and one to the presentation. Logged in: home |
+| Presentation | `/present` | The game: islands, fleets, races, how a game goes, screenshots; links to sign up and log in                                                                                                                         |
+| Login        | `/login`   | The providers' buttons and the dev login (done); the password form later; a link to the signup                                                                                                                      |
+| Signup       | `/signup`  | The same providers, worded for newcomers, leading to `/welcome`; the email and password form later; a link to the login                                                                                             |
+| Display name | `/welcome` | The last step of a signup (done): the account does not exist yet                                                                                                                                                    |
+| Bonus        | `/bonus`   | The wallpapers to download ([`gfx/backgrounds`](../archive/web/www/gfx/backgrounds): 1024×768 to 1680×1050)                                                                                                         |
+
+Terms of use (`/terms`) will be public too. Logged out, any other page sends to `/login?return=...`
+(`RequireAccount`, as `/settings` does). The error pages show to everyone.
+
+### Pages of a player logged in
+
+| Page       | URL             | Content                                                                                                                            |
+| ---------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Home       | `/`             | A greeting (done); the current game or a new one (below); the latest news                                                          |
+| Games      | `/games`        | The game browser: open games, join one with the race chosen on the home page, create one                                           |
+| News       | `/news`         | The news, newest first, paged; one item at `/news/:slug`                                                                           |
+| Players    | `/players`      | Search by display name (case ignored, from its start, 2 characters at least), paged: name, member since; each links to its profile |
+| Profile    | `/players/:id`  | A player's page, by account id (names change): name, member since, statistics, medals, "Add friend"; no list of games              |
+| History    | `/history`      | The player's own games, newest first, paged: date, settings, players, result, rank; each links to its results                      |
+| Results    | `/results/:gid` | The end of a game: the podium, then every player's statistics; only the players of that game may open it                           |
+| Mail       | `/mail`         | Messages from the instance, newest first, the unread in bold; one at `/mail/:id`; delete                                           |
+| Social     | `/friends`      | Friends, friend requests sent and received, blocked players; `/friends/:id` the private messages with a friend                     |
+| Settings   | `/settings`     | Display name, password, linked OAuth identities, sessions (done, but the password)                                                 |
+| Rankings   | `/rankings`     | The weekly ranking and the all-time high scores, per counter                                                                       |
+| Game modes | `/modes`        | The catalogue, entry costs, the button to enter the queue                                                                          |
+| Queue      | `/queue`        | Waiting, players found so far, cancel                                                                                              |
+| Admin      | `/admin`        | See [Administration](#administration)                                                                                              |
+
+### Home: the current game or a new one
+
+An account plays **one game at a time**: joining or creating a second one is refused (`409`).
+
+- In a game: "Back to my game" leads to `/play/:gid`, with the game's state (waiting for players, 3 of 5; playing
+  since ...).
+- In none: "Start a new game", with the **race**: Skatch, or Dangren, greyed out until it can be played. Then the game
+  browser, which joins with that race. The race leaves the client's lobby, which keeps the start island and the
+  townhall tile.
+- With matchmaking, the same form leads to the game modes and the queue instead.
+
+### History and results
+
+- A player sees only their own history for now. There is no `/players/:id/history`; opening it is a later decision.
+- The results are one page for both ways in: the client's end-of-game banner and the history link to `/results/:gid`.
+  It shows the settings and the dates of the game, a podium of the first three (with the original's `or_`,
+  `argent_` and `bronze_` images), then a row per player: rank, result (won, lost, gave up), race, frags, power,
+  islands at the end; ether, Gaias and damage once the engine counts them; medals and credits gained once they
+  exist.
+- Someone who did not play the game gets a `404`, so game ids do not leak. A game still running shows that it is,
+  with the link to play it.
+- The end-of-game hook writes what the page shows (`game_players` and each player's statistics), so it never reads
+  the snapshot.
+
+### Profile statistics
+
+They come in two steps, so the page is useful before the rewards:
+
+1. With the game browser: games played, won, lost and given up, from `game_players`.
+2. With the results: the career counters of `account_stats`, the medals, the ranking points and the rank.
+
+The email, the identities and the sessions are never shown. A player's own profile links to the settings.
+
+### Headers
+
+The landing keeps its `intro.jpg` frame, with no header. The other pages have one of two headers, as the original:
+
+- **Visitor** (logged out, on the presentation, bonus, login and signup pages): `bg_menu_visitor.jpg` (990×67), the
+  menu bar, with the landing, presentation, bonus, login and signup; under it one of `banner1.jpg` to `banner4.jpg`
+  (990×128), picked at random on each load of the site, or once per visit (`sessionStorage`). It never changes while
+  the page is open: no timer.
+- **Player** (logged in): `head_bg.jpg` (990×239, done), as it is drawn:
+    - the long dark bar: home, games, news, players, history, my profile (`/players/<own id>`);
+    - the brass counter of 3 digits: the **credit balance**, `000` until credits exist, `999+` above 999 (the exact
+      balance in its tooltip);
+    - the four round buttons, from left to right: **settings**; **social** (`/friends`, with a dot when a friend
+      request or a private message is unread); **mail** (`/mail`, replaced by `mailblink.gif` while a mail is
+      unread); **log out**. Settings and log out leave the dark bar, where they are today;
+    - the lower bar: the player's name, linking to their profile.
+
+`GET /api/me` carries what the header needs (unread mail and social, credit balance, current game). The site fetches
+it again on each page change and every minute: no event stream is needed for it.
+
+### Error pages
+
+The original's panel shows every error: `error_top.png` (294×212, a crashed bomb), `error_tile.png` repeated down
+under the text, `error_bottom.png` (its rounded end), so it fits a message of any length. `confirm.png` (294×414, the
+same in green, a fixed height) shows confirmations ("Your account is deleted", "You left the game").
+
+Each error has a title, a short text and a way out (home, log in, try again):
+
+| Error              | When                                                                                                     |
+| ------------------ | -------------------------------------------------------------------------------------------------------- |
+| Not found (`404`)  | An unknown page or player, the results of a game the player did not play (the 404 page today)            |
+| Forbidden (`403`)  | The admin page without the role                                                                          |
+| Banned             | A banned account: why, and until when                                                                    |
+| Unreachable, `5xx` | The server does not answer: try again in a moment (today a bare line on the home and settings pages)     |
+| Login              | The login errors (`/login?error=...`: cancelled, state, provider, taken), today a line above the buttons |
+| Crash              | A page that fails to draw: an `errorElement` on the root route, instead of a blank page                  |
+
+The panel sits in the visitor's or the player's layout, so the header and its links stay. For the reverse proxy, a
+static copy (`error.html`, with the same images) answers when the server is down (`502`, `503`).
+
+### Mail
+
+Messages from the instance to an account; players never write mail, they use the social page. A mail is stored as a
+kind and its parameters, translated when shown: the `mail` table (id, account, kind, parameters, created at, read
+at), kept 90 days.
+
+| Kinds    | Mail                                                                                                                                                                                                              |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Games    | A player joined your game; it is full; it started (pick your island); you were defeated; it ended (your rank, the link to the results); its creator cancelled it; you were removed from it (inactivity, an admin) |
+| Rewards  | A medal earned or lost (Solo and Bisou expire), credits received, the weekly ranking                                                                                                                              |
+| Account  | A login from a new browser (link to the sessions), an identity linked or unlinked; an admin action (new display name, warning, ban lifted)                                                                        |
+| Social   | A friend request accepted; the requests themselves are on the social page                                                                                                                                         |
+| Instance | An admin's announcement to every account (maintenance, a new release); a news item                                                                                                                                |
+| Clans    | Later, with clans: invitation, accepted, kicked, clan duel result, the leaders' decisions                                                                                                                         |
+
+The `platform/mail/` module writes the mail; `game/` does not know it. The game events reach it through the
+`GameHost` listeners: `onGameEnded`, and new `onGameStarted` and `onPlayerDefeated`.
+
+### Social
+
+- Friend requests from a profile: accept, decline, remove; block (no requests, no messages from that player).
+- Private messages between friends only, at `/friends/:id`. A message can be reported, as a chat message can (see
+  [Administration](#administration)).
+- The `friendships` and `direct_messages` tables (see [Persistence](#persistence)).
+
+### API
+
+`GET /api/me` gains the unread mail and social counts, the credit balance and the current game. The new routes all
+need a session: the public pages use none but the login's.
+
+| Route                                                                         | For                                 |
+| ----------------------------------------------------------------------------- | ----------------------------------- |
+| `GET /api/players?q=&page=`, `GET /api/players/:id`                           | the player search and the profiles  |
+| `GET /api/me/games?page=`                                                     | the history                         |
+| `GET /api/results/:gid`                                                       | the results, for the game's players |
+| `GET /api/news`, `GET /api/news/:slug`                                        | the news                            |
+| `GET /api/mail`, `GET`, `PATCH` (read) and `DELETE /api/mail/:id`             | the mail                            |
+| `/api/friends` (requests, accept, remove, block), `/api/friends/:id/messages` | the social page                     |
+
+[API.md](API.md) documents them as they are built.
 
 ## Scaling
 
@@ -314,7 +462,7 @@ message (an order) pushes the whole view to every player of its game: writing ev
 
 ## Out of scope for now
 
-- Clans, clan Duel, avatars ([`Skin.hx`](../archive/com/Skin.hx)).
+- Clans, clan Duel, avatars ([`Skin.hx`](../archive/com/Skin.hx)). Their mail waits for them.
 - The original's paid "bank": credits are only earned.
 - Guest play.
 - Several server instances, until one process is not enough (see [Scaling](#when-one-process-is-not-enough)).
@@ -326,11 +474,13 @@ Each step ships on its own:
 1. The engine package, `Order` and `GameHost`, and the cheap fixes of [Scaling](#scaling); then Postgres,
    migrations, and the game snapshots (games survive a restart).
 2. Accounts with OAuth, and the `web/` workspace with login (done).
-3. The game browser, `/play/:gid` in the client, and the game API resolving the player from the session.
+3. The game browser, `/play/:gid` in the client, and the game API resolving the player from the session; the
+   [website pages](#website-pages) around it: the two headers, presentation, signup, bonus, home, players, profiles,
+   history and results, mail, error pages.
 4. Administration.
 5. Self-hosting: configuration, Docker, Nix, the hosting guide. **First public release.**
-6. Password accounts with SMTP, news, account deletion and export, spectating and replays; sharding when one
-   process is not enough.
+6. Password accounts with SMTP, news, the social page, account deletion and export, spectating and replays;
+   sharding when one process is not enough.
 7. The mode catalogue, matchmaking, and the redirect to the game.
 8. Results: statistics, medals, credits, rankings, and their pages.
 

@@ -149,6 +149,18 @@ from `archive/web/www/gfx`. The layout in `web/src/site.css` sits the page in th
 | `jeu_tile.png`        | `gfx/home/jeu_tile.png`     | The middle of a box, repeated down                               |
 | `jeu_footer.png`      | `gfx/home/jeu_footer.png`   | The bottom of a box                                              |
 
+The [website pages](PLATFORM.md#website-pages) still to come use more of them, not copied yet:
+
+| Original                                                  | For                                                                           |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `gfx/bg_menu_visitor.jpg`, `gfx/banner1.jpg` to `4`       | The header of a visitor: the menu bar, and a banner picked at random          |
+| `gfx/head_bg.jpg`                                         | Its credit counter and its four round buttons: settings, social, mail, logout |
+| `gfx/mailblink.gif`                                       | The mail button while a mail is unread                                        |
+| `gfx/error_top.png`, `error_tile.png`, `error_bottom.png` | The panel of the error pages                                                  |
+| `gfx/confirm.png`                                         | The panel of a confirmation                                                   |
+| `gfx/or_*`, `gfx/argent_*`, `gfx/bronze_*`                | The podium of the results page                                                |
+| `gfx/backgrounds/`                                        | The wallpapers of the bonus page                                              |
+
 ## Every file
 
 The output of `npm run original-assets -- compare` when this page was written. Second column: whether the client
