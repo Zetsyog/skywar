@@ -136,6 +136,15 @@ export class GamePlayerStore {
         return rows.map((r) => r.account_id);
     }
 
+    /** @returns how many games the account joined, cancelled ones left out (they leave no row) */
+    async count(accountId: number): Promise<number> {
+        const [row] = await this.db.query<{ n: number }>(
+            "SELECT count(*)::integer AS n FROM game_players WHERE account_id = $1",
+            [accountId],
+        );
+        return row?.n ?? 0;
+    }
+
     /** @returns the account's games, the last joined first */
     async history(accountId: number, page: number): Promise<Page<HistoryGame>> {
         const rows = await this.db.query<{

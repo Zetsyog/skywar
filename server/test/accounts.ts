@@ -4,14 +4,19 @@ import { parseSetCookie } from "cookie";
 import type { GameSpeed } from "@skywar/common";
 import { createApp } from "../src/app.ts";
 import { AccountStore, type ExternalProfile } from "../src/db/accountStore.ts";
+import { AdminStore } from "../src/db/adminStore.ts";
 import { CreditStore } from "../src/db/creditStore.ts";
 import type { Db } from "../src/db/db.ts";
 import { GamePlayerStore } from "../src/db/gamePlayerStore.ts";
+import { GameStore } from "../src/db/gameStore.ts";
 import { MailStore } from "../src/db/mailStore.ts";
 import { PlayerStore } from "../src/db/playerStore.ts";
 import { PreferenceStore } from "../src/db/preferenceStore.ts";
 import { SessionStore } from "../src/db/sessionStore.ts";
 import { InProcessGameHost } from "../src/game/gameHost.ts";
+import { PersistentHistory } from "../src/game/history.ts";
+import { GamePersister } from "../src/persistence.ts";
+import { parseAdminAccounts } from "../src/platform/admin/adminAccounts.ts";
 import type { AuthOptions } from "../src/platform/auth/authRouter.ts";
 import { type OAuthProvider, ProviderError } from "../src/platform/auth/providers.ts";
 import type { AuthContext } from "../src/platform/auth/sessions.ts";
@@ -50,13 +55,15 @@ export interface AccountsServer {
     db: Db;
     context: AuthContext;
     host: InProcessGameHost;
+    /** Saves the host's games: the tests call saveDue themselves */
+    persister: GamePersister;
     close(): Promise<void>;
 }
 
 /** The app with accounts behind a real HTTP server, on a database in memory */
 export async function startAccountsServer(
     auth: Partial<AuthOptions> = {},
-    options: { poolSize?: number; speeds?: readonly GameSpeed[] } = {},
+    options: { poolSize?: number; speeds?: readonly GameSpeed[]; adminAccounts?: string } = {},
 ): Promise<AccountsServer> {
     const db = await testDb();
     const context: AuthContext = {
@@ -67,15 +74,30 @@ export async function startAccountsServer(
         mail: new MailStore(db),
         credits: new CreditStore(db),
         preferences: new PreferenceStore(db),
+        admin: new AdminStore(db),
+        adminAccounts: parseAdminAccounts(options.adminAccounts),
         publicUrl: PUBLIC_URL,
         sessionDays: 30,
     };
-    const host = new InProcessGameHost(createTestConfig(), { poolSize: options.poolSize ?? 1 });
+    const store = new GameStore(db);
+    const history = new PersistentHistory(store, (gameId, e) => {
+        throw new Error(`game ${gameId.toString()}: history write failed`, { cause: e });
+    });
+    const host = new InProcessGameHost(createTestConfig(), { poolSize: options.poolSize ?? 1, history });
+    // Never started: no timer, the tests save when they want
+    const persister = new GamePersister(host, store, history, { saveIntervalMs: 60_000 });
     const seats = new Seats(context.gamePlayers);
     const lives = new GameLives(host, db, context, seats);
     const app = createApp(host, {
         accounts: {
             context,
+            db,
+            adminGames: {
+                list: (page) => store.list(page),
+                isSaved: (gameId) => store.isSaved(gameId),
+                restore: (gameId) => persister.restoreGame(gameId),
+                delete: (gameId) => persister.deleteGame(gameId),
+            },
             seats,
             lives,
             ...(options.speeds && { speeds: options.speeds }),
@@ -89,9 +111,11 @@ export async function startAccountsServer(
         db,
         context,
         host,
+        persister,
         async close() {
             lives.close();
             await new Promise((resolve) => server.close(resolve));
+            await history.flush();
             await db.close();
         },
     };

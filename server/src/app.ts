@@ -4,12 +4,15 @@ import express, { type ErrorRequestHandler, type Express } from "express";
 import { StatusCodes } from "http-status-codes";
 import type { GameSpeed } from "@skywar/common";
 import { GameRuleError } from "@skywar/engine";
+import type { Db } from "./db/db.ts";
 import { GameEvents } from "./game/events.ts";
 import type { GameHost } from "./game/gameHost.ts";
 import { createGameRouter } from "./game/gameRouter.ts";
 import { getLogger } from "./logger.ts";
 import { HttpError, sendError } from "./network.ts";
 import { createMeRouter } from "./platform/accounts/meRouter.ts";
+import { type AdminGames, createAdminRouter } from "./platform/admin/adminRouter.ts";
+import { reportChat } from "./platform/admin/reports.ts";
 import { type AuthOptions, createAuthRouter } from "./platform/auth/authRouter.ts";
 import { originCheck } from "./platform/auth/origin.ts";
 import { type AuthContext, sessionMiddleware, sessionOf } from "./platform/auth/sessions.ts";
@@ -35,6 +38,10 @@ export interface AppOptions {
     accounts?: {
         context: AuthContext;
         auth: AuthOptions;
+        /** The database of the stores, for the admin actions' transactions */
+        db: Db;
+        /** The games as the admin page handles them */
+        adminGames: AdminGames;
         /** Who plays which game; shared with the end-of-game hook. One of its own by default. */
         seats?: Seats;
         /** What writes the games' lives: the game browser's routes wait for it. None by default. */
@@ -75,6 +82,16 @@ export function createApp(host: GameHost, options: AppOptions = {}): Express {
         app.use("/results", createResultsRouter(ctx));
         app.use("/mail", createMailRouter(ctx));
         app.use(
+            "/admin",
+            createAdminRouter(ctx, {
+                db: accounts.db,
+                host,
+                seats,
+                games: accounts.adminGames,
+                ...(accounts.lives && { lives: accounts.lives }),
+            }),
+        );
+        app.use(
             "/games",
             createGamesRouter(ctx, {
                 host,
@@ -93,6 +110,7 @@ export function createApp(host: GameHost, options: AppOptions = {}): Express {
                         session: sessionMiddleware(accounts.context),
                         accountOf: (res) => sessionOf(res)?.account.id,
                         playerOf: (gameId, accountId) => seats.playerOf(gameId, accountId),
+                        report: (report) => reportChat(accounts.context, report),
                     },
                 }),
         }),

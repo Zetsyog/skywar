@@ -1,11 +1,37 @@
-import { type ChatMessage, GameStatus } from "@skywar/common";
+import { type ChatMessage, GameStatus, PAGE_SIZE } from "@skywar/common";
 import { type FightRecord, type Game, type GameRecords, STATE_VERSION } from "@skywar/engine";
 import type { GameSnapshot } from "../game/gameHost.ts";
 import { MAX_FIGHT_RECORDS } from "../game/history.ts";
 import { getLogger } from "../logger.ts";
 import type { Db } from "./db.ts";
+import { type Page, pageOffset, toPage } from "./pages.ts";
 
 const logger = getLogger("db");
+
+/** A game saved in the database, as the admin page lists it */
+export interface SavedGame {
+    id: number;
+    status: GameStatus;
+    devGame: boolean;
+    tick: number;
+    createdAt: Date;
+    savedAt: Date;
+}
+
+/** The snapshot of the game cannot be read: none, or written with another STATE_VERSION */
+export class SnapshotUnreadableError extends Error {}
+
+interface SnapshotRow {
+    id: number;
+    dev_game: boolean;
+    state_version: number;
+    state: Game;
+    created_at: Date;
+}
+
+function toSnapshot(row: SnapshotRow): GameSnapshot {
+    return { state: row.state, devGame: row.dev_game, createdAt: row.created_at.getTime() };
+}
 
 /** The games, their chat and their fights in the database */
 export class GameStore {
@@ -38,15 +64,10 @@ export class GameStore {
      * logged: this server cannot read it.
      */
     async loadRunning(): Promise<GameSnapshot[]> {
-        const rows = await this.db.query<{
-            id: number;
-            dev_game: boolean;
-            state_version: number;
-            state: Game;
-            created_at: Date;
-        }>("SELECT id, dev_game, state_version, state, created_at FROM games WHERE status <> $1 ORDER BY id", [
-            GameStatus.END,
-        ]);
+        const rows = await this.db.query<SnapshotRow>(
+            "SELECT id, dev_game, state_version, state, created_at FROM games WHERE status <> $1 ORDER BY id",
+            [GameStatus.END],
+        );
         const snapshots: GameSnapshot[] = [];
         for (const row of rows) {
             if (row.state_version !== STATE_VERSION) {
@@ -58,9 +79,88 @@ export class GameStore {
                 );
                 continue;
             }
-            snapshots.push({ state: row.state, devGame: row.dev_game, createdAt: row.created_at.getTime() });
+            snapshots.push(toSnapshot(row));
         }
         return snapshots;
+    }
+
+    /**
+     * @returns the game's last snapshot
+     * @throws SnapshotUnreadableError when there is none, or this server cannot read it
+     */
+    async load(gameId: number): Promise<GameSnapshot> {
+        const [row] = await this.db.query<SnapshotRow>(
+            "SELECT id, dev_game, state_version, state, created_at FROM games WHERE id = $1",
+            [gameId],
+        );
+        if (!row) throw new SnapshotUnreadableError(`game ${gameId.toString()} was never saved`);
+        if (row.state_version !== STATE_VERSION) {
+            throw new SnapshotUnreadableError(
+                `game ${gameId.toString()} was saved with state version ${row.state_version.toString()}, not ${STATE_VERSION.toString()}`,
+            );
+        }
+        return toSnapshot(row);
+    }
+
+    /** @returns whether the game was ever saved */
+    async isSaved(gameId: number): Promise<boolean> {
+        return (await this.db.query("SELECT 1 FROM games WHERE id = $1", [gameId])).length > 0;
+    }
+
+    /** @returns a page of the games saved, the newest first */
+    async list(page: number): Promise<Page<SavedGame>> {
+        const [count] = await this.db.query<{ n: number }>("SELECT count(*)::integer AS n FROM games");
+        const rows = await this.db.query<{
+            id: number;
+            status: GameStatus;
+            dev_game: boolean;
+            tick: number;
+            created_at: Date;
+            saved_at: Date;
+        }>("SELECT id, status, dev_game, tick, created_at, saved_at FROM games ORDER BY id DESC LIMIT $1 OFFSET $2", [
+            PAGE_SIZE,
+            pageOffset(page),
+        ]);
+        return toPage(
+            rows.map((r) => ({
+                id: r.id,
+                status: r.status,
+                devGame: r.dev_game,
+                tick: r.tick,
+                createdAt: r.created_at,
+                savedAt: r.saved_at,
+            })),
+            page,
+            count?.n ?? 0,
+        );
+    }
+
+    /**
+     * Forget the game: its snapshot, chat, fights and players, in one transaction
+     * @returns the accounts that were in it
+     */
+    async delete(gameId: number): Promise<number[]> {
+        return this.db.transaction(async (tx) => {
+            const players = await tx.query<{ account_id: number }>(
+                "DELETE FROM game_players WHERE game_id = $1 RETURNING account_id",
+                [gameId],
+            );
+            await tx.query("DELETE FROM chat_messages WHERE game_id = $1", [gameId]);
+            await tx.query("DELETE FROM fights WHERE game_id = $1", [gameId]);
+            await tx.query("DELETE FROM games WHERE id = $1", [gameId]);
+            return players.map((r) => r.account_id);
+        });
+    }
+
+    /**
+     * Forget the chat messages and fights from these ids on: a game restored from its snapshot gives them again,
+     * to what it does next
+     */
+    async dropRecordsFrom(gameId: number, chatId: number, fightId: number): Promise<void> {
+        await this.db.transaction(async (tx) => {
+            await tx.query("DELETE FROM chat_messages WHERE game_id = $1 AND id >= $2", [gameId, chatId]);
+            await tx.query("DELETE FROM fights WHERE game_id = $1 AND id >= $2", [gameId, fightId]);
+        });
     }
 
     /** @returns the id after every game's, so new games do not take a saved one's */

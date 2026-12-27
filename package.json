@@ -27,6 +27,7 @@
         "db:start": "bash tools/postgres/db.sh start",
         "db:stop": "bash tools/postgres/db.sh stop",
         "db:migrate": "npm run db:migrate -w server",
+        "admin": "npm run admin -w server --",
         "original-client": "bash tools/originalClient/run.sh",
         "original-assets": "bash tools/originalAssets/extract.sh"
     },

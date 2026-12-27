@@ -5,6 +5,7 @@ const BASE_ENV: Record<string, string | undefined> = {
     DATABASE_URL: "postgres://localhost/test",
     PUBLIC_URL: "",
     DEV_LOGIN: "",
+    ADMIN_ACCOUNTS: "",
     ...Object.fromEntries(
         ["DISCORD", "GITHUB", "GOOGLE", "OIDC"].flatMap((p) =>
             ["CLIENT_ID", "CLIENT_SECRET", "ISSUER", "NAME"].map((v) => [`${p}_${v}`, ""]),
@@ -95,5 +96,12 @@ describe("server config", () => {
         await expect(
             loadConfig({ OIDC_ISSUER: "not a url", OIDC_CLIENT_ID: "a", OIDC_CLIENT_SECRET: "b" }),
         ).rejects.toThrow("OIDC_ISSUER must be a URL");
+    });
+
+    it("reads the admins as identities and emails", async () => {
+        const config = await loadConfig({ ADMIN_ACCOUNTS: " github:123, Boss@Example.org ,,oidc:a:b " });
+        expect(config.adminAccounts).toEqual({ identities: ["github:123", "oidc:a:b"], emails: ["boss@example.org"] });
+        expect((await loadConfig({})).adminAccounts).toEqual({ identities: [], emails: [] });
+        await expect(loadConfig({ ADMIN_ACCOUNTS: "github:1,alice" })).rejects.toThrow('ADMIN_ACCOUNTS lists "alice"');
     });
 });

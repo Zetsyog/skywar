@@ -46,6 +46,7 @@ describe("migrations", () => {
             "0003_site",
             "0004_credits",
             "0005_preferences",
+            "0006_admin",
         ]);
         expect(await migrate(fresh)).toEqual([]);
         await fresh.close();

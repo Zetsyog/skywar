@@ -108,7 +108,7 @@ describe("games of an account", () => {
         const bob = await player("Bob");
         const carl = await player("Carl");
         const meta = async () => ((await bob.browser.get("/me")).body?.data as { meta: unknown }).meta;
-        expect(await meta()).toEqual({ unreadMail: 0, unreadSocial: 0, credits: 0, currentGame: null });
+        expect(await meta()).toEqual({ unreadMail: 0, unreadSocial: 0, credits: 0, currentGame: null, isAdmin: false });
 
         await server.context.gamePlayers.join(4, bob.id, 0, Race.RACE0);
         await server.context.gamePlayers.join(4, carl.id, 1, Race.RACE0);
@@ -120,7 +120,7 @@ describe("games of an account", () => {
         expect(await meta()).toMatchObject({ currentGame: { id: 4, status: "playing" } });
 
         await end(4, 0, 1);
-        expect(await meta()).toEqual({ unreadMail: 1, unreadSocial: 0, credits: 0, currentGame: null });
+        expect(await meta()).toEqual({ unreadMail: 1, unreadSocial: 0, credits: 0, currentGame: null, isAdmin: false });
     });
 
     it("are the player's history, the last first", async () => {

@@ -21,6 +21,9 @@ export interface GamePersisterOptions {
 
 const ENDED_KEEP_MS = 10 * 60 * 1000;
 
+/** The game cannot be restored: it has ended */
+export class RestoreRefusedError extends Error {}
+
 /**
  * Saves the host's games to the database as snapshots: a game that changed is written once its last save is
  * `saveIntervalMs` old (a new game at once), so each game saves at its own times; every game on stop. Its chat and
@@ -60,6 +63,48 @@ export class GamePersister {
             });
         }
         return snapshots.length;
+    }
+
+    /**
+     * Host the game again from its last snapshot: a hosted game goes back to it, one not hosted comes back. The
+     * chat messages and fights written since are forgotten, so the ids the game gives again are free.
+     * @throws SnapshotUnreadableError when it has no snapshot this server can read
+     * @throws RestoreRefusedError when the game, or its snapshot, has ended: its results are written
+     * @throws Error "Game pool is full" when the host has no room for it
+     */
+    async restoreGame(gameId: number): Promise<void> {
+        await this.saving.get(gameId);
+        await this.history.flush();
+        if (this.host.has(gameId) && this.host.status(gameId) === GameStatus.END) {
+            throw new RestoreRefusedError("This game has ended: its results are written");
+        }
+        const snapshot = await this.store.load(gameId);
+        if (snapshot.state.status === GameStatus.END) {
+            throw new RestoreRefusedError("This game was saved ended: its results are written");
+        }
+        await this.store.dropRecordsFrom(gameId, snapshot.state.nextChatId, snapshot.state.nextFightId);
+        this.history.forget(gameId);
+        this.history.load(gameId, await this.store.loadRecords(gameId));
+        this.host.restore(snapshot);
+        this.saved.set(gameId, { revision: this.host.revision(gameId), status: snapshot.state.status, at: Date.now() });
+        this.endedAt.delete(gameId);
+        logger.info("game %d restored from its snapshot at tick %d", gameId, snapshot.state.currentTime);
+    }
+
+    /**
+     * Forget the game: no longer hosted, and gone from the database with its chat, fights and players
+     * @returns the accounts that were in it
+     */
+    async deleteGame(gameId: number): Promise<number[]> {
+        if (this.host.has(gameId)) this.host.remove(gameId, { force: true });
+        await this.saving.get(gameId);
+        await this.history.flush();
+        this.saved.delete(gameId);
+        this.endedAt.delete(gameId);
+        this.history.forget(gameId);
+        const accounts = await this.store.delete(gameId);
+        logger.info("game %d deleted", gameId);
+        return accounts;
     }
 
     start() {

@@ -1,6 +1,6 @@
 import { type GameCounts, PAGE_SIZE } from "@skywar/common";
 import type { Db } from "./db.ts";
-import { type Page, pageOffset, toPage } from "./pages.ts";
+import { likePrefix, type Page, pageOffset, toPage } from "./pages.ts";
 
 /** A player as anyone logged in may see them: never their email, identities or sessions */
 export interface PlayerSummary {
@@ -17,11 +17,6 @@ interface PlayerRow {
     id: number;
     display_name: string;
     created_at: Date;
-}
-
-/** Escape the LIKE wildcards of a text, to match it as it is */
-function likePrefix(text: string): string {
-    return `${text.toLowerCase().replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 }
 
 /** The players of the instance, as the player search and the profiles show them */

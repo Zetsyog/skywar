@@ -1,10 +1,24 @@
+import { PAGE_SIZE } from "@skywar/common";
 import { type Db, isUniqueViolation, type Queryable } from "./db.ts";
+import { likePrefix, pageOffset, type Page, toPage } from "./pages.ts";
+
+/** A ban of an account */
+export interface Ban {
+    at: Date;
+    /** null: until an admin lifts it */
+    until: Date | null;
+    reason: string;
+}
 
 export interface Account {
     id: number;
     displayName: string;
     email: string | null;
     createdAt: Date;
+    /** The admin role given by the npm script; ADMIN_ACCOUNTS gives it too (platform/admin/role.ts) */
+    isAdmin: boolean;
+    /** null: not banned, or the ban has run out */
+    ban: Ban | null;
 }
 
 /** Who a provider says logged in */
@@ -45,6 +59,10 @@ interface AccountRow {
     display_name: string;
     email: string | null;
     created_at: Date;
+    is_admin: boolean;
+    banned_at: Date | null;
+    banned_until: Date | null;
+    ban_reason: string | null;
 }
 
 interface IdentityRow {
@@ -56,10 +74,24 @@ interface IdentityRow {
     created_at: Date;
 }
 
-const ACCOUNT_COLUMNS = "id, display_name, email, created_at";
+const ACCOUNT_COLUMNS = "id, display_name, email, created_at, is_admin, banned_at, banned_until, ban_reason";
+
+/** @returns the ban of the row, unless it ran out */
+function banOf(row: AccountRow, now = new Date()): Ban | null {
+    if (row.banned_at === null) return null;
+    if (row.banned_until !== null && row.banned_until <= now) return null;
+    return { at: row.banned_at, until: row.banned_until, reason: row.ban_reason ?? "" };
+}
 
 function toAccount(row: AccountRow): Account {
-    return { id: row.id, displayName: row.display_name, email: row.email, createdAt: row.created_at };
+    return {
+        id: row.id,
+        displayName: row.display_name,
+        email: row.email,
+        createdAt: row.created_at,
+        isAdmin: row.is_admin,
+        ban: banOf(row),
+    };
 }
 
 function toIdentity(row: IdentityRow): Identity {
@@ -85,7 +117,9 @@ export class AccountStore {
     /** @returns the account the identity logs in to, if any */
     async byIdentity(provider: string, subject: string): Promise<Account | undefined> {
         const [row] = await this.db.query<AccountRow>(
-            `SELECT a.id, a.display_name, a.email, a.created_at FROM accounts a
+            `SELECT ${ACCOUNT_COLUMNS.split(", ")
+                .map((c) => `a.${c}`)
+                .join(", ")} FROM accounts a
              JOIN identities i ON i.account_id = a.id WHERE i.provider = $1 AND i.subject = $2`,
             [provider, subject],
         );
@@ -121,9 +155,9 @@ export class AccountStore {
     }
 
     /** @throws DisplayNameTakenError */
-    async rename(accountId: number, displayName: string): Promise<Account | undefined> {
+    async rename(accountId: number, displayName: string, tx?: Queryable): Promise<Account | undefined> {
         try {
-            const [row] = await this.db.query<AccountRow>(
+            const [row] = await (tx ?? this.db).query<AccountRow>(
                 `UPDATE accounts SET display_name = $2 WHERE id = $1 RETURNING ${ACCOUNT_COLUMNS}`,
                 [accountId, displayName],
             );
@@ -132,6 +166,71 @@ export class AccountStore {
             if (isUniqueViolation(e, "accounts_display_name")) throw new DisplayNameTakenError(displayName);
             throw e;
         }
+    }
+
+    /**
+     * @returns a page of the accounts, by id: those whose display name starts with the text (case ignored), whose
+     * email is the text, or whose id it is; every account for an empty text
+     */
+    async search(text: string, page: number): Promise<Page<Account>> {
+        const where = "$1 = '' OR lower(display_name) LIKE $2 OR lower(email) = lower($1) OR id::text = $1";
+        const params = [text, likePrefix(text)];
+        const [count] = await this.db.query<{ total: number }>(
+            `SELECT count(*)::integer AS total FROM accounts WHERE ${where}`,
+            params,
+        );
+        const rows = await this.db.query<AccountRow>(
+            `SELECT ${ACCOUNT_COLUMNS} FROM accounts WHERE ${where} ORDER BY id LIMIT $3 OFFSET $4`,
+            [...params, PAGE_SIZE, pageOffset(page)],
+        );
+        return toPage(rows.map(toAccount), page, count?.total ?? 0);
+    }
+
+    /** @returns the account that has the display name, whatever the case */
+    async byName(displayName: string): Promise<Account | undefined> {
+        const [row] = await this.db.query<AccountRow>(
+            `SELECT ${ACCOUNT_COLUMNS} FROM accounts WHERE lower(display_name) = lower($1)`,
+            [displayName],
+        );
+        return row && toAccount(row);
+    }
+
+    /** Give the account the admin role, or take it away @returns whether there is such an account */
+    async setAdmin(accountId: number, isAdmin: boolean, tx?: Queryable): Promise<boolean> {
+        const rows = await (tx ?? this.db).query("UPDATE accounts SET is_admin = $2 WHERE id = $1 RETURNING 1", [
+            accountId,
+            isAdmin,
+        ]);
+        return rows.length > 0;
+    }
+
+    /** Ban the account, in place of a ban it has @param until null: until an admin lifts it */
+    async ban(accountId: number, reason: string, until: Date | null, tx?: Queryable): Promise<Account | undefined> {
+        const [row] = await (tx ?? this.db).query<AccountRow>(
+            `UPDATE accounts SET banned_at = now(), banned_until = $2, ban_reason = $3 WHERE id = $1
+             RETURNING ${ACCOUNT_COLUMNS}`,
+            [accountId, until, reason],
+        );
+        return row && toAccount(row);
+    }
+
+    /** Lift the account's ban, or forget one that ran out @returns whether it had one */
+    async unban(accountId: number, tx?: Queryable): Promise<boolean> {
+        const rows = await (tx ?? this.db).query(
+            `UPDATE accounts SET banned_at = NULL, banned_until = NULL, ban_reason = NULL
+             WHERE id = $1 AND banned_at IS NOT NULL RETURNING 1`,
+            [accountId],
+        );
+        return rows.length > 0;
+    }
+
+    /** @returns how many bans that ran out were forgotten */
+    async purgeBans(): Promise<number> {
+        const rows = await this.db.query(
+            `UPDATE accounts SET banned_at = NULL, banned_until = NULL, ban_reason = NULL
+             WHERE banned_until <= now() RETURNING 1`,
+        );
+        return rows.length;
     }
 
     /** Keep the name and email the provider gives now */

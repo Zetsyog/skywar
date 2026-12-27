@@ -1,3 +1,5 @@
+import { parseAdminAccounts } from "./platform/admin/adminAccounts.ts";
+
 /**
  * Server configuration read from the environment, checked when this module loads: a wrong value stops the server
  * with a message that names the variable. Everything has a default but DATABASE_URL, and PUBLIC_URL in production.
@@ -111,6 +113,8 @@ export const serverConfig = {
     databaseUrl,
     /** A game that changed is saved at most this often, in seconds */
     saveInterval: envNumber("SAVE_INTERVAL", 60),
+    /** The accounts that are admins without the role (`npm run admin` gives it) */
+    adminAccounts: parseAdminAccounts(env("ADMIN_ACCOUNTS")),
     /** Behind a reverse proxy: take the client's address from X-Forwarded-For, for the login rate limit */
     trustProxy: envBool("TRUST_PROXY", false),
     auth: {

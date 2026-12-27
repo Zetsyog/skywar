@@ -1,4 +1,4 @@
-import type { Db } from "./db.ts";
+import type { Db, Queryable } from "./db.ts";
 
 /** A browser logged in to an account */
 export interface Session {
@@ -85,6 +85,12 @@ export class SessionStore {
             accountId,
             keepId,
         ]);
+        return rows.length;
+    }
+
+    /** Log out every session of the account, e.g. when it is banned @returns how many */
+    async revokeAll(accountId: number, tx?: Queryable): Promise<number> {
+        const rows = await (tx ?? this.db).query("DELETE FROM sessions WHERE account_id = $1 RETURNING 1", [accountId]);
         return rows.length;
     }
 

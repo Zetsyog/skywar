@@ -170,6 +170,53 @@ export const MIGRATIONS: readonly { name: string; sql: string }[] = [
             );
         `,
     },
+    {
+        name: "0006_admin",
+        sql: `
+            -- The admin role given by the npm script; ADMIN_ACCOUNTS gives it too, without a row
+            ALTER TABLE accounts ADD COLUMN is_admin boolean NOT NULL DEFAULT false;
+            -- A ban: since when, until when (null: until an admin lifts it), and why
+            ALTER TABLE accounts ADD COLUMN banned_at timestamptz;
+            ALTER TABLE accounts ADD COLUMN banned_until timestamptz;
+            ALTER TABLE accounts ADD COLUMN ban_reason text;
+
+            -- What the admins did, append-only
+            CREATE TABLE admin_log (
+                id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                -- null: the npm script, on the server; an admin deleted later leaves a null too
+                admin_id integer REFERENCES accounts ON DELETE SET NULL,
+                action text NOT NULL,
+                -- account, game or report; no foreign key: the log outlives what it names
+                target_kind text NOT NULL,
+                target_id integer NOT NULL,
+                params jsonb NOT NULL,
+                created_at timestamptz NOT NULL DEFAULT now()
+            );
+            CREATE INDEX admin_log_created ON admin_log (created_at DESC);
+
+            -- The chat messages players reported, with a copy of the messages around them
+            CREATE TABLE chat_reports (
+                id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                -- No foreign key: the report outlives its game, which an admin may delete
+                game_id integer NOT NULL,
+                message_id integer NOT NULL,
+                reporter_id integer NOT NULL REFERENCES accounts ON DELETE CASCADE,
+                -- null: the sender is no account (a fake player of a dev game)
+                reported_id integer REFERENCES accounts ON DELETE SET NULL,
+                reason text NOT NULL,
+                -- The message and the ones around it the reporter could read (ReportedMessage[])
+                context jsonb NOT NULL,
+                created_at timestamptz NOT NULL DEFAULT now(),
+                resolved_at timestamptz,
+                resolved_by integer REFERENCES accounts ON DELETE SET NULL,
+                -- dismissed or actioned, once resolved
+                resolution text,
+                UNIQUE (game_id, message_id, reporter_id)
+            );
+            CREATE INDEX chat_reports_open ON chat_reports (created_at) WHERE resolved_at IS NULL;
+            CREATE INDEX chat_reports_reported ON chat_reports (reported_id);
+        `,
+    },
 ];
 
 /**

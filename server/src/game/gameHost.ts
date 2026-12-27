@@ -3,6 +3,7 @@ import {
     applyOrder,
     chatView,
     createGame,
+    endGame,
     fightView,
     type Game,
     type GameConfig,
@@ -159,8 +160,17 @@ export interface GameHost {
     onLifeEvent(listener: (event: LifeEvent) => void): () => void;
     /** @returns the games waiting for their players, but the dev games, by id */
     openGames(): OpenGame[];
-    /** Stop hosting a game that ended, e.g. once it is saved, or that no one joined yet */
-    remove(gameId: number): void;
+    /**
+     * End the game now, as an admin stops it (`endGame` in the engine): a running game ends with its ranking as it
+     * is, a waiting one as cancelled; its subscribers and life listeners are told
+     * @throws GameRuleError when it has already ended
+     */
+    end(gameId: number): void;
+    /**
+     * Stop hosting a game that ended, e.g. once it is saved, or that no one joined yet. With `force`, any game: an
+     * admin deletes it.
+     */
+    remove(gameId: number, options?: { force?: boolean }): void;
     /** @returns a copy of the game, to save */
     snapshot(gameId: number): GameSnapshot;
     /** Host a saved game again, in place of the game of the same id if there is one */
@@ -352,9 +362,19 @@ export class InProcessGameHost implements GameHost {
         return open.sort((a, b) => a.gameId - b.gameId);
     }
 
-    remove(gameId: number): void {
+    end(gameId: number): void {
         const game = this.game(gameId);
-        if (game.status !== GameStatus.END && game.players.length > 0) {
+        try {
+            endGame(game);
+        } finally {
+            this.keepRecords(game);
+            this.publish(game);
+        }
+    }
+
+    remove(gameId: number, options: { force?: boolean } = {}): void {
+        const game = this.game(gameId);
+        if (!options.force && game.status !== GameStatus.END && game.players.length > 0) {
             throw new Error(`game ${gameId.toString()} has players and has not ended`);
         }
         this.unschedule(gameId);

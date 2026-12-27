@@ -11,7 +11,7 @@ import {
     SignupRequestSchema,
     type SignupInfo,
 } from "@skywar/common";
-import { type Account, DisplayNameTakenError, IdentityTakenError } from "../../db/accountStore.ts";
+import { type Account, type Ban, DisplayNameTakenError, IdentityTakenError } from "../../db/accountStore.ts";
 import { getLogger } from "../../logger.ts";
 import { HttpError, parseBody, sendEmptyOk, sendError, sendOk } from "../../network.ts";
 import { accountResource } from "../accounts/resources.ts";
@@ -51,6 +51,13 @@ const OAuthCookieSchema = z.object({
 });
 
 type OAuthCookie = z.infer<typeof OAuthCookieSchema>;
+
+/** @returns the query of the login page that tells a banned account why, and until when (none: for good) */
+function bannedQuery(ban: Ban): string {
+    const query = new URLSearchParams({ error: "banned", reason: ban.reason });
+    if (ban.until) query.set("until", ban.until.toISOString());
+    return query.toString();
+}
 
 export interface AuthOptions {
     /** The OAuth providers the instance configured */
@@ -199,6 +206,10 @@ export function createAuthRouter(ctx: AuthContext, options: AuthOptions): Router
         }
 
         const account = await ctx.accounts.byIdentity(profile.provider, profile.subject);
+        if (account?.ban) {
+            res.redirect(StatusCodes.SEE_OTHER, `/login?${bannedQuery(account.ban)}`);
+            return;
+        }
         if (account) {
             await ctx.accounts.refreshIdentity(profile);
             await openSession(ctx, req, res, account.id);
@@ -273,6 +284,10 @@ export function createAuthRouter(ctx: AuthContext, options: AuthOptions): Router
                 }
                 throw e;
             }
+        }
+        if (account.ban) {
+            const until = account.ban.until?.toISOString() ?? "for good";
+            throw new HttpError(StatusCodes.FORBIDDEN, "Banned", `Banned until ${until}: ${account.ban.reason}`);
         }
         await options.onDevLogin?.(account);
         await openSession(ctx, req, res, account.id);

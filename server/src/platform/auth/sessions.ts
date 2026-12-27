@@ -3,6 +3,7 @@ import { parseCookie } from "cookie";
 import type { CookieOptions, Request, RequestHandler, Response } from "express";
 import { StatusCodes } from "http-status-codes";
 import type { Account, AccountStore } from "../../db/accountStore.ts";
+import type { AdminStore } from "../../db/adminStore.ts";
 import type { CreditStore } from "../../db/creditStore.ts";
 import type { GamePlayerStore } from "../../db/gamePlayerStore.ts";
 import type { MailStore } from "../../db/mailStore.ts";
@@ -10,6 +11,7 @@ import type { PlayerStore } from "../../db/playerStore.ts";
 import type { PreferenceStore } from "../../db/preferenceStore.ts";
 import type { Session, SessionStore } from "../../db/sessionStore.ts";
 import { HttpError } from "../../network.ts";
+import type { AdminAccounts } from "../admin/adminAccounts.ts";
 
 export const SESSION_COOKIE = "skywar_session";
 
@@ -27,6 +29,10 @@ export interface AuthContext {
     mail: MailStore;
     credits: CreditStore;
     preferences: PreferenceStore;
+    /** The admin log and the chat reports */
+    admin: AdminStore;
+    /** The accounts ADMIN_ACCOUNTS makes admins */
+    adminAccounts: AdminAccounts;
     /** The origin players open the site at, `https://…` in production */
     publicUrl: string;
     /** A session not used for this many days is logged out */
@@ -87,7 +93,7 @@ export async function closeSession(ctx: AuthContext, req: Request, res: Response
 
 /**
  * Find the account of the session cookie, and put it and the session in res.locals (SessionLocals). A cookie
- * whose session is gone (expired, revoked) is cleared. A session in use is kept for sessionDays more, written back
+ * whose session is gone (expired, revoked) or whose account is banned is cleared. A session in use is kept for sessionDays more, written back
  * at most once an hour.
  */
 export function sessionMiddleware(ctx: AuthContext): RequestHandler {
@@ -96,7 +102,7 @@ export function sessionMiddleware(ctx: AuthContext): RequestHandler {
         if (token !== undefined) {
             const session = await ctx.sessions.byToken(hashToken(token));
             const account = session && (await ctx.accounts.byId(session.accountId));
-            if (session && account) {
+            if (session && account && !account.ban) {
                 Object.assign(res.locals, { account, session } satisfies SessionLocals);
                 if (Date.now() - session.lastSeenAt.getTime() >= TOUCH_INTERVAL_MS) {
                     await ctx.sessions.touch(session.id, sessionExpiry(ctx));

@@ -15,3 +15,8 @@ export function pageOffset(page: number): number {
 export function toPage<T>(rows: T[], page: number, total: number): Page<T> {
     return { rows, meta: { page, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)), total } };
 }
+
+/** @returns the LIKE pattern of the texts that start with this one, case ignored: its wildcards escaped */
+export function likePrefix(text: string): string {
+    return `${text.toLowerCase().replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+}

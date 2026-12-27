@@ -2,6 +2,7 @@ import { Router, type Request, type RequestHandler, type Response } from "expres
 import { StatusCodes } from "http-status-codes";
 import {
     BuildRequestSchema,
+    ChatReportRequestSchema,
     ChatWriteRequestSchema,
     DemolishRequestSchema,
     DestroyUnitsRequestSchema,
@@ -16,6 +17,9 @@ import {
     YardCancelRequestSchema,
     YardSwapRequestSchema,
     type Order,
+    REPORT_CONTEXT_AFTER,
+    REPORT_CONTEXT_BEFORE,
+    type ReportedMessage,
 } from "@skywar/common";
 import { HttpError, parseBody, sendEmptyOk, sendOk } from "../network.ts";
 import type { GameEvents } from "./events.ts";
@@ -37,6 +41,21 @@ export interface GameSeats {
     accountOf(res: Response): number | undefined;
     /** @returns the account's player in the game, or null when it is not in it */
     playerOf(gameId: number, accountId: number): Promise<number | null>;
+    /** Keep a chat message a player reports, for the admins; none: chat reports are refused */
+    report?(report: ChatReport): Promise<void>;
+}
+
+/** A chat message a player reports, and the messages around it they could read */
+export interface ChatReport {
+    gameId: number;
+    messageId: number;
+    /** The account that reports it */
+    accountId: number;
+    /** The player who wrote it */
+    senderId: number;
+    reason: string;
+    /** Oldest first, the message among them */
+    context: ReportedMessage[];
 }
 
 export interface GameRouterOptions {
@@ -224,6 +243,32 @@ export function createGameRouter(host: GameHost, events: GameEvents, options: Ga
             ...parseBody(ChatWriteRequestSchema, req.body),
             time: Date.now(),
         }));
+    });
+
+    // report a message of another player to the admins, with the messages around it
+    router.post("/:gid/chat/:id/report", async (req, res) => {
+        const { gameId, playerId } = playerLocals(res);
+        const messageId = parseId(req.params.id, "message");
+        const accountId = seats?.accountOf(res);
+        if (!seats?.report || accountId === undefined || host.isDevGame(gameId)) {
+            throw new HttpError(StatusCodes.NOT_FOUND, "No chat reports", "This game's players are no accounts");
+        }
+        const { reason } = parseBody(ChatReportRequestSchema, req.body);
+        const chat = host.view(gameId, playerId, { kind: "chat", since: -1 });
+        const at = chat.findIndex((m) => m.id === messageId);
+        const message = chat[at];
+        if (!message) throw notFound("Message");
+        if (message.from === playerId) {
+            throw new HttpError(StatusCodes.BAD_REQUEST, "Own message", "A player cannot report their own message");
+        }
+        const names = new Map(
+            host.view(gameId, playerId, { kind: "game" }).attributes.players.map((p) => [p.id, p.name]),
+        );
+        const context = chat
+            .slice(Math.max(0, at - REPORT_CONTEXT_BEFORE), at + 1 + REPORT_CONTEXT_AFTER)
+            .map((m) => ({ id: m.id, from: m.from, fromName: names.get(m.from) ?? "", text: m.text, time: m.time }));
+        await seats.report({ gameId, messageId, accountId, senderId: message.from, reason, context });
+        sendEmptyOk(res);
     });
 
     // leave the game

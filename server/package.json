@@ -10,7 +10,8 @@
         "typecheck": "tsc -p tsconfig.json --noEmit",
         "test": "vitest run --coverage",
         "load-test": "tsx --conditions=source scripts/loadTest.ts",
-        "db:migrate": "tsx --conditions=source --env-file-if-exists=.env scripts/migrate.ts"
+        "db:migrate": "tsx --conditions=source --env-file-if-exists=.env scripts/migrate.ts",
+        "admin": "tsx --conditions=source --env-file-if-exists=.env scripts/admin.ts"
     },
     "dependencies": {
         "@skywar/common": "*",

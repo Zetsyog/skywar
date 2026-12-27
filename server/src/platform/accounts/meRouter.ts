@@ -6,6 +6,7 @@ import { DisplayNameTakenError } from "../../db/accountStore.ts";
 import type { HistoryGame } from "../../db/gamePlayerStore.ts";
 import { getLogger } from "../../logger.ts";
 import { HttpError, parseBody, sendEmptyOk, sendOk, sendPage } from "../../network.ts";
+import { adminSource } from "../admin/role.ts";
 import { type AuthContext, requireAccount, requireSession, sessionMiddleware } from "../auth/sessions.ts";
 import { createPreferencesRouter } from "./preferencesRouter.ts";
 import { accountResource, identityResource, sessionResource } from "./resources.ts";
@@ -42,13 +43,15 @@ export function createMeRouter(ctx: AuthContext): Router {
     });
 
     async function withMeta(account: Account): Promise<AccountInfo> {
-        const [unreadMail, currentGame, credits] = await Promise.all([
+        const [unreadMail, currentGame, credits, admin] = await Promise.all([
             ctx.mail.unreadCount(account.id),
             ctx.gamePlayers.current(account.id),
             ctx.credits.balance(account.id),
+            adminSource(ctx, account),
         ]);
         // TODO(social): the friend requests and private messages not read
-        return { ...accountResource(account), meta: { unreadMail, unreadSocial: 0, credits, currentGame } };
+        const meta = { unreadMail, unreadSocial: 0, credits, currentGame, isAdmin: admin !== null };
+        return { ...accountResource(account), meta };
     }
 
     // the player's own games, the last joined first

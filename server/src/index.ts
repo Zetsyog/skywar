@@ -3,6 +3,7 @@ import { createConfig, setLogSink } from "@skywar/engine";
 import { createApp } from "./app.ts";
 import { serverConfig } from "./config.ts";
 import { AccountStore } from "./db/accountStore.ts";
+import { AdminStore } from "./db/adminStore.ts";
 import { CreditStore } from "./db/creditStore.ts";
 import { connectPostgres } from "./db/db.ts";
 import { GamePlayerStore } from "./db/gamePlayerStore.ts";
@@ -61,6 +62,8 @@ const accounts: AuthContext = {
     mail: new MailStore(db),
     credits: new CreditStore(db),
     preferences: new PreferenceStore(db),
+    admin: new AdminStore(db),
+    adminAccounts: serverConfig.adminAccounts,
     publicUrl: auth.publicUrl,
     sessionDays: auth.sessionDays,
 };
@@ -74,14 +77,21 @@ logger.info(
     [...providers.map((p) => p.id), ...(auth.devLogin ? ["dev"] : [])].join(", ") || "nothing (no provider configured)",
 );
 
-/** Forget the sessions and signups that expired, and the old mail */
+/** Forget the sessions, signups and bans that expired, and the old mail */
 async function purgeExpired() {
     try {
         const sessions = await accounts.sessions.purge();
         const signups = await accounts.accounts.purgeSignups();
         const mail = await accounts.mail.purge();
-        if (sessions + signups + mail > 0) {
-            logger.info("purged %d expired session(s), %d signup(s), %d old mail", sessions, signups, mail);
+        const bans = await accounts.accounts.purgeBans();
+        if (sessions + signups + mail + bans > 0) {
+            logger.info(
+                "purged %d expired session(s), %d signup(s), %d old mail, %d ban(s) run out",
+                sessions,
+                signups,
+                mail,
+                bans,
+            );
         }
     } catch (e) {
         logger.error("purging the expired sessions failed: %s", e instanceof Error ? e.stack : e);
@@ -96,6 +106,13 @@ const app = createApp(host, {
     events,
     accounts: {
         context: accounts,
+        db,
+        adminGames: {
+            list: (page) => store.list(page),
+            isSaved: (gameId) => store.isSaved(gameId),
+            restore: (gameId) => persister.restoreGame(gameId),
+            delete: (gameId) => persister.deleteGame(gameId),
+        },
         seats,
         lives,
         // Ultra fast is for debugging: not in production

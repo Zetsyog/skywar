@@ -17,6 +17,7 @@ import type { GameHost, OpenGame } from "../../game/gameHost.ts";
 import { getLogger } from "../../logger.ts";
 import { HttpError, parseBody, pathId, sendEmptyOk, sendOk, sendPage } from "../../network.ts";
 import { type AuthContext, requireAccount, requireSession, sessionMiddleware } from "../auth/sessions.ts";
+import { leaveWaitingGame } from "./departure.ts";
 import type { Seats } from "./seats.ts";
 import { settingsConfig } from "./settings.ts";
 
@@ -170,10 +171,7 @@ export function createGamesRouter(ctx: AuthContext, options: GamesRouterOptions)
     router.post("/:gid/leave", async (req, res) => {
         const { account } = requireSession(res);
         const gameId = gameOf(req.params.gid);
-        host.applyOrder(gameId, await playerOf(gameId, account), { kind: "leaveGame" });
-        await ctx.gamePlayers.leave(gameId, account.id);
-        seats.set(gameId, account.id, null);
-        logger.info("account %d leaves game %d", account.id, gameId);
+        await leaveWaitingGame(ctx, host, seats, gameId, account.id, await playerOf(gameId, account));
         sendEmptyOk(res);
     });
 

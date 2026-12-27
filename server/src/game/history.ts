@@ -38,6 +38,11 @@ export class InMemoryHistory implements GameHistory {
         return this.games.get(gameId)?.chat ?? [];
     }
 
+    /** Forget the game's records, e.g. before they are loaded again (the database keeps them), or the game is deleted */
+    forget(gameId: number) {
+        this.games.delete(gameId);
+    }
+
     fight(gameId: number, fightId: number): FightRecord | undefined {
         return this.games.get(gameId)?.fights.find((f) => f.id === fightId);
     }
