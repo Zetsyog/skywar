@@ -103,7 +103,7 @@ One island: an `IslandInfo` resource. You get the full view of your own islands 
 | `yard`                                    | build queue                                                                  | `[]`                                                    |
 | `availableConstructions`                  | every construction of your race, with its lacks                              | `[]`                                                    |
 | `fleets`                                  | every player's ships on the island, one fleet each                           | your own ships there                                    |
-| `events`                                  | island news, oldest first                                                    | `[]`                                                    |
+| `events`                                  | island news, oldest first: the last 50                                       | `[]`                                                    |
 | `growth`                                  | next inhabitant, as a counter in ticks; `null` when the island does not grow | `null`                                                  |
 
 `grid` is a 40×40 array indexed `grid[x][y]`: 0 is void, 1 is land, 2 is land with an ether geyser. Buildings that
@@ -148,8 +148,8 @@ grows with everything the player finishes.
 
 ### `GET /game/:gid/fight/:id`
 
-The history of a fight (`FightInfo`), for its attacker and defender only (`404` for anyone else). The game keeps the
-200 most recent fights. `units` and `buildings` list who took part; `history` is a list of events (`assault`,
+The history of a fight (`FightInfo`), for its attacker and defender only (`404` for anyone else). The server keeps
+each game's 200 most recent fights. `units` and `buildings` list who took part; `history` is a list of events (`assault`,
 `flower`, `stakes`, `destroy`) between actors (a unit, a building, the population or the stakes).
 
 ### `GET /game/:gid/events`

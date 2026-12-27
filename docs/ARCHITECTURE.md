@@ -56,6 +56,7 @@ the condition and uses `common/dist`, which `npm run build` creates first.
 | `app.ts`        | Express app: compression, JSON body parsing, optional CORS, routes, 404, and the error handler.                                                                                                     |
 | `gameHost.ts`   | `GameHost`: where the games live (create, orders, views, revisions, subscriptions, snapshots, tick loop); `InProcessGameHost` keeps them in memory, with each game's views cached until it changes. |
 | `gameRouter.ts` | The `/game` routes: request → `Order` or view request → host → response. No game, no rule. Views go out with an `ETag` of the revision, or as a `304` (`sendView`).                                 |
+| `history.ts`    | `GameHistory`: the chat and fight records, kept apart from the game state; `InMemoryHistory` keeps the last 200 fights of each game.                                                                |
 | `events.ts`     | `GameEvents`: the open event streams; each follows its game with `GameHost.subscribe` and pushes its player's game view.                                                                            |
 | `network.ts`    | `HttpError` and JSON:API response helpers (`sendOk`, `sendError`).                                                                                                                                  |
 
@@ -171,6 +172,15 @@ request, whose fields are the request's. A route parses its body with the reques
 passes it to `applyOrder(game, playerId, order)` (`engine/src/orders.ts`), which calls the one rule for it. Ticks
 and orders are the only things that change a game, so bots, the order log and a game host in a worker will all
 send orders. An order carries everything it needs (a chat message its time), so it replays the same.
+
+### Bounded state
+
+The game state stays the same size however long a game lasts, so snapshots, copies and views do not grow with it.
+Each island keeps its last `MAX_ISLAND_NEWS` (50) news (`addNews` in `engine/src/island.ts`). The records that
+only grow, chat messages and fight histories, are not in the state: a rule puts them in `game.outbox`, and the host
+moves them to the game's `GameHistory` (`takeRecords`) after each order and tick. The chat and fight views read
+the history, and `gameView` takes the chat for `lastChatId`. With persistence, the history goes to append-only
+tables.
 
 ### Production queue
 

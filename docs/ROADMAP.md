@@ -448,8 +448,11 @@ them. Each ships on its own, in this order:
   the stream is compressed and flushed per message); the client takes it instead of fetching `GET /game/:gid`, and
   still refetches the island and chat views, which the `ETag`s keep cheap. Sending only what changed is left for
   when the full view costs too much.
-- **Bounded state**: the news capped per island; chat and fight history kept apart from the game state, so they go
-  to append-only tables with persistence.
+- **Bounded state** (done): the news capped per island; chat and fight history kept apart from the game state, so
+  they go to append-only tables with persistence. Each island keeps its last 50 news (`addNews`). A rule puts a chat
+  message or a fight record in `game.outbox`; the host moves it to a `GameHistory` (`server/src/history.ts`, in
+  memory for now, with the last 200 fights per game) after each order and tick, and the chat and fight views read it
+  there.
 - **Load test**: a script that runs N games with M fake players fetching as the client does, and reports the event
   loop delay and the bytes sent, to check the fixes and to know when one process is not enough.
 

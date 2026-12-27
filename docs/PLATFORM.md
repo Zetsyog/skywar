@@ -181,6 +181,8 @@ Clan Duel waits for clans, which are out of scope.
 | ------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `games`             | id, mode, status, seed, `state` (`jsonb`: the plain-JSON `Game`), created, started and ended at              |
 | `game_players`      | game, account, player id in the game, final rank, result                                                     |
+| `chat_messages`     | game, message id, sender, channel, text, time: the `GameHistory` chat, append-only                           |
+| `fights`            | game, fight id, tick, island, attacker, defender, the units, buildings and history (`jsonb`), append-only    |
 | `account_stats`     | the career counters of `MedailCounters`: victories, losses, ether, Gaias, islands, production, frags, damage |
 | `medals`            | account, kind, earned at, expires at (Solo and Bisou last 30 days)                                           |
 | `credit_ledger`     | account, amount (+ or −), reason, game, time                                                                 |
@@ -189,7 +191,8 @@ Clan Duel waits for clans, which are out of scope.
 
 - **Game snapshots**: the state is already plain JSON, and `engine/test/state.test.ts` checks that a restored game
   evolves like the original. The server writes every running game every N ticks and on shutdown, and restores the
-  running games on start.
+  running games on start. The chat and the fights are not in the state: they go to their tables as they come
+  (`GameHistory`), so a snapshot does not rewrite them.
 - **Credits** are a ledger: the balance is the sum of the account's rows, cached in `accounts` if needed. Nothing
   ever updates a balance in place, so every credit can be traced to a game or a reason.
 - **Migrations** are SQL files in `server/src/db/migrations`, run on start and by an npm script.
@@ -258,7 +261,7 @@ With them, one process should hold a few thousand players at once, enough for mo
 - **Staggered ticks** (done): each game ticks from its own origin, so the fetches spread over the tick.
 - **View cache** (done) per game, player and revision, with `ETag` / `304`, and gzip on the API.
 - **Push the view** (done) (or what changed in it) on the event stream, instead of a ping followed by a fetch.
-- **Bounded state**: the news capped per island; chat and fight history in append-only tables, out of the game
+- **Bounded state** (done): the news capped per island; chat and fight history in append-only tables, out of the game
   state.
 - **Snapshots** only of the games that changed, at staggered times. Or the seed plus an order log, with a snapshot
   now and then: the engine is deterministic (`withRng`), and the log also gives replays.
