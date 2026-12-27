@@ -1,28 +1,102 @@
 /**
- * Server configuration read from the environment.
- * Every value has a default so the server starts without a .env file.
+ * Server configuration read from the environment, checked when this module loads: a wrong value stops the server
+ * with a message that names the variable. Everything has a default but DATABASE_URL, and PUBLIC_URL in production.
  */
-function envNumber(name: string, fallback: number): number {
+function env(name: string): string | undefined {
     const raw = process.env[name];
-    if (raw === undefined || raw === "") return fallback;
+    return raw === undefined || raw === "" ? undefined : raw;
+}
+
+function envNumber(name: string, fallback: number): number {
+    const raw = env(name);
+    if (raw === undefined) return fallback;
     const value = Number(raw);
     if (Number.isNaN(value)) throw new Error(`Environment variable ${name} must be a number, got "${raw}"`);
     return value;
 }
 
 function envBool(name: string, fallback: boolean): boolean {
-    const raw = process.env[name];
-    if (raw === undefined || raw === "") return fallback;
+    const raw = env(name);
+    if (raw === undefined) return fallback;
     return raw === "1" || raw.toLowerCase() === "true";
 }
 
+/**
+ * @returns the values of a group of variables that go together, or undefined when none is set
+ * @throws Error when only some are set: a provider half configured is a mistake, not a provider switched off
+ */
+function envGroup<K extends string>(names: Record<K, string>): Record<K, string> | undefined {
+    const keys = Object.keys(names) as K[];
+    const values = Object.fromEntries(keys.map((k) => [k, env(names[k])])) as Record<K, string | undefined>;
+    const set = keys.filter((k) => values[k] !== undefined);
+    if (set.length === 0) return undefined;
+    const missing = keys.filter((k) => values[k] === undefined).map((k) => names[k]);
+    if (missing.length > 0) {
+        const given = set.map((k) => names[k]).join(", ");
+        throw new Error(`${given} set but not ${missing.join(", ")}: set them all, or none to leave it off`);
+    }
+    return values as Record<K, string>;
+}
+
+/** @returns the origin of the URL in the variable (no path, no trailing slash) */
+function envUrl(name: string, fallback: string | undefined): string | undefined {
+    const raw = env(name) ?? fallback;
+    if (raw === undefined) return undefined;
+    let url: URL;
+    try {
+        url = new URL(raw);
+    } catch {
+        throw new Error(`Environment variable ${name} must be a URL, got "${raw}"`);
+    }
+    if (url.protocol !== "http:" && url.protocol !== "https:") {
+        throw new Error(`Environment variable ${name} must be an http or https URL, got "${raw}"`);
+    }
+    return url.origin;
+}
+
+/** The OAuth app an instance registered at a provider */
+export interface OAuthAppConfig {
+    clientId: string;
+    clientSecret: string;
+}
+
+export interface OidcAppConfig extends OAuthAppConfig {
+    /** The issuer URL: its `/.well-known/openid-configuration` gives the endpoints */
+    issuer: string;
+    /** What the login button says */
+    name: string;
+}
+
 const isProduction = process.env.NODE_ENV === "production";
+
+const databaseUrl = env("DATABASE_URL");
+if (databaseUrl === undefined) {
+    throw new Error(
+        "DATABASE_URL is not set: the server keeps its games and accounts in PostgreSQL (postgres://…). " +
+            "In dev, npm run db:start runs one and prints the URL to put in server/.env.",
+    );
+}
+
+const publicUrl = envUrl("PUBLIC_URL", isProduction ? undefined : "http://localhost:5173");
+if (publicUrl === undefined) {
+    throw new Error("PUBLIC_URL is not set: the address players open the site at (https://…), needed in production");
+}
+
+const devLogin = envBool("DEV_LOGIN", !isProduction);
+if (devLogin && isProduction) {
+    throw new Error("DEV_LOGIN lets anyone log in as anyone: it cannot be on in production");
+}
+
+const oidc = envGroup({ issuer: "OIDC_ISSUER", clientId: "OIDC_CLIENT_ID", clientSecret: "OIDC_CLIENT_SECRET" });
+// The issuer keeps its path: Keycloak and Authentik put the realm or the app there
+if (oidc && !URL.canParse(oidc.issuer))
+    throw new Error(`Environment variable OIDC_ISSUER must be a URL, got "${oidc.issuer}"`);
 
 export const serverConfig = {
     isProduction,
     port: envNumber("PORT", 3000),
     /** Allowed CORS origin. Unset means same-origin only (dev goes through the Vite proxy). */
-    clientOrigin: process.env.CLIENT_ORIGIN,
+    clientOrigin: envUrl("CLIENT_ORIGIN", undefined),
     /** Seed a playable dev game: fake players, a starting fleet and lots of resources */
     devSeed: envBool("DEV_SEED", !isProduction),
     tickDuration: envNumber("TICK_DURATION", isProduction ? 60 : 5),
@@ -31,11 +105,22 @@ export const serverConfig = {
     /** Players a game waits for before it starts */
     playersMax: envNumber("PLAYERS_MAX", 5),
     logDir: process.env.LOG_DIR ?? "logs",
-    /**
-     * PostgreSQL to keep the games in (`postgres://…`): they are saved as they change and restored on start.
-     * Unset, the games live in memory only and a restart loses them.
-     */
-    databaseUrl: process.env.DATABASE_URL === "" ? undefined : process.env.DATABASE_URL,
+    /** PostgreSQL (`postgres://…`): the games, saved as they change and restored on start, and the accounts */
+    databaseUrl,
     /** A game that changed is saved at most this often, in seconds */
     saveInterval: envNumber("SAVE_INTERVAL", 60),
+    /** Behind a reverse proxy: take the client's address from X-Forwarded-For, for the login rate limit */
+    trustProxy: envBool("TRUST_PROXY", false),
+    auth: {
+        /** The origin players open the site at: the OAuth redirects, the cookies' Secure flag, the CSRF check */
+        publicUrl,
+        /** A session not used for this many days is logged out */
+        sessionDays: envNumber("SESSION_DAYS", 30),
+        /** Log in with a name and no password: for development and the end-to-end tests only */
+        devLogin,
+        discord: envGroup({ clientId: "DISCORD_CLIENT_ID", clientSecret: "DISCORD_CLIENT_SECRET" }),
+        github: envGroup({ clientId: "GITHUB_CLIENT_ID", clientSecret: "GITHUB_CLIENT_SECRET" }),
+        google: envGroup({ clientId: "GOOGLE_CLIENT_ID", clientSecret: "GOOGLE_CLIENT_SECRET" }),
+        oidc: oidc && { ...oidc, issuer: oidc.issuer.replace(/\/$/, ""), name: env("OIDC_NAME") ?? "OpenID Connect" },
+    },
 } as const;

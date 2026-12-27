@@ -1,6 +1,6 @@
-import { GameStatus, PlayerStatus } from "@skywar/common";
+import { ApiError, GameStatus, PlayerStatus } from "@skywar/common";
 import { useGame } from "../gameContext.ts";
-import { ApiError, remote } from "../remote.ts";
+import { remote } from "../remote.ts";
 import { SETTING_SECTIONS } from "../settings.ts";
 
 /** Leave the game, after a confirmation */

@@ -2,8 +2,9 @@ import { fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Technology, type GameInfo } from "@skywar/common";
+import { ApiError } from "@skywar/common";
 import { ResearchScreen, slotCell } from "../src/components/ResearchScreen.tsx";
-import { ApiError, remote } from "../src/remote.ts";
+import { remote } from "../src/remote.ts";
 import { gameInfo } from "./fixtures.ts";
 import { renderWithGame } from "./renderWithGame.tsx";
 

@@ -8,6 +8,10 @@ import type { GameHost } from "./game/gameHost.ts";
 import { createGameRouter } from "./game/gameRouter.ts";
 import { getLogger } from "./logger.ts";
 import { HttpError, sendError } from "./network.ts";
+import { createMeRouter } from "./platform/accounts/meRouter.ts";
+import { type AuthOptions, createAuthRouter } from "./platform/auth/authRouter.ts";
+import { originCheck } from "./platform/auth/origin.ts";
+import type { AuthContext } from "./platform/auth/sessions.ts";
 
 const logger = getLogger("http");
 
@@ -16,6 +20,13 @@ export interface AppOptions {
     clientOrigin?: string | undefined;
     /** The event streams the routes open; the caller closes them on shutdown. A new set by default. */
     events?: GameEvents;
+    /**
+     * The accounts: the /auth and /me routes, mounted only when given (the game routes and their tests need none).
+     * Its publicUrl is also an origin allowed to change things.
+     */
+    accounts?: { context: AuthContext; auth: AuthOptions };
+    /** Take the client's address from X-Forwarded-For: the server is behind a reverse proxy */
+    trustProxy?: boolean;
 }
 
 export function createApp(host: GameHost, options: AppOptions = {}): Express {
@@ -25,15 +36,22 @@ export function createApp(host: GameHost, options: AppOptions = {}): Express {
     app.set("etag", false);
     // gzip the answers, the event streams too (they flush after each message)
     app.use(compression());
+    app.set("trust proxy", options.trustProxy ?? false);
     app.use(express.json());
     if (options.clientOrigin) {
         app.use(cors({ origin: options.clientOrigin }));
     }
+    // CSRF: a browser page of another site cannot change anything
+    app.use(originCheck([options.accounts?.context.publicUrl, options.clientOrigin].filter((o) => o !== undefined)));
 
     app.get("/health", (_req, res) => {
         res.json({ status: "ok" });
     });
 
+    if (options.accounts) {
+        app.use("/auth", createAuthRouter(options.accounts.context, options.accounts.auth));
+        app.use("/me", createMeRouter(options.accounts.context));
+    }
     app.use("/game", createGameRouter(host, options.events ?? new GameEvents()));
 
     app.use((req, res) => {

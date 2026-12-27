@@ -1,43 +1,26 @@
-import type {
-    BuildRequest,
-    ChatMessage,
-    ChatWriteRequest,
-    DemolishRequest,
-    DestroyUnitsRequest,
-    DropRequest,
-    FightInfo,
-    GameStreamMessage,
-    JoinRequest,
-    ResearchModelInfo,
-    SettleRequest,
-    Technology,
-    GameInfo,
-    IslandInfo,
-    TravelOptions,
-    TravelRequest,
-    YardCancelRequest,
-    YardSwapRequest,
+import {
+    readApiDocument,
+    type BuildRequest,
+    type ChatMessage,
+    type ChatWriteRequest,
+    type DemolishRequest,
+    type DestroyUnitsRequest,
+    type DropRequest,
+    type FightInfo,
+    type GameStreamMessage,
+    type JoinRequest,
+    type ResearchModelInfo,
+    type SettleRequest,
+    type Technology,
+    type GameInfo,
+    type IslandInfo,
+    type TravelOptions,
+    type TravelRequest,
+    type YardCancelRequest,
+    type YardSwapRequest,
 } from "@skywar/common";
 
 const API_BASE = import.meta.env.VITE_API_URL ?? "/api/game/0";
-
-/**
- * Error returned by the server as a JSON:API error document
- */
-export class ApiError extends Error {
-    readonly status: number;
-    readonly title: string;
-
-    constructor(status: number, title: string, detail: string) {
-        super(detail);
-        this.status = status;
-        this.title = title;
-    }
-}
-
-interface ErrorDocument {
-    errors?: { status?: string; title?: string; detail?: string }[];
-}
 
 /** Where the player id got when joining is kept, per game */
 const PLAYER_KEY = `skywar:player:${API_BASE}`;
@@ -64,16 +47,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     if (playerId !== null) headers.set("X-Player-Id", playerId.toString());
     const response = await fetch(API_BASE + path, { ...init, headers });
     const body: unknown = await response.json().catch(() => null);
-    const errors = (body as ErrorDocument | null)?.errors;
-    if (!response.ok || errors?.length) {
-        const first = errors?.[0];
-        throw new ApiError(
-            response.status,
-            first?.title ?? response.statusText,
-            first?.detail ?? `Request failed with status ${response.status}`,
-        );
-    }
-    return (body as { data: T }).data;
+    return readApiDocument(response, body) as T;
 }
 
 /** What the game's event stream reports */

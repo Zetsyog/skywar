@@ -1,0 +1,140 @@
+import type { Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { parseSetCookie } from "cookie";
+import { createApp } from "../src/app.ts";
+import { AccountStore, type ExternalProfile } from "../src/db/accountStore.ts";
+import type { Db } from "../src/db/db.ts";
+import { SessionStore } from "../src/db/sessionStore.ts";
+import { InProcessGameHost } from "../src/game/gameHost.ts";
+import type { AuthOptions } from "../src/platform/auth/authRouter.ts";
+import { type OAuthProvider, ProviderError } from "../src/platform/auth/providers.ts";
+import type { AuthContext } from "../src/platform/auth/sessions.ts";
+import { testDb } from "./db.ts";
+import { createTestConfig } from "./helpers.ts";
+
+export const PUBLIC_URL = "http://site.test";
+
+/**
+ * A provider that logs in whoever its codes name, and checks that the callback hands back the verifier it was
+ * given with the state
+ */
+export function fakeProvider(id: string, profiles: Record<string, Omit<ExternalProfile, "provider">>): OAuthProvider {
+    const verifiers = new Map<string, string>();
+    return {
+        id,
+        label: `Fake ${id}`,
+        authorizationUrl(state, verifier) {
+            verifiers.set(state, verifier);
+            return Promise.resolve(new URL(`https://${id}.test/authorize?state=${state}`));
+        },
+        fetchProfile(code, verifier) {
+            const profile = profiles[code];
+            if (!profile || ![...verifiers.values()].includes(verifier)) {
+                return Promise.reject(new ProviderError("code refused"));
+            }
+            return Promise.resolve({ ...profile, provider: id });
+        },
+    };
+}
+
+export interface AccountsServer {
+    base: string;
+    db: Db;
+    context: AuthContext;
+    close(): Promise<void>;
+}
+
+/** The app with accounts behind a real HTTP server, on a database in memory */
+export async function startAccountsServer(auth: Partial<AuthOptions> = {}): Promise<AccountsServer> {
+    const db = await testDb();
+    const context: AuthContext = {
+        accounts: new AccountStore(db),
+        sessions: new SessionStore(db),
+        publicUrl: PUBLIC_URL,
+        sessionDays: 30,
+    };
+    const host = new InProcessGameHost(createTestConfig(), { poolSize: 1 });
+    const app = createApp(host, {
+        accounts: { context, auth: { providers: [], devLogin: true, loginLimit: 1000, ...auth } },
+    });
+    const server: Server = app.listen(0);
+    await new Promise((resolve) => server.once("listening", resolve));
+    return {
+        base: `http://127.0.0.1:${(server.address() as AddressInfo).port.toString()}`,
+        db,
+        context,
+        async close() {
+            await new Promise((resolve) => server.close(resolve));
+            await db.close();
+        },
+    };
+}
+
+export interface Answer {
+    status: number;
+    /** Where a redirect goes */
+    location: string | null;
+    body: { data?: unknown; errors?: { title: string; detail: string }[] } | null;
+}
+
+/** A browser of the site: it keeps the cookies the server sets, sends them back, and does not follow redirects */
+export class Browser {
+    readonly cookies = new Map<string, string>();
+
+    constructor(
+        private readonly base: string,
+        private readonly origin: string | null = PUBLIC_URL,
+    ) {}
+
+    async request(method: string, path: string, body?: unknown): Promise<Answer> {
+        const headers: Record<string, string> = { "user-agent": "test browser" };
+        if (this.origin !== null && method !== "GET") headers.origin = this.origin;
+        if (body !== undefined) headers["content-type"] = "application/json";
+        const cookie = [...this.cookies].map(([k, v]) => `${k}=${v}`).join("; ");
+        if (cookie) headers.cookie = cookie;
+        const res = await fetch(this.base + path, {
+            method,
+            headers,
+            redirect: "manual",
+            ...(body !== undefined && { body: JSON.stringify(body) }),
+        });
+        for (const line of res.headers.getSetCookie()) {
+            const set = parseSetCookie(line);
+            const expired = set.maxAge === 0 || (set.expires !== undefined && set.expires.getTime() <= Date.now());
+            if (expired || !set.value) this.cookies.delete(set.name);
+            else this.cookies.set(set.name, set.value);
+        }
+        const text = await res.text();
+        return {
+            status: res.status,
+            location: res.headers.get("location"),
+            body: res.headers.get("content-type")?.includes("json") ? (JSON.parse(text) as Answer["body"]) : null,
+        };
+    }
+
+    get(path: string) {
+        return this.request("GET", path);
+    }
+
+    post(path: string, body?: unknown) {
+        return this.request("POST", path, body ?? {});
+    }
+
+    /**
+     * Log in with a provider, as far as the page it ends on
+     * @param code what the provider hands the callback
+     * @returns the callback's answer: a redirect to the page the login ends on
+     */
+    async oauth(provider: string, code: string, start = `/auth/login/${provider}`): Promise<Answer> {
+        const login = await this.get(start);
+        if (login.status !== 303 || login.location === null) return login;
+        const state = new URL(login.location).searchParams.get("state") ?? "";
+        return this.get(`/auth/callback/${provider}?code=${code}&state=${state}`);
+    }
+
+    /** Log in with a provider and sign up under that name */
+    async signUp(provider: string, code: string, displayName: string): Promise<Answer> {
+        await this.oauth(provider, code);
+        return this.post("/auth/signup", { displayName });
+    }
+}

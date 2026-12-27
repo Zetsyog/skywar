@@ -1,9 +1,9 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GameStatus, Race } from "@skywar/common";
+import { GameStatus, Race, ApiError } from "@skywar/common";
 import { LobbyScreen } from "../src/components/LobbyScreen.tsx";
-import { ApiError, remote } from "../src/remote.ts";
+import { remote } from "../src/remote.ts";
 import { gameInfo, islandInfo, PLAYER } from "./fixtures.ts";
 import { renderWithGame } from "./renderWithGame.tsx";
 

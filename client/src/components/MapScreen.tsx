@@ -10,6 +10,7 @@ import {
     type TextStyleOptions,
 } from "pixi.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ApiError } from "@skywar/common";
 import {
     arrivalSpeed,
     BuildingType,
@@ -35,7 +36,7 @@ import { cycleFleet, playerFleets, travelProgress, type FleetSelection } from ".
 import { UI_FONT } from "../fonts.ts";
 import { useGame } from "../gameContext.ts";
 import { firstOwnIslandId } from "../links.ts";
-import { ApiError, remote } from "../remote.ts";
+import { remote } from "../remote.ts";
 import type { Settings } from "../settings.ts";
 import { formatShortDuration, ticksToMs } from "../time.ts";
 import { FleetInfoPanel, type FleetPanelMode } from "./FleetInfoPanel.tsx";

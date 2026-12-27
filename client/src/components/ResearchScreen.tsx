@@ -1,4 +1,5 @@
 import { useState, type CSSProperties, type DragEvent, type HTMLAttributes, type ReactNode } from "react";
+import { ApiError } from "@skywar/common";
 import {
     canBeDisabled,
     getTechnologyDef,
@@ -13,7 +14,7 @@ import { asset } from "../assets.ts";
 import { useGame } from "../gameContext.ts";
 import { useHint } from "../hint.ts";
 import { useClock } from "../hooks/useClock.ts";
-import { ApiError, remote } from "../remote.ts";
+import { remote } from "../remote.ts";
 import {
     deleteProfile,
     isProfileName,

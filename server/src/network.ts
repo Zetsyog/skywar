@@ -1,6 +1,7 @@
 import type { Response as ExpressResponse } from "express";
 import { StatusCodes } from "http-status-codes";
 import type { ResponseWithErrors } from "ts-json-api";
+import type { ZodType } from "zod";
 
 /**
  * Error carrying an HTTP status. Thrown from route handlers and turned into
@@ -38,4 +39,17 @@ export function sendEmptyOk(res: ExpressResponse) {
 /** Reply 200 with a JSON:API document whose primary data is `data` */
 export function sendOk(res: ExpressResponse, data: unknown) {
     res.status(StatusCodes.OK).json({ data });
+}
+
+/**
+ * Validate a request body against its schema.
+ * @throws HttpError 400 listing every problem
+ */
+export function parseBody<T>(schema: ZodType<T>, body: unknown): T {
+    const parsed = schema.safeParse(body);
+    if (!parsed.success) {
+        const detail = parsed.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; ");
+        throw new HttpError(StatusCodes.BAD_REQUEST, "Invalid request body", detail);
+    }
+    return parsed.data;
 }

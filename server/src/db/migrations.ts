@@ -49,6 +49,57 @@ export const MIGRATIONS: readonly { name: string; sql: string }[] = [
             );
         `,
     },
+    {
+        name: "0002_accounts",
+        sql: `
+            -- One row per player of the instance
+            CREATE TABLE accounts (
+                id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                display_name text NOT NULL,
+                -- Only as a provider verified it
+                email text,
+                created_at timestamptz NOT NULL DEFAULT now()
+            );
+            CREATE UNIQUE INDEX accounts_display_name ON accounts (lower(display_name));
+
+            -- The provider accounts an account logs in with (OAuth, OpenID Connect, the dev login)
+            CREATE TABLE identities (
+                provider text NOT NULL,
+                -- The provider's id of the user: never their name or email, which can change
+                subject text NOT NULL,
+                account_id integer NOT NULL REFERENCES accounts ON DELETE CASCADE,
+                -- The user's name and email at the provider, when they last logged in with it
+                name text NOT NULL,
+                email text,
+                created_at timestamptz NOT NULL DEFAULT now(),
+                PRIMARY KEY (provider, subject)
+            );
+            CREATE INDEX identities_account ON identities (account_id);
+
+            -- The browsers logged in: the cookie carries a token, the table its SHA-256 only
+            CREATE TABLE sessions (
+                id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                token_hash text NOT NULL UNIQUE,
+                account_id integer NOT NULL REFERENCES accounts ON DELETE CASCADE,
+                created_at timestamptz NOT NULL DEFAULT now(),
+                last_seen_at timestamptz NOT NULL DEFAULT now(),
+                expires_at timestamptz NOT NULL,
+                user_agent text
+            );
+            CREATE INDEX sessions_account ON sessions (account_id);
+            CREATE INDEX sessions_expires ON sessions (expires_at);
+
+            -- An OAuth login of an identity with no account yet, waiting for the display name of its new account
+            CREATE TABLE signups (
+                token_hash text PRIMARY KEY,
+                provider text NOT NULL,
+                subject text NOT NULL,
+                name text NOT NULL,
+                email text,
+                expires_at timestamptz NOT NULL
+            );
+        `,
+    },
 ];
 
 /**

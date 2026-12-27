@@ -43,3 +43,14 @@ export function connectPostgres(url: string): Db {
         close: () => pool.end(),
     };
 }
+
+/**
+ * @returns whether the error is PostgreSQL refusing a row that a unique index already has (pg and PGlite both
+ * give the SQLSTATE and the index)
+ * @param constraint the index, when only that one is meant
+ */
+export function isUniqueViolation(e: unknown, constraint?: string): boolean {
+    if (typeof e !== "object" || e === null) return false;
+    const { code, constraint: name } = e as { code?: unknown; constraint?: unknown };
+    return code === "23505" && (constraint === undefined || name === constraint);
+}

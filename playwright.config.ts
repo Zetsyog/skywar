@@ -3,6 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 /** Ports used only by the end-to-end tests, so they can run next to `npm run dev` */
 const SERVER_PORT = 3100;
 const CLIENT_PORT = 5174;
+/** A PostgreSQL of their own, made anew at each run (tools/postgres/db.sh run) */
+const POSTGRES_PORT = 5434;
 
 export default defineConfig({
     testDir: "e2e",
@@ -19,11 +21,19 @@ export default defineConfig({
     projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
     webServer: [
         {
+            command: "rm -rf .postgres-e2e && bash tools/postgres/db.sh run",
+            port: POSTGRES_PORT,
+            env: { SKYWAR_PG_DIR: ".postgres-e2e", SKYWAR_PG_PORT: String(POSTGRES_PORT) },
+            reuseExistingServer: false,
+        },
+        {
             command: "npx tsx --conditions=source src/index.ts",
             cwd: "server",
             url: `http://localhost:${SERVER_PORT}/health`,
             env: {
                 PORT: String(SERVER_PORT),
+                DATABASE_URL: `postgres://skywar@localhost:${POSTGRES_PORT}/skywar`,
+                PUBLIC_URL: `http://localhost:${CLIENT_PORT}`,
                 DEV_SEED: "1",
                 TICK_DURATION: "1",
                 GAME_SEED: "e2e",

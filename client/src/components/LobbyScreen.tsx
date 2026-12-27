@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ApiError } from "@skywar/common";
 import {
     BuildingType,
     buildingFootprint,
@@ -12,7 +13,7 @@ import {
     type IslandInfo,
 } from "@skywar/common";
 import { useGame } from "../gameContext.ts";
-import { ApiError, remote } from "../remote.ts";
+import { remote } from "../remote.ts";
 
 /** Enter a name and join the game */
 function JoinForm() {

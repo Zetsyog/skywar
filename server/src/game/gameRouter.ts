@@ -1,6 +1,5 @@
 import { Router, type Request, type Response } from "express";
 import { StatusCodes } from "http-status-codes";
-import { type ZodType } from "zod";
 import {
     BuildRequestSchema,
     ChatWriteRequestSchema,
@@ -19,7 +18,7 @@ import {
     YardSwapRequestSchema,
     type Order,
 } from "@skywar/common";
-import { HttpError, sendEmptyOk, sendOk } from "../network.ts";
+import { HttpError, parseBody, sendEmptyOk, sendOk } from "../network.ts";
 import type { GameEvents } from "./events.ts";
 import type { GameHost } from "./gameHost.ts";
 
@@ -51,19 +50,6 @@ function parseId(raw: string | undefined, what: string): number {
         throw new HttpError(StatusCodes.BAD_REQUEST, `Invalid ${what} id`, `${what} id must be a non-negative integer`);
     }
     return id;
-}
-
-/**
- * Validate a request body against its schema.
- * @throws HttpError 400 listing every problem
- */
-function parseBody<T>(schema: ZodType<T>, body: unknown): T {
-    const parsed = schema.safeParse(body);
-    if (!parsed.success) {
-        const detail = parsed.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; ");
-        throw new HttpError(StatusCodes.BAD_REQUEST, "Invalid request body", detail);
-    }
-    return parsed.data;
 }
 
 /**

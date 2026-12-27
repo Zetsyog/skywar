@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type SyntheticEvent } from "react";
+import { ApiError } from "@skywar/common";
 import { MAX_CHAT_LENGTH, PlayerStatus, Race, type ChatMessage, type PlayerInfo } from "@skywar/common";
 import { inChannel, loadChannel, markChatRead, saveChannel, toggleChannel } from "../chat.ts";
 import { cssColor, playerColor } from "../colors.ts";
 import { useGame } from "../gameContext.ts";
 import { useHint } from "../hint.ts";
 import { usePolling } from "../hooks/usePolling.ts";
-import { ApiError, remote } from "../remote.ts";
+import { remote } from "../remote.ts";
 
 /** Colour of the time of a message, per race (Chat.hx display) */
 const TIME_COLORS: Readonly<Record<Race, string>> = { [Race.RACE0]: "#C07700", [Race.RACE1]: "#00CCDD" };

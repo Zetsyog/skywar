@@ -2,6 +2,7 @@ import { Application, useTick } from "@pixi/react";
 import { GlowFilter } from "pixi-filters";
 import { Rectangle, Texture, TextStyle, type FederatedPointerEvent, type Graphics, type Sprite } from "pixi.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ApiError } from "@skywar/common";
 import {
     buildingFootprint,
     buildingSize,
@@ -26,7 +27,7 @@ import { usePolling } from "../hooks/usePolling.ts";
 import { islandDrawOrder } from "../isleDepth.ts";
 import { clearUnderBuildings, terrainSprites, tileKey } from "../isleTerrain.ts";
 import { edgePoint, islandLinks, LINK_NEAR_DISTANCE } from "../links.ts";
-import { ApiError, remote } from "../remote.ts";
+import { remote } from "../remote.ts";
 import { constructionProgress } from "../time.ts";
 import { BuildingPanel } from "./BuildingPanel.tsx";
 import { IslandInfoPanel } from "./IslandInfoPanel.tsx";

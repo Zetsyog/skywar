@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
-import { Race, ShipType } from "@skywar/common";
-import { ApiError, forgetPlayer, remote, storedPlayerId } from "../src/remote.ts";
+import { Race, ShipType, ApiError } from "@skywar/common";
+import { forgetPlayer, remote, storedPlayerId } from "../src/remote.ts";
 import { gameInfo, islandInfo } from "./fixtures.ts";
 
 let fetchMock: Mock<typeof fetch>;

@@ -1,9 +1,21 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+/** The variables an instance must set, and none of the optional ones */
+const BASE_ENV: Record<string, string | undefined> = {
+    DATABASE_URL: "postgres://localhost/test",
+    PUBLIC_URL: "",
+    DEV_LOGIN: "",
+    ...Object.fromEntries(
+        ["DISCORD", "GITHUB", "GOOGLE", "OIDC"].flatMap((p) =>
+            ["CLIENT_ID", "CLIENT_SECRET", "ISSUER", "NAME"].map((v) => [`${p}_${v}`, ""]),
+        ),
+    ),
+};
+
 /** serverConfig is read from the environment once, when its module loads */
 async function loadConfig(env: Record<string, string | undefined>) {
     vi.resetModules();
-    for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
+    for (const [name, value] of Object.entries({ ...BASE_ENV, ...env })) vi.stubEnv(name, value);
     return (await import("../src/config.ts")).serverConfig;
 }
 
@@ -18,7 +30,12 @@ describe("server config", () => {
     });
 
     it("uses real-time defaults in production", async () => {
-        const config = await loadConfig({ NODE_ENV: "production", TICK_DURATION: "", DEV_SEED: undefined });
+        const config = await loadConfig({
+            NODE_ENV: "production",
+            PUBLIC_URL: "https://x.org",
+            TICK_DURATION: "",
+            DEV_SEED: undefined,
+        });
         expect(config).toMatchObject({ isProduction: true, devSeed: false, tickDuration: 60, timeFactor: 1 });
     });
 
@@ -34,5 +51,49 @@ describe("server config", () => {
 
     it("refuses a number variable that is not a number", async () => {
         await expect(loadConfig({ PORT: "eighty" })).rejects.toThrow('PORT must be a number, got "eighty"');
+    });
+
+    it("needs a database", async () => {
+        await expect(loadConfig({ DATABASE_URL: "" })).rejects.toThrow("DATABASE_URL is not set");
+    });
+
+    it("needs the public URL in production, and keeps only its origin", async () => {
+        await expect(loadConfig({ NODE_ENV: "production" })).rejects.toThrow("PUBLIC_URL is not set");
+        expect((await loadConfig({ NODE_ENV: "development" })).auth.publicUrl).toBe("http://localhost:5173");
+        const config = await loadConfig({ NODE_ENV: "production", PUBLIC_URL: "https://sky.example.org/" });
+        expect(config.auth.publicUrl).toBe("https://sky.example.org");
+        await expect(loadConfig({ PUBLIC_URL: "sky.example.org" })).rejects.toThrow("PUBLIC_URL must be a URL");
+    });
+
+    it("has the dev login outside production only", async () => {
+        expect((await loadConfig({ NODE_ENV: "development" })).auth.devLogin).toBe(true);
+        expect((await loadConfig({ NODE_ENV: "production", PUBLIC_URL: "https://x.org" })).auth.devLogin).toBe(false);
+        await expect(
+            loadConfig({ NODE_ENV: "production", PUBLIC_URL: "https://x.org", DEV_LOGIN: "1" }),
+        ).rejects.toThrow("DEV_LOGIN");
+    });
+
+    it("switches a provider on when its whole set is given", async () => {
+        const config = await loadConfig({
+            GITHUB_CLIENT_ID: "gid",
+            GITHUB_CLIENT_SECRET: "gsecret",
+            OIDC_ISSUER: "https://id.example.org/realms/sky/",
+            OIDC_CLIENT_ID: "oid",
+            OIDC_CLIENT_SECRET: "osecret",
+        });
+        expect(config.auth).toMatchObject({
+            discord: undefined,
+            github: { clientId: "gid", clientSecret: "gsecret" },
+            oidc: { issuer: "https://id.example.org/realms/sky", name: "OpenID Connect" },
+        });
+    });
+
+    it("refuses a provider half configured", async () => {
+        await expect(loadConfig({ DISCORD_CLIENT_ID: "id" })).rejects.toThrow(
+            "DISCORD_CLIENT_ID set but not DISCORD_CLIENT_SECRET",
+        );
+        await expect(
+            loadConfig({ OIDC_ISSUER: "not a url", OIDC_CLIENT_ID: "a", OIDC_CLIENT_SECRET: "b" }),
+        ).rejects.toThrow("OIDC_ISSUER must be a URL");
     });
 });
