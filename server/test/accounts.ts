@@ -13,6 +13,8 @@ import { InProcessGameHost } from "../src/game/gameHost.ts";
 import type { AuthOptions } from "../src/platform/auth/authRouter.ts";
 import { type OAuthProvider, ProviderError } from "../src/platform/auth/providers.ts";
 import type { AuthContext } from "../src/platform/auth/sessions.ts";
+import { Seats } from "../src/platform/games/seats.ts";
+import { GameLives } from "../src/platform/results/results.ts";
 import { testDb } from "./db.ts";
 import { createTestConfig } from "./helpers.ts";
 
@@ -45,11 +47,15 @@ export interface AccountsServer {
     base: string;
     db: Db;
     context: AuthContext;
+    host: InProcessGameHost;
     close(): Promise<void>;
 }
 
 /** The app with accounts behind a real HTTP server, on a database in memory */
-export async function startAccountsServer(auth: Partial<AuthOptions> = {}): Promise<AccountsServer> {
+export async function startAccountsServer(
+    auth: Partial<AuthOptions> = {},
+    options: { poolSize?: number; tickDuration?: number } = {},
+): Promise<AccountsServer> {
     const db = await testDb();
     const context: AuthContext = {
         accounts: new AccountStore(db),
@@ -61,9 +67,17 @@ export async function startAccountsServer(auth: Partial<AuthOptions> = {}): Prom
         publicUrl: PUBLIC_URL,
         sessionDays: 30,
     };
-    const host = new InProcessGameHost(createTestConfig(), { poolSize: 1 });
+    const host = new InProcessGameHost(createTestConfig(), { poolSize: options.poolSize ?? 1 });
+    const seats = new Seats(context.gamePlayers);
+    const lives = new GameLives(host, db, context, seats);
     const app = createApp(host, {
-        accounts: { context, auth: { providers: [], devLogin: true, loginLimit: 1000, ...auth } },
+        accounts: {
+            context,
+            seats,
+            lives,
+            tickDuration: options.tickDuration ?? 60,
+            auth: { providers: [], devLogin: true, loginLimit: 1000, ...auth },
+        },
     });
     const server: Server = app.listen(0);
     await new Promise((resolve) => server.once("listening", resolve));
@@ -71,7 +85,9 @@ export async function startAccountsServer(auth: Partial<AuthOptions> = {}): Prom
         base: `http://127.0.0.1:${(server.address() as AddressInfo).port.toString()}`,
         db,
         context,
+        host,
         async close() {
+            lives.close();
             await new Promise((resolve) => server.close(resolve));
             await db.close();
         },

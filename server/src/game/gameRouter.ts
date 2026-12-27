@@ -1,4 +1,4 @@
-import { Router, type Request, type Response } from "express";
+import { Router, type Request, type RequestHandler, type Response } from "express";
 import { StatusCodes } from "http-status-codes";
 import {
     BuildRequestSchema,
@@ -26,6 +26,26 @@ interface GameLocals {
     gameId: number;
     /** Null for someone who has not joined the game */
     playerId: number | null;
+    /** Whoever makes the request is known (a session, or a player id on a dev game): not in the game is 403, not 401 */
+    known: boolean;
+}
+
+/** Who plays a game, when the players are accounts */
+export interface GameSeats {
+    /** Reads the session of the request into res.locals, for `accountOf` */
+    session: RequestHandler;
+    /** @returns the account logged in, if any (after `session`) */
+    accountOf(res: Response): number | undefined;
+    /** @returns the account's player in the game, or null when it is not in it */
+    playerOf(gameId: number, accountId: number): Promise<number | null>;
+}
+
+export interface GameRouterOptions {
+    /**
+     * The players are accounts: but on a dev game, the player comes from the session, and joining is the game
+     * browser's. Without it, every game takes the X-Player-Id header (the tests of the game routes).
+     */
+    seats?: GameSeats;
 }
 
 function locals(res: Response): GameLocals {
@@ -34,12 +54,13 @@ function locals(res: Response): GameLocals {
 
 /**
  * @returns the game and the player making the request
- * @throws HttpError 401 when the request names no player
+ * @throws HttpError 401 when the request names no one, 403 when whoever makes it is not in the game
  */
 function playerLocals(res: Response): { gameId: number; playerId: number } {
-    const { gameId, playerId } = locals(res);
+    const { gameId, playerId, known } = locals(res);
     if (playerId === null) {
-        throw new HttpError(StatusCodes.UNAUTHORIZED, "Not logged in", "Join the game first (X-Player-Id header)");
+        if (known) throw new HttpError(StatusCodes.FORBIDDEN, "Not in this game", "You do not play this game");
+        throw new HttpError(StatusCodes.UNAUTHORIZED, "Not logged in", "Log in first");
     }
     return { gameId, playerId };
 }
@@ -53,12 +74,11 @@ function parseId(raw: string | undefined, what: string): number {
 }
 
 /**
- * Identify the player making the request.
- * TODO(audit-2.1): real authentication. Until then the client names its player with the
- * X-Player-Id header it got when joining, or the `player` query parameter where it cannot set a header (the event
- * stream). Without either, a dev game answers as player 0 and any other game as someone who has not joined.
+ * Identify the player of a dev game, or of any game when the players are no accounts: the client names its player
+ * with the X-Player-Id header it got when joining, or the `player` query parameter where it cannot set a header (the
+ * event stream). Without either, a dev game answers as player 0 and any other game as someone who has not joined.
  */
-function resolvePlayer(req: Request, host: GameHost, gameId: number): number | null {
+function headerPlayer(req: Request, host: GameHost, gameId: number): number | null {
     const query = req.query.player;
     const header = req.header("x-player-id") ?? (typeof query === "string" ? query : undefined);
     if (header === undefined) return host.isDevGame(gameId) && host.hasPlayer(gameId, 0) ? 0 : null;
@@ -82,8 +102,28 @@ function notFound(what: string): HttpError {
  * responses. They hold no game and no rule.
  * @param events the open event streams, which the routes add to
  */
-export function createGameRouter(host: GameHost, events: GameEvents): Router {
+export function createGameRouter(host: GameHost, events: GameEvents, options: GameRouterOptions = {}): Router {
     const router = Router();
+    const { seats } = options;
+
+    /** @returns who makes the request, and their player in the game */
+    async function identify(req: Request, res: Response, gameId: number): Promise<Omit<GameLocals, "gameId">> {
+        if (!seats || host.isDevGame(gameId)) {
+            const playerId = headerPlayer(req, host, gameId);
+            return { playerId, known: playerId !== null };
+        }
+        await new Promise<void>((resolve, reject) => {
+            seats.session(req, res, (err?: unknown) => {
+                if (err) reject(err instanceof Error ? err : new Error("reading the session failed"));
+                else resolve();
+            });
+        });
+        const accountId = seats.accountOf(res);
+        if (accountId === undefined) return { playerId: null, known: false };
+        const playerId = await seats.playerOf(gameId, accountId);
+        // A player still in the game, not one who left it
+        return { playerId: playerId !== null && host.hasPlayer(gameId, playerId) ? playerId : null, known: true };
+    }
 
     /**
      * Apply an order of the player making the request, and answer with no content. The order is made after the
@@ -109,6 +149,7 @@ export function createGameRouter(host: GameHost, events: GameEvents): Router {
         const { gameId, playerId } = locals(res);
         res.set("Cache-Control", "private, no-cache");
         res.vary("X-Player-Id");
+        res.vary("Cookie");
         res.set("ETag", `"${host.revision(gameId)}.${playerId === null ? "none" : playerId.toString()}"`);
         if (req.fresh) {
             res.status(StatusCodes.NOT_MODIFIED).end();
@@ -122,12 +163,11 @@ export function createGameRouter(host: GameHost, events: GameEvents): Router {
         sendOk(res, view);
     }
 
-    // Every /:gid route gets res.locals.gameId and res.locals.playerId
-    router.param("gid", (req, res, next, value: string) => {
-        const gameId = parseId(value, "game");
+    // Every /:gid route gets res.locals.gameId, playerId and known
+    router.use("/:gid", async (req, res, next) => {
+        const gameId = parseId(req.params.gid, "game");
         if (!host.has(gameId)) throw notFound("Game");
-        res.locals.gameId = gameId;
-        res.locals.playerId = resolvePlayer(req, host, gameId);
+        Object.assign(res.locals, { gameId, ...(await identify(req, res, gameId)) } satisfies GameLocals);
         next();
     });
 
@@ -145,6 +185,9 @@ export function createGameRouter(host: GameHost, events: GameEvents): Router {
 
     // join a game that has not started
     router.post("/:gid/join", (req, res) => {
+        if (seats && !host.isDevGame(locals(res).gameId)) {
+            throw new HttpError(StatusCodes.FORBIDDEN, "Join from the website", "Join this game from the game browser");
+        }
         const order = parseBody(JoinRequestSchema, req.body);
         const { playerId } = host.applyOrder(locals(res).gameId, null, { kind: "join", ...order });
         sendOk(res, { type: "players", id: playerId.toString(), attributes: { playerId } });

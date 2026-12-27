@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GameStatus, PlayerStatus, Race, ShipType } from "@skywar/common";
+import { GameStatus, PlayerStatus, Race, ShipType, Tile } from "@skywar/common";
 import { type Game, GameRuleError, gameView, islandView, setStatus } from "@skywar/engine";
-import { type GameEnd, type GameUpdate, InProcessGameHost } from "../src/game/gameHost.ts";
+import { type GameEnd, type GameUpdate, InProcessGameHost, type LifeEvent } from "../src/game/gameHost.ts";
 import { InMemoryHistory } from "../src/game/history.ts";
 import { createTestConfig, startGame } from "./helpers.ts";
 
@@ -265,6 +265,94 @@ describe("end of a game", () => {
         host.onGameEnded((end) => told.push(end.gameId));
         host.update();
         expect(told).toHaveLength(1);
+    });
+});
+
+describe("life events", () => {
+    function told(host: InProcessGameHost): LifeEvent[] {
+        const events: LifeEvent[] = [];
+        host.onLifeEvent((event) => events.push(event));
+        return events;
+    }
+
+    it("tell a game that starts", () => {
+        const host = newHost();
+        const events = told(host);
+        const id = host.create("start", { config: { PLAYERS_MAX: 2 } });
+        const game = host.getGame(id)!;
+        for (const island of game.islands) island.grid = island.grid.map((col) => col.map(() => Tile.DIRT));
+        for (const [i, name] of ["Ada", "Bob"].entries()) {
+            const { playerId } = host.applyOrder(id, null, { kind: "join", name, race: Race.RACE0 });
+            host.applyOrder(id, playerId, { kind: "settle", islandId: i, x: 12, y: 12 });
+        }
+        expect(events).toEqual([{ kind: "started", gameId: id }]);
+    });
+
+    it("tell a player defeated before the end, not the start of a dev game", () => {
+        const host = newHost();
+        const events = told(host);
+        const game = startGame(host, "life", { devSeed: true });
+        const loser = game.players[1]!;
+        for (const island of game.islands) {
+            if (island.ownerId === loser.id) island.ownerId = null;
+            island.fleets = island.fleets.filter((f) => f.ownerId !== loser.id);
+        }
+        game.travels = game.travels.filter((t) => t.ownerId !== loser.id);
+        host.update();
+        host.update();
+        expect(events).toEqual([{ kind: "defeated", gameId: game.id, playerId: loser.id }]);
+    });
+
+    it("tell a game cancelled, and not as an end", () => {
+        const host = newHost();
+        const events = told(host);
+        const ends: GameEnd[] = [];
+        host.onGameEnded((end) => ends.push(end));
+        const id = host.create("cancelled");
+        host.applyOrder(id, null, { kind: "join", name: "Ada", race: Race.RACE0 });
+        host.applyOrder(id, 0, { kind: "cancelGame" });
+        expect(events).toEqual([{ kind: "cancelled", gameId: id }]);
+        expect(ends).toEqual([]);
+    });
+});
+
+describe("the games of the browser", () => {
+    it("are made with their own config", () => {
+        const host = newHost();
+        const id = host.create("own", { config: { PLAYERS_MAX: 3, MAX_ISLANDS: 3 } });
+        expect(host.getGame(id)!.config).toMatchObject({ PLAYERS_MAX: 3, MAX_ISLANDS: 3, TICK_DURATION: 1 });
+        expect(host.getGame(id)!.islands).toHaveLength(7);
+    });
+
+    it("are listed while they wait for their players, but the dev games", () => {
+        const host = newHost(3);
+        startGame(host, "dev", { devSeed: true });
+        const id = host.create("open", { config: { PLAYERS_MAX: 3 } });
+        host.applyOrder(id, null, { kind: "join", name: "Ada", race: Race.RACE0 });
+        expect(host.openGames()).toEqual([
+            {
+                gameId: id,
+                players: [{ playerId: 0, name: "Ada", race: Race.RACE0, settled: false }],
+                playersMax: 3,
+                islands: host.getGame(id)!.islands.length,
+                tickDuration: 1,
+            },
+        ]);
+    });
+
+    it("are removed once ended or while no one joined, not before", () => {
+        const host = newHost();
+        const empty = host.create("empty");
+        host.remove(empty);
+        expect(host.has(empty)).toBe(false);
+        const id = host.create("joined");
+        host.applyOrder(id, null, { kind: "join", name: "Ada", race: Race.RACE0 });
+        expect(() => {
+            host.remove(id);
+        }).toThrow(/not ended/);
+        host.applyOrder(id, 0, { kind: "cancelGame" });
+        host.remove(id);
+        expect(host.gameIds()).toEqual([]);
     });
 });
 

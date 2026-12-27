@@ -1,3 +1,4 @@
+import { GameStatus } from "@skywar/common";
 import type { GameStore } from "./db/gameStore.ts";
 import type { GameHost } from "./game/gameHost.ts";
 import type { PersistentHistory } from "./game/history.ts";
@@ -11,7 +12,14 @@ const CHECK_MS = 1000;
 export interface GamePersisterOptions {
     /** A game that changed is saved at most this often, in ms */
     saveIntervalMs: number;
+    /**
+     * How long an ended game stays hosted once saved, in ms, so its players still see its end: then the host lets
+     * it go. 10 minutes by default.
+     */
+    endedKeepMs?: number;
 }
+
+const ENDED_KEEP_MS = 10 * 60 * 1000;
 
 /**
  * Saves the host's games to the database as snapshots: a game that changed is written once its last save is
@@ -19,10 +27,12 @@ export interface GamePersisterOptions {
  * fights are written as they come by the PersistentHistory, not here.
  */
 export class GamePersister {
-    /** For each game: the revision last saved, and when */
-    private readonly saved = new Map<number, { revision: string; at: number }>();
+    /** For each game: the revision last saved, its status then, and when */
+    private readonly saved = new Map<number, { revision: string; status: GameStatus; at: number }>();
     /** The saves being written */
     private readonly saving = new Map<number, Promise<void>>();
+    /** When each ended game was first seen ended */
+    private readonly endedAt = new Map<number, number>();
     private timer: NodeJS.Timeout | undefined;
 
     constructor(
@@ -45,6 +55,7 @@ export class GamePersister {
             this.host.restore(snapshot);
             this.saved.set(id, {
                 revision: this.host.revision(id),
+                status: this.host.status(id),
                 at: Date.now() - Math.random() * this.options.saveIntervalMs,
             });
         }
@@ -64,13 +75,31 @@ export class GamePersister {
         await this.history.flush();
     }
 
-    /** Save the games that changed and whose last save is old enough */
+    /**
+     * Save the games that changed and whose last save is old enough, or whose status changed (it started, it ended:
+     * the website reads it from the database), and stop hosting the games ended long enough ago, once their end is
+     * saved
+     */
     async saveDue(now = Date.now()): Promise<void> {
         const due = this.host.gameIds().filter((id) => {
             const last = this.saved.get(id);
-            return !last || now - last.at >= this.options.saveIntervalMs;
+            return !last || now - last.at >= this.options.saveIntervalMs || last.status !== this.host.status(id);
         });
         await Promise.all(due.map((id) => this.save(id)));
+        this.removeEnded(now);
+    }
+
+    private removeEnded(now: number) {
+        const keepMs = this.options.endedKeepMs ?? ENDED_KEEP_MS;
+        for (const id of this.host.gameIds()) {
+            if (this.host.status(id) !== GameStatus.END) continue;
+            const endedAt = this.endedAt.get(id) ?? now;
+            this.endedAt.set(id, endedAt);
+            if (now - endedAt < keepMs || this.saved.get(id)?.revision !== this.host.revision(id)) continue;
+            this.host.remove(id);
+            this.saved.delete(id);
+            this.endedAt.delete(id);
+        }
     }
 
     /**
@@ -81,10 +110,11 @@ export class GamePersister {
         await this.saving.get(gameId);
         const revision = this.host.revision(gameId);
         if (this.saved.get(gameId)?.revision === revision) return;
+        const snapshot = this.host.snapshot(gameId);
         const write = this.store
-            .save(this.host.snapshot(gameId))
+            .save(snapshot)
             .then(() => {
-                this.saved.set(gameId, { revision, at: Date.now() });
+                this.saved.set(gameId, { revision, status: snapshot.state.status, at: Date.now() });
             })
             .catch((e: unknown) => {
                 logger.error("game %d: save failed: %s", gameId, e instanceof Error ? e.stack : e);

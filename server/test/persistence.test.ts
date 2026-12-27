@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { GameStatus } from "@skywar/common";
+import { GameStatus, Race } from "@skywar/common";
 import { type FightRecord, STATE_VERSION, setStatus } from "@skywar/engine";
 import type { Db } from "../src/db/db.ts";
 import { GameStore } from "../src/db/gameStore.ts";
@@ -178,5 +178,34 @@ describe("game persister", () => {
         const save = vi.spyOn(next.store, "save");
         await next.persister.saveDue(Date.now() + SAVE_MS);
         expect(save).not.toHaveBeenCalled();
+    });
+
+    it("saves a game at once when its status changes", async () => {
+        const { host, persister, store } = server();
+        const save = vi.spyOn(store, "save");
+        const id = host.create("lobby");
+        const start = Date.now();
+        await persister.saveDue(start);
+        host.applyOrder(id, null, { kind: "join", name: "Ada", race: Race.RACE0 });
+        await persister.saveDue(start + 1000); // changed, saved too recently, same status
+        expect(save).toHaveBeenCalledTimes(1);
+        host.applyOrder(id, 0, { kind: "cancelGame" });
+        await persister.saveDue(start + 2000);
+        expect(save).toHaveBeenCalledTimes(2);
+        expect(await store.loadRunning()).toEqual([]);
+    });
+
+    it("stops hosting an ended game once its end is saved and old enough", async () => {
+        const { host, persister, store } = server();
+        const id = host.create("over");
+        const kept = host.create("lobby");
+        host.applyOrder(id, null, { kind: "join", name: "Ada", race: Race.RACE0 });
+        host.applyOrder(id, 0, { kind: "cancelGame" });
+        const now = Date.now();
+        await persister.saveDue(now);
+        expect(host.has(id)).toBe(true);
+        await persister.saveDue(now + 10 * 60 * 1000);
+        expect(host.gameIds()).toEqual([kept]);
+        expect(await store.loadRunning()).toHaveLength(1);
     });
 });

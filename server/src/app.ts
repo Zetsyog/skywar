@@ -11,9 +11,12 @@ import { HttpError, sendError } from "./network.ts";
 import { createMeRouter } from "./platform/accounts/meRouter.ts";
 import { type AuthOptions, createAuthRouter } from "./platform/auth/authRouter.ts";
 import { originCheck } from "./platform/auth/origin.ts";
-import type { AuthContext } from "./platform/auth/sessions.ts";
+import { type AuthContext, sessionMiddleware, sessionOf } from "./platform/auth/sessions.ts";
+import { createGamesRouter } from "./platform/games/gamesRouter.ts";
+import { Seats } from "./platform/games/seats.ts";
 import { createMailRouter } from "./platform/mail/mailRouter.ts";
 import { createPlayersRouter } from "./platform/players/playersRouter.ts";
+import type { GameLives } from "./platform/results/results.ts";
 import { createResultsRouter } from "./platform/results/resultsRouter.ts";
 
 const logger = getLogger("http");
@@ -24,10 +27,20 @@ export interface AppOptions {
     /** The event streams the routes open; the caller closes them on shutdown. A new set by default. */
     events?: GameEvents;
     /**
-     * The accounts: the /auth, /me, /players, /results and /mail routes, mounted only when given (the game routes and their tests need none).
-     * Its publicUrl is also an origin allowed to change things.
+     * The accounts: the /auth, /me, /players, /results, /mail and /games routes, mounted only when given (the game
+     * routes and their tests need none), and the players of the games but the dev games. Its publicUrl is also an
+     * origin allowed to change things.
      */
-    accounts?: { context: AuthContext; auth: AuthOptions };
+    accounts?: {
+        context: AuthContext;
+        auth: AuthOptions;
+        /** Who plays which game; shared with the end-of-game hook. One of its own by default. */
+        seats?: Seats;
+        /** What writes the games' lives: the game browser's routes wait for it. None by default. */
+        lives?: GameLives;
+        /** The instance's tick, in seconds: the speeds of the games created are multiples of it. 60 by default. */
+        tickDuration?: number;
+    };
     /** Take the client's address from X-Forwarded-For: the server is behind a reverse proxy */
     trustProxy?: boolean;
 }
@@ -51,14 +64,38 @@ export function createApp(host: GameHost, options: AppOptions = {}): Express {
         res.json({ status: "ok" });
     });
 
-    if (options.accounts) {
-        app.use("/auth", createAuthRouter(options.accounts.context, options.accounts.auth));
-        app.use("/me", createMeRouter(options.accounts.context));
-        app.use("/players", createPlayersRouter(options.accounts.context));
-        app.use("/results", createResultsRouter(options.accounts.context));
-        app.use("/mail", createMailRouter(options.accounts.context));
+    const { accounts } = options;
+    const seats = accounts && (accounts.seats ?? new Seats(accounts.context.gamePlayers));
+    if (accounts && seats) {
+        const ctx = accounts.context;
+        app.use("/auth", createAuthRouter(ctx, accounts.auth));
+        app.use("/me", createMeRouter(ctx));
+        app.use("/players", createPlayersRouter(ctx));
+        app.use("/results", createResultsRouter(ctx));
+        app.use("/mail", createMailRouter(ctx));
+        app.use(
+            "/games",
+            createGamesRouter(ctx, {
+                host,
+                seats,
+                tickDuration: accounts.tickDuration ?? 60,
+                ...(accounts.lives && { lives: accounts.lives }),
+            }),
+        );
     }
-    app.use("/game", createGameRouter(host, options.events ?? new GameEvents()));
+    app.use(
+        "/game",
+        createGameRouter(host, options.events ?? new GameEvents(), {
+            ...(accounts &&
+                seats && {
+                    seats: {
+                        session: sessionMiddleware(accounts.context),
+                        accountOf: (res) => sessionOf(res)?.account.id,
+                        playerOf: (gameId, accountId) => seats.playerOf(gameId, accountId),
+                    },
+                }),
+        }),
+    );
 
     app.use((req, res) => {
         sendError(res, StatusCodes.NOT_FOUND, "Not found", "No route matches", req.url);

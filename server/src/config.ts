@@ -102,8 +102,10 @@ export const serverConfig = {
     tickDuration: envNumber("TICK_DURATION", isProduction ? 60 : 5),
     timeFactor: envNumber("TIME_FACTOR", isProduction ? 1 : 0.01),
     seed: process.env.GAME_SEED ?? "skywardabest",
-    /** Players a game waits for before it starts */
+    /** Players the dev game waits for before it starts */
     playersMax: envNumber("PLAYERS_MAX", 5),
+    /** Most games hosted at once: past it, creating one is refused */
+    gamePool: envNumber("GAME_POOL", 100),
     logDir: process.env.LOG_DIR ?? "logs",
     /** PostgreSQL (`postgres://…`): the games, saved as they change and restored on start, and the accounts */
     databaseUrl,

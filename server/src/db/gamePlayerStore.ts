@@ -1,4 +1,12 @@
-import { type CurrentGame, type GameResult, GameStatus, PAGE_SIZE, type PlayerStats, type Race } from "@skywar/common";
+import {
+    CREATOR_ID,
+    type CurrentGame,
+    type GameResult,
+    GameStatus,
+    PAGE_SIZE,
+    type PlayerStats,
+    type Race,
+} from "@skywar/common";
 import { type Db, isUniqueViolation, type Queryable } from "./db.ts";
 import { type Page, pageOffset, toPage } from "./pages.ts";
 
@@ -76,13 +84,56 @@ export class GamePlayerStore {
 
     /** @returns the game the account is in, until it ends for it */
     async current(accountId: number): Promise<CurrentGame | null> {
-        const [row] = await this.db.query<{ game_id: number; status: number | null }>(
-            `SELECT gp.game_id, g.status FROM game_players gp LEFT JOIN games g ON g.id = gp.game_id
+        const [row] = await this.db.query<{ game_id: number; player_id: number; status: number | null }>(
+            `SELECT gp.game_id, gp.player_id, g.status FROM game_players gp LEFT JOIN games g ON g.id = gp.game_id
              WHERE gp.account_id = $1 AND gp.result IS NULL`,
             [accountId],
         );
         if (!row) return null;
-        return { id: row.game_id, status: row.status === GameStatus.PLAY ? "playing" : "waiting" };
+        return {
+            id: row.game_id,
+            status: row.status === GameStatus.PLAY ? "playing" : "waiting",
+            creator: row.player_id === CREATOR_ID,
+        };
+    }
+
+    /** @returns the account's player in the game, or null when it is not in it */
+    async playerOf(gameId: number, accountId: number): Promise<number | null> {
+        const [row] = await this.db.query<{ player_id: number }>(
+            "SELECT player_id FROM game_players WHERE game_id = $1 AND account_id = $2",
+            [gameId, accountId],
+        );
+        return row?.player_id ?? null;
+    }
+
+    /** @returns the accounts in the game, by their player id */
+    async accountsOf(gameId: number, tx?: Queryable): Promise<Map<number, number>> {
+        const rows = await (tx ?? this.db).query<{ player_id: number; account_id: number }>(
+            "SELECT player_id, account_id FROM game_players WHERE game_id = $1 ORDER BY player_id",
+            [gameId],
+        );
+        return new Map(rows.map((r) => [r.player_id, r.account_id]));
+    }
+
+    /** The account leaves a game before it starts, as if it had never joined @returns whether it was in it */
+    async leave(gameId: number, accountId: number): Promise<boolean> {
+        const rows = await this.db.query(
+            "DELETE FROM game_players WHERE game_id = $1 AND account_id = $2 AND result IS NULL RETURNING account_id",
+            [gameId, accountId],
+        );
+        return rows.length > 0;
+    }
+
+    /**
+     * A game cancelled before it started leaves no trace in its players' history
+     * @returns the accounts that were in it
+     */
+    async cancel(tx: Queryable, gameId: number): Promise<number[]> {
+        const rows = await tx.query<{ account_id: number }>(
+            "DELETE FROM game_players WHERE game_id = $1 RETURNING account_id",
+            [gameId],
+        );
+        return rows.map((r) => r.account_id);
     }
 
     /** @returns the account's games, the last joined first */

@@ -18,7 +18,8 @@ import { GamePersister } from "./persistence.ts";
 import { configuredProviders } from "./platform/auth/providers.ts";
 import type { AuthContext } from "./platform/auth/sessions.ts";
 import { seedDevAccount } from "./platform/dev/devAccounts.ts";
-import { recordGameEnd } from "./platform/results/results.ts";
+import { Seats } from "./platform/games/seats.ts";
+import { GameLives } from "./platform/results/results.ts";
 
 // The engine's modules log through winston, as the server's own
 setLogSink(getLogger);
@@ -32,8 +33,6 @@ const gameConfig = createConfig({
     ...(serverConfig.devSeed && { START_MATERIAL: 9999, START_ETHER: 9999 }),
 });
 
-const POOL_SIZE = 10;
-
 const db = connectPostgres(serverConfig.databaseUrl);
 await migrate(db);
 const store = new GameStore(db);
@@ -41,12 +40,14 @@ const history = new PersistentHistory(store, (gameId, e) => {
     logger.error("game %d: history write failed: %s", gameId, e instanceof Error ? e.stack : e);
 });
 let nextId = await store.nextGameId();
-const host = new InProcessGameHost(gameConfig, { poolSize: POOL_SIZE, newGameId: () => nextId++, history });
+const host = new InProcessGameHost(gameConfig, { poolSize: serverConfig.gamePool, newGameId: () => nextId++, history });
 const persister = new GamePersister(host, store, history, { saveIntervalMs: serverConfig.saveInterval * 1000 });
 const restored = await persister.restore();
 logger.info("%d game(s) restored from the database", restored);
-// A dev game starts at once; any other waits for its players to join and settle. A restored game takes its place.
-if (host.gameIds().length === 0) host.create(serverConfig.seed, { devSeed: serverConfig.devSeed });
+// In dev, a dev game, which starts at once; the other games come from the game browser
+if (serverConfig.devSeed && !host.gameIds().some((id) => host.isDevGame(id))) {
+    host.create(serverConfig.seed, { devSeed: true });
+}
 persister.start();
 
 const { auth } = serverConfig;
@@ -60,12 +61,9 @@ const accounts: AuthContext = {
     publicUrl: auth.publicUrl,
     sessionDays: auth.sessionDays,
 };
-// The end of a game is written for its accounts; a failure is logged, the game stays ended
-host.onGameEnded((end) => {
-    recordGameEnd(db, accounts, end).catch((e: unknown) => {
-        logger.error("game %d: writing its results failed: %s", end.gameId, e instanceof Error ? e.stack : e);
-    });
-});
+const seats = new Seats(accounts.gamePlayers);
+// The life of a game is written for its accounts: its end, and the mail
+const lives = new GameLives(host, db, accounts, seats);
 
 const providers = configuredProviders(auth, auth.publicUrl);
 logger.info(
@@ -95,6 +93,9 @@ const app = createApp(host, {
     events,
     accounts: {
         context: accounts,
+        seats,
+        lives,
+        tickDuration: serverConfig.tickDuration,
         auth: {
             providers,
             devLogin: auth.devLogin,

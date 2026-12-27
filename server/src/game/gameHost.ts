@@ -1,4 +1,4 @@
-import { GameStatus, type Order, type PlayerStatus, type Race } from "@skywar/common";
+import { GameStatus, type Order, PlayerStatus, type Race } from "@skywar/common";
 import {
     applyOrder,
     chatView,
@@ -72,9 +72,33 @@ export interface GameEnd {
     players: EndedPlayer[];
 }
 
+/** What a game's life brings that the platform tells its players about */
+export type LifeEvent =
+    /** It has its players: it runs */
+    | { kind: "started"; gameId: number }
+    /** A player lost everything before the end */
+    | { kind: "defeated"; gameId: number; playerId: number }
+    /** Its creator cancelled it before it started */
+    | { kind: "cancelled"; gameId: number }
+    /** It was played to its end */
+    | { kind: "ended"; gameId: number; end: GameEnd };
+
+/** A game waiting for its players, as the game browser lists it */
+export interface OpenGame {
+    gameId: number;
+    /** The creator first, then as they joined */
+    players: { playerId: number; name: string; race: Race; settled: boolean }[];
+    playersMax: number;
+    islands: number;
+    /** In seconds */
+    tickDuration: number;
+}
+
 export interface CreateGameOptions {
     /** Create fake players, give player 0 the first island and a starting fleet */
     devSeed?: boolean;
+    /** The game's own settings, over the host's config */
+    config?: Partial<GameConfig>;
 }
 
 /**
@@ -89,6 +113,7 @@ export interface GameHost {
     /** @returns the ids of the games hosted, in the order they came */
     gameIds(): number[];
     isDevGame(gameId: number): boolean;
+    status(gameId: number): GameStatus;
     hasPlayer(gameId: number, playerId: number): boolean;
     /**
      * @returns a tag of the game's state, which changes whenever the game may have changed (a tick, an order, a
@@ -119,10 +144,19 @@ export interface GameHost {
      */
     subscribe(gameId: number, listener: (update: GameUpdate) => void): () => void;
     /**
-     * Be told when a game ends, once per game: not for a game restored already ended
+     * Be told when a game ends, once per game: not for a game restored already ended, nor for one cancelled
      * @returns the function that stops it
      */
     onGameEnded(listener: (end: GameEnd) => void): () => void;
+    /**
+     * Be told of each step of a game's life, once each: not of those it had taken before it was restored
+     * @returns the function that stops it
+     */
+    onLifeEvent(listener: (event: LifeEvent) => void): () => void;
+    /** @returns the games waiting for their players, but the dev games, by id */
+    openGames(): OpenGame[];
+    /** Stop hosting a game that ended, e.g. once it is saved, or that no one joined yet */
+    remove(gameId: number): void;
     /** @returns a copy of the game, to save */
     snapshot(gameId: number): GameSnapshot;
     /** Host a saved game again, in place of the game of the same id if there is one */
@@ -151,9 +185,9 @@ export class InProcessGameHost implements GameHost {
     /** Games seeded for development */
     private readonly devGames = new Set<number>();
     private readonly listeners = new Map<number, Set<(update: GameUpdate) => void>>();
-    private readonly endListeners = new Set<(end: GameEnd) => void>();
-    /** The games whose end was told, or that came ended */
-    private readonly ended = new Set<number>();
+    private readonly lifeListeners = new Set<(event: LifeEvent) => void>();
+    /** What was told of each game's life: its status, and its players defeated */
+    private readonly told = new Map<number, { status: GameStatus; defeated: Set<number> }>();
     /** The revision of each game: a number counted across the games of the host */
     private readonly revisions = new Map<number, number>();
     private lastRevision = 0;
@@ -180,15 +214,16 @@ export class InProcessGameHost implements GameHost {
 
     create(seed: string, options: CreateGameOptions = {}): number {
         if (this.games.size >= this.poolSize) throw new Error("Game pool is full");
-        const game = createGame(this.newGameId(), seed, { ...this.config });
+        const game = createGame(this.newGameId(), seed, { ...this.config, ...options.config });
         if (options.devSeed) {
             seedDevGame(game);
             this.devGames.add(game.id);
         }
         this.keepRecords(game);
         this.games.set(game.id, game);
+        this.told.set(game.id, lifeOf(game));
         this.changed(game.id);
-        logger.info("game %d started (seed %s, %d islands)", game.id, seed, game.islands.length);
+        logger.info("game %d created (seed %s, %d islands)", game.id, seed, game.islands.length);
         this.schedule(game);
         return game.id;
     }
@@ -199,6 +234,10 @@ export class InProcessGameHost implements GameHost {
 
     gameIds(): number[] {
         return [...this.games.keys()];
+    }
+
+    status(gameId: number): GameStatus {
+        return this.game(gameId).status;
     }
 
     isDevGame(gameId: number): boolean {
@@ -271,10 +310,53 @@ export class InProcessGameHost implements GameHost {
     }
 
     onGameEnded(listener: (end: GameEnd) => void): () => void {
-        this.endListeners.add(listener);
+        return this.onLifeEvent((event) => {
+            if (event.kind === "ended") listener(event.end);
+        });
+    }
+
+    onLifeEvent(listener: (event: LifeEvent) => void): () => void {
+        this.lifeListeners.add(listener);
         return () => {
-            this.endListeners.delete(listener);
+            this.lifeListeners.delete(listener);
         };
+    }
+
+    openGames(): OpenGame[] {
+        const open: OpenGame[] = [];
+        for (const game of this.games.values()) {
+            if (game.status !== GameStatus.WAIT || this.devGames.has(game.id)) continue;
+            open.push({
+                gameId: game.id,
+                players: [...game.players]
+                    .sort((a, b) => a.id - b.id)
+                    .map((p) => ({
+                        playerId: p.id,
+                        name: p.name,
+                        race: p.race,
+                        settled: game.islands.some((i) => i.ownerId === p.id),
+                    })),
+                playersMax: game.config.PLAYERS_MAX,
+                islands: game.islands.length,
+                tickDuration: game.config.TICK_DURATION,
+            });
+        }
+        return open.sort((a, b) => a.gameId - b.gameId);
+    }
+
+    remove(gameId: number): void {
+        const game = this.game(gameId);
+        if (game.status !== GameStatus.END && game.players.length > 0) {
+            throw new Error(`game ${gameId.toString()} has players and has not ended`);
+        }
+        this.unschedule(gameId);
+        this.games.delete(gameId);
+        this.devGames.delete(gameId);
+        this.told.delete(gameId);
+        this.revisions.delete(gameId);
+        this.viewCache.delete(gameId);
+        this.listeners.delete(gameId);
+        logger.info("game %d no longer hosted", gameId);
     }
 
     snapshot(gameId: number): GameSnapshot {
@@ -291,8 +373,8 @@ export class InProcessGameHost implements GameHost {
         }
         this.games.set(game.id, game);
         this.keepRecords(game);
-        // Its end was told by the host that saved it
-        if (game.status === GameStatus.END) this.ended.add(game.id);
+        // What it went through was told by the host that saved it
+        this.told.set(game.id, lifeOf(game));
         if (snapshot.devGame) this.devGames.add(game.id);
         else this.devGames.delete(game.id);
         logger.info("game %d restored at tick %d", game.id, game.currentTime);
@@ -406,18 +488,54 @@ export class InProcessGameHost implements GameHost {
         this.changed(game.id);
         const update = gameUpdate(game);
         for (const listener of this.listeners.get(game.id) ?? []) listener(update);
-        if (game.status === GameStatus.END && !this.ended.has(game.id)) {
-            this.ended.add(game.id);
-            const end = gameEnd(game);
-            for (const listener of this.endListeners) {
+        for (const event of this.lifeEvents(game)) {
+            for (const listener of this.lifeListeners) {
                 try {
-                    listener(end);
+                    listener(event);
                 } catch (e) {
-                    logger.error("game %d: an end listener failed: %s", game.id, e instanceof Error ? e.stack : e);
+                    logger.error(
+                        "game %d: a %s listener failed: %s",
+                        game.id,
+                        event.kind,
+                        e instanceof Error ? e.stack : e,
+                    );
                 }
             }
         }
     }
+
+    /** @returns what the game went through since it was last told, which is now told */
+    private lifeEvents(game: Game): LifeEvent[] {
+        const before = this.told.get(game.id) ?? lifeOf(game);
+        const now = lifeOf(game);
+        this.told.set(game.id, now);
+        const events: LifeEvent[] = [];
+        const gameId = game.id;
+        if (before.status === GameStatus.WAIT && now.status === GameStatus.PLAY)
+            events.push({ kind: "started", gameId });
+        if (now.status === GameStatus.PLAY) {
+            for (const playerId of now.defeated) {
+                if (!before.defeated.has(playerId)) events.push({ kind: "defeated", gameId, playerId });
+            }
+        }
+        if (now.status === GameStatus.END && before.status !== GameStatus.END) {
+            // A game ends from WAIT only when it is cancelled; the losers of the last tick are told by the end
+            events.push(
+                before.status === GameStatus.WAIT
+                    ? { kind: "cancelled", gameId }
+                    : { kind: "ended", gameId, end: gameEnd(game) },
+            );
+        }
+        return events;
+    }
+}
+
+/** Where the game is in its life: its status and its players defeated */
+function lifeOf(game: Game): { status: GameStatus; defeated: Set<number> } {
+    return {
+        status: game.status,
+        defeated: new Set(game.players.filter((p) => p.status === PlayerStatus.DEAD).map((p) => p.id)),
+    };
 }
 
 function gameEnd(game: Game): GameEnd {
