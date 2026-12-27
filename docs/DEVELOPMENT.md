@@ -20,6 +20,20 @@ Useful URLs while developing:
 
 Set `VITE_DEBUG_ISLAND=1` (for example in `client/.env.local`) to draw the tile outlines on the island view.
 
+### Keep the games over restarts
+
+Without a database, a restart of the server starts its game again. To keep the games, run a local PostgreSQL (from
+the Nix devshell) and point the server at it:
+
+```sh
+npm run db:start                                                           # in .postgres/, on port 5433
+echo "DATABASE_URL=postgres://skywar@localhost:5433/skywar" >> server/.env
+npm run dev                                                                # migrates, restores the saved games
+```
+
+`npm run db:stop` stops it; `bash tools/postgres/db.sh reset` deletes it with its games. A saved game keeps its seed
+and config: to start a new dev game, reset the database. `npm run db:migrate` runs the migrations alone.
+
 ## Before you push
 
 ```sh
@@ -158,16 +172,18 @@ their `vitest.config.ts`. The HTML report is in `<workspace>/coverage/`.
 
 Server variables (put them in `server/.env`; see `server/.env.example`):
 
-| Variable        | Default (dev / production) | Meaning                                                      |
-| --------------- | -------------------------- | ------------------------------------------------------------ |
-| `PORT`          | 3000                       | HTTP port                                                    |
-| `CLIENT_ORIGIN` | unset                      | Origin allowed by CORS; unset sends no CORS headers          |
-| `DEV_SEED`      | 1 / 0                      | Fake players, starting fleet with a Balloon, 9999 resources  |
-| `TICK_DURATION` | 5 / 60                     | Seconds per tick                                             |
-| `TIME_FACTOR`   | 0.01 / 1                   | Multiplier on every build and growth duration                |
-| `GAME_SEED`     | `skywardabest`             | World generation seed                                        |
-| `LOG_LEVEL`     | debug / info               | Winston log level                                            |
-| `LOG_DIR`       | `logs`                     | Directory of `skywar.log`, relative to the working directory |
+| Variable        | Default (dev / production) | Meaning                                                          |
+| --------------- | -------------------------- | ---------------------------------------------------------------- |
+| `PORT`          | 3000                       | HTTP port                                                        |
+| `CLIENT_ORIGIN` | unset                      | Origin allowed by CORS; unset sends no CORS headers              |
+| `DEV_SEED`      | 1 / 0                      | Fake players, starting fleet with a Balloon, 9999 resources      |
+| `TICK_DURATION` | 5 / 60                     | Seconds per tick                                                 |
+| `TIME_FACTOR`   | 0.01 / 1                   | Multiplier on every build and growth duration                    |
+| `GAME_SEED`     | `skywardabest`             | World generation seed                                            |
+| `LOG_LEVEL`     | debug / info               | Winston log level                                                |
+| `LOG_DIR`       | `logs`                     | Directory of `skywar.log`, relative to the working directory     |
+| `DATABASE_URL`  | unset                      | PostgreSQL for the games (`postgres://…`); unset, in memory only |
+| `SAVE_INTERVAL` | 60                         | A game that changed is saved at most this often, in seconds      |
 
 Client variables (Vite, in `client/.env.local`): `VITE_API_URL` (default `/api/game/0`), `VITE_DEBUG_ISLAND`.
 

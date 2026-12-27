@@ -34,7 +34,7 @@ To do, in this order:
 - [ ] [Website and accounts](#website-and-accounts), first public release: "play with accounts"
     - [x] [Ready to scale](#1-ready-to-scale-done): the engine package, orders as data, `GameHost`, staggered ticks,
           view cache, pushed views, bounded state, load test
-    - [ ] [Persistence](#2-persistence): PostgreSQL, migrations, game snapshots of the games that changed
+    - [x] [Persistence](#2-persistence-done): PostgreSQL, migrations, game snapshots of the games that changed
     - [ ] [Accounts](#3-accounts): OAuth login (Discord, GitHub, Google, OpenID Connect), the `web/` workspace,
           i18n-ready
     - [ ] [Playing](#4-playing): game browser, `/play/:gid` with the session, settings and research profiles in the
@@ -458,14 +458,15 @@ them. Each ships on its own, in this order:
   `npm run load-test` (`server/scripts/`: the server and the fake players in child processes); the figures are in
   [PLATFORM.md](PLATFORM.md#cheap-fixes): one process holds about 2,500 players at 5 s ticks.
 
-### 2. Persistence
+### 2. Persistence (done)
 
-PostgreSQL, the SQL migrations (run on start and by an npm script), and the game snapshots: every running game that
-changed is written every N ticks, at staggered times, and on shutdown, and restored on start, so games survive a
-restart. **Decision needed**: snapshots alone, or the seed and an order log with a snapshot now and then (which
-also gives [replays](#website-after-the-first-release)). The `games` and
-`game_players` tables, as in [PLATFORM.md](PLATFORM.md#persistence). Postgres for dev and tests comes from the Nix
-flake or a `docker compose` file.
+PostgreSQL, the migrations (run on start and by `npm run db:migrate`), and the game snapshots: every running game
+that changed is written at most every `SAVE_INTERVAL` (60 s), each at its own times, and on shutdown, and restored
+on start, so games survive a restart. **Decided**: snapshots alone (the order log, for replays, can come later on
+top). The `games`, `chat_messages` and `fights` tables ([PLATFORM.md](PLATFORM.md#persistence)); `game_players`
+comes with the accounts it links to. A snapshot carries the engine's `STATE_VERSION`. Postgres for dev comes from
+the Nix flake (`npm run db:start`); the tests run on PGlite. Without `DATABASE_URL` the server keeps its games in
+memory, as before.
 
 ### 3. Accounts
 

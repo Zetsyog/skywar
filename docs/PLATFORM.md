@@ -177,27 +177,29 @@ Clan Duel waits for clans, which are out of scope.
 
 ## Persistence
 
-| Table               | Holds                                                                                                        |
-| ------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `games`             | id, mode, status, seed, `state` (`jsonb`: the plain-JSON `Game`), created, started and ended at              |
-| `game_players`      | game, account, player id in the game, final rank, result                                                     |
-| `chat_messages`     | game, message id, sender, channel, text, time: the `GameHistory` chat, append-only                           |
-| `fights`            | game, fight id, tick, island, attacker, defender, the units, buildings and history (`jsonb`), append-only    |
-| `account_stats`     | the career counters of `MedailCounters`: victories, losses, ether, Gaias, islands, production, frags, damage |
-| `medals`            | account, kind, earned at, expires at (Solo and Bisou last 30 days)                                           |
-| `credit_ledger`     | account, amount (+ or −), reason, game, time                                                                 |
-| `ranking_snapshots` | the weekly ranking, for the `First` medal and the history                                                    |
-| `research_models`   | the saved research orders, moved from `Player.researchModels` to the account ("saved for later games")       |
+| Table                  | Holds                                                                                                                                               |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `games` (done)         | id, status, seed, dev game, state version, tick, `state` (`jsonb`: the plain-JSON `Game`), created and saved at; mode, started and ended at to come |
+| `game_players`         | game, account, player id in the game, final rank, result                                                                                            |
+| `chat_messages` (done) | game, message id, sender, channel, text, time: the `GameHistory` chat, append-only                                                                  |
+| `fights` (done)        | game, fight id, tick, the record (`jsonb`: island, attacker, defender, units, buildings, history), append-only                                      |
+| `account_stats`        | the career counters of `MedailCounters`: victories, losses, ether, Gaias, islands, production, frags, damage                                        |
+| `medals`               | account, kind, earned at, expires at (Solo and Bisou last 30 days)                                                                                  |
+| `credit_ledger`        | account, amount (+ or −), reason, game, time                                                                                                        |
+| `ranking_snapshots`    | the weekly ranking, for the `First` medal and the history                                                                                           |
+| `research_models`      | the saved research orders, moved from `Player.researchModels` to the account ("saved for later games")                                              |
 
 - **Game snapshots**: the state is already plain JSON, and `engine/test/state.test.ts` checks that a restored game
-  evolves like the original. The server writes every running game every N ticks and on shutdown, and restores the
-  running games on start. The chat and the fights are not in the state: they go to their tables as they come
+  evolves like the original. The server writes every game that changed at most every `SAVE_INTERVAL` and on
+  shutdown, and restores the running games on start (done: `server/src/persistence.ts`). The chat and the fights are not in the state: they go to their tables as they come
   (`GameHistory`), so a snapshot does not rewrite them.
 - **Credits** are a ledger: the balance is the sum of the account's rows, cached in `accounts` if needed. Nothing
   ever updates a balance in place, so every credit can be traced to a game or a reason.
-- **Migrations** are SQL files in `server/src/db/migrations`, run on start and by an npm script.
-- **Dev and tests**: Postgres comes from the Nix flake (or a `docker compose` file without Nix). The API tests get
-  a throwaway database. The rule tests do not need one, since the engine does not touch the database.
+- **Migrations** are SQL in `server/src/db/migrations.ts` (in TypeScript, so the build carries them), run on start
+  and by `npm run db:migrate`.
+- **Dev and tests**: Postgres comes from the Nix flake (`npm run db:start`). The server tests run on PGlite, a
+  PostgreSQL in memory, so they need no server. The rule tests do not need one, since the engine does not touch the
+  database.
 
 ## End of game and rewards
 

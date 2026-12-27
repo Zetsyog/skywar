@@ -48,17 +48,19 @@ the condition and uses `common/dist`, which `npm run build` creates first.
 
 ## server
 
-| File            | Role                                                                                                                                                                                                |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `index.ts`      | Bootstrap: configure rules, start one game, listen, start the tick loop, handle shutdown signals.                                                                                                   |
-| `config.ts`     | Environment variables, each with a default.                                                                                                                                                         |
-| `logger.ts`     | Winston setup; `getLogger(module)`. The engine's lines go there too (`setLogSink`).                                                                                                                 |
-| `app.ts`        | Express app: compression, JSON body parsing, optional CORS, routes, 404, and the error handler.                                                                                                     |
-| `gameHost.ts`   | `GameHost`: where the games live (create, orders, views, revisions, subscriptions, snapshots, tick loop); `InProcessGameHost` keeps them in memory, with each game's views cached until it changes. |
-| `gameRouter.ts` | The `/game` routes: request → `Order` or view request → host → response. No game, no rule. Views go out with an `ETag` of the revision, or as a `304` (`sendView`).                                 |
-| `history.ts`    | `GameHistory`: the chat and fight records, kept apart from the game state; `InMemoryHistory` keeps the last 200 fights of each game.                                                                |
-| `events.ts`     | `GameEvents`: the open event streams; each follows its game with `GameHost.subscribe` and pushes its player's game view.                                                                            |
-| `network.ts`    | `HttpError` and JSON:API response helpers (`sendOk`, `sendError`).                                                                                                                                  |
+| File             | Role                                                                                                                                                                                                    |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.ts`       | Bootstrap: configure rules, connect and migrate the database (with `DATABASE_URL`), restore the saved games or start one, listen, start the tick loop, save on shutdown.                                |
+| `config.ts`      | Environment variables, each with a default.                                                                                                                                                             |
+| `logger.ts`      | Winston setup; `getLogger(module)`. The engine's lines go there too (`setLogSink`).                                                                                                                     |
+| `app.ts`         | Express app: compression, JSON body parsing, optional CORS, routes, 404, and the error handler.                                                                                                         |
+| `gameHost.ts`    | `GameHost`: where the games live (create, orders, views, revisions, subscriptions, snapshots, tick loop); `InProcessGameHost` keeps them in memory, with each game's views cached until it changes.     |
+| `gameRouter.ts`  | The `/game` routes: request → `Order` or view request → host → response. No game, no rule. Views go out with an `ETag` of the revision, or as a `304` (`sendView`).                                     |
+| `history.ts`     | `GameHistory`: the chat and fight records, kept apart from the game state; `InMemoryHistory` keeps the last 200 fights of each game; `PersistentHistory` also writes them to the database as they come. |
+| `persistence.ts` | `GamePersister`: saves each game that changed as a snapshot, at most every `SAVE_INTERVAL`, and all on stop; restores the saved games on start.                                                         |
+| `db/`            | `db.ts`: the `Db` interface over `pg` (PGlite in the tests); `migrations.ts`: the schema and `migrate`; `gameStore.ts`: the games, chat and fights tables.                                              |
+| `events.ts`      | `GameEvents`: the open event streams; each follows its game with `GameHost.subscribe` and pushes its player's game view.                                                                                |
+| `network.ts`     | `HttpError` and JSON:API response helpers (`sendOk`, `sendError`).                                                                                                                                      |
 
 ## engine
 
@@ -181,6 +183,17 @@ only grow, chat messages and fight histories, are not in the state: a rule puts 
 moves them to the game's `GameHistory` (`takeRecords`) after each order and tick. The chat and fight views read
 the history, and `gameView` takes the chat for `lastChatId`. With persistence, the history goes to append-only
 tables.
+
+### Persistence
+
+With `DATABASE_URL`, the server keeps its games in PostgreSQL. On start it runs the migrations it has not had
+(`db/migrations.ts`), restores every game not over from its last snapshot (`games.state`, the plain-JSON `Game`)
+with its chat and fights, and goes on from there: the ticks missed while it was down are not played. While it runs,
+`GamePersister` writes each game that changed, at most every `SAVE_INTERVAL` seconds, each at its own times, and
+every game on shutdown; a crash loses what happened since a game's last save. The chat and fights are written as
+they come. A snapshot carries the engine's `STATE_VERSION`, and a server restores only its own. A restored game
+keeps the config it was created with (its tick duration among them). Without `DATABASE_URL` the games live in
+memory only, as in the tests.
 
 ### Production queue
 

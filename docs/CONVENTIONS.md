@@ -89,6 +89,9 @@ These rules keep a game saveable with `JSON.stringify` and replayable from its s
 
 - **The state is plain data**: the interfaces in `engine/src/state.ts`. No classes, no functions, no cycles. Objects
   refer to each other by id (`island.ownerId`), not by reference.
+- **Bump `STATE_VERSION`** (`engine/src/state.ts`) with any change to the shape of the state, so a server never
+  restores a saved game it cannot read. The same goes for the schema: a released migration is never edited; add the
+  next one to `server/src/db/migrations.ts`.
 - **Do not store what can be derived.** Food, attack, defense, income and available constructions are computed when
   needed (`islandModifiers`, `availableConstructions`).
 - **Randomness only through `withRng(game, rng => ...)`**, never `Math.random()`. The generator state lives in
