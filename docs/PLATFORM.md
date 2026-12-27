@@ -256,7 +256,7 @@ Measured on 2026-12-26 with dev games (5 players, 17 islands, early game) on one
 With them, one process should hold a few thousand players at once, enough for most instances.
 
 - **Staggered ticks** (done): each game ticks from its own origin, so the fetches spread over the tick.
-- **View cache** per game, player and revision, with `ETag` / `304`, and gzip on the API.
+- **View cache** (done) per game, player and revision, with `ETag` / `304`, and gzip on the API.
 - **Push the view** (or what changed in it) on the event stream, instead of a ping followed by a fetch.
 - **Bounded state**: the news capped per island; chat and fight history in append-only tables, out of the game
   state.

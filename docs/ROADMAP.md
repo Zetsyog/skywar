@@ -440,7 +440,9 @@ them. Each ships on its own, in this order:
 - **Staggered ticks** (done): each game ticks from its own origin instead of all at once. When a game starts
   playing, the host sets its `startTime` and runs tick 0; each game has its own timer, and a restored game goes on
   from now without playing the ticks it missed. The engine no longer reads the clock.
-- **Views**: cached per game, player and revision, with `ETag` / `304`; gzip on the API.
+- **Views** (done): cached per game, player and revision, with `ETag` / `304`; gzip on the API. The host gives each
+  game a revision on every change (`GameHost.revision`) and keeps its views until then; the routes tag the views
+  with the revision and the player, and answer `304` without making the view.
 - **Pushed views**: the event stream carries the player's view (or what changed in it) instead of a ping that makes
   every client fetch.
 - **Bounded state**: the news capped per island; chat and fight history kept apart from the game state, so they go

@@ -20,6 +20,21 @@ Sessions will replace the header; the planned `/auth`, `/me`, `/modes` and `/que
 curl -H "X-Player-Id: 1" localhost:3000/game/0
 ```
 
+## Caching and compression
+
+The views (`GET /game/:gid`, `/island/:id`, `/chat`, `/fight/:id`) carry an `ETag` made of the game's revision
+and the player. Send it back in `If-None-Match` and the server answers `304 Not Modified` with no body while the
+game has not changed, without making the view again. The game changes on every tick and every order, so the tag
+holds within a tick. `Cache-Control: private, no-cache` makes a browser ask each time, and `Vary: X-Player-Id` keeps
+the players' copies apart; `fetch` in the browser does all this by itself. A tag from before a server restart never
+matches.
+
+Answers are compressed (gzip or brotli, from `Accept-Encoding`), except the event stream.
+
+```sh
+curl -i -H "If-None-Match: \"<etag>\"" localhost:3000/game/0
+```
+
 ## Endpoints
 
 ### `GET /health`

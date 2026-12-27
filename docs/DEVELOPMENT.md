@@ -79,7 +79,8 @@ Currently defined: the 21 Race0 buildings except Archimortar, and the 10 Race0 s
 4. Add the route in `createGameRouter()` (`server/src/gameRouter.ts`). Routes under `/:gid` already have
    `res.locals.gameId` and `res.locals.playerId` set; read them with `locals(res)`. A route that changes the game only
    builds the order:
-   `sendOrder(res, () => ({ kind: "...", ...parseBody(Schema, req.body) }))`.
+   `sendOrder(res, () => ({ kind: "...", ...parseBody(Schema, req.body) }))`. A route that reads a view answers
+   with `sendView(req, res, () => host.view(...), "What")`, which tags it and answers `304` when the client has it.
 5. Add the client call in `client/src/remote.ts`.
 6. Add tests in `engine/test/orders.test.ts` and `server/test/api.test.ts`, and document the endpoint in
    [API.md](API.md).
