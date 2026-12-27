@@ -58,18 +58,18 @@ The game as seen by the player: a `GameInfo` resource.
 }
 ```
 
-| Field          | Meaning                                                                              |
-| -------------- | ------------------------------------------------------------------------------------ |
-| `status`       | `GameStatus`: 0 install, 1 wait, 2 play, 3 end                                       |
-| `playerId`     | The player the view was made for, `null` for someone who has not joined              |
-| `playersMax`   | Players the game waits for before it starts                                          |
-| `ranking`      | Player ids from first to last once the game has ended, otherwise `null`              |
-| `events`       | Game events: `isle_won`, `isle_razed`, `frag`, `give_up`, and your `search_done`     |
-| `tickDuration` | Seconds per tick                                                                     |
-| `cycleTicks`   | Ticks per cycle: income and per-cycle effects come on ticks that are multiples of it |
-| `lastChatId`   | Id of the latest chat message you can read, `null` when there is none                |
-| `currentTime`  | Current tick                                                                         |
-| `startTime`    | Timestamp (ms) of tick 0. Tick `t` happens at `startTime + t·tickDuration·1000`      |
+| Field          | Meaning                                                                                                    |
+| -------------- | ---------------------------------------------------------------------------------------------------------- |
+| `status`       | `GameStatus`: 0 install, 1 wait, 2 play, 3 end                                                             |
+| `playerId`     | The player the view was made for, `null` for someone who has not joined                                    |
+| `playersMax`   | Players the game waits for before it starts                                                                |
+| `ranking`      | Player ids from first to last once the game has ended, otherwise `null`                                    |
+| `events`       | Game events: `isle_won`, `isle_razed`, `frag`, `give_up`, and your `search_done`                           |
+| `tickDuration` | Seconds per tick                                                                                           |
+| `cycleTicks`   | Ticks per cycle: income and per-cycle effects come on ticks that are multiples of it                       |
+| `lastChatId`   | Id of the latest chat message you can read, `null` when there is none                                      |
+| `currentTime`  | Current tick                                                                                               |
+| `startTime`    | Timestamp (ms) of tick 0, `0` until the game starts. Tick `t` happens at `startTime + t·tickDuration·1000` |
 
 ### `GET /game/:gid/island/:id`
 

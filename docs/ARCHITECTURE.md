@@ -132,9 +132,13 @@ Game time is counted in **ticks**. `Game.currentTime` is the current tick, and `
 seconds. All durations in the rules (build times, population growth) are in ticks. They are scaled by `TIME_FACTOR`,
 which is 0.01 in dev so everything runs 100 times faster.
 
-`GameHost.start()` schedules ticks against the wall clock: if the process is late, it runs the missed ticks to
-catch up. Each game updates inside its own `try/catch`, so a bug in one game logs an error and does not stop the
-server.
+Each game ticks from its own start, so games started at different times do not all tick (and make their clients
+fetch) at the same moment. When a game starts playing, the host sets its `startTime` and runs tick 0; tick `n` is
+then due at `startTime + n * TICK_DURATION`. `GameHost.start()` gives each running game its own timer, set against
+the wall clock: if the process is late, the game runs its missed ticks to catch up. A restored game goes on from
+now instead: the ticks it missed while it was not hosted are not played. A tick runs inside a `try/catch`, so a
+bug in one game logs an error, waits one tick, and does not stop the server. The engine reads no clock: the host
+owns the time.
 
 The client turns ticks into real time with `startTime + tick * tickDuration * 1000` (see
 `client/src/time.ts`).

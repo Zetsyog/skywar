@@ -437,7 +437,9 @@ them. Each ships on its own, in this order:
   `InProcessGameHost` (`server/src/gameHost.ts`: `create`, `applyOrder`, `view`, `subscribe`, `snapshot`,
   `restore`, and the tick loop); the routes only see the `GameHost` interface. Game ids come from an allocator
   the host is given, ready to come from a Postgres sequence.
-- **Staggered ticks**: each game ticks from its own origin instead of all at once.
+- **Staggered ticks** (done): each game ticks from its own origin instead of all at once. When a game starts
+  playing, the host sets its `startTime` and runs tick 0; each game has its own timer, and a restored game goes on
+  from now without playing the ticks it missed. The engine no longer reads the clock.
 - **Views**: cached per game, player and revision, with `ETag` / `304`; gzip on the API.
 - **Pushed views**: the event stream carries the player's view (or what changed in it) instead of a ping that makes
   every client fetch.
