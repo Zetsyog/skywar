@@ -67,7 +67,7 @@ function NameBox() {
                         required
                     />
                 </label>
-                <button type="submit" disabled={busy}>
+                <button type="submit" className="action-button action-confirm" disabled={busy}>
                     {t("common.save")}
                 </button>
             </form>

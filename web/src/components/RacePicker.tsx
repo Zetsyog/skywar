@@ -38,7 +38,7 @@ export function RacePicker() {
                 ))}
             </div>
             <div className="race-picker-foot">
-                <button type="button" disabled>
+                <button type="button" className="action-button action-newgame" disabled>
                     {t("home.start")}
                 </button>
                 <p className="hint">{t("home.browserSoon")}</p>

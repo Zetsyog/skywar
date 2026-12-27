@@ -862,10 +862,158 @@ a.player-name:hover {
     white-space: nowrap;
 }
 
+/* The pager's arrows (icons/{home,back,next,end}_*.gif): off, hovered, greyed when they lead nowhere */
 .pager {
     display: flex;
-    justify-content: space-between;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
     margin: 0.5rem 0;
+}
+
+.pager-page {
+    margin: 0 0.75rem;
+}
+
+.pager-arrow {
+    display: block;
+    width: 21px;
+    height: 21px;
+    background: var(--off) no-repeat;
+}
+
+a.pager-arrow:hover,
+a.pager-arrow:focus-visible {
+    background-image: var(--over);
+}
+
+span.pager-arrow {
+    background-image: var(--no);
+}
+
+.pager-home {
+    --off: url("/assets/icons/home_off.gif");
+    --over: url("/assets/icons/home_over.gif");
+    --no: url("/assets/icons/home_no.gif");
+}
+
+.pager-back {
+    --off: url("/assets/icons/back_off.gif");
+    --over: url("/assets/icons/back_over.gif");
+    --no: url("/assets/icons/back_no.gif");
+}
+
+.pager-next {
+    --off: url("/assets/icons/next_off.gif");
+    --over: url("/assets/icons/next_over.gif");
+    --no: url("/assets/icons/next_no.gif");
+}
+
+.pager-end {
+    --off: url("/assets/icons/end_off.gif");
+    --over: url("/assets/icons/end_over.gif");
+    --no: url("/assets/icons/end_no.gif");
+}
+
+/* The envelope of a mail in the list: lit while unread (icons/mailon.gif), dim once read (mailoff.gif) */
+.mail-list li {
+    justify-content: flex-start;
+}
+
+.mail-list .row-detail {
+    margin-left: auto;
+}
+
+/* A text with the original's small icon before it: the mail's back arrow and delete cross */
+.with-icon-before {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.with-icon-before::before {
+    content: "";
+    width: 17px;
+    height: 17px;
+    background: var(--icon) no-repeat;
+}
+
+.icon-back {
+    --icon: url("/assets/icons/retour.png");
+}
+
+.icon-delete {
+    --icon: url("/assets/icons/delete.gif");
+}
+
+/*
+ * The original's round buttons (icons/bt_*.png, drawn on the beige of the boxes): the picture, then the text; pressed
+ * (_clic) while held, grey (_gris) when it cannot be used
+ */
+.action-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: none;
+    color: var(--ink);
+    font-weight: bold;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.action-button::before {
+    content: "";
+    flex: none;
+    width: 30px;
+    height: 30px;
+    background: var(--norm) no-repeat;
+}
+
+.action-button:hover:not(:disabled) {
+    color: var(--brass-dark);
+    background: none;
+}
+
+.action-button:active:not(:disabled)::before {
+    background-image: var(--clic);
+}
+
+.action-button:disabled {
+    opacity: 1;
+    color: var(--ink-soft);
+    cursor: not-allowed;
+}
+
+.action-button:disabled::before {
+    background-image: var(--gris);
+}
+
+.action-confirm {
+    --norm: url("/assets/icons/bt_valider_norm.png");
+    --clic: url("/assets/icons/bt_valider_clic.png");
+    --gris: url("/assets/icons/bt_valider_gris.png");
+}
+
+.action-continue {
+    --norm: url("/assets/icons/bt_continuer_norm.png");
+    --clic: url("/assets/icons/bt_continuer_clic.png");
+    --gris: url("/assets/icons/bt_continuer_gris.png");
+}
+
+.action-newgame {
+    --norm: url("/assets/icons/bt_newgame_norm.png");
+    --clic: url("/assets/icons/bt_newgame_clic.png");
+    --gris: url("/assets/icons/bt_newgame_gris.png");
+}
+
+/* The picture of a game's end, won or lost (art/win01.jpg, art/loose01.jpg) */
+.outcome-art {
+    display: block;
+    max-width: 100%;
+    margin: 0.5rem auto;
 }
 
 .mail-list li.unread a {

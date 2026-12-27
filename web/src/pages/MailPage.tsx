@@ -25,6 +25,12 @@ export function MailPage() {
                     <ul className="rows mail-list">
                         {mail.data.rows.map((item) => (
                             <li key={item.id} className={item.attributes.readAt ? undefined : "unread"}>
+                                <img
+                                    src={`/assets/icons/${item.attributes.readAt ? "mailoff" : "mailon"}.gif`}
+                                    alt={t(item.attributes.readAt ? "mail.read" : "mail.unread")}
+                                    width={17}
+                                    height={17}
+                                />
                                 <Link to={`/mail/${item.id}`}>{mailSubject(item)}</Link>
                                 <span className="row-detail">{formatDateTime(item.attributes.createdAt)}</span>
                             </li>

@@ -37,7 +37,9 @@ export function PlayersPage() {
                         required
                     />
                 </label>
-                <button type="submit">{t("players.submit")}</button>
+                <button type="submit" className="action-button action-confirm">
+                    {t("players.submit")}
+                </button>
             </form>
             {query.length >= MIN_PLAYER_SEARCH && <Found query={query} page={page} />}
         </Box>

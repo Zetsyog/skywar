@@ -1,9 +1,11 @@
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import type { ResultPlayer } from "@skywar/common";
+import { useAccount } from "../account.ts";
 import { api } from "../api.ts";
 import { Box } from "../components/Box.tsx";
 import { LoadFailure } from "../components/LoadFailure.tsx";
+import { OutcomeArt } from "../components/OutcomeArt.tsx";
 import { RankIcon } from "../components/RankIcon.tsx";
 import { formatDateTime } from "../i18n.ts";
 import { useApi } from "../useApi.ts";
@@ -12,15 +14,19 @@ import { useApi } from "../useApi.ts";
 export function ResultsPage() {
     const { gid = "" } = useParams();
     const { t } = useTranslation("web");
+    const { account } = useAccount();
     const results = useApi(gid, () => api.results(gid));
     if (results.state === "loading") return <p className="loading">{t("common.loading")}</p>;
     if (results.state === "failed") return <LoadFailure error={results.error} />;
     const { createdAt, endedAt, running, players } = results.data.attributes;
+    // The viewer's own end of the game, once it has one
+    const result = players.find((player) => player.accountId === account?.id)?.result ?? null;
 
     return (
         <>
             {!running && <Podium players={players} />}
             <Box title={t("results.title", { id: gid })}>
+                {result && <OutcomeArt won={result === "won"} />}
                 <p>
                     {t("results.started", { date: formatDateTime(createdAt) })}
                     {endedAt && <> {t("results.ended", { date: formatDateTime(endedAt) })}</>}

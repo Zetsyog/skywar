@@ -16,7 +16,7 @@ export function HomePage() {
                     <>
                         <p>{t(current.status === "playing" ? "home.playing" : "home.waiting", { id: current.id })}</p>
                         {/* TODO(playing): /play/:gid once the client takes the game from the URL */}
-                        <a className="button" href="/play/">
+                        <a className="action-button action-continue" href="/play/">
                             {t("home.back")}
                         </a>
                     </>

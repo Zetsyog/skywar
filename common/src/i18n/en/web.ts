@@ -43,8 +43,10 @@ export const web = {
     },
     pager: {
         label: "Pages",
-        previous: "« Previous",
-        next: "Next »",
+        first: "First page",
+        previous: "Previous page",
+        next: "Next page",
+        last: "Last page",
         page: "Page {{page}} of {{pages}}",
     },
     players: {
@@ -79,6 +81,8 @@ export const web = {
         started: "Started {{date}}.",
         ended: "Ended {{date}}.",
         goesOn: "This game goes on.",
+        won: "Victory",
+        lost: "Defeat",
         running: "Playing",
         player: "Player",
         frags: "Frags",
@@ -100,6 +104,8 @@ export const web = {
         back: "Back to the mail",
         delete: "Delete",
         deleted: "Mail deleted",
+        unread: "Unread",
+        read: "Read",
         gameEnded: {
             subject: "Game {{gameId}} is over",
             body_ordinal_one: "Game {{gameId}} is over: you ranked {{count}}st of {{players}}.",

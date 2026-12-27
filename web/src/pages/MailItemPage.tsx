@@ -6,6 +6,7 @@ import { useAccount } from "../account.ts";
 import { api } from "../api.ts";
 import { Box } from "../components/Box.tsx";
 import { LoadFailure } from "../components/LoadFailure.tsx";
+import { OutcomeArt } from "../components/OutcomeArt.tsx";
 import { Panel } from "../components/Panel.tsx";
 import { errorText } from "../errors.ts";
 import { formatDateTime } from "../i18n.ts";
@@ -51,8 +52,10 @@ export function MailItemPage() {
             <p className="row-detail">{formatDateTime(mail.data.attributes.createdAt)}</p>
             <MailBody mail={mail.data} />
             <p className="actions">
-                <Link to="/mail">{t("mail.back")}</Link>
-                <button type="button" onClick={() => void remove()}>
+                <Link to="/mail" className="with-icon-before icon-back">
+                    {t("mail.back")}
+                </Link>
+                <button type="button" className="link with-icon-before icon-delete" onClick={() => void remove()}>
                     {t("mail.delete")}
                 </button>
             </p>
@@ -73,6 +76,7 @@ function MailBody({ mail }: { mail: MailInfo }) {
         case "gameEnded":
             return (
                 <>
+                    <OutcomeArt won={content.params.rank === 1} />
                     <p>{t("mail.gameEnded.body", { ...content.params, ordinal: true, count: content.params.rank })}</p>
                     <Link to={`/results/${content.params.gameId.toString()}`}>{t("mail.gameEnded.link")}</Link>
                 </>
