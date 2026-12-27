@@ -204,6 +204,7 @@ export const client = {
         income: "{{income}}/cycle",
         cycle: "Cycle",
         gameOver: "The game is over",
+        results: "See the results",
         ranking_one: "{{name}} — {{count}} frag, power {{power}}",
         ranking_other: "{{name}} — {{count}} frags, power {{power}}",
     },
@@ -249,6 +250,11 @@ export const client = {
         started: "This game has already started.",
         waiting: "Waiting for the other players to choose their island...",
         players: "Players: {{count}}/{{max}}",
+        startNow: "Start now",
+        startHint: "Start the game with the players it has, once every one of them has an island",
+        cancel: "Cancel the game",
+        cancelConfirm: "Cancel this game? Its players will be told.",
+        leave: "Leave the game",
     },
 
     /** The war panel: what happened on the island (archive/client/jeu/src/inter/pan/War.hx) */

@@ -35,6 +35,10 @@ export const OrderSchema = z.discriminatedUnion("kind", [
     // `time` is the server's clock when the message came, so the order replays the same
     ChatWriteRequestSchema.extend({ kind: z.literal("writeChat"), time: z.number().int().min(0) }),
     z.object({ kind: z.literal("giveUp") }),
+    // Before the game starts: its creator starts it with the players it has, or cancels it; another player leaves
+    z.object({ kind: z.literal("startEarly") }),
+    z.object({ kind: z.literal("cancelGame") }),
+    z.object({ kind: z.literal("leaveGame") }),
     BuildingBuildRequestSchema.extend({ kind: z.literal("buildBuilding") }),
     ShipBuildRequestSchema.extend({ kind: z.literal("buildShip") }),
     YardCancelRequestSchema.extend({ kind: z.literal("cancelProduction") }),

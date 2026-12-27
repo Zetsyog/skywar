@@ -1,6 +1,6 @@
 import type { ResourceObject } from "ts-json-api";
 import { z } from "zod";
-import type { Race } from "./data.ts";
+import { Race } from "./data.ts";
 
 /** The rows of a page of a list (players, games, mail) */
 export const PAGE_SIZE = 20;
@@ -40,6 +40,8 @@ export interface CurrentGame {
     id: number;
     /** Waiting for its players, or running */
     status: "waiting" | "playing";
+    /** The account made the game: before it starts, it may start it early or cancel it, but not leave it */
+    creator: boolean;
 }
 
 /** The meta of `GET /me`: what the player's header shows */
@@ -126,6 +128,10 @@ export interface ResultsInfo extends ResourceObject {
 
 /** The kinds of mail the instance writes, each with its parameters */
 export type MailContent =
+    | { kind: "gameJoined"; params: { gameId: number; name: string; players: number; max: number } }
+    | { kind: "gameStarted"; params: { gameId: number } }
+    | { kind: "gameCancelled"; params: { gameId: number } }
+    | { kind: "gameDefeated"; params: { gameId: number } }
     | { kind: "gameEnded"; params: { gameId: number; rank: number; players: number } }
     | { kind: "newBrowser"; params: { userAgent: string | null } }
     | { kind: "identityLinked"; params: { provider: string } }
@@ -140,5 +146,56 @@ export interface MailInfo extends ResourceObject {
     attributes: MailContent & {
         createdAt: string;
         readAt: string | null;
+    };
+}
+
+/** Most players a game may have, and fewest */
+export const GAME_PLAYERS_MIN = 2;
+export const GAME_PLAYERS_MAX = 8;
+
+/** The sizes of map a game may be created with */
+export const MAP_SIZES = ["small", "medium", "large"] as const;
+export type MapSize = (typeof MAP_SIZES)[number];
+
+/** The speeds a game may be created with: the length of its ticks */
+export const GAME_SPEEDS = ["slow", "normal", "fast"] as const;
+export type GameSpeed = (typeof GAME_SPEEDS)[number];
+
+/** What the creator of a game chooses: the server turns it into the game's config */
+export const GameSettingsSchema = z.object({
+    players: z.number().int().min(GAME_PLAYERS_MIN).max(GAME_PLAYERS_MAX),
+    map: z.enum(MAP_SIZES),
+    speed: z.enum(GAME_SPEEDS),
+});
+export type GameSettings = z.infer<typeof GameSettingsSchema>;
+
+/** `POST /games/:gid/join`: the race the account plays */
+export const JoinGameRequestSchema = z.object({ race: z.enum(Race) });
+export type JoinGameRequest = z.infer<typeof JoinGameRequestSchema>;
+
+/** `POST /games`: the settings of the new game, and the race its creator plays */
+export const CreateGameRequestSchema = GameSettingsSchema.extend(JoinGameRequestSchema.shape);
+export type CreateGameRequest = z.infer<typeof CreateGameRequestSchema>;
+
+/** A player of a game waiting for its players */
+export interface OpenGamePlayer {
+    name: string;
+    race: Race;
+    /** Has taken a start island */
+    settled: boolean;
+}
+
+/** `GET /games`: a game waiting for its players */
+export interface OpenGameInfo extends ResourceObject {
+    type: "open-games";
+    /** The game's id */
+    id: string;
+    attributes: {
+        /** The creator first, then as they joined */
+        players: OpenGamePlayer[];
+        playersMax: number;
+        islands: number;
+        /** The length of a tick of the game, in seconds */
+        tickSeconds: number;
     };
 }

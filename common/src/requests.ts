@@ -137,6 +137,9 @@ export type DestroyUnitsRequest = z.infer<typeof DestroyUnitsRequestSchema>;
 /** Longest player name (engine/src/rules/lifecycle.ts) */
 export const MAX_PLAYER_NAME = 20;
 
+/** The player who made a game: the first to join. Before the start, they may start it early or cancel it, not leave it */
+export const CREATOR_ID = 0;
+
 /**
  * Body of POST /game/:gid/join
  */
