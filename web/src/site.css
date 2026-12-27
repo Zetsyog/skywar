@@ -1013,6 +1013,38 @@ span.pager-arrow {
     --gris: url("/assets/icons/bt_newgame_gris.png");
 }
 
+.action-cancel {
+    --norm: url("/assets/icons/bt_annuler_norm.png");
+    --clic: url("/assets/icons/bt_annuler_clic.png");
+    --gris: url("/assets/icons/bt_annuler_gris.png");
+}
+
+.action-leave {
+    --norm: url("/assets/icons/bt_abandonner_norm.png");
+    --clic: url("/assets/icons/bt_abandonner_clic.png");
+    --gris: url("/assets/icons/bt_abandonner_gris.png");
+}
+
+/* The game browser: the games waiting, and the form of a new one */
+.create-game {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.5rem;
+}
+
+.create-game fieldset {
+    display: flex;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0.25rem 0.75rem 0.5rem;
+    border: 1px solid var(--ink-soft);
+}
+
+.create-game button {
+    margin-left: auto;
+}
+
 /* The picture of a game's end, won or lost (art/win01.jpg, art/loose01.jpg) */
 .outcome-art {
     display: block;

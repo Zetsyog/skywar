@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { useAccount, useLogout } from "../account.ts";
+import { playUrl } from "../api.ts";
 import { counterDigits } from "../header.ts";
 import { SiteFooter } from "./SiteFooter.tsx";
 
@@ -36,6 +37,7 @@ export function PlayerLayout() {
     }, [refresh]);
 
     const credits = account?.meta?.credits ?? 0;
+    const currentGame = account?.meta?.currentGame ?? null;
     const unreadMail = account?.meta?.unreadMail ?? 0;
     const counter = counterDigits(credits);
     const mailText = unreadMail > 0 ? t("header.unreadMail", { count: unreadMail }) : t("menu.mail");
@@ -48,7 +50,8 @@ export function PlayerLayout() {
                     <NavLink to="/" end>
                         {t("menu.home")}
                     </NavLink>
-                    <a href="/play/">{t("menu.play")}</a>
+                    <NavLink to="/games">{t("menu.games")}</NavLink>
+                    {currentGame && <a href={playUrl(currentGame.id)}>{t("menu.play")}</a>}
                     <NavLink to="/players" end>
                         {t("menu.players")}
                     </NavLink>

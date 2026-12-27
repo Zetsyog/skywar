@@ -2,13 +2,16 @@ import {
     readApiDocument,
     readApiDocumentWithMeta,
     type AccountInfo,
+    type CreateGameRequest,
     type HistoryGameInfo,
     type IdentityInfo,
     type LoginOptionsInfo,
     type MailInfo,
+    type OpenGameInfo,
     type PageMeta,
     type PlayerSummaryInfo,
     type ProfileInfo,
+    type Race,
     type ResultsInfo,
     type SessionInfo,
     type SignupInfo,
@@ -74,7 +77,17 @@ export const api = {
     mail: (page: number) => requestPage<MailInfo>(`/mail?page=${page.toString()}`),
     readMail: (id: string) => request<MailInfo>(`/mail/${q(id)}`, "PATCH", {}),
     deleteMail: (id: string) => request<unknown>(`/mail/${q(id)}`, "DELETE"),
+    openGames: () => request<OpenGameInfo[]>("/games"),
+    createGame: (game: CreateGameRequest) => request<{ id: string }>("/games", "POST", game),
+    joinGame: (gameId: string, race: Race) => request<{ id: string }>(`/games/${q(gameId)}/join`, "POST", { race }),
+    cancelGame: (gameId: string) => request<unknown>(`/games/${q(gameId)}/cancel`, "POST", {}),
+    leaveGame: (gameId: string) => request<unknown>(`/games/${q(gameId)}/leave`, "POST", {}),
 };
+
+/** @returns where the game client plays the game */
+export function playUrl(gameId: number | string): string {
+    return `/play/${gameId.toString()}`;
+}
 
 /** @returns where the browser goes to log in with a provider, coming back to `returnTo` */
 export function loginUrl(provider: string, returnTo: string): string {

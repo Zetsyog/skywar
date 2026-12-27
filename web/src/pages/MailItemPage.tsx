@@ -73,6 +73,35 @@ function MailBody({ mail }: { mail: MailInfo }) {
     const { t } = useTranslation("web");
     const content = mail.attributes;
     switch (content.kind) {
+        case "gameJoined":
+            return (
+                <>
+                    <p>{t("mail.gameJoined.body", content.params)}</p>
+                    <a href={`/play/${content.params.gameId.toString()}`}>{t("mail.play")}</a>
+                </>
+            );
+        case "gameStarted":
+            return (
+                <>
+                    <p>{t("mail.gameStarted.body", content.params)}</p>
+                    <a href={`/play/${content.params.gameId.toString()}`}>{t("mail.play")}</a>
+                </>
+            );
+        case "gameCancelled":
+            return (
+                <>
+                    <p>{t("mail.gameCancelled.body", content.params)}</p>
+                    <Link to="/games">{t("mail.gameCancelled.link")}</Link>
+                </>
+            );
+        case "gameDefeated":
+            return (
+                <>
+                    <OutcomeArt won={false} />
+                    <p>{t("mail.gameDefeated.body", content.params)}</p>
+                    <Link to={`/results/${content.params.gameId.toString()}`}>{t("mail.gameEnded.link")}</Link>
+                </>
+            );
         case "gameEnded":
             return (
                 <>

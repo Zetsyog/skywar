@@ -34,7 +34,8 @@ describe("IndexPage", () => {
         fakeApi({ "GET /me": () => ({ data: account("Alice") }) });
         renderSite("/");
         expect(await screen.findByText("Welcome back, Alice!")).toBeInTheDocument();
-        expect(screen.getAllByRole("link", { name: "Play" })[0]).toHaveAttribute("href", "/play/");
+        expect(screen.getByRole("link", { name: "Games" })).toHaveAttribute("href", "/games");
+        expect(screen.queryByRole("link", { name: "Play" })).not.toBeInTheDocument();
     });
 
     it("says when the server cannot be reached", async () => {

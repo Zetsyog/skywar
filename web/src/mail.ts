@@ -5,6 +5,14 @@ import type { MailInfo } from "@skywar/common";
 export function mailSubject(mail: MailInfo): string {
     const content = mail.attributes;
     switch (content.kind) {
+        case "gameJoined":
+            return i18next.t("web:mail.gameJoined.subject", content.params);
+        case "gameStarted":
+            return i18next.t("web:mail.gameStarted.subject", content.params);
+        case "gameCancelled":
+            return i18next.t("web:mail.gameCancelled.subject", content.params);
+        case "gameDefeated":
+            return i18next.t("web:mail.gameDefeated.subject", content.params);
         case "gameEnded":
             return i18next.t("web:mail.gameEnded.subject", { gameId: content.params.gameId });
         case "newBrowser":

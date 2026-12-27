@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { Race } from "@skywar/common";
 
 /** The races of the picker, left to right as `jeu_noselect.png` draws them, and whether each can be played */
@@ -10,8 +11,8 @@ const CHOICES = [
 ] as const;
 
 /**
- * Start a new game: the original's three portraits (Skatch, Dangren, a random race), the chosen one in colour.
- * TODO(playing): the button leads to the game browser with the race, once it exists.
+ * Start a new game: the original's three portraits (Skatch, Dangren, a random race), the chosen one in colour. The
+ * button leads to the game browser, which joins or creates a game with that race.
  */
 export function RacePicker() {
     const { t } = useTranslation("web");
@@ -38,10 +39,9 @@ export function RacePicker() {
                 ))}
             </div>
             <div className="race-picker-foot">
-                <button type="button" className="action-button action-newgame" disabled>
+                <Link to={`/games?race=${race}`} className="action-button action-newgame">
                     {t("home.start")}
-                </button>
-                <p className="hint">{t("home.browserSoon")}</p>
+                </Link>
             </div>
         </section>
     );

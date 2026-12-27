@@ -1,11 +1,12 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
     type AccountInfo,
     type AccountMeta,
     type HistoryGameInfo,
     type MailInfo,
+    type OpenGameInfo,
     Race,
     type ResultsInfo,
 } from "@skywar/common";
@@ -38,17 +39,115 @@ describe("PlayerLayout", () => {
 
 describe("HomePage", () => {
     it("leads back to the game the player is in", async () => {
-        site("/", {}, { currentGame: { id: 3, status: "playing" } });
+        site("/", {}, { currentGame: { id: 3, status: "playing", creator: false } });
         expect(await screen.findByText("Your game 3 is running.")).toBeInTheDocument();
-        expect(screen.getByRole("link", { name: "Back to my game" })).toHaveAttribute("href", "/play/");
+        expect(screen.getByRole("link", { name: "Back to my game" })).toHaveAttribute("href", "/play/3");
+        expect(screen.getAllByRole("link", { name: "Play" })[0]).toHaveAttribute("href", "/play/3");
         expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Leave this game" })).not.toBeInTheDocument();
     });
 
-    it("offers a new game with the Skatch, the Dangren not yet", async () => {
+    it("lets a player leave a game waiting for its players", async () => {
+        const { sent } = site(
+            "/",
+            { "POST /games/3/leave": () => ({ data: [] }) },
+            { currentGame: { id: 3, status: "waiting", creator: false } },
+        );
+        await userEvent.click(await screen.findByRole("button", { name: "Leave this game" }));
+        expect(sent.map((r) => r.route)).toContain("POST /games/3/leave");
+    });
+
+    it("lets the creator cancel a game waiting for its players", async () => {
+        vi.stubGlobal("confirm", () => true);
+        const { sent } = site(
+            "/",
+            { "POST /games/3/cancel": () => ({ data: [] }) },
+            { currentGame: { id: 3, status: "waiting", creator: true } },
+        );
+        await userEvent.click(await screen.findByRole("button", { name: "Cancel this game" }));
+        expect(sent.map((r) => r.route)).toContain("POST /games/3/cancel");
+    });
+
+    it("offers a new game with the Skatch, the Dangren not yet, through the game browser", async () => {
         site("/", {});
         const races = await screen.findByRole("radiogroup", { name: "Your race" });
         expect(within(races).getByRole("radio", { name: "Skatch" })).toBeChecked();
         expect(within(races).getByRole("radio", { name: "Dangren" })).toBeDisabled();
+        expect(screen.getByRole("link", { name: "Find a game" })).toHaveAttribute("href", "/games?race=race0");
+    });
+});
+
+describe("GamesPage", () => {
+    const open: OpenGameInfo = {
+        type: "open-games",
+        id: "7",
+        attributes: {
+            players: [{ name: "Bob", race: Race.RACE0, settled: true }],
+            playersMax: 4,
+            islands: 15,
+            tickSeconds: 60,
+        },
+    };
+
+    function playing() {
+        const assign = vi.fn();
+        vi.stubGlobal("location", { assign, href: "http://localhost/", origin: "http://localhost" });
+        return assign;
+    }
+
+    it("lists the games waiting, and joins one with the race chosen", async () => {
+        const assign = playing();
+        const { sent } = site("/games?race=race0", {
+            "GET /games": () => ({ data: [open] }),
+            "POST /games/7/join": () => ({ data: { type: "games", id: "7" } }),
+        });
+        const row = await screen.findByRole("row", { name: /Bob/ });
+        expect(row).toHaveTextContent("1 / 4");
+        expect(row).toHaveTextContent("15 islands");
+        await userEvent.click(within(row).getByRole("button", { name: "Join" }));
+        expect(sent.find((r) => r.route === "POST /games/7/join")?.body).toEqual({ race: Race.RACE0 });
+        expect(assign).toHaveBeenCalledWith("/play/7");
+    });
+
+    it("creates a game with its settings", async () => {
+        const assign = playing();
+        const { sent } = site("/games", {
+            "GET /games": () => ({ data: [] }),
+            "POST /games": () => ({ data: { type: "games", id: "8" } }),
+        });
+        expect(await screen.findByText("No game is waiting for its players. Create one!")).toBeInTheDocument();
+        await userEvent.selectOptions(screen.getByLabelText("Players"), "2");
+        await userEvent.click(screen.getByRole("radio", { name: "Large" }));
+        await userEvent.click(screen.getByRole("radio", { name: "Fast" }));
+        await userEvent.click(screen.getByRole("button", { name: "Create the game" }));
+        expect(sent.find((r) => r.route === "POST /games")?.body).toEqual({
+            players: 2,
+            map: "large",
+            speed: "fast",
+            race: Race.RACE0,
+        });
+        expect(assign).toHaveBeenCalledWith("/play/8");
+    });
+
+    it("sends a player in a game back to it instead", async () => {
+        site(
+            "/games",
+            { "GET /games": () => ({ data: [open] }) },
+            { currentGame: { id: 3, status: "waiting", creator: false } },
+        );
+        expect(await screen.findByText(/You are in game 3/)).toBeInTheDocument();
+        expect(await screen.findByRole("button", { name: "Join" })).toBeDisabled();
+        expect(screen.queryByRole("button", { name: "Create the game" })).not.toBeInTheDocument();
+    });
+
+    it("says why a join is refused", async () => {
+        playing();
+        site("/games", {
+            "GET /games": () => ({ data: [open] }),
+            "POST /games/7/join": () => ({ status: 409, error: "An account plays one game at a time" }),
+        });
+        await userEvent.click(await screen.findByRole("button", { name: "Join" }));
+        expect(await screen.findByRole("alert")).toHaveTextContent("You are in a game already");
     });
 });
 

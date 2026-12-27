@@ -5,6 +5,7 @@ import { SiteLayout } from "./components/SiteLayout.tsx";
 import { VisitorLayout } from "./components/VisitorLayout.tsx";
 import { BonusPage } from "./pages/BonusPage.tsx";
 import { CrashPage } from "./pages/CrashPage.tsx";
+import { GamesPage } from "./pages/GamesPage.tsx";
 import { HistoryPage } from "./pages/HistoryPage.tsx";
 import { HomePage } from "./pages/HomePage.tsx";
 import { IndexPage } from "./pages/IndexPage.tsx";
@@ -44,6 +45,7 @@ export const ROUTES: RouteObject[] = [
                     {
                         element: <PlayerLayout />,
                         children: [
+                            { path: "/games", element: <GamesPage /> },
                             { path: "/players", element: <PlayersPage /> },
                             { path: "/players/:id", element: <ProfilePage /> },
                             { path: "/history", element: <HistoryPage /> },

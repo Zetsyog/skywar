@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import type { ResultPlayer } from "@skywar/common";
 import { useAccount } from "../account.ts";
-import { api } from "../api.ts";
+import { api, playUrl } from "../api.ts";
 import { Box } from "../components/Box.tsx";
 import { LoadFailure } from "../components/LoadFailure.tsx";
 import { OutcomeArt } from "../components/OutcomeArt.tsx";
@@ -33,7 +33,7 @@ export function ResultsPage() {
                 </p>
                 {running && (
                     <p>
-                        {t("results.goesOn")} <a href="/play/">{t("home.back")}</a>
+                        {t("results.goesOn")} <a href={playUrl(gid)}>{t("home.back")}</a>
                     </p>
                 )}
             </Box>
