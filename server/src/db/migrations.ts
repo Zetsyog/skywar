@@ -100,6 +100,45 @@ export const MIGRATIONS: readonly { name: string; sql: string }[] = [
             );
         `,
     },
+    {
+        name: "0003_site",
+        sql: `
+            -- The accounts in the games: one row per player of a game, its result written when the game ends
+            CREATE TABLE game_players (
+                -- No foreign key: a player may join before the game's first snapshot
+                game_id integer NOT NULL,
+                account_id integer NOT NULL REFERENCES accounts ON DELETE CASCADE,
+                -- The player's id in the game
+                player_id integer NOT NULL,
+                race text NOT NULL,
+                joined_at timestamptz NOT NULL DEFAULT now(),
+                -- From 1, the result (won, lost, gaveUp), and frags, power and islands: null while the game goes on
+                rank integer,
+                result text,
+                stats jsonb,
+                ended_at timestamptz,
+                PRIMARY KEY (game_id, account_id),
+                UNIQUE (game_id, player_id)
+            );
+            CREATE INDEX game_players_account ON game_players (account_id, joined_at DESC);
+            -- One game at a time: an account has at most one game not ended
+            CREATE UNIQUE INDEX game_players_current ON game_players (account_id) WHERE result IS NULL;
+
+            -- The messages of the instance to an account: a kind and its parameters, translated when shown
+            CREATE TABLE mail (
+                id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                account_id integer NOT NULL REFERENCES accounts ON DELETE CASCADE,
+                kind text NOT NULL,
+                params jsonb NOT NULL,
+                created_at timestamptz NOT NULL DEFAULT now(),
+                read_at timestamptz
+            );
+            CREATE INDEX mail_account ON mail (account_id, created_at DESC);
+
+            -- The player search: the start of a display name, case ignored
+            CREATE INDEX accounts_display_name_prefix ON accounts (lower(display_name) text_pattern_ops);
+        `,
+    },
 ];
 
 /**

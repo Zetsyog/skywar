@@ -1,13 +1,30 @@
 import { Router } from "express";
 import { StatusCodes } from "http-status-codes";
-import { RenameRequestSchema } from "@skywar/common";
+import { type AccountInfo, type HistoryGameInfo, PageQuerySchema, RenameRequestSchema } from "@skywar/common";
+import type { Account } from "../../db/accountStore.ts";
 import { DisplayNameTakenError } from "../../db/accountStore.ts";
+import type { HistoryGame } from "../../db/gamePlayerStore.ts";
 import { getLogger } from "../../logger.ts";
-import { HttpError, parseBody, sendEmptyOk, sendOk } from "../../network.ts";
+import { HttpError, parseBody, sendEmptyOk, sendOk, sendPage } from "../../network.ts";
 import { type AuthContext, requireAccount, requireSession, sessionMiddleware } from "../auth/sessions.ts";
 import { accountResource, identityResource, sessionResource } from "./resources.ts";
 
 const logger = getLogger("accounts");
+
+function historyResource(game: HistoryGame): HistoryGameInfo {
+    return {
+        type: "history-games",
+        id: game.gameId.toString(),
+        attributes: {
+            joinedAt: game.joinedAt.toISOString(),
+            endedAt: game.endedAt?.toISOString() ?? null,
+            race: game.race,
+            players: game.players,
+            rank: game.rank,
+            result: game.result,
+        },
+    };
+}
 
 /**
  * The `/me` routes: the account logged in, its identities and its sessions. Every route needs a session.
@@ -16,8 +33,28 @@ export function createMeRouter(ctx: AuthContext): Router {
     const router = Router();
     router.use(sessionMiddleware(ctx), requireAccount);
 
-    router.get("/", (_req, res) => {
-        sendOk(res, accountResource(requireSession(res).account));
+    // the account, and in its meta what the player's header shows
+    router.get("/", async (_req, res) => {
+        const { account } = requireSession(res);
+        sendOk(res, await withMeta(account));
+    });
+
+    async function withMeta(account: Account): Promise<AccountInfo> {
+        const [unreadMail, currentGame] = await Promise.all([
+            ctx.mail.unreadCount(account.id),
+            ctx.gamePlayers.current(account.id),
+        ]);
+        // TODO(rewards): the credit balance; TODO(social): the friend requests and private messages not read
+        return { ...accountResource(account), meta: { unreadMail, unreadSocial: 0, credits: 0, currentGame } };
+    }
+
+    // the player's own games, the last joined first
+    router.get("/games", async (req, res) => {
+        const page = await ctx.gamePlayers.history(
+            requireSession(res).account.id,
+            PageQuerySchema.parse(req.query.page),
+        );
+        sendPage(res, page.rows.map(historyResource), page.meta);
     });
 
     // change the display name
@@ -55,6 +92,7 @@ export function createMeRouter(ctx: AuthContext): Router {
                 "The account could no longer log in: link another one first",
             );
         }
+        await ctx.mail.send(account.id, { kind: "identityUnlinked", params: { provider: req.params.provider } });
         sendEmptyOk(res);
     });
 

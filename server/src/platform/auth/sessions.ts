@@ -3,6 +3,9 @@ import { parseCookie } from "cookie";
 import type { CookieOptions, Request, RequestHandler, Response } from "express";
 import { StatusCodes } from "http-status-codes";
 import type { Account, AccountStore } from "../../db/accountStore.ts";
+import type { GamePlayerStore } from "../../db/gamePlayerStore.ts";
+import type { MailStore } from "../../db/mailStore.ts";
+import type { PlayerStore } from "../../db/playerStore.ts";
 import type { Session, SessionStore } from "../../db/sessionStore.ts";
 import { HttpError } from "../../network.ts";
 
@@ -13,10 +16,13 @@ const TOUCH_INTERVAL_MS = 60 * 60 * 1000;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** What the auth and account routes share */
+/** What the platform's routes share: auth, accounts, players, results, mail */
 export interface AuthContext {
     accounts: AccountStore;
     sessions: SessionStore;
+    players: PlayerStore;
+    gamePlayers: GamePlayerStore;
+    mail: MailStore;
     /** The origin players open the site at, `https://…` in production */
     publicUrl: string;
     /** A session not used for this many days is logged out */
@@ -53,10 +59,17 @@ function sessionExpiry(ctx: AuthContext): Date {
     return new Date(Date.now() + ctx.sessionDays * DAY_MS);
 }
 
-/** Log the browser in to the account: a new session and its cookie */
+/**
+ * Log the browser in to the account: a new session and its cookie. A browser the account has no session in yet,
+ * when it has one in others, is told by mail.
+ */
 export async function openSession(ctx: AuthContext, req: Request, res: Response, accountId: number): Promise<void> {
     const token = newToken();
     const userAgent = req.header("user-agent")?.slice(0, 300) ?? null;
+    const others = await ctx.sessions.list(accountId);
+    if (others.length > 0 && !others.some((s) => s.userAgent === userAgent)) {
+        await ctx.mail.send(accountId, { kind: "newBrowser", params: { userAgent } });
+    }
     await ctx.sessions.create(hashToken(token), accountId, sessionExpiry(ctx), userAgent);
     res.cookie(SESSION_COOKIE, token, cookieOptions(ctx.publicUrl, ctx.sessionDays * DAY_MS));
 }

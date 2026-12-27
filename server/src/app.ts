@@ -12,6 +12,9 @@ import { createMeRouter } from "./platform/accounts/meRouter.ts";
 import { type AuthOptions, createAuthRouter } from "./platform/auth/authRouter.ts";
 import { originCheck } from "./platform/auth/origin.ts";
 import type { AuthContext } from "./platform/auth/sessions.ts";
+import { createMailRouter } from "./platform/mail/mailRouter.ts";
+import { createPlayersRouter } from "./platform/players/playersRouter.ts";
+import { createResultsRouter } from "./platform/results/resultsRouter.ts";
 
 const logger = getLogger("http");
 
@@ -21,7 +24,7 @@ export interface AppOptions {
     /** The event streams the routes open; the caller closes them on shutdown. A new set by default. */
     events?: GameEvents;
     /**
-     * The accounts: the /auth and /me routes, mounted only when given (the game routes and their tests need none).
+     * The accounts: the /auth, /me, /players, /results and /mail routes, mounted only when given (the game routes and their tests need none).
      * Its publicUrl is also an origin allowed to change things.
      */
     accounts?: { context: AuthContext; auth: AuthOptions };
@@ -51,6 +54,9 @@ export function createApp(host: GameHost, options: AppOptions = {}): Express {
     if (options.accounts) {
         app.use("/auth", createAuthRouter(options.accounts.context, options.accounts.auth));
         app.use("/me", createMeRouter(options.accounts.context));
+        app.use("/players", createPlayersRouter(options.accounts.context));
+        app.use("/results", createResultsRouter(options.accounts.context));
+        app.use("/mail", createMailRouter(options.accounts.context));
     }
     app.use("/game", createGameRouter(host, options.events ?? new GameEvents()));
 

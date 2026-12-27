@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GameStatus, Race, ShipType } from "@skywar/common";
+import { GameStatus, PlayerStatus, Race, ShipType } from "@skywar/common";
 import { type Game, GameRuleError, gameView, islandView, setStatus } from "@skywar/engine";
-import { type GameUpdate, InProcessGameHost } from "../src/game/gameHost.ts";
+import { type GameEnd, type GameUpdate, InProcessGameHost } from "../src/game/gameHost.ts";
 import { InMemoryHistory } from "../src/game/history.ts";
 import { createTestConfig, startGame } from "./helpers.ts";
 
@@ -216,6 +216,55 @@ describe("snapshots", () => {
         expect(() => {
             host.restore({ ...snapshot, state: { ...snapshot.state, id: 9 } });
         }).toThrow("Game pool is full");
+    });
+});
+
+describe("end of a game", () => {
+    /** A dev game where every player but the first gave up: its next tick ends it */
+    function ending(host: InProcessGameHost): Game {
+        const game = startGame(host, "end", { devSeed: true });
+        for (const player of game.players.slice(1)) player.status = PlayerStatus.ABANDON;
+        return game;
+    }
+
+    it("is told once, with the players from first to last", () => {
+        const host = newHost();
+        const game = ending(host);
+        const ends: GameEnd[] = [];
+        host.onGameEnded((end) => ends.push(end));
+        host.update();
+        host.update();
+        expect(game.status).toBe(GameStatus.END);
+        expect(ends).toHaveLength(1);
+        expect(ends[0]!.gameId).toBe(game.id);
+        // The one still alive first; the others gave up
+        expect(ends[0]!.players).toHaveLength(game.players.length);
+        expect(ends[0]!.players[0]!.playerId).toBe(game.players[0]!.id);
+        expect(ends[0]!.players[0]).toMatchObject({ status: PlayerStatus.ALIVE, race: Race.RACE0 });
+        expect(ends[0]!.players[0]!.islands).toBe(game.islands.filter((i) => i.ownerId === game.players[0]!.id).length);
+    });
+
+    it("is not told again for a game restored already ended", () => {
+        const host = newHost();
+        const game = ending(host);
+        host.update();
+        const other = newHost();
+        const ends: GameEnd[] = [];
+        other.onGameEnded((end) => ends.push(end));
+        other.restore(host.snapshot(game.id));
+        expect(ends).toEqual([]);
+    });
+
+    it("goes on telling the other listeners when one fails", () => {
+        const host = newHost();
+        ending(host);
+        const told: number[] = [];
+        host.onGameEnded(() => {
+            throw new Error("broken listener");
+        });
+        host.onGameEnded((end) => told.push(end.gameId));
+        host.update();
+        expect(told).toHaveLength(1);
     });
 });
 

@@ -1,6 +1,7 @@
 import type { ResourceObject } from "ts-json-api";
 import { z } from "zod";
 import { MAX_PLAYER_NAME } from "./requests.ts";
+import type { AccountMeta } from "./site.ts";
 
 /** Shortest display name */
 export const MIN_DISPLAY_NAME = 3;
@@ -67,10 +68,11 @@ export interface LoginOptionsInfo extends ResourceObject {
     };
 }
 
-/** GET /me: the account logged in */
+/** GET /me: the account logged in; only GET /me gives the meta, the other routes that answer an account do not */
 export interface AccountInfo extends ResourceObject {
     type: "accounts";
     id: string;
+    meta?: AccountMeta;
     attributes: {
         displayName: string;
         /** As a provider verified it, if one did */

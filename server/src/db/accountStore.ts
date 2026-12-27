@@ -146,16 +146,18 @@ export class AccountStore {
 
     /**
      * Let the account log in with the identity too. Linking it again to its own account only refreshes it.
+     * @returns whether the identity is new to the account
      * @throws IdentityTakenError when it logs in to another account
      */
-    async link(accountId: number, profile: ExternalProfile): Promise<void> {
+    async link(accountId: number, profile: ExternalProfile): Promise<boolean> {
         const owner = await this.byIdentity(profile.provider, profile.subject);
         if (owner?.id === accountId) {
             await this.refreshIdentity(profile);
-            return;
+            return false;
         }
         if (owner) throw new IdentityTakenError(profile.provider);
         await this.insertIdentity(this.db, accountId, profile);
+        return true;
     }
 
     /** @returns the identities of the account, oldest first */

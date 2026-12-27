@@ -53,3 +53,20 @@ export function parseBody<T>(schema: ZodType<T>, body: unknown): T {
     }
     return parsed.data;
 }
+
+/** Reply 200 with a JSON:API document whose primary data is `data`, and its meta (a page of a list) */
+export function sendPage(res: ExpressResponse, data: unknown, meta: unknown) {
+    res.status(StatusCodes.OK).json({ data, meta });
+}
+
+/**
+ * @returns the id in a path, a positive integer
+ * @throws HttpError 404 naming what has no such id: an id that is no number names nothing either
+ */
+export function pathId(raw: string | undefined, what: string): number {
+    const id = Number(raw);
+    if (!Number.isSafeInteger(id) || id < 0) {
+        throw new HttpError(StatusCodes.NOT_FOUND, `${what} not found`, `No ${what.toLowerCase()} has this id`);
+    }
+    return id;
+}

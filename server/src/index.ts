@@ -3,8 +3,11 @@ import { createApp } from "./app.ts";
 import { serverConfig } from "./config.ts";
 import { AccountStore } from "./db/accountStore.ts";
 import { connectPostgres } from "./db/db.ts";
+import { GamePlayerStore } from "./db/gamePlayerStore.ts";
 import { GameStore } from "./db/gameStore.ts";
+import { MailStore } from "./db/mailStore.ts";
 import { migrate } from "./db/migrations.ts";
+import { PlayerStore } from "./db/playerStore.ts";
 import { SessionStore } from "./db/sessionStore.ts";
 import { GameEvents } from "./game/events.ts";
 import { InProcessGameHost } from "./game/gameHost.ts";
@@ -13,6 +16,7 @@ import { getLogger } from "./logger.ts";
 import { GamePersister } from "./persistence.ts";
 import { configuredProviders } from "./platform/auth/providers.ts";
 import type { AuthContext } from "./platform/auth/sessions.ts";
+import { recordGameEnd } from "./platform/results/results.ts";
 
 // The engine's modules log through winston, as the server's own
 setLogSink(getLogger);
@@ -47,21 +51,34 @@ const { auth } = serverConfig;
 const accounts: AuthContext = {
     accounts: new AccountStore(db),
     sessions: new SessionStore(db),
+    players: new PlayerStore(db),
+    gamePlayers: new GamePlayerStore(db),
+    mail: new MailStore(db),
     publicUrl: auth.publicUrl,
     sessionDays: auth.sessionDays,
 };
+// The end of a game is written for its accounts; a failure is logged, the game stays ended
+host.onGameEnded((end) => {
+    recordGameEnd(db, accounts, end).catch((e: unknown) => {
+        logger.error("game %d: writing its results failed: %s", end.gameId, e instanceof Error ? e.stack : e);
+    });
+});
+
 const providers = configuredProviders(auth, auth.publicUrl);
 logger.info(
     "login with: %s",
     [...providers.map((p) => p.id), ...(auth.devLogin ? ["dev"] : [])].join(", ") || "nothing (no provider configured)",
 );
 
-/** Forget the sessions and signups that expired */
+/** Forget the sessions and signups that expired, and the old mail */
 async function purgeExpired() {
     try {
         const sessions = await accounts.sessions.purge();
         const signups = await accounts.accounts.purgeSignups();
-        if (sessions + signups > 0) logger.info("purged %d expired session(s), %d signup(s)", sessions, signups);
+        const mail = await accounts.mail.purge();
+        if (sessions + signups + mail > 0) {
+            logger.info("purged %d expired session(s), %d signup(s), %d old mail", sessions, signups, mail);
+        }
     } catch (e) {
         logger.error("purging the expired sessions failed: %s", e instanceof Error ? e.stack : e);
     }

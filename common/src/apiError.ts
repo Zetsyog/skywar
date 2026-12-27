@@ -34,3 +34,16 @@ export function readApiDocument(response: { ok: boolean; status: number; statusT
     }
     return (body as { data: unknown }).data;
 }
+
+/**
+ * Read the answer to an API request whose document has a meta, such as a page of a list
+ * @returns the primary data and the meta of the document, whose shapes the caller knows by contract
+ * @throws ApiError as readApiDocument
+ */
+export function readApiDocumentWithMeta(
+    response: { ok: boolean; status: number; statusText: string },
+    body: unknown,
+): { data: unknown; meta: unknown } {
+    const data = readApiDocument(response, body);
+    return { data, meta: (body as { meta?: unknown }).meta };
+}

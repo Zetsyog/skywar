@@ -180,7 +180,12 @@ export function createAuthRouter(ctx: AuthContext, options: AuthOptions): Router
                 return;
             }
             try {
-                await ctx.accounts.link(current.account.id, profile);
+                if (await ctx.accounts.link(current.account.id, profile)) {
+                    await ctx.mail.send(current.account.id, {
+                        kind: "identityLinked",
+                        params: { provider: provider.id },
+                    });
+                }
             } catch (e) {
                 if (!(e instanceof IdentityTakenError)) throw e;
                 fail("taken");

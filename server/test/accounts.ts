@@ -4,6 +4,9 @@ import { parseSetCookie } from "cookie";
 import { createApp } from "../src/app.ts";
 import { AccountStore, type ExternalProfile } from "../src/db/accountStore.ts";
 import type { Db } from "../src/db/db.ts";
+import { GamePlayerStore } from "../src/db/gamePlayerStore.ts";
+import { MailStore } from "../src/db/mailStore.ts";
+import { PlayerStore } from "../src/db/playerStore.ts";
 import { SessionStore } from "../src/db/sessionStore.ts";
 import { InProcessGameHost } from "../src/game/gameHost.ts";
 import type { AuthOptions } from "../src/platform/auth/authRouter.ts";
@@ -50,6 +53,9 @@ export async function startAccountsServer(auth: Partial<AuthOptions> = {}): Prom
     const context: AuthContext = {
         accounts: new AccountStore(db),
         sessions: new SessionStore(db),
+        players: new PlayerStore(db),
+        gamePlayers: new GamePlayerStore(db),
+        mail: new MailStore(db),
         publicUrl: PUBLIC_URL,
         sessionDays: 30,
     };
@@ -84,10 +90,11 @@ export class Browser {
     constructor(
         private readonly base: string,
         private readonly origin: string | null = PUBLIC_URL,
+        private readonly userAgent = "test browser",
     ) {}
 
     async request(method: string, path: string, body?: unknown): Promise<Answer> {
-        const headers: Record<string, string> = { "user-agent": "test browser" };
+        const headers: Record<string, string> = { "user-agent": this.userAgent };
         if (this.origin !== null && method !== "GET") headers.origin = this.origin;
         if (body !== undefined) headers["content-type"] = "application/json";
         const cookie = [...this.cookies].map(([k, v]) => `${k}=${v}`).join("; ");

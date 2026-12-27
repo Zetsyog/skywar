@@ -356,7 +356,8 @@ Scrap units that are yours and not travelling, wherever they stand. Nothing is r
 
 ## Accounts
 
-Mounted at `/auth` and `/me`. The types are in `common/src/accounts.ts`; the design is in
+Mounted at `/auth` and `/me`. The types are in `common/src/accounts.ts` (and `common/src/site.ts` for the
+site's routes below); the design is in
 [PLATFORM.md](PLATFORM.md#authentication). A session is the `skywar_session` cookie (`httpOnly`, `SameSite=Lax`,
 `Secure` on https), set by a login and sent back by the browser; `/me` answers `401 Not logged in` without one.
 Every request that changes something (not `GET`, `HEAD`, `OPTIONS`), on the whole API, is refused with
@@ -437,14 +438,18 @@ Ends the session of the request and clears the cookie.
 
 ### `GET /me`
 
-The account logged in: an `AccountInfo`.
+The account logged in: an `AccountInfo`, with in its `meta` what the player's header shows (`AccountMeta`): the
+unread mail, the unread friend requests and messages (`0` until the social page exists), the credit balance (`0`
+until credits exist), and the game the account is in until it ends for it (`waiting` or `playing`), or `null`.
+Only this route gives the meta: a login or a rename answers the account without it.
 
 ```json
 {
     "data": {
         "type": "accounts",
         "id": "1",
-        "attributes": { "displayName": "Alice", "email": null, "createdAt": "2026-12-27T10:00:00.000Z" }
+        "attributes": { "displayName": "Alice", "email": null, "createdAt": "2026-12-27T10:00:00.000Z" },
+        "meta": { "unreadMail": 1, "unreadSocial": 0, "credits": 0, "currentGame": { "id": 3, "status": "playing" } }
     }
 }
 ```
@@ -475,6 +480,56 @@ Ends a session (`404 Session not found` for one not of the account).
 
 Ends every session but the current one.
 
+### `GET /me/games?page=`
+
+The player's own games, the last joined first: `HistoryGameInfo[]` (id: the game's), with the race, the number of
+players, and the rank and result (`won`, `lost`, `gaveUp`) once the game ended, else `null`. A paged list.
+
+## The site
+
+Players, results and mail, for the website's pages. Every route needs a session (`401 Not logged in`).
+
+**Paged lists** take `?page=` (from 1; anything else is the first page), give 20 rows a page, and say where the
+page is in the document's `meta`:
+
+```json
+{ "data": [], "meta": { "page": 2, "pages": 3, "total": 45 } }
+```
+
+### `GET /players?q=&page=`
+
+The players whose display name starts with `q` (2 to 20 characters, case ignored; `400 Invalid search`), by
+name: `PlayerSummaryInfo[]` with the name and `memberSince`. A paged list.
+
+### `GET /players/:id`
+
+A player's profile, by account id: a `ProfileInfo` with the name, `memberSince`, and the games they played to the
+end (`played`, `won`, `lost`, `gaveUp`). Never the email, the identities or the sessions. `404 Player not found`.
+
+### `GET /results/:gid`
+
+How a game ended, for its players only: a `ResultsInfo` with `createdAt` (when the first player joined),
+`endedAt`, `running` while it goes on, and each player (account id, name, race, rank, result, and `stats`:
+frags, power and islands at the end), by rank once it ended. `404 Game not found` for someone who did not play
+it, so game ids say nothing. The end-of-game hook (`platform/results/results.ts`) writes what it shows.
+
+### `GET /mail?page=`
+
+The messages of the instance to the account, the newest first: `MailInfo[]`, each a `kind` and its `params`
+(translated by the site), `createdAt` and `readAt` (`null` while unread). A paged list. Kept 90 days.
+
+| `kind`             | `params`                    | Written when                                         |
+| ------------------ | --------------------------- | ---------------------------------------------------- |
+| `gameEnded`        | `gameId`, `rank`, `players` | A game of the account ended                          |
+| `newBrowser`       | `userAgent`                 | A login from a browser the account has no session in |
+| `identityLinked`   | `provider`                  | A provider's account was linked                      |
+| `identityUnlinked` | `provider`                  | One was unlinked                                     |
+
+### `GET /mail/:id`, `PATCH /mail/:id`, `DELETE /mail/:id`
+
+One mail; `PATCH` marks it read (it keeps the time it was first read, the body is ignored) and returns it;
+`DELETE` deletes it. `404 Mail not found` for a mail not of the account.
+
 ## Errors
 
 ```json
@@ -500,6 +555,8 @@ Ends every session but the current one.
 | 409    | `Name taken` / `Last identity` / `Already signed up`          | See [Accounts](#accounts)                                            |
 | 429    | `Too many logins`                                             | Over the login rate limit                                            |
 | 404    | `Game not found` / `Island not found` / `Not found`           | Unknown id or route                                                  |
+| 404    | `Player not found` / `Mail not found`                         | See [The site](#the-site)                                            |
+| 400    | `Invalid search`                                              | See [The site](#the-site)                                            |
 | 500    | `Internal error`                                              | Server bug; details go to the server log only                        |
 
 Reasons given with `Order refused`:

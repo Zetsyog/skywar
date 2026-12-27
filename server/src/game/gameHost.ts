@@ -1,4 +1,4 @@
-import { GameStatus, type Order } from "@skywar/common";
+import { GameStatus, type Order, type PlayerStatus, type Race } from "@skywar/common";
 import {
     applyOrder,
     chatView,
@@ -11,6 +11,7 @@ import {
     getPlayer,
     islandView,
     type OrderResult,
+    ranking,
     seedDevGame,
     takeRecords,
     tick,
@@ -52,6 +53,23 @@ export interface GameSnapshot {
     state: Game;
     /** A dev game: a request without a player is player 0's */
     devGame: boolean;
+}
+
+/** A player of a game that ended, as it was at the end */
+export interface EndedPlayer {
+    playerId: number;
+    race: Race;
+    status: PlayerStatus;
+    frags: number;
+    power: number;
+    /** Islands owned at the end */
+    islands: number;
+}
+
+/** How a game ended: its players from first to last (`ranking` in the engine's rules/lifecycle.ts) */
+export interface GameEnd {
+    gameId: number;
+    players: EndedPlayer[];
 }
 
 export interface CreateGameOptions {
@@ -100,6 +118,11 @@ export interface GameHost {
      * @returns the function that stops it
      */
     subscribe(gameId: number, listener: (update: GameUpdate) => void): () => void;
+    /**
+     * Be told when a game ends, once per game: not for a game restored already ended
+     * @returns the function that stops it
+     */
+    onGameEnded(listener: (end: GameEnd) => void): () => void;
     /** @returns a copy of the game, to save */
     snapshot(gameId: number): GameSnapshot;
     /** Host a saved game again, in place of the game of the same id if there is one */
@@ -128,6 +151,9 @@ export class InProcessGameHost implements GameHost {
     /** Games seeded for development */
     private readonly devGames = new Set<number>();
     private readonly listeners = new Map<number, Set<(update: GameUpdate) => void>>();
+    private readonly endListeners = new Set<(end: GameEnd) => void>();
+    /** The games whose end was told, or that came ended */
+    private readonly ended = new Set<number>();
     /** The revision of each game: a number counted across the games of the host */
     private readonly revisions = new Map<number, number>();
     private lastRevision = 0;
@@ -244,6 +270,13 @@ export class InProcessGameHost implements GameHost {
         };
     }
 
+    onGameEnded(listener: (end: GameEnd) => void): () => void {
+        this.endListeners.add(listener);
+        return () => {
+            this.endListeners.delete(listener);
+        };
+    }
+
     snapshot(gameId: number): GameSnapshot {
         return { state: structuredClone(this.game(gameId)), devGame: this.devGames.has(gameId) };
     }
@@ -258,6 +291,8 @@ export class InProcessGameHost implements GameHost {
         }
         this.games.set(game.id, game);
         this.keepRecords(game);
+        // Its end was told by the host that saved it
+        if (game.status === GameStatus.END) this.ended.add(game.id);
         if (snapshot.devGame) this.devGames.add(game.id);
         else this.devGames.delete(game.id);
         logger.info("game %d restored at tick %d", game.id, game.currentTime);
@@ -371,7 +406,32 @@ export class InProcessGameHost implements GameHost {
         this.changed(game.id);
         const update = gameUpdate(game);
         for (const listener of this.listeners.get(game.id) ?? []) listener(update);
+        if (game.status === GameStatus.END && !this.ended.has(game.id)) {
+            this.ended.add(game.id);
+            const end = gameEnd(game);
+            for (const listener of this.endListeners) {
+                try {
+                    listener(end);
+                } catch (e) {
+                    logger.error("game %d: an end listener failed: %s", game.id, e instanceof Error ? e.stack : e);
+                }
+            }
+        }
     }
+}
+
+function gameEnd(game: Game): GameEnd {
+    return {
+        gameId: game.id,
+        players: ranking(game.players).map((p) => ({
+            playerId: p.id,
+            race: p.race,
+            status: p.status,
+            frags: p.frags,
+            power: p.power,
+            islands: game.islands.filter((i) => i.ownerId === p.id).length,
+        })),
+    };
 }
 
 /** What a game's subscribers are told: public, so it needs no player */
