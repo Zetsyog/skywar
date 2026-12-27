@@ -26,17 +26,18 @@ Tip: `http://localhost:5173/?screen=isle&island=0` opens an island directly.
 
 ### Commands
 
-| Command                   | What it does                                                                                    |
-| ------------------------- | ----------------------------------------------------------------------------------------------- |
-| `npm run dev`             | Start the server (watch mode) and the client                                                    |
-| `npm test`                | Unit, component and API tests with coverage (Vitest)                                            |
-| `npm run test:e2e`        | Browser tests of the whole game (Playwright, Chromium)                                          |
-| `npm run check`           | Typecheck, lint and test (what CI runs)                                                         |
-| `npm run format`          | Format with Prettier                                                                            |
-| `npm run original-client` | Build and open the archived Flash client in Ruffle ([docs](docs/ORIGINAL_CLIENT.md))            |
-| `npm run original-assets` | Export the original SWFs' art and fonts, and trace the client's assets ([docs](docs/ASSETS.md)) |
-| `npm run build`           | Build common, server (`server/dist`) and client (`client/dist`)                                 |
-| `npm start`               | Run the built server in production mode                                                         |
+| Command                   | What it does                                                                                             |
+| ------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `npm run dev`             | Start the server (watch mode) and the client                                                             |
+| `npm test`                | Unit, component and API tests with coverage (Vitest)                                                     |
+| `npm run test:e2e`        | Browser tests of the whole game (Playwright, Chromium)                                                   |
+| `npm run load-test`       | Run N games of fake players against a server and report its load ([docs](docs/DEVELOPMENT.md#load-test)) |
+| `npm run check`           | Typecheck, lint and test (what CI runs)                                                                  |
+| `npm run format`          | Format with Prettier                                                                                     |
+| `npm run original-client` | Build and open the archived Flash client in Ruffle ([docs](docs/ORIGINAL_CLIENT.md))                     |
+| `npm run original-assets` | Export the original SWFs' art and fonts, and trace the client's assets ([docs](docs/ASSETS.md))          |
+| `npm run build`           | Build common, server (`server/dist`) and client (`client/dist`)                                          |
+| `npm start`               | Run the built server in production mode                                                                  |
 
 ### Configuration
 

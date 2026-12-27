@@ -107,6 +107,25 @@ npm run test:e2e              # starts a server on :3100 and a client on :5174, 
 npx playwright test --ui      # interactive E2E runner
 ```
 
+### Load test
+
+`npm run load-test` (`server/scripts/loadTest.ts`) starts a server with N dev games in a child process, and M fake
+players per game in other processes, which do what the browser client does: follow the event stream, fetch their
+island at each message (with `If-None-Match`) and the chat when it has news, poll the game every 30 s, and with
+`--chat-every` write in the chat. After a warm-up of one tick it measures, then reports the server's event loop
+delay and busy time, the bytes it sent (compressed, as on the wire), its requests and 304s, and on the clients'
+side how late the pushes came and how long fetches took.
+
+```sh
+npm run load-test -- --games 200 --players 5 --tick 5 --duration 60
+npm run load-test -- --games 200 --same-start    # every game ticks at the same moment, to see what staggering saves
+npm run load-test -- --help
+```
+
+The server and every client share the machine: when the clients report more than 80 % busy, they are the limit,
+not the server; add processes with `--clients`. A short tick (5 s) loads the server as a 60 s tick would twelve
+times as many players.
+
 Helpers:
 
 - `engine/test/helpers.ts`: `setupGame()` builds a game where player 0 owns island 0 and that island is entirely

@@ -256,7 +256,22 @@ Measured on 2026-12-26 with dev games (5 players, 17 islands, early game) on one
 
 ### Cheap fixes
 
-With them, one process should hold a few thousand players at once, enough for most instances.
+With them, one process should hold a few thousand players at once, enough for most instances. The load test
+(`npm run load-test`, [DEVELOPMENT.md](DEVELOPMENT.md#load-test)) measured it, on 2026-12-27, with dev games of 5
+players and 5 s ticks, the clients in 8 other processes of the same machine:
+
+| Players (games × 5) | Server busy | Event loop delay p99 | Push delay p50 / p99 | Sent      |
+| ------------------- | ----------- | -------------------- | -------------------- | --------- |
+| 50                  | 2 %         | 1.2 ms               | 8 / 15 ms            | 58 KB/s   |
+| 1,000               | 29 %        | 4.8 ms               | 7 / 22 ms            | 1.15 MB/s |
+| 2,000               | 63 %        | 18 ms                | 8 / 130 ms           | 2.34 MB/s |
+| 4,000               | 100 %       | 265 ms               | 283 / 1,070 ms       | 3.32 MB/s |
+
+A player costs about 0.3 ms of the event loop and 5.8 KB per tick: the pushed game view, compressed, and the
+island fetch (the island changes every tick, so it is rarely a 304). One process holds about 2,500 players at 5 s
+ticks, so some 30,000 at 60 s if the cost stays per tick; past that, games go to worker threads. Staggering matters
+when games start together: 50 players all ticking at once wait 26 ms (p50) for their push instead of 8. A chat
+message (an order) pushes the whole view to every player of its game: writing every 5 s multiplies the bytes by 5.
 
 - **Staggered ticks** (done): each game ticks from its own origin, so the fetches spread over the tick.
 - **View cache** (done) per game, player and revision, with `ETag` / `304`, and gzip on the API.

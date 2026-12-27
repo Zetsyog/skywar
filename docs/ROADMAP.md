@@ -32,8 +32,8 @@ To do, in this order:
     - [x] [Unavailable constructions](#unavailable-constructions-done): list them in the build menus, with why
     - [x] [Real-time progress bars](#real-time-progress-bars-done): progress moves every second, not every tick
 - [ ] [Website and accounts](#website-and-accounts), first public release: "play with accounts"
-    - [ ] [Ready to scale](#1-ready-to-scale): the engine package, orders as data, `GameHost`, staggered ticks,
-          view cache, pushed views, bounded state
+    - [x] [Ready to scale](#1-ready-to-scale-done): the engine package, orders as data, `GameHost`, staggered ticks,
+          view cache, pushed views, bounded state, load test
     - [ ] [Persistence](#2-persistence): PostgreSQL, migrations, game snapshots of the games that changed
     - [ ] [Accounts](#3-accounts): OAuth login (Discord, GitHub, Google, OpenID Connect), the `web/` workspace,
           i18n-ready
@@ -422,7 +422,7 @@ OpenSkyWar is open source and meant to be hosted by anyone, so every step keeps 
 is configured by environment variables, and anything that needs an outside service (an OAuth provider, later SMTP)
 is optional and switched on by its configuration.
 
-### 1. Ready to scale
+### 1. Ready to scale (done)
 
 The seams and cheap fixes of [PLATFORM.md](PLATFORM.md#scaling), before persistence, since snapshots go through
 them. Each ships on its own, in this order:
@@ -453,8 +453,10 @@ them. Each ships on its own, in this order:
   message or a fight record in `game.outbox`; the host moves it to a `GameHistory` (`server/src/history.ts`, in
   memory for now, with the last 200 fights per game) after each order and tick, and the chat and fight views read it
   there.
-- **Load test**: a script that runs N games with M fake players fetching as the client does, and reports the event
-  loop delay and the bytes sent, to check the fixes and to know when one process is not enough.
+- **Load test** (done): a script that runs N games with M fake players fetching as the client does, and reports the
+  event loop delay and the bytes sent, to check the fixes and to know when one process is not enough.
+  `npm run load-test` (`server/scripts/`: the server and the fake players in child processes); the figures are in
+  [PLATFORM.md](PLATFORM.md#cheap-fixes): one process holds about 2,500 players at 5 s ticks.
 
 ### 2. Persistence
 
