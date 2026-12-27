@@ -31,7 +31,7 @@ function GiveUpButton() {
 
 /**
  * The display settings, by section, in two columns as in the original (archive/client/jeu/src/Param.hx,
- * `Inter.toggleParam`), and the button to leave the game
+ * `Inter.toggleParam`), the way back to the website and the button to leave the game
  */
 export function SettingsPanel({ onClose }: { onClose: () => void }) {
     const { settings, changeSetting } = useGame();
@@ -66,6 +66,9 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
             </div>
             <footer>
                 <p className="settings-hint">{t("settings.escHint")}</p>
+                <a className="website-link" href="/">
+                    {t("common.website")}
+                </a>
                 <GiveUpButton />
             </footer>
         </div>

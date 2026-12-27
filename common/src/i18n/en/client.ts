@@ -12,6 +12,7 @@ export const client = {
     },
     common: {
         close: "Close",
+        website: "Back to the website",
         cancel: "Cancel",
         yes: "Yes",
         no: "No",

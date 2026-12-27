@@ -141,6 +141,9 @@ function EndBanner() {
                     );
                 })}
             </ol>
+            <a className="website-link" href="/">
+                {t("common.website")}
+            </a>
         </div>
     );
 }

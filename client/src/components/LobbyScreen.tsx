@@ -157,6 +157,9 @@ export function LobbyScreen() {
     }
     return (
         <div className="screen" id="lobby-screen">
+            <a className="website-link" href="/">
+                {t("common.website")}
+            </a>
             <h1>OpenSkyWar</h1>
             <p className="players-count">{t("lobby.players", { count: players.length, max: playersMax })}</p>
             <ul className="players">

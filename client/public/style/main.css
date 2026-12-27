@@ -1820,10 +1820,13 @@ body {
 }
 
 #settings-panel .settings-hint {
+    flex: 1;
     margin: 0;
     font-weight: normal;
 }
 
+/* The way back to the website, from the settings, the end of the game and the lobby: drawn as the give-up button */
+.website-link,
 #give-up-btn {
     flex: none;
     padding: 2px 8px;
@@ -1832,6 +1835,22 @@ body {
     color: #ffaa00;
     font: inherit;
     cursor: pointer;
+}
+
+.website-link {
+    display: inline-block;
+    text-decoration: none;
+}
+
+.website-link:hover,
+#give-up-btn:hover {
+    background: #7e5500;
+}
+
+#end-banner .website-link,
+#lobby-screen .website-link {
+    margin-top: 8px;
+    font-size: 12px;
 }
 
 /* The age of what is shown of an island out of sight: the player's memory of it (docs/VISION.md), boxed as the hint */
