@@ -11,8 +11,8 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { createConfig, setLogSink } from "@skywar/engine";
 import { createApp } from "../src/app.ts";
-import { GameEvents } from "../src/events.ts";
-import { InProcessGameHost } from "../src/gameHost.ts";
+import { GameEvents } from "../src/game/events.ts";
+import { InProcessGameHost } from "../src/game/gameHost.ts";
 import { getLogger } from "../src/logger.ts";
 
 export interface ServerReport {

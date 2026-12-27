@@ -19,9 +19,9 @@ import {
     YardSwapRequestSchema,
     type Order,
 } from "@skywar/common";
+import { HttpError, sendEmptyOk, sendOk } from "../network.ts";
 import type { GameEvents } from "./events.ts";
 import type { GameHost } from "./gameHost.ts";
-import { HttpError, sendEmptyOk, sendOk } from "./network.ts";
 
 interface GameLocals {
     gameId: number;

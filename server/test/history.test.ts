@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FightRecord } from "@skywar/engine";
-import { InMemoryHistory, MAX_FIGHT_RECORDS } from "../src/history.ts";
+import { InMemoryHistory, MAX_FIGHT_RECORDS } from "../src/game/history.ts";
 
 function fight(id: number): FightRecord {
     return { id, tick: 0, islandId: 0, attackerId: 0, defenderId: 1, units: [], buildings: [], history: [] };

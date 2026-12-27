@@ -15,8 +15,8 @@ import {
     takeRecords,
     tick,
 } from "@skywar/engine";
+import { getLogger } from "../logger.ts";
 import { type GameHistory, InMemoryHistory } from "./history.ts";
-import { getLogger } from "./logger.ts";
 
 const logger = getLogger("GameHost");
 

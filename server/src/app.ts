@@ -3,9 +3,9 @@ import cors from "cors";
 import express, { type ErrorRequestHandler, type Express } from "express";
 import { StatusCodes } from "http-status-codes";
 import { GameRuleError } from "@skywar/engine";
-import { GameEvents } from "./events.ts";
-import type { GameHost } from "./gameHost.ts";
-import { createGameRouter } from "./gameRouter.ts";
+import { GameEvents } from "./game/events.ts";
+import type { GameHost } from "./game/gameHost.ts";
+import { createGameRouter } from "./game/gameRouter.ts";
 import { getLogger } from "./logger.ts";
 import { HttpError, sendError } from "./network.ts";
 

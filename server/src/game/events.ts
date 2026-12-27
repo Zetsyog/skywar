@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import type { GameStreamMessage } from "@skywar/common";
+import { getLogger } from "../logger.ts";
 import type { GameHost } from "./gameHost.ts";
-import { getLogger } from "./logger.ts";
 
 const logger = getLogger("events");
 

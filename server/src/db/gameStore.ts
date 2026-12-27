@@ -1,7 +1,7 @@
 import { type ChatMessage, GameStatus } from "@skywar/common";
 import { type FightRecord, type Game, type GameRecords, STATE_VERSION } from "@skywar/engine";
-import type { GameSnapshot } from "../gameHost.ts";
-import { MAX_FIGHT_RECORDS } from "../history.ts";
+import type { GameSnapshot } from "../game/gameHost.ts";
+import { MAX_FIGHT_RECORDS } from "../game/history.ts";
 import { getLogger } from "../logger.ts";
 import type { Db } from "./db.ts";
 

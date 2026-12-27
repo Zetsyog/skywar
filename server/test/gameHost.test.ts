@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GameStatus, Race, ShipType } from "@skywar/common";
 import { type Game, GameRuleError, gameView, islandView, setStatus } from "@skywar/engine";
-import { type GameUpdate, InProcessGameHost } from "../src/gameHost.ts";
-import { InMemoryHistory } from "../src/history.ts";
+import { type GameUpdate, InProcessGameHost } from "../src/game/gameHost.ts";
+import { InMemoryHistory } from "../src/game/history.ts";
 import { createTestConfig, startGame } from "./helpers.ts";
 
 const TICK_MS = 1000;

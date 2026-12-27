@@ -135,7 +135,7 @@ Everything is served from one origin, so the session cookie reaches the API and 
   from its last snapshot; review chat reports (a player reports a message from the diplomacy screen).
 - Every admin action is written to an `admin_log` table.
 
-**In the game API**, `resolvePlayer` (`server/src/gameRouter.ts`) finds the player from the session: session →
+**In the game API**, `resolvePlayer` (`server/src/game/gameRouter.ts`) finds the player from the session: session →
 account → the `game_players` row of that game. This replaces the `X-Player-Id` header. The header stays accepted
 in dev games (`DEV_SEED`) only, so the fake players, the e2e tests and the original-client tools keep working.
 
@@ -160,7 +160,7 @@ Clan Duel waits for clans, which are out of scope.
   after a timeout with fewer players, or be filled with bots once AI players exist
   ([ROADMAP.md](ROADMAP.md#bots-game-modes-rankings-and-medals)).
 - A private Duel is an invite link with a code instead of a queue.
-- The web page follows `GET /api/queue/events`, an event stream like the game's (`server/src/events.ts`). On
+- The web page follows `GET /api/queue/events`, an event stream like the game's (`server/src/game/events.ts`). On
   `matched`, it goes to `/play/:gid`.
 - Forming a match is one transaction: debit the entry credits, write the `games` and `game_players` rows, then
   create the game in the `GameHost`, with every player already joined.
@@ -291,7 +291,7 @@ message (an order) pushes the whole view to every player of its game: writing ev
   applied by one `applyOrder(game, player, order)`. Players, bots, a worker's messages and the order log all go
   through it.
 - **`GameHost`** between the HTTP routes and the platform on one side and the games on the other: `create`,
-  `applyOrder`, `view`, `subscribe`, `snapshot`, `restore`. Done: `server/src/gameHost.ts`, with the routes in
+  `applyOrder`, `view`, `subscribe`, `snapshot`, `restore`. Done: `server/src/game/gameHost.ts`, with the routes in
   `gameRouter.ts`. Its methods are synchronous; a host in a worker thread makes them return promises.
 - **Process-local state behind interfaces**: the update publisher (in memory, then Postgres `LISTEN / NOTIFY` or
   Redis), the queue store, and game ids from a Postgres sequence.

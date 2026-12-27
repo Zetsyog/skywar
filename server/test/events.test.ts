@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { GameStatus, type GameStreamMessage, ShipType } from "@skywar/common";
 import { setStatus } from "@skywar/engine";
 import { createApp } from "../src/app.ts";
-import { GameEvents } from "../src/events.ts";
-import { InProcessGameHost } from "../src/gameHost.ts";
+import { GameEvents } from "../src/game/events.ts";
+import { InProcessGameHost } from "../src/game/gameHost.ts";
 import { createTestConfig, startGame } from "./helpers.ts";
 
 let host: InProcessGameHost;

@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BuildingType, GameStatus, Race, ShipType, Technology, Tile } from "@skywar/common";
 import { getIsland, setStatus } from "@skywar/engine";
 import { createApp, type AppOptions } from "../src/app.ts";
-import { InProcessGameHost } from "../src/gameHost.ts";
+import { InProcessGameHost } from "../src/game/gameHost.ts";
 import { createTestConfig, placeFinished, startGame } from "./helpers.ts";
 
 interface Doc {

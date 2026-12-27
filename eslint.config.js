@@ -114,6 +114,25 @@ export default tseslint.config(
         },
     },
     {
+        // The games know nothing of accounts, the database or the snapshots: the platform drives them through the
+        // GameHost (CONVENTIONS.md, "Modules"; PLATFORM.md, "Server: one process, two layers")
+        files: ["server/src/**/*.ts"],
+        rules: {
+            "import-x/no-restricted-paths": [
+                "error",
+                {
+                    zones: [
+                        {
+                            target: "./server/src/game",
+                            from: ["./server/src/platform", "./server/src/db", "./server/src/persistence.ts"],
+                            message: "server/src/game/ never imports the platform, the database or persistence.",
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    {
         files: ["client/**/*.{ts,tsx}"],
         languageOptions: { globals: globals.browser },
         plugins: { "react-hooks": reactHooks },

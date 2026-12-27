@@ -4,9 +4,9 @@ import { serverConfig } from "./config.ts";
 import { connectPostgres, type Db } from "./db/db.ts";
 import { GameStore } from "./db/gameStore.ts";
 import { migrate } from "./db/migrations.ts";
-import { GameEvents } from "./events.ts";
-import { InProcessGameHost } from "./gameHost.ts";
-import { PersistentHistory } from "./history.ts";
+import { GameEvents } from "./game/events.ts";
+import { InProcessGameHost } from "./game/gameHost.ts";
+import { PersistentHistory } from "./game/history.ts";
 import { getLogger } from "./logger.ts";
 import { GamePersister } from "./persistence.ts";
 

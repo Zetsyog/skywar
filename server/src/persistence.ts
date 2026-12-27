@@ -1,6 +1,6 @@
 import type { GameStore } from "./db/gameStore.ts";
-import type { GameHost } from "./gameHost.ts";
-import type { PersistentHistory } from "./history.ts";
+import type { GameHost } from "./game/gameHost.ts";
+import type { PersistentHistory } from "./game/history.ts";
 import { getLogger } from "./logger.ts";
 
 const logger = getLogger("persistence");

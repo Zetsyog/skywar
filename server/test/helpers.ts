@@ -1,6 +1,6 @@
 import { type BuildingType, buildingSize } from "@skywar/common";
 import { createConfig, type Game, type GameConfig, type Island } from "@skywar/engine";
-import type { CreateGameOptions, InProcessGameHost } from "../src/gameHost.ts";
+import type { CreateGameOptions, InProcessGameHost } from "../src/game/gameHost.ts";
 
 export function createTestConfig(): GameConfig {
     return createConfig({ TIME_FACTOR: 0.01 });

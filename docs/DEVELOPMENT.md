@@ -90,7 +90,7 @@ Currently defined: the 21 Race0 buildings except Archimortar, and the 10 Race0 s
 2. If it changes the game, add its variant to `OrderSchema` in `common/src/orders.ts` (the request schema
    `.extend`ed with a `kind`), and its case in `applyOrder` (`engine/src/orders.ts`).
 3. Put the rule itself in a module under `engine/src/rules/`, not in the route.
-4. Add the route in `createGameRouter()` (`server/src/gameRouter.ts`). Routes under `/:gid` already have
+4. Add the route in `createGameRouter()` (`server/src/game/gameRouter.ts`). Routes under `/:gid` already have
    `res.locals.gameId` and `res.locals.playerId` set; read them with `locals(res)`. A route that changes the game only
    builds the order:
    `sendOrder(res, () => ({ kind: "...", ...parseBody(Schema, req.body) }))`. A route that reads a view answers

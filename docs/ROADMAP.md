@@ -433,8 +433,8 @@ them. Each ships on its own, in this order:
 - **Orders as data** (done): every request that changes a game is a typed `Order` (`common/src/orders.ts`, built
   from the request schemas), applied by one `applyOrder(game, playerId, order)` in the engine. The HTTP API did not
   change: each route only turns its request into an Order.
-- **`GameHost`** (done): `GameManager` split into the HTTP routes (`server/src/gameRouter.ts`) and an
-  `InProcessGameHost` (`server/src/gameHost.ts`: `create`, `applyOrder`, `view`, `subscribe`, `snapshot`,
+- **`GameHost`** (done): `GameManager` split into the HTTP routes (`server/src/game/gameRouter.ts`) and an
+  `InProcessGameHost` (`server/src/game/gameHost.ts`: `create`, `applyOrder`, `view`, `subscribe`, `snapshot`,
   `restore`, and the tick loop); the routes only see the `GameHost` interface. Game ids come from an allocator
   the host is given, ready to come from a Postgres sequence.
 - **Staggered ticks** (done): each game ticks from its own origin instead of all at once. When a game starts
@@ -450,7 +450,7 @@ them. Each ships on its own, in this order:
   when the full view costs too much.
 - **Bounded state** (done): the news capped per island; chat and fight history kept apart from the game state, so
   they go to append-only tables with persistence. Each island keeps its last 50 news (`addNews`). A rule puts a chat
-  message or a fight record in `game.outbox`; the host moves it to a `GameHistory` (`server/src/history.ts`, in
+  message or a fight record in `game.outbox`; the host moves it to a `GameHistory` (`server/src/game/history.ts`, in
   memory for now, with the last 200 fights per game) after each order and tick, and the chat and fight views read it
   there.
 - **Load test** (done): a script that runs N games with M fake players fetching as the client does, and reports the

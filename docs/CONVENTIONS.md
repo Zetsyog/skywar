@@ -58,6 +58,9 @@ For how the code is organised, see [ARCHITECTURE.md](ARCHITECTURE.md); for day-t
 - **The engine stays pure**: `engine/src/` imports only `@skywar/common`, `seedrandom` and itself. No Express, no
   winston, no Node I/O module, nothing of `server/` or `client/` (`no-restricted-imports`). The server imports the
   engine from `@skywar/engine` only, never by a path into `engine/src/`.
+- **The server's games know nothing of the platform**: `server/src/game/` (the `GameHost`, its routes, events and
+  history) never imports `server/src/platform/`, `server/src/db/` or `server/src/persistence.ts`
+  (`import-x/no-restricted-paths`). The platform and persistence drive the games through the `GameHost`.
 - **Shared code is imported from `@skywar/common`**, never by a relative path into another workspace
   (`import-x/no-relative-packages`).
 - **Type-only imports** use inline `type`: `import { tileAt, type Tile } from "@skywar/common"`.
