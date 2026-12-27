@@ -5,6 +5,7 @@ export * from "./rules/index.ts";
 export * from "./lang.ts";
 export * from "./orders.ts";
 export * from "./accounts.ts";
+export * from "./admin.ts";
 export * from "./apiError.ts";
 export * from "./i18n/index.ts";
 export * from "./i18n/texts.ts";

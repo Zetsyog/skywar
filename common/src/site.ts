@@ -52,6 +52,8 @@ export interface AccountMeta {
     /** The credit balance: 0 until credits exist */
     credits: number;
     currentGame: CurrentGame | null;
+    /** The account may open the admin page */
+    isAdmin: boolean;
 }
 
 /** The games of a player, as their profile counts them */
@@ -135,7 +137,14 @@ export type MailContent =
     | { kind: "gameEnded"; params: { gameId: number; rank: number; players: number } }
     | { kind: "newBrowser"; params: { userAgent: string | null } }
     | { kind: "identityLinked"; params: { provider: string } }
-    | { kind: "identityUnlinked"; params: { provider: string } };
+    | { kind: "identityUnlinked"; params: { provider: string } }
+    /** An admin ended the game: it counts as played to its end, or as cancelled if it had not started */
+    | { kind: "gameStopped"; params: { gameId: number } }
+    /** An admin deleted the game the account was in */
+    | { kind: "gameDeleted"; params: { gameId: number } }
+    | { kind: "renamedByAdmin"; params: { from: string; to: string } }
+    | { kind: "adminWarning"; params: { text: string } }
+    | { kind: "banLifted"; params: Record<string, never> };
 
 export type MailKind = MailContent["kind"];
 
