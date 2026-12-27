@@ -8,6 +8,7 @@ import {
     type IslandModifier,
 } from "@skywar/common";
 import { ownerOf } from "../game.ts";
+import { addNews } from "../island.ts";
 import { getLogger } from "../log.ts";
 import type { Game, GameConfig, Island, Player } from "../state.ts";
 
@@ -154,7 +155,7 @@ export function updatePopulation(game: Game, island: Island) {
     } else if (starveTime < NEVER) {
         if (elapsed < starveTime) return;
         island.population -= 1;
-        island.news.push({ tick: currentTime, kind: IslandNewsKind.STARVATION });
+        addNews(island, { tick: currentTime, kind: IslandNewsKind.STARVATION });
         logger.debug("island %d: population starves to %d", island.id, island.population);
     }
     island.lastPopulationGainTick = currentTime;

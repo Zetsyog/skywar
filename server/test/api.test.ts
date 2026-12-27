@@ -426,7 +426,7 @@ describe("HTTP API: fights", () => {
     it("serves the history of a fight to its players only", async () => {
         const started = await startServer();
         const game = started.host.getGame(0)!;
-        game.fights.push({
+        game.outbox.fights.push({
             id: 3,
             tick: 0,
             islandId: 1,
@@ -436,6 +436,8 @@ describe("HTTP API: fights", () => {
             buildings: [],
             history: [{ kind: "destroy", actors: [{ kind: "population" }] }],
         });
+        // the next tick moves the record to the history, where the view reads it
+        started.host.update();
         const res = await fetch(started.base + "/game/0/fight/3");
         const doc = (await res.json()) as { data: { type: string; attributes: { history: unknown[] } } };
         expect(res.status).toBe(200);

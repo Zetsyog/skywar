@@ -80,7 +80,7 @@ describe("applyOrder", () => {
     it("writes a chat message at the order's time", () => {
         const { game } = setupGame();
         applyOrder(game, 0, { kind: "writeChat", text: "hello", channel: 1, time: 1234 });
-        expect(game.chat).toMatchObject([{ from: 0, text: "hello", time: 1234 }]);
+        expect(game.outbox.chat).toMatchObject([{ from: 0, text: "hello", time: 1234 }]);
     });
 
     it("gives up", () => {

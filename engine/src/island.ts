@@ -1,5 +1,23 @@
-import { buildingFootprint, buildingSize, type BuildingType, type PlacedBuilding } from "@skywar/common";
+import {
+    buildingFootprint,
+    buildingSize,
+    type BuildingType,
+    type IslandNews,
+    type PlacedBuilding,
+} from "@skywar/common";
 import type { BuildingProduction, Fleet, Island, Unit } from "./state.ts";
+
+/**
+ * News kept per island: older news is dropped, so the state and the views stay the same size however long the game
+ * (inferred: the original server is lost)
+ */
+export const MAX_ISLAND_NEWS = 50;
+
+/** Add news to the island, dropping the oldest past MAX_ISLAND_NEWS */
+export function addNews(island: Island, news: IslandNews) {
+    island.news.push(news);
+    if (island.news.length > MAX_ISLAND_NEWS) island.news.splice(0, island.news.length - MAX_ISLAND_NEWS);
+}
 
 /**
  * @returns whether the island has a completed building of this type

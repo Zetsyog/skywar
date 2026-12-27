@@ -3,7 +3,7 @@
  */
 import { GameEventKind, getShipDef, hasCapacity, IslandNewsKind, ShipCapacityType } from "@skywar/common";
 import { addGameEvent, getIsland, getPlayer } from "../game.ts";
-import { fleetOf, removeUnits } from "../island.ts";
+import { addNews, fleetOf, removeUnits } from "../island.ts";
 import { getLogger } from "../log.ts";
 import type { Game, Island, Player, Unit } from "../state.ts";
 import { GameRuleError } from "./errors.ts";
@@ -69,7 +69,7 @@ export function colonize(game: Game, player: Player, island: Island, colonists: 
     island.ownerId = player.id;
     island.population += colonists.reduce((total, u) => total + (getShipDef(u.type)?.cost.population ?? 0), 0);
     island.lastPopulationGainTick = game.currentTime;
-    island.news.push({ tick: game.currentTime, kind: IslandNewsKind.COLONIZE, playerId: player.id });
+    addNews(island, { tick: game.currentTime, kind: IslandNewsKind.COLONIZE, playerId: player.id });
     addGameEvent(game, {
         tick: game.currentTime,
         kind: GameEventKind.ISLE_WON,

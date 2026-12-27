@@ -268,10 +268,17 @@ export interface Game {
     players: Player[];
     islands: Island[];
     travels: Travel[];
-    /** The most recent fights, oldest first (at most MAX_FIGHT_RECORDS) */
-    fights: FightRecord[];
     /** What happened in the game, oldest first */
     events: GameEvent[];
-    /** Every chat message of the game, oldest first */
+    /**
+     * The records the last order or tick made, for the host to move to the game's history (`takeRecords`): they
+     * only grow, so they are kept out of the state, which stays the same size
+     */
+    outbox: GameRecords;
+}
+
+/** The records of a game that only grow: its chat messages and fights, oldest first */
+export interface GameRecords {
     chat: ChatMessage[];
+    fights: FightRecord[];
 }

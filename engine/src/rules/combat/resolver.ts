@@ -18,6 +18,7 @@ import {
     type PlacedBuilding,
 } from "@skywar/common";
 import { addGameEvent, getPlayer, newBuildingId, newFightId, ownerOf, withRng } from "../../game.ts";
+import { addNews } from "../../island.ts";
 import { getLogger } from "../../log.ts";
 import { randInt } from "../../random.ts";
 import type { BuildingProduction, Game, Island, Player, Unit } from "../../state.ts";
@@ -63,8 +64,6 @@ export const STRAWMAN_SHOTS = 2;
 export const STRAWMAN_DAMAGE = 10;
 /** Target percent added by BOMBING_TACTIC (inferred: docs/ROADMAP.md, Combat) */
 export const BOMBING_TACTIC_PERCENT = 60;
-/** Fight histories kept per game: older ones can no longer be opened */
-export const MAX_FIGHT_RECORDS = 200;
 
 export interface FightOrders {
     /** Building categories to hit first, in order */
@@ -543,7 +542,7 @@ function invade(fight: Fight, townhall: { x: number; y: number }) {
             progress: 1,
         });
     }
-    island.news.push({ tick: game.currentTime, kind: IslandNewsKind.COLONIZE, playerId: attacker.id });
+    addNews(island, { tick: game.currentTime, kind: IslandNewsKind.COLONIZE, playerId: attacker.id });
     addGameEvent(game, {
         tick: game.currentTime,
         kind: GameEventKind.ISLE_WON,
@@ -562,7 +561,7 @@ function keepRecord(fight: Fight, snapshot: ReturnType<typeof snapshotOf>): numb
     const { game, island, attacker, defender, log } = fight;
     if (!defender || defender.id === attacker.id) return null;
     const id = newFightId(game);
-    game.fights.push({
+    game.outbox.fights.push({
         id,
         tick: game.currentTime,
         islandId: island.id,
@@ -571,7 +570,6 @@ function keepRecord(fight: Fight, snapshot: ReturnType<typeof snapshotOf>): numb
         ...snapshot,
         history: log.history,
     });
-    if (game.fights.length > MAX_FIGHT_RECORDS) game.fights.splice(0, game.fights.length - MAX_FIGHT_RECORDS);
     return id;
 }
 
@@ -681,7 +679,7 @@ export function resolveFight(
         const fightId = keepRecord(fight, snapshot);
         fight.log.summary.fightId = fightId;
         if (newsRequired) {
-            island.news.push({ tick: game.currentTime, kind: IslandNewsKind.ATTACK, attack: fight.log.summary });
+            addNews(island, { tick: game.currentTime, kind: IslandNewsKind.ATTACK, attack: fight.log.summary });
         }
         logger.debug(
             "island %d: player %d attacks, victory %s, %d survivor(s)",

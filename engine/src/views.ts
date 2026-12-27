@@ -333,8 +333,9 @@ function isPublic(event: GameEvent, viewer: Player | undefined): boolean {
 /**
  * The game as seen by a player, or by someone who has not joined (a lobby view: the map,
  * the players and nothing of anyone's resources)
+ * @param chat the game's messages, oldest first (from its history), for the last one the player can read
  */
-export function gameView(game: Game, viewer: Player | undefined): GameInfo {
+export function gameView(game: Game, viewer: Player | undefined, chat: readonly ChatMessage[] = []): GameInfo {
     const players = game.players.map(playerInfo);
     const sight = sightOf(game, viewer);
     return {
@@ -356,7 +357,7 @@ export function gameView(game: Game, viewer: Player | undefined): GameInfo {
             mapHeight: game.mapHeight,
             tickDuration: game.config.TICK_DURATION,
             cycleTicks: cycleTicks(game.config),
-            lastChatId: viewer ? (chatView(game, viewer).at(-1)?.id ?? null) : null,
+            lastChatId: viewer ? (chatView(chat, viewer).at(-1)?.id ?? null) : null,
             currentTime: game.currentTime,
             startTime: game.startTime,
         },
@@ -377,12 +378,13 @@ function visibleTravels(game: Game, viewer: Player, sight: Sight): TravelInfo[] 
 }
 
 /**
+ * @param chat the game's messages, oldest first (from its history)
  * @returns the chat messages the player can read, oldest first: theirs, and those whose channel holds them;
  * only those after `sinceId` when given
  */
-export function chatView(game: Game, viewer: Player, sinceId = -1): ChatMessage[] {
+export function chatView(chat: readonly ChatMessage[], viewer: Player, sinceId = -1): ChatMessage[] {
     const bit = channelBit(viewer.id);
-    return game.chat
+    return chat
         .filter((m) => m.id > sinceId && (m.from === viewer.id || (m.channel & bit) !== 0))
         .map((m) => ({ ...m }));
 }

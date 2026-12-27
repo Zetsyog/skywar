@@ -12,8 +12,10 @@ import {
     islandView,
     type OrderResult,
     seedDevGame,
+    takeRecords,
     tick,
 } from "@skywar/engine";
+import { type GameHistory, InMemoryHistory } from "./history.ts";
 import { getLogger } from "./logger.ts";
 
 const logger = getLogger("GameHost");
@@ -42,7 +44,10 @@ export interface Views {
     fight: NonNullable<ReturnType<typeof fightView>>;
 }
 
-/** A game as it can be saved and hosted again */
+/**
+ * A game as it can be saved and hosted again. Its chat and fights are not in it: they are in the history, which
+ * must be the game's as it was then
+ */
 export interface GameSnapshot {
     state: Game;
     /** A dev game: a request without a player is player 0's */
@@ -108,6 +113,8 @@ export interface InProcessGameHostOptions {
     poolSize: number;
     /** Gives the id of each new game; counts from 0 by default */
     newGameId?: () => number;
+    /** Where the games' chat and fights go; in memory by default */
+    history?: GameHistory;
 }
 
 /**
@@ -129,6 +136,7 @@ export class InProcessGameHost implements GameHost {
     private readonly config: GameConfig;
     private readonly poolSize: number;
     private readonly newGameId: () => number;
+    private readonly history: GameHistory;
     /** The next tick of each running game, while the host runs */
     private readonly timers = new Map<number, NodeJS.Timeout>();
     private running = false;
@@ -139,6 +147,7 @@ export class InProcessGameHost implements GameHost {
         this.poolSize = options.poolSize;
         let next = 0;
         this.newGameId = options.newGameId ?? (() => next++);
+        this.history = options.history ?? new InMemoryHistory();
     }
 
     create(seed: string, options: CreateGameOptions = {}): number {
@@ -148,6 +157,7 @@ export class InProcessGameHost implements GameHost {
             seedDevGame(game);
             this.devGames.add(game.id);
         }
+        this.keepRecords(game);
         this.games.set(game.id, game);
         this.changed(game.id);
         logger.info("game %d started (seed %s, %d islands)", game.id, seed, game.islands.length);
@@ -181,9 +191,11 @@ export class InProcessGameHost implements GameHost {
             result = applyOrder(game, playerId, order);
         } catch (e) {
             // A refused order changes nothing, if the rules check before they act: do not count on it
+            this.keepRecords(game);
             this.changed(gameId);
             throw e;
         }
+        this.keepRecords(game);
         this.publish(game);
         this.schedule(game);
         return result;
@@ -206,7 +218,7 @@ export class InProcessGameHost implements GameHost {
         }
         const key = `${JSON.stringify(request)}/${String(playerId)}`;
         if (views.has(key)) return views.get(key);
-        const view = buildView(game, playerId, request);
+        const view = buildView(game, this.history, playerId, request);
         views.set(key, view);
         return view;
     }
@@ -239,6 +251,7 @@ export class InProcessGameHost implements GameHost {
             game.startTime = Math.max(game.startTime, Date.now() - game.currentTime * tickMs(game));
         }
         this.games.set(game.id, game);
+        this.keepRecords(game);
         if (snapshot.devGame) this.devGames.add(game.id);
         else this.devGames.delete(game.id);
         logger.info("game %d restored at tick %d", game.id, game.currentTime);
@@ -324,14 +337,21 @@ export class InProcessGameHost implements GameHost {
         try {
             if (game.startTime === 0) game.startTime = Date.now();
             tick(game);
+            this.keepRecords(game);
             this.publish(game);
             return true;
         } catch (e) {
             // What the tick did before it failed stays
+            this.keepRecords(game);
             this.changed(game.id);
             logger.error("game %d: tick %d failed: %s", game.id, game.currentTime, e instanceof Error ? e.stack : e);
             return false;
         }
+    }
+
+    /** Move what the game recorded to its history */
+    private keepRecords(game: Game) {
+        this.history.append(game.id, takeRecords(game));
     }
 
     /** The game may have changed: give it a new revision, and forget its views */
@@ -364,20 +384,25 @@ function isPlaying(game: Game): boolean {
 }
 
 /** @returns the document the request gives, computed afresh */
-function buildView(game: Game, playerId: number | null, request: ViewRequest): Views[ViewRequest["kind"]] | undefined {
+function buildView(
+    game: Game,
+    history: GameHistory,
+    playerId: number | null,
+    request: ViewRequest,
+): Views[ViewRequest["kind"]] | undefined {
     const player = playerId === null ? undefined : getPlayer(game, playerId);
     switch (request.kind) {
         case "game":
-            return gameView(game, player);
+            return gameView(game, player, history.chat(game.id));
         case "island": {
             const island = getIsland(game, request.islandId);
             return island && islandView(game, island, player);
         }
         case "chat":
             if (!player) throw new Error("the chat view needs a player of the game");
-            return chatView(game, player, request.since);
+            return chatView(history.chat(game.id), player, request.since);
         case "fight": {
-            const fight = game.fights.find((f) => f.id === request.fightId);
+            const fight = history.fight(game.id, request.fightId);
             return (player && fight && fightView(fight, player)) ?? undefined;
         }
     }

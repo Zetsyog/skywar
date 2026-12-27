@@ -4,6 +4,7 @@
  */
 import { GameEventKind, getBuildingDef, IslandNewsKind, mapDistance, type AttackSummary } from "@skywar/common";
 import { addGameEvent, ownerOf, withRng } from "../../game.ts";
+import { addNews } from "../../island.ts";
 import { getLogger } from "../../log.ts";
 import { randInt } from "../../random.ts";
 import type { Game, Island, Player } from "../../state.ts";
@@ -88,6 +89,6 @@ export function fireArchimortar(game: Game, owner: Player, island: Island) {
             razeIsland(game, target, owner.id);
         }
     }
-    target.news.push({ tick: game.currentTime, kind: IslandNewsKind.ARCHIMORTAR, attack });
+    addNews(target, { tick: game.currentTime, kind: IslandNewsKind.ARCHIMORTAR, attack });
     logger.debug("island %d: archimortar hits %s on island %d for %d", island.id, building.type, target.id, damage);
 }

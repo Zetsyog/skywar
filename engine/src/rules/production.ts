@@ -19,7 +19,7 @@ import {
     Technology,
 } from "@skywar/common";
 import { getIsland, getPlayer, newBuildingId, newProductionId, newUnitId, ownerOf } from "../game.ts";
-import { addUnits, hasBuilding } from "../island.ts";
+import { addNews, addUnits, hasBuilding } from "../island.ts";
 import { getLogger } from "../log.ts";
 import { addPower, canAfford, pay, refund } from "../player.ts";
 import type { Game, GameConfig, Island, Player, Production, Unit } from "../state.ts";
@@ -413,10 +413,10 @@ export function updateProductionQueue(game: Game, island: Island) {
         if (island.population < production.cost.population) return;
         island.population -= production.cost.population;
         addShipToIsland(game, island, production.type);
-        island.news.push({ tick: game.currentTime, kind: IslandNewsKind.NEW_SHIP, ship: production.type });
+        addNews(island, { tick: game.currentTime, kind: IslandNewsKind.NEW_SHIP, ship: production.type });
         addEscort(game, player, island, production.type);
     } else {
-        island.news.push({ tick: game.currentTime, kind: IslandNewsKind.NEW_BUILDING, building: production.type });
+        addNews(island, { tick: game.currentTime, kind: IslandNewsKind.NEW_BUILDING, building: production.type });
     }
     addPower(player, production.cost);
     island.yard.shift();
@@ -435,7 +435,7 @@ function addEscort(game: Game, player: Player, island: Island, type: ShipType) {
     island.population -= 1;
     addShipToIsland(game, island, ShipType.APICOPTER);
     addPower(player, def.cost);
-    island.news.push({ tick: game.currentTime, kind: IslandNewsKind.NEW_SHIP, ship: ShipType.APICOPTER });
+    addNews(island, { tick: game.currentTime, kind: IslandNewsKind.NEW_SHIP, ship: ShipType.APICOPTER });
 }
 
 /**

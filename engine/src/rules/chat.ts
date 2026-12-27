@@ -30,6 +30,6 @@ export function writeChat(game: Game, playerId: number, text: string, channel: n
         text: trimmed,
         time: nowMs,
     };
-    game.chat.push(message);
+    game.outbox.chat.push(message);
     return message;
 }

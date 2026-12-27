@@ -126,7 +126,7 @@ describe("a fight between ships", () => {
         const copy = JSON.parse(JSON.stringify(game)) as Game;
         const run = (g: Game) => {
             const result = resolveFight(g, 0, g.islands[1]!, units(g, ShipType.APICOPTER, 6), ORDERS);
-            return { result, island: g.islands[1], fights: g.fights };
+            return { result, island: g.islands[1], fights: g.outbox.fights };
         };
         expect(run(copy)).toEqual(run(game));
     });
@@ -280,7 +280,7 @@ describe("fight reports", () => {
         station(target, 1, units(game, ShipType.APICOPTER, 1));
         const result = resolveFight(game, 0, target, units(game, ShipType.DRAKKAR, 1), ORDERS);
         expect(result.fightId).toBe(0);
-        const record = game.fights[0]!;
+        const record = game.outbox.fights[0]!;
         expect(record).toMatchObject({ islandId: target.id, attackerId: 0, defenderId: 1 });
         expect(record.history[0]).toMatchObject({ kind: "assault" });
 

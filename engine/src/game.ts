@@ -1,7 +1,7 @@
 import seedrandom from "seedrandom";
 import { GameStatus, PlayerStatus, TECHNOLOGIES, type GameEvent, type Race } from "@skywar/common";
 import { getLogger } from "./log.ts";
-import type { Game, GameConfig, Island, Player } from "./state.ts";
+import type { Game, GameConfig, GameRecords, Island, Player } from "./state.ts";
 import { generateWorld } from "./worldGenerator.ts";
 
 const logger = getLogger("Game");
@@ -31,13 +31,22 @@ export function createGame(id: number, seed: string, config: GameConfig): Game {
         players: [],
         islands,
         travels: [],
-        fights: [],
         events: [],
-        chat: [],
+        outbox: { chat: [], fights: [] },
     };
     // The world is installed: the game waits for its players
     setStatus(game, GameStatus.WAIT);
     return game;
+}
+
+/**
+ * Take the records the game made since the last call, to keep them in its history
+ * @returns the records, oldest first; the game's outbox is empty after
+ */
+export function takeRecords(game: Game): GameRecords {
+    const records = game.outbox;
+    game.outbox = { chat: [], fights: [] };
+    return records;
 }
 
 /**

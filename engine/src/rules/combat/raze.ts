@@ -3,6 +3,7 @@
  * do is inferred from the fight resolver and the Archimortar (docs/ROADMAP.md, Combat).
  */
 import { BuildingType, IslandNewsKind } from "@skywar/common";
+import { addNews } from "../../island.ts";
 import { getLogger } from "../../log.ts";
 import type { Game, Island } from "../../state.ts";
 import { addRuin } from "../buildings.ts";
@@ -35,6 +36,6 @@ export function razeIsland(game: Game, island: Island, byPlayerId: number) {
     island.population = 0;
     island.lastPopulationGainTick = game.currentTime;
     island.ownerId = null;
-    island.news.push({ tick: game.currentTime, kind: IslandNewsKind.DEFEAT, playerId: byPlayerId, ownerId });
+    addNews(island, { tick: game.currentTime, kind: IslandNewsKind.DEFEAT, playerId: byPlayerId, ownerId });
     logger.debug("island %d: razed by player %d", island.id, byPlayerId);
 }

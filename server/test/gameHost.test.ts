@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GameStatus, Race, ShipType } from "@skywar/common";
 import { type Game, GameRuleError, gameView, islandView, setStatus } from "@skywar/engine";
 import { type GameUpdate, InProcessGameHost } from "../src/gameHost.ts";
+import { InMemoryHistory } from "../src/history.ts";
 import { createTestConfig, startGame } from "./helpers.ts";
 
 const TICK_MS = 1000;
@@ -135,6 +136,16 @@ describe("orders and views", () => {
         const next = host.view(id, 0, { kind: "game" });
         expect(next).not.toBe(view);
         expect(next.attributes.currentTime).toBe(view.attributes.currentTime + 1);
+    });
+
+    it("moves the chat out of the game state, to the history the views read", () => {
+        const history = new InMemoryHistory();
+        const host = new InProcessGameHost(createTestConfig(), { poolSize: 1, history });
+        const id = host.create("dev", { devSeed: true });
+        host.applyOrder(id, 0, { kind: "writeChat", text: "hi", channel: 1, time: 5 });
+        expect(host.getGame(id)!.outbox.chat).toEqual([]);
+        expect(history.chat(id).map((m) => m.text)).toEqual(["hi"]);
+        expect(host.view(id, 0, { kind: "game" }).attributes.lastChatId).toBe(0);
     });
 
     it("refuses an unknown game: the caller checks first", () => {
