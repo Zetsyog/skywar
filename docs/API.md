@@ -204,6 +204,12 @@ Write in the chat (`ChatWrite`): `{"text": "Hello", "channel": 255}`. The text i
 characters. The channel keeps only the bits of the game's players, and always gets yours. Like every accepted order,
 it pushes an update to the game's event streams.
 
+### `POST /game/:gid/chat/:id/report`
+
+Report another player's message to the admins: `{"reason": "Insults"}` (1 to 500 characters). The report keeps the
+message and the 10 before it and 5 after it that you read. `404` for a message you cannot read, or in a dev game
+(its players are no accounts); `400 Own message` for yours; `409 Already reported` the second time.
+
 ### `POST /game/:gid/giveup`
 
 Leave the game. Your islands stay as they are, but nothing grows or is built there any more. No body.
@@ -402,6 +408,7 @@ URI). It always redirects (`303`), to a page of the website:
 | Cancelled at the provider                | `/login?error=cancelled` (or `/settings?error=…` when linking) |
 | No `skywar_oauth` cookie, or a bad state | `/login?error=state`                                           |
 | The provider refused the code            | `/login?error=provider`                                        |
+| The account is banned                    | `/login?error=banned&reason=…&until=…` (no `until`: no end)    |
 
 ### `GET /auth/signup`
 
@@ -422,7 +429,8 @@ A display name has 3 to 20 letters, digits, spaces, `_` or `-`, with no space at
 ### `POST /auth/dev`
 
 The dev login, when `DEV_LOGIN` is on (`404 No dev login` otherwise): logs in as the account of that name, made
-the first time, and returns its `AccountInfo`. `409 Name taken` when an account made otherwise has the name.
+the first time, and returns its `AccountInfo`. `409 Name taken` when an account made otherwise has the name;
+`403 Banned` for a banned account, with the reason and the end of the ban.
 
 ```json
 { "name": "Alice" }
@@ -438,7 +446,8 @@ The account logged in: an `AccountInfo`, with in its `meta` what the player's he
 unread mail, the unread friend requests and messages (`0` until the social page exists), the credit balance (the sum
 of the account's `credit_ledger` rows), and the game the account is in until it ends for it (`waiting` or
 `playing`, as last saved: a change of status is saved within a second; `creator` when the account made it), or
-`null`. Only this route gives the meta: a login or a rename answers the account without it.
+`null`, and whether the account is an admin (`isAdmin`). Only this route gives the meta: a login or a rename
+answers the account without it.
 
 ```json
 {
@@ -450,7 +459,8 @@ of the account's `credit_ledger` rows), and the game the account is in until it 
             "unreadMail": 1,
             "unreadSocial": 0,
             "credits": 0,
-            "currentGame": { "id": 3, "status": "playing", "creator": false }
+            "currentGame": { "id": 3, "status": "playing", "creator": false },
+            "isAdmin": false
         }
     }
 }
@@ -623,6 +633,28 @@ The messages of the instance to the account, the newest first: `MailInfo[]`, eac
 
 One mail; `PATCH` marks it read (it keeps the time it was first read, the body is ignored) and returns it;
 `DELETE` deletes it. `404 Mail not found` for a mail not of the account.
+
+## Administration
+
+Mounted at `/admin`, for the admins only: `401` without a session, `403 Not an admin` for anyone else. The types
+are in `common/src/admin.ts`; the design is in [PLATFORM.md](PLATFORM.md#administration). Every action below that
+changes something is written to the admin log.
+
+| Route                              | Does                                                                                                    |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `GET /admin/accounts?q=&page=`     | `AdminAccountInfo`s by id: the start of a display name, an id or an email in `q`; every account without |
+| `GET /admin/accounts/:id`          | `AdminAccountDetailInfo`: also its identities, browsers logged in, games, open reports of its messages  |
+| `POST /admin/accounts/:id/ban`     | `{"reason": "…", "days": 7}` (`days` 1 to 3650, or none: no end); `400` yourself, `409` an admin        |
+| `DELETE /admin/accounts/:id/ban`   | lift the ban, mail `banLifted`; `404 Not banned`                                                        |
+| `PATCH /admin/accounts/:id`        | `{"displayName": "…"}`, mail `renamedByAdmin`; `409 Name taken`                                         |
+| `POST /admin/accounts/:id/warn`    | `{"text": "…"}` (1 to 500 characters), mail `adminWarning`                                              |
+| `GET /admin/games?page=`           | `AdminGameInfo`s, the games saved, the newest first                                                     |
+| `POST /admin/games/:gid/stop`      | end it now, mail `gameStopped`; `404 Game not hosted`, `400` already ended                              |
+| `DELETE /admin/games/:gid`         | forget it, hosted and saved, with its chat, fights and players; mail `gameDeleted`                      |
+| `POST /admin/games/:gid/restore`   | host it again from its last snapshot; `404 No snapshot`, `409 Game ended`, `503 Too many games`         |
+| `GET /admin/reports?status=&page=` | `ChatReportInfo`s: `open` (by default, oldest first) or `resolved` (the last resolved first)            |
+| `POST /admin/reports/:id/resolve`  | `{"resolution": "dismissed"}` or `"actioned"`; `409 Already resolved`                                   |
+| `GET /admin/log?page=`             | `AdminLogInfo`s, the newest first; `admin` is `null` for `npm run admin`                                |
 
 ## Errors
 

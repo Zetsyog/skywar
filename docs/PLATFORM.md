@@ -144,11 +144,16 @@ The routes are in [API.md](API.md#accounts); the flow is in `server/src/platform
 
 ## Administration
 
-- **Admins**: the accounts listed in `ADMIN_ACCOUNTS` (provider and subject, or email), plus those given the role
-  by an npm script.
-- **Admin page** on the website: ban and unban accounts, force a new display name; stop, delete or restore a game
-  from its last snapshot; review chat reports (a player reports a message from the diplomacy screen).
-- Every admin action is written to an `admin_log` table.
+Done (migration `0006_admin`, [ROADMAP.md](ROADMAP.md#5-administration-done) has the details):
+
+- **Admins**: the accounts `ADMIN_ACCOUNTS` names (`provider:subject`, or an email a provider verified), plus
+  those given the role by `npm run admin -- grant <id or name>` (`accounts.is_admin`).
+- **Admin page** (`/admin`): search the accounts, ban them (with a reason, for some days or with no end) and lift
+  the ban, force a new display name, warn by mail; stop, delete or restore a game from its last snapshot; review the
+  chat reports (a player reports a message from the diplomacy screen); read the log.
+- A ban revokes the sessions, refuses the logins and takes the account out of its game as if it gave up.
+- Every admin action is written to the `admin_log` table; the reports go to `chat_reports`, with a copy of the
+  messages around the one reported.
 
 **In the game API**, `resolvePlayer` (`server/src/game/gameRouter.ts`) finds the player from the session: session →
 account → the `game_players` row of that game. This replaces the `X-Player-Id` header. The header stays accepted
@@ -212,6 +217,10 @@ Done:
 | `mail` (done)          | account, kind, parameters (`jsonb`, translated when shown), created at, read at; kept 90 days                                                       |
 | `friendships`          | two accounts, state (requested, accepted, blocked), who asked, created and updated at                                                               |
 | `direct_messages`      | id, sender, recipient, text, sent at, read at                                                                                                       |
+| `admin_log` (done)     | admin (null: the npm script), action, target kind and id, details (`jsonb`), time; append-only                                                      |
+| `chat_reports` (done)  | game, message, reporter, reported account, reason, the messages around it (`jsonb`), created at, resolved at, by whom, how                          |
+
+`accounts` also holds the admin role (`is_admin`) and the ban (since, until, reason) since `0006_admin`.
 
 - **Game snapshots**: the state is already plain JSON, and `engine/test/state.test.ts` checks that a restored game
   evolves like the original. The server writes every game that changed at most every `SAVE_INTERVAL` and on
@@ -490,7 +499,7 @@ Each step ships on its own:
 3. The game browser, `/play/:gid` in the client, and the game API resolving the player from the session; the
    [website pages](#website-pages) around it: the two headers, presentation, signup, bonus, home, players, profiles,
    history and results, mail, error pages (done).
-4. Administration.
+4. Administration (done).
 5. Self-hosting: configuration, Docker, Nix, the hosting guide. **First public release.**
 6. Password accounts with SMTP, news, the social page, account deletion and export, spectating and replays;
    sharding when one process is not enough.

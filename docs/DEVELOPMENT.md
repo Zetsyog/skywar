@@ -32,6 +32,12 @@ The server migrates the database on start, restores the saved games and keeps th
 keeps its seed and config: to start a new dev game, reset the database. `npm run db:migrate` runs the migrations
 alone.
 
+### The admin page
+
+`/admin` is for the admins: put `ADMIN_ACCOUNTS=dev:<name in lower case>` in `server/.env` to make a dev login
+one, or give the role to an account with `npm run admin -- grant <id or name>` (`revoke` takes it away, `list`
+lists who has it). The "Admin" link then shows in the header.
+
 ### Log in with a real provider
 
 The dev login (`DEV_LOGIN`, on outside production) stands in for the providers. To try a real one, register an

@@ -40,7 +40,7 @@ To do, in this order:
     - [x] [Playing](#4-playing-done): the game browser, `/play/:gid` with the session, the website pages (headers,
           presentation, signup, bonus, home, players, history and results, mail, error pages), the settings and
           research profiles in the account
-    - [ ] [Administration](#5-administration): admin role, accounts, games, chat reports
+    - [x] [Administration](#5-administration-done): admin role, accounts, games, chat reports, the admin log
     - [ ] [Self-hosting](#6-self-hosting): configuration, Docker, Nix, hosting guide
 - [ ] [Website after the first release](#website-after-the-first-release): password accounts with email, news,
       friends and private messages, account deletion and export, spectating and replays, sharding when needed
@@ -538,18 +538,39 @@ the Nix flake (`npm run db:start`); the tests run on PGlite. Since the accounts,
   deleted profile), so two browsers do not undo each other's profiles; a refused one is reported. Without a login
   (the dev game), they stay in the browser.
 
-### 5. Administration
+### 5. Administration (done)
 
-- **Admin role**: an `ADMIN_ACCOUNTS` environment variable lists the admins (by provider and subject, or by email),
-  and an npm script grants or removes the role on an existing account. Both work with Docker, Nix and a managed
-  platform.
-- **Admin page** on the website:
-    - **Accounts**: search, ban (sessions revoked, login refused, out of their games as if they gave up) and unban,
-      force a new display name.
-    - **Games**: list them, stop one, delete one, restore one from its last snapshot.
-    - **Chat reports**: a player reports a chat message from the diplomacy screen; the report keeps the message and
-      its context; admins review it, dismiss it or act on the account.
-- Every admin action is logged (who, what, when) in an `admin_log` table.
+Migration `0006_admin`; the routes are in [API.md](API.md#administration), the code in `server/src/platform/admin/`
+and `web/src/pages/AdminPage.tsx`.
+
+- **Admin role**: `ADMIN_ACCOUNTS` lists the admins, comma-separated: `provider:subject` (an identity, e.g.
+  `github:123456`, `dev:alice` for a dev login) or an email (as a provider verified it). A malformed entry stops the
+  server on start. `npm run admin -- grant|revoke <id or name>` gives the role to an existing account or takes it
+  away (`accounts.is_admin`), and `npm run admin -- list` lists who has it; it needs only `DATABASE_URL`, so it
+  runs the same next to Docker, Nix or a managed platform. The role is checked on the admin routes and in
+  `GET /me` (`meta.isAdmin`, which shows the "Admin" link in the header); anyone else gets the 403 panel.
+- **Admin page** (`/admin`, a tab per section):
+    - **Accounts**: search by the start of a name, an id or an email; an account's identities, sessions, games and
+      open reports. **Ban** with a reason, for some days or with no end: its sessions are revoked, its logins
+      refused (`/login?error=banned` shows why and until when; the dev login answers `403`), and it leaves its game
+      as if it gave up (a waiting game: it leaves it, or cancels it if it created it). An admin cannot ban
+      themselves or another admin. A ban that runs out lifts itself; an admin can lift one, which sends a mail.
+      **Rename** (the account gets a mail), and **warn** (a mail with the admin's text).
+    - **Games**: every game saved, the newest first, with its status, players, last tick saved and whether it is
+      hosted. **Stop** ends it now (`endGame` in the engine): a running game with its ranking as it is, its results
+      and mail as if played to its end; a waiting game as cancelled. **Delete** forgets it, hosted and saved, with
+      its chat, fights and players, who get a mail and are free to join another game. **Restore** hosts it again
+      from its last snapshot (a hosted game goes back to it): the chat messages and fights written since are
+      dropped, so their ids are free again. A game that ended, or whose snapshot did, is not restored: its results
+      are written.
+    - **Chat reports**: a player reports another player's message from the diplomacy screen (a button on hover of
+      the line, with a reason; not in the dev game, whose players are no accounts). The report keeps a copy of the
+      message and of the 10 messages before it and 5 after it that the reporter could read, with the senders'
+      names, so it outlives the game. A player reports a message once. Admins dismiss a report or mark it acted on
+      (after a ban, a rename or a warning from the account's tab).
+- **The log**: every admin action, the npm script's included, is written to `admin_log` (who, what, on what, with
+  its details, when), in the same transaction as the change where the change is in the database. The Log tab lists
+  it.
 
 ### 6. Self-hosting
 
