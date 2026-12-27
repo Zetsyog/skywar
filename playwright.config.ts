@@ -41,6 +41,8 @@ export default defineConfig({
                 GAME_SEED: "e2e",
                 LOG_LEVEL: "warn",
                 LOG_DIR: "../test-results/logs",
+                // The admin of e2e/admin.spec.ts
+                ADMIN_ACCOUNTS: "dev:root",
             },
             reuseExistingServer: false,
         },

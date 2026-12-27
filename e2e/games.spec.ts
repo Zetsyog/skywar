@@ -1,45 +1,6 @@
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { ISLAND_GRID_MAX, Tile, type GameInfo, type IslandInfo } from "@skywar/common";
-import { clickTile, failOnPageErrors, initialMapScroll, MAP_MARGIN } from "./helpers.ts";
-
-/** A page of its own browser, logged in with the dev login */
-async function player(browser: Browser, name: string): Promise<Page> {
-    const page = await (await browser.newContext()).newPage();
-    failOnPageErrors(page);
-    await page.goto("/");
-    await page.getByRole("textbox", { name: "Name" }).fill(name);
-    await page.getByRole("button", { name: "Log in" }).click();
-    await expect(page.getByText(`Welcome back, ${name}!`)).toBeVisible();
-    return page;
-}
-
-/** The game browser of the home page, with the open games as they are now */
-async function openBrowser(page: Page) {
-    await page.goto("/");
-    await expect(page.getByRole("button", { name: "Create the game" })).toBeVisible();
-}
-
-/** Create a game from the game browser, and land in it @returns its id */
-async function createGame(page: Page, players: number): Promise<string> {
-    await openBrowser(page);
-    await page.getByRole("combobox", { name: "Players" }).selectOption(players.toString());
-    await page.getByRole("radio", { name: "Small" }).check();
-    // Normal ticks every minute, as the original: too slow for a test
-    await page.getByRole("radio", { name: "Ultra fast" }).check();
-    await page.getByRole("button", { name: "Create the game" }).click();
-    await expect(page).toHaveURL(/\/play\/\d+$/);
-    return new URL(page.url()).pathname.split("/")[2] ?? "";
-}
-
-/** Join the game the creator's name is in, from the game browser, and land in it */
-async function joinGame(page: Page, creator: string, gameId: string) {
-    await openBrowser(page);
-    await page
-        .getByRole("row", { name: new RegExp(creator) })
-        .getByRole("button", { name: "Join" })
-        .click();
-    await expect(page).toHaveURL(new RegExp(`/play/${gameId}$`));
-}
+import { clickTile, createGame, initialMapScroll, joinGame, MAP_MARGIN, openBrowser, player } from "./helpers.ts";
 
 /** The game of the page, as its player sees it */
 async function gameOf(page: Page, gameId: string): Promise<GameInfo> {
