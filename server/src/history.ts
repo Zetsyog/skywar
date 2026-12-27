@@ -42,3 +42,44 @@ export class InMemoryHistory implements GameHistory {
         return this.games.get(gameId)?.fights.find((f) => f.id === fightId);
     }
 }
+
+/** Where the history is written: the database's game store */
+export interface HistoryWriter {
+    appendRecords(gameId: number, records: GameRecords): Promise<void>;
+}
+
+/**
+ * The history in memory, as InMemoryHistory, and written to the database as it comes, in order. The views read
+ * memory, so they stay synchronous; `load` fills it at start.
+ */
+export class PersistentHistory extends InMemoryHistory {
+    /** The writes not done yet, one after another */
+    private writes: Promise<void> = Promise.resolve();
+
+    constructor(
+        private readonly writer: HistoryWriter,
+        private readonly onError: (gameId: number, error: unknown) => void,
+    ) {
+        super();
+    }
+
+    override append(gameId: number, records: GameRecords): void {
+        super.append(gameId, records);
+        if (records.chat.length === 0 && records.fights.length === 0) return;
+        this.writes = this.writes.then(() =>
+            this.writer.appendRecords(gameId, records).catch((e: unknown) => {
+                this.onError(gameId, e);
+            }),
+        );
+    }
+
+    /** Put records read from the database in memory, without writing them again */
+    load(gameId: number, records: GameRecords) {
+        super.append(gameId, records);
+    }
+
+    /** @returns once every write so far is done */
+    flush(): Promise<void> {
+        return this.writes;
+    }
+}

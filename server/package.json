@@ -9,7 +9,8 @@
         "start": "NODE_ENV=production node --env-file-if-exists=.env dist/index.js",
         "typecheck": "tsc -p tsconfig.json --noEmit",
         "test": "vitest run --coverage",
-        "load-test": "tsx --conditions=source scripts/loadTest.ts"
+        "load-test": "tsx --conditions=source scripts/loadTest.ts",
+        "db:migrate": "tsx --conditions=source --env-file-if-exists=.env scripts/migrate.ts"
     },
     "dependencies": {
         "@skywar/common": "*",
@@ -18,13 +19,16 @@
         "cors": "^2.8.6",
         "express": "^5.3.0",
         "http-status-codes": "^2.3.0",
+        "pg": "^8.23.1",
         "ts-json-api": "^1.2.0",
         "winston": "^3.19.0"
     },
     "devDependencies": {
+        "@electric-sql/pglite": "^0.6.4",
         "@types/compression": "^1.8.1",
         "@types/cors": "^2.8.19",
         "@types/express": "^5.0.6",
+        "@types/pg": "^8.23.1",
         "tsx": "^4.23.16"
     }
 }

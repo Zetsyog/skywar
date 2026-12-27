@@ -31,4 +31,11 @@ export const serverConfig = {
     /** Players a game waits for before it starts */
     playersMax: envNumber("PLAYERS_MAX", 5),
     logDir: process.env.LOG_DIR ?? "logs",
+    /**
+     * PostgreSQL to keep the games in (`postgres://…`): they are saved as they change and restored on start.
+     * Unset, the games live in memory only and a restart loses them.
+     */
+    databaseUrl: process.env.DATABASE_URL === "" ? undefined : process.env.DATABASE_URL,
+    /** A game that changed is saved at most this often, in seconds */
+    saveInterval: envNumber("SAVE_INTERVAL", 60),
 } as const;

@@ -245,6 +245,12 @@ export interface FightRecord {
     history: FightEvent[];
 }
 
+/**
+ * The version of the shape of Game. Bump it with any change a saved game would not fit (a field added, removed or
+ * changed), so a server never restores a state it cannot read.
+ */
+export const STATE_VERSION = 1;
+
 export interface Game {
     /** Unique id in the manager */
     id: number;

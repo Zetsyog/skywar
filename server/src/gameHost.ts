@@ -68,6 +68,8 @@ export interface GameHost {
     /** Create a game, waiting for its players (a dev game starts at once) @returns its id */
     create(seed: string, options?: CreateGameOptions): number;
     has(gameId: number): boolean;
+    /** @returns the ids of the games hosted, in the order they came */
+    gameIds(): number[];
     isDevGame(gameId: number): boolean;
     hasPlayer(gameId: number, playerId: number): boolean;
     /**
@@ -167,6 +169,10 @@ export class InProcessGameHost implements GameHost {
 
     has(gameId: number): boolean {
         return this.games.has(gameId);
+    }
+
+    gameIds(): number[] {
+        return [...this.games.keys()];
     }
 
     isDevGame(gameId: number): boolean {
