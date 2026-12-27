@@ -188,10 +188,12 @@ Server variables (put them in `server/.env`; see `server/.env.example`):
 | `DEV_LOGIN`     | 1 / refused                        | The dev login: a name logs in, no password                        |
 | `SESSION_DAYS`  | 30                                 | Days a session lasts after its last use                           |
 | `TRUST_PROXY`   | 0                                  | Read the address from `X-Forwarded-For`, behind a reverse proxy   |
-| `DEV_SEED`      | 1 / 0                              | Fake players, starting fleet with a Balloon, 9999 resources       |
-| `TICK_DURATION` | 5 / 60                             | Seconds per tick                                                  |
+| `DEV_SEED`      | 1 / 0                              | A dev game: fake players, a Balloon, 9999 resources, no accounts  |
+| `TICK_DURATION` | 5 / 60                             | Seconds per tick of a normal game: slow is twice, fast half       |
 | `TIME_FACTOR`   | 0.01 / 1                           | Multiplier on every build and growth duration                     |
-| `GAME_SEED`     | `skywardabest`                     | World generation seed                                             |
+| `GAME_SEED`     | `skywardabest`                     | World generation seed of the dev game                             |
+| `PLAYERS_MAX`   | 5                                  | Players of the dev game                                           |
+| `GAME_POOL`     | 100                                | Most games hosted at once: past it, creating one is refused       |
 | `LOG_LEVEL`     | debug / info                       | Winston log level                                                 |
 | `LOG_DIR`       | `logs`                             | Directory of `skywar.log`, relative to the working directory      |
 | `DATABASE_URL`  | required                           | PostgreSQL for the games and the accounts (`postgres://…`)        |
@@ -202,7 +204,9 @@ The OAuth providers each take an id and a secret: `DISCORD_CLIENT_ID` and `DISCO
 text) for any OpenID Connect provider. A provider is on when its whole set is given; a partial set stops the
 server on start.
 
-Client variables (Vite, in `client/.env.local`): `VITE_API_URL` (default `/api/game/0`), `VITE_DEBUG_ISLAND`.
+Client variables (Vite, in `client/.env.local`): `VITE_API_URL` (the dev game the client plays at `/play/`, default
+`/api/game/0`), `VITE_DEBUG_ISLAND`. At `/play/<gid>` the client plays that game of the website, as the account
+logged in.
 The dev servers' ports and targets: `SKYWAR_WEB_PORT` (5173), `SKYWAR_CLIENT_PORT` (5174), `SKYWAR_API_TARGET`
 (`http://localhost:3000`) and `SKYWAR_PLAY_TARGET` (`http://localhost:5174`).
 

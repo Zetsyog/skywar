@@ -182,12 +182,16 @@ Clan Duel waits for clans, which are out of scope.
 
 ## The game client after authentication
 
-- The game id comes from the URL (`/play/:gid`) instead of `VITE_API_URL`.
-- The player is known from the cookie: `storedPlayerId` and `forgetPlayer` (`client/src/remote.ts`) and the name
-  form of `LobbyScreen` go away. The race is chosen on the website before joining (see
-  [Home](#home-the-current-game-or-a-new-one)). The lobby keeps picking the start island and the townhall tile.
+Done:
+
+- The game id comes from the URL (`/play/:gid`). `/play/` alone is the dev game (`VITE_API_URL`, `/api/game/0` by
+  default), in development only: a production build sends it to the website.
+- The player is known from the cookie: `storedPlayerId` and `X-Player-Id` stay for the dev game, as does the name
+  form of `LobbyScreen`. The race is chosen on the website before joining (see
+  [Home](#home-the-current-game-or-a-new-one)). The lobby keeps picking the start island and the townhall tile, and
+  gives the creator "Start now" and "Cancel the game", the others "Leave the game".
 - A `401` sends the player to the web's `/login`, back to the game afterwards. A `403` (not in this game) goes to
-  the home page.
+  the home page, as does opening a game one is not in.
 - The end-of-game banner links to `/results/:gid`.
 
 ## Persistence
@@ -238,13 +242,11 @@ them to `Player` in `state.ts` first, as stored counters like `power` and `frags
 
 The look follows screenshots of the original site. This section sets what each page holds and who may open it.
 
-Done (`web/src/pages/`): the public pages, both headers, home, players and profiles, history, results, mail and the
-error pages, with their routes ([API.md](API.md#the-site)). What waits for the game browser, which joins accounts to
-games (`game_players`): until then the history, the results and the profiles' counts stay empty, the home page's
-"Find a game" is disabled, and the game links go to `/play/` without a game id. The client's end-of-game banner
-does not link to `/results/:gid` yet, nor are the game mails but `gameEnded` written (joined, started, defeated,
-cancelled). Not built: news, games, social, rankings, terms (their menu entries and the social button are left out
-until they exist).
+Done (`web/src/pages/`): the public pages, both headers, home, the game browser, players and profiles, history,
+results, mail and the error pages, with their routes ([API.md](API.md#the-site)). The game browser joins the
+accounts to the games (`game_players`), the game links go to `/play/:gid`, the client's end-of-game banner links to
+`/results/:gid`, and every game mail is written (joined, started, defeated, cancelled, ended). Not built: news,
+social, rankings, terms (their menu entries and the social button are left out until they exist).
 
 ### Public pages
 
@@ -267,7 +269,7 @@ Terms of use (`/terms`) will be public too. Logged out, any other page sends to 
 | Page       | URL             | Content                                                                                                                            |
 | ---------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Home       | `/`             | A greeting (done); the current game or a new one (below); the latest news                                                          |
-| Games      | `/games`        | The game browser: open games, join one with the race chosen on the home page, create one                                           |
+| Games      | `/games`        | The game browser (done): open games, join one with the race chosen on the home page, create one                                    |
 | News       | `/news`         | The news, newest first, paged; one item at `/news/:slug`                                                                           |
 | Players    | `/players`      | Search by display name (case ignored, from its start, 2 characters at least), paged: name, member since; each links to its profile |
 | Profile    | `/players/:id`  | A player's page, by account id (names change): name, member since, statistics, medals, "Add friend"; no list of games              |
@@ -285,8 +287,8 @@ Terms of use (`/terms`) will be public too. Logged out, any other page sends to 
 
 An account plays **one game at a time**: joining or creating a second one is refused (`409`).
 
-- In a game: "Back to my game" leads to `/play/:gid`, with the game's state (waiting for players, 3 of 5; playing
-  since ...).
+- In a game: "Back to my game" leads to `/play/:gid`, with the game's state (waiting for its players, or running).
+  While it waits, its creator may cancel it, and another player leave it.
 - In none: "Start a new game", with the **race**: Skatch, or Dangren, greyed out until it can be played. Then the game
   browser, which joins with that race. The race leaves the client's lobby, which keeps the start island and the
   townhall tile.
@@ -484,7 +486,7 @@ Each step ships on its own:
 2. Accounts with OAuth, and the `web/` workspace with login (done).
 3. The game browser, `/play/:gid` in the client, and the game API resolving the player from the session; the
    [website pages](#website-pages) around it: the two headers, presentation, signup, bonus, home, players, profiles,
-   history and results, mail, error pages.
+   history and results, mail, error pages (done).
 4. Administration.
 5. Self-hosting: configuration, Docker, Nix, the hosting guide. **First public release.**
 6. Password accounts with SMTP, news, the social page, account deletion and export, spectating and replays;

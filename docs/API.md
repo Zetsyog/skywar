@@ -8,14 +8,18 @@ Base URL: `http://localhost:3000` (in the browser, through the dev proxy: `/api`
 
 ## Identifying the player
 
-The game API does not use the [accounts](#accounts) yet. `POST /game/:gid/join` returns a player id; every other `/game/:gid` route acts on
-behalf of the player given by the `X-Player-Id` header, or the `player` query parameter (for the event stream, as
-`EventSource` cannot send a header). Without either, the reads (`GET`) give the lobby view of someone
-who has not joined, and the orders return `401`, as does an unknown player id. In a dev game (`DEV_SEED`) a missing
-header means player 0.
+A game of the website is played by [accounts](#accounts): they join it from the [game browser](#the-game-browser),
+and every `/game/:gid` route acts on behalf of the player the session's account is in that game. Without a session,
+the reads (`GET`) give the lobby view of someone who has not joined, and the orders and the player's own views (chat,
+fights) return `401`; with the session of an account not in the game, `403 Not in this game`. The `X-Player-Id`
+header is ignored there, and `POST /game/:gid/join` is refused (`403`).
 
-The session will replace the header ([step 4](ROADMAP.md#4-playing)); the planned `/modes` and `/queue` endpoints
-are in [PLATFORM.md](PLATFORM.md).
+A **dev game** (`DEV_SEED`, created on start) has no accounts: `POST /game/:gid/join` returns a player id, and the
+other routes act on behalf of the player given by the `X-Player-Id` header, or the `player` query parameter (for
+the event stream, as `EventSource` cannot send a header). A missing header means player 0; an unknown player id is
+a `401`. So do all the games when the server runs without accounts, as the tests of the game routes do.
+
+The planned `/modes` and `/queue` endpoints are in [PLATFORM.md](PLATFORM.md).
 
 ```sh
 curl -H "X-Player-Id: 1" localhost:3000/game/0
@@ -159,13 +163,13 @@ player sees it: one message when it opens, then one after each tick and each acc
 `POST`, `PUT`, `PATCH` or `DELETE`). Each message is a `GameStreamMessage`:
 `data: {"tick": <currentTime>, "status": <GameStatus>, "game": <GameInfo>}`, where `game` is what `GET /game/:gid`
 gives the player, so a client need not fetch it. A client refetches the other views it shows (an island, the chat)
-when a message comes. Name the player with `?player=<id>` (`EventSource` cannot send `X-Player-Id`); an unknown
+when a message comes. In a dev game, name the player with `?player=<id>` (`EventSource` cannot send `X-Player-Id`); an unknown
 player is a `401`. A stream does not follow a join: open it again with the new id. The stream asks browsers to reconnect after 5 s, and sends a comment line every 25 s
 so proxies keep it open.
 
 ### `POST /game/:gid/join`
 
-Join a game that has not started. Returns `{ "type": "players", "id": "1", "attributes": { "playerId": 1 } }`.
+Join a dev game that has not started (a game of the website is joined from the [game browser](#the-game-browser)). Returns `{ "type": "players", "id": "1", "attributes": { "playerId": 1 } }`.
 
 ```json
 { "name": "Ada", "race": 0 }
@@ -441,7 +445,8 @@ Ends the session of the request and clears the cookie.
 The account logged in: an `AccountInfo`, with in its `meta` what the player's header shows (`AccountMeta`): the
 unread mail, the unread friend requests and messages (`0` until the social page exists), the credit balance (the sum
 of the account's `credit_ledger` rows), and the game the account is in until it ends for it (`waiting` or
-`playing`), or `null`. Only this route gives the meta: a login or a rename answers the account without it.
+`playing`, as last saved: a change of status is saved within a second; `creator` when the account made it), or
+`null`. Only this route gives the meta: a login or a rename answers the account without it.
 
 ```json
 {
@@ -449,7 +454,12 @@ of the account's `credit_ledger` rows), and the game the account is in until it 
         "type": "accounts",
         "id": "1",
         "attributes": { "displayName": "Alice", "email": null, "createdAt": "2026-12-27T10:00:00.000Z" },
-        "meta": { "unreadMail": 1, "unreadSocial": 0, "credits": 0, "currentGame": { "id": 3, "status": "playing" } }
+        "meta": {
+            "unreadMail": 1,
+            "unreadSocial": 0,
+            "credits": 0,
+            "currentGame": { "id": 3, "status": "playing", "creator": false }
+        }
     }
 }
 ```
@@ -513,17 +523,66 @@ How a game ended, for its players only: a `ResultsInfo` with `createdAt` (when t
 frags, power and islands at the end), by rank once it ended. `404 Game not found` for someone who did not play
 it, so game ids say nothing. The end-of-game hook (`platform/results/results.ts`) writes what it shows.
 
+### The game browser
+
+The games waiting for their players, and joining, creating, starting, cancelling and leaving one. An account plays
+one game at a time: joining or creating a second one is `409 Already in a game`. A dev game is not the browser's
+(`404 Game not found`, as for an unknown id). The rules' refusals are `400 Order refused`.
+
+#### `GET /games`
+
+The games waiting for their players, by id: `OpenGameInfo[]`, each with its players (name, race, `settled` once
+on a start island; the creator first), `playersMax`, `islands` and `tickSeconds`.
+
+#### `POST /games`
+
+Create a game and join it as its creator; returns `{ "type": "games", "id": "4" }`. The settings are presets
+(`GameSettings`), which the server turns into the game's config (`platform/games/settings.ts`):
+
+```json
+{ "players": 5, "map": "medium", "speed": "normal", "race": "race0" }
+```
+
+| Setting   | Values                     | Config                                                                             |
+| --------- | -------------------------- | ---------------------------------------------------------------------------------- |
+| `players` | 2 to 8                     | `PLAYERS_MAX`: the game starts once it has them all, each on a start island        |
+| `map`     | `small`, `medium`, `large` | `MAX_ISLANDS` = players × 1, 1.6 or 2.2, rounded up: 2 × `MAX_ISLANDS` + 1 islands |
+| `speed`   | `slow`, `normal`, `fast`   | `TICK_DURATION` = the instance's × 2, 1 or ½ (1 s at least)                        |
+
+`503 Too many games` when the server hosts `GAME_POOL` games already.
+
+#### `POST /games/:gid/join`
+
+Join the game with a race (`{ "race": "race0" }`), under the account's display name; returns the game as
+`POST /games` does. The players already in it get a `gameJoined` mail.
+
+#### `POST /games/:gid/start`, `POST /games/:gid/cancel`
+
+Its creator starts the game with the players it has (2 at least, each on a start island), or cancels it; both
+before it starts. A cancelled game leaves no trace in its players' history: they are out of it, and get a
+`gameCancelled` mail. Both answer once that is written. `403 Not in this game` for an account not in it; the
+others get `400`.
+
+#### `POST /games/:gid/leave`
+
+A player but the creator leaves the game before it starts, as if they had never joined: their start island is free
+again.
+
 ### `GET /mail?page=`
 
 The messages of the instance to the account, the newest first: `MailInfo[]`, each a `kind` and its `params`
 (translated by the site), `createdAt` and `readAt` (`null` while unread). A paged list. Kept 90 days.
 
-| `kind`             | `params`                    | Written when                                         |
-| ------------------ | --------------------------- | ---------------------------------------------------- |
-| `gameEnded`        | `gameId`, `rank`, `players` | A game of the account ended                          |
-| `newBrowser`       | `userAgent`                 | A login from a browser the account has no session in |
-| `identityLinked`   | `provider`                  | A provider's account was linked                      |
-| `identityUnlinked` | `provider`                  | One was unlinked                                     |
+| `kind`             | `params`                           | Written when                                              |
+| ------------------ | ---------------------------------- | --------------------------------------------------------- |
+| `gameJoined`       | `gameId`, `name`, `players`, `max` | Someone joined a game the account is in, before it starts |
+| `gameStarted`      | `gameId`                           | A game of the account started                             |
+| `gameCancelled`    | `gameId`                           | Its creator cancelled it                                  |
+| `gameDefeated`     | `gameId`                           | The account lost its last island and unit before the end  |
+| `gameEnded`        | `gameId`, `rank`, `players`        | A game of the account ended                               |
+| `newBrowser`       | `userAgent`                        | A login from a browser the account has no session in      |
+| `identityLinked`   | `provider`                         | A provider's account was linked                           |
+| `identityUnlinked` | `provider`                         | One was unlinked                                          |
 
 ### `GET /mail/:id`, `PATCH /mail/:id`, `DELETE /mail/:id`
 

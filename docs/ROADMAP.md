@@ -37,9 +37,9 @@ To do, in this order:
     - [x] [Persistence](#2-persistence-done): PostgreSQL, migrations, game snapshots of the games that changed
     - [x] [Accounts](#3-accounts-done): OAuth login (Discord, GitHub, Google, OpenID Connect), the `web/` workspace,
           i18n-ready
-    - [ ] [Playing](#4-playing): game browser, `/play/:gid` with the session, settings and research profiles in the
-          account; the website pages are done (headers, presentation, signup, bonus, home, players, history and
-          results, mail, error pages)
+    - [ ] [Playing](#4-playing): settings and research profiles in the account; the game browser, `/play/:gid`
+          with the session and the website pages are done (headers, presentation, signup, bonus, home, players,
+          history and results, mail, error pages)
     - [ ] [Administration](#5-administration): admin role, accounts, games, chat reports
     - [ ] [Self-hosting](#6-self-hosting): configuration, Docker, Nix, hosting guide
 - [ ] [Website after the first release](#website-after-the-first-release): password accounts with email, news,
@@ -497,11 +497,16 @@ the Nix flake (`npm run db:start`); the tests run on PGlite. Since the accounts,
 
 ### 4. Playing
 
-- **Game browser**, until matchmaking and afterwards for custom games: the open games with their players and
-  settings, a button to join, and a form to create one (players, map size, speed: a `GameConfig`). The creator can
-  start it early or cancel it while it waits. Running games of the account are listed on the home page ("back to the
-  game").
-- **`/play/:gid`**: the client takes the game from the URL and the player from the session, as in
+- **Game browser** (done), until matchmaking and afterwards for custom games: `/games`, the open games with their
+  players and settings, a button to join with the race of the home page, and a form to create one (2 to 8 players,
+  a small, medium or large map, a slow, normal or fast speed: presets the server turns into the game's
+  `GameConfig`, [API.md](API.md#the-game-browser)). The creator can start it early or cancel it while it waits;
+  another player can leave it, which frees their start island (player ids are never given twice). The account's
+  game is on the home page ("Back to my game"). The mails of a game's life (joined, started, defeated, cancelled)
+  come from the host's `onLifeEvent`, and a cancelled game leaves no trace in the history. The server creates a
+  game on start only with `DEV_SEED` (the dev game), hosts up to `GAME_POOL` games, saves a game at once when its
+  status changes, and lets an ended game go 10 minutes after its end is saved.
+- **`/play/:gid`** (done): the client takes the game from the URL and the player from the session, as in
   [PLATFORM.md](PLATFORM.md#the-game-client-after-authentication). `X-Player-Id` stays for dev games only.
 - **Website pages** (done, [PLATFORM.md](PLATFORM.md#website-pages)), in the original's look, from screenshots of
   it. What they still wait for from the game browser is listed there:
