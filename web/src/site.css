@@ -343,17 +343,15 @@ input.icon-lock {
     height: 32px;
     display: flex;
     align-items: center;
-    gap: 1rem;
-    padding: 0 0.75rem;
+    gap: 1.4rem;
+    padding: 0 1.25rem;
 }
 
 .player-menu a {
     color: var(--title);
     font-weight: bold;
     text-decoration: none;
-    padding-left: 28px;
     line-height: 25px;
-    background: url("/assets/boutbleu_fleche.png") no-repeat left center;
 }
 
 .player-menu a.active,
@@ -763,4 +761,165 @@ a.player-name:hover {
 .panel-confirm .panel-body {
     max-height: 190px;
     overflow: auto;
+}
+
+/* The lists and tables of a player's pages */
+.games,
+.counts {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 0.5rem;
+}
+
+.games th,
+.games td,
+.counts th,
+.counts td {
+    padding: 0.3rem 0.4rem;
+    border-bottom: 1px solid rgb(0 0 0 / 15%);
+    text-align: left;
+}
+
+.counts td {
+    text-align: right;
+    font-weight: bold;
+}
+
+.rank {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    white-space: nowrap;
+}
+
+.pager {
+    display: flex;
+    justify-content: space-between;
+    margin: 0.5rem 0;
+}
+
+.mail-list li.unread a {
+    font-weight: bold;
+}
+
+.actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* The race picker of the home page: three grey portraits (jeu_noselect.png), the chosen one in colour */
+.race-picker {
+    width: 641px;
+    max-width: 100%;
+    margin: 0 auto 1rem;
+    color: var(--ink);
+}
+
+.race-picker-title {
+    margin: 0 0 0.5rem;
+    text-align: center;
+    color: #fff;
+}
+
+.race-slots {
+    position: relative;
+    height: 336px;
+    background: url("/assets/jeu_noselect.png") no-repeat;
+}
+
+.race-slot {
+    position: absolute;
+    top: 0;
+    width: 186px;
+    height: 336px;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: none;
+}
+
+.race-slot-0 {
+    left: 46px;
+}
+
+.race-slot-1 {
+    left: 230px;
+}
+
+.race-slot-0.chosen {
+    background: url("/assets/jeu_race01select.jpg") no-repeat;
+}
+
+.race-slot-1.chosen {
+    background: url("/assets/jeu_race02select.jpg") no-repeat;
+}
+
+.race-slot:hover:not(:disabled) {
+    background-color: transparent;
+}
+
+.race-slot:disabled {
+    opacity: 1;
+}
+
+.race-name {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 44px;
+    font-weight: bold;
+    color: var(--ink);
+}
+
+.race-picker-foot {
+    margin-top: -26px;
+    padding: 0 48px;
+    text-align: center;
+    position: relative;
+}
+
+.race-picker-foot .hint {
+    color: #fff;
+}
+
+/* The podium of the results (podium.jpg): the first three names on their plates */
+.podium {
+    position: relative;
+    list-style: none;
+    width: 720px;
+    max-width: 100%;
+    height: 233px;
+    margin: 0 auto 1rem;
+    padding: 0;
+    background: url("/assets/podium.jpg") no-repeat;
+}
+
+.podium li {
+    position: absolute;
+    width: 260px;
+    text-align: center;
+    font-weight: bold;
+    font-size: 1.05rem;
+}
+
+.podium a {
+    color: #fff;
+    text-decoration: none;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 60%);
+}
+
+.podium-1 {
+    left: 230px;
+    top: 82px;
+}
+
+.podium-2 {
+    left: 70px;
+    top: 158px;
+}
+
+.podium-3 {
+    left: 400px;
+    top: 158px;
 }

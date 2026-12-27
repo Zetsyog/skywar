@@ -7,7 +7,7 @@ import { api, linkUrl } from "../api.ts";
 import { Box } from "../components/Box.tsx";
 import { errorText } from "../errors.ts";
 import { formatDateTime } from "../i18n.ts";
-import { browserName } from "../userAgent.ts";
+import { browserText } from "../userAgent.ts";
 
 const LINK_ERRORS = ["cancelled", "state", "provider", "taken"] as const;
 type LinkError = (typeof LINK_ERRORS)[number];
@@ -200,14 +200,6 @@ function SessionsBox() {
             setError(errorText(e));
         }
         reload();
-    }
-
-    /** @returns "Chrome on Windows", or the User-Agent itself when it is not a browser known */
-    function browserText(userAgent: string | null): string {
-        if (!userAgent) return t("settings.sessions.unknownBrowser");
-        const { browser, system } = browserName(userAgent);
-        if (browser && system) return t("settings.sessions.browserOn", { browser, system });
-        return browser ?? userAgent;
     }
 
     const others = sessions?.some((session) => !session.attributes.current) ?? false;

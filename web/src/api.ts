@@ -1,8 +1,15 @@
 import {
     readApiDocument,
+    readApiDocumentWithMeta,
     type AccountInfo,
+    type HistoryGameInfo,
     type IdentityInfo,
     type LoginOptionsInfo,
+    type MailInfo,
+    type PageMeta,
+    type PlayerSummaryInfo,
+    type ProfileInfo,
+    type ResultsInfo,
     type SessionInfo,
     type SignupInfo,
 } from "@skywar/common";
@@ -13,14 +20,34 @@ import {
  * @throws ApiError when the server refuses (with its status: 401 not logged in, 409 a name taken, …)
  */
 async function request<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+    const { response, document } = await send(path, method, body);
+    return readApiDocument(response, document) as T;
+}
+
+/** A page of a list, and where it is among the others */
+export interface Paged<T> {
+    rows: T[];
+    meta: PageMeta;
+}
+
+/** Call a route that answers a page of a list @returns its rows and its meta */
+async function requestPage<T>(path: string): Promise<Paged<T>> {
+    const { response, document } = await send(path, "GET");
+    const { data, meta } = readApiDocumentWithMeta(response, document);
+    return { rows: data as T[], meta: meta as PageMeta };
+}
+
+async function send(path: string, method: string, body?: unknown) {
     const response = await fetch(`/api${path}`, {
         method,
         credentials: "same-origin",
         ...(body !== undefined && { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
     });
     const document: unknown = await response.json().catch(() => null);
-    return readApiDocument(response, document) as T;
+    return { response, document };
 }
+
+const q = encodeURIComponent;
 
 export const api = {
     me: () => request<AccountInfo>("/me"),
@@ -39,6 +66,14 @@ export const api = {
     sessions: () => request<SessionInfo[]>("/me/sessions"),
     revokeSession: (id: string) => request<unknown>(`/me/sessions/${encodeURIComponent(id)}`, "DELETE"),
     revokeOtherSessions: () => request<unknown>("/me/sessions", "DELETE"),
+    searchPlayers: (text: string, page: number) =>
+        requestPage<PlayerSummaryInfo>(`/players?q=${q(text)}&page=${page.toString()}`),
+    profile: (id: string) => request<ProfileInfo>(`/players/${q(id)}`),
+    history: (page: number) => requestPage<HistoryGameInfo>(`/me/games?page=${page.toString()}`),
+    results: (gameId: string) => request<ResultsInfo>(`/results/${q(gameId)}`),
+    mail: (page: number) => requestPage<MailInfo>(`/mail?page=${page.toString()}`),
+    readMail: (id: string) => request<MailInfo>(`/mail/${q(id)}`, "PATCH", {}),
+    deleteMail: (id: string) => request<unknown>(`/mail/${q(id)}`, "DELETE"),
 };
 
 /** @returns where the browser goes to log in with a provider, coming back to `returnTo` */

@@ -5,11 +5,17 @@ import { SiteLayout } from "./components/SiteLayout.tsx";
 import { VisitorLayout } from "./components/VisitorLayout.tsx";
 import { BonusPage } from "./pages/BonusPage.tsx";
 import { CrashPage } from "./pages/CrashPage.tsx";
+import { HistoryPage } from "./pages/HistoryPage.tsx";
 import { HomePage } from "./pages/HomePage.tsx";
 import { IndexPage } from "./pages/IndexPage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
+import { MailItemPage } from "./pages/MailItemPage.tsx";
+import { MailPage } from "./pages/MailPage.tsx";
 import { NotFoundPage } from "./pages/NotFoundPage.tsx";
+import { PlayersPage } from "./pages/PlayersPage.tsx";
 import { PresentPage } from "./pages/PresentPage.tsx";
+import { ProfilePage } from "./pages/ProfilePage.tsx";
+import { ResultsPage } from "./pages/ResultsPage.tsx";
 import { SettingsPage } from "./pages/SettingsPage.tsx";
 import { SignupPage } from "./pages/SignupPage.tsx";
 import { WelcomePage } from "./pages/WelcomePage.tsx";
@@ -34,7 +40,20 @@ export const ROUTES: RouteObject[] = [
             },
             {
                 element: <RequireAccount />,
-                children: [{ element: <PlayerLayout />, children: [{ path: "/settings", element: <SettingsPage /> }] }],
+                children: [
+                    {
+                        element: <PlayerLayout />,
+                        children: [
+                            { path: "/players", element: <PlayersPage /> },
+                            { path: "/players/:id", element: <ProfilePage /> },
+                            { path: "/history", element: <HistoryPage /> },
+                            { path: "/results/:gid", element: <ResultsPage /> },
+                            { path: "/mail", element: <MailPage /> },
+                            { path: "/mail/:id", element: <MailItemPage /> },
+                            { path: "/settings", element: <SettingsPage /> },
+                        ],
+                    },
+                ],
             },
             { element: <SiteLayout />, children: [{ path: "*", element: <NotFoundPage /> }] },
         ],

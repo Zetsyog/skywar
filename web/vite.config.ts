@@ -17,7 +17,8 @@ export default defineConfig({
                 target: apiTarget,
                 rewrite: (path) => path.replace(/^\/api/, ""),
             },
-            "/play": { target: playTarget },
+            // Only /play and /play/…: a page such as /players is the site's
+            "^/play(/|$)": { target: playTarget },
         },
     },
 });

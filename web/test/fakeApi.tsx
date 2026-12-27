@@ -9,6 +9,8 @@ import { ROUTES } from "../src/routes.tsx";
 export interface FakeAnswer {
     status?: number;
     data?: unknown;
+    /** The meta of a page of a list */
+    meta?: unknown;
     error?: string;
 }
 
@@ -37,7 +39,7 @@ export function fakeApi(routes: FakeRoutes): SentRequest[] {
             const status = answer.status ?? 200;
             const document =
                 answer.error === undefined
-                    ? { data: answer.data ?? null }
+                    ? { data: answer.data ?? null, ...(answer.meta !== undefined && { meta: answer.meta }) }
                     : { errors: [{ status: status.toString(), title: "Error", detail: answer.error }] };
             return Promise.resolve(new Response(JSON.stringify(document), { status }));
         }),

@@ -1,8 +1,12 @@
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, NavLink, Outlet } from "react-router";
+import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { useAccount, useLogout } from "../account.ts";
 import { counterDigits } from "../header.ts";
 import { SiteFooter } from "./SiteFooter.tsx";
+
+/** How often the header asks the server again for the unread mail and the credits, while a page stays open */
+const REFRESH_MS = 60_000;
 
 /**
  * The frame of a player's pages, as the original's `head_bg.jpg`: the menu in the long dark bar, the brass credit
@@ -10,12 +14,31 @@ import { SiteFooter } from "./SiteFooter.tsx";
  * the riveted sides, and the footer
  */
 export function PlayerLayout() {
-    const { account } = useAccount();
+    const { account, refresh } = useAccount();
     const logout = useLogout();
+    const location = useLocation();
     const { t } = useTranslation("web");
-    // TODO(rewards): the credit balance, once credits exist
-    const credits = 0;
+
+    // Asked again on each page change (not the first: the provider just asked) and every minute
+    const firstPage = useRef(true);
+    useEffect(() => {
+        if (firstPage.current) {
+            firstPage.current = false;
+            return;
+        }
+        refresh();
+    }, [location.pathname, refresh]);
+    useEffect(() => {
+        const timer = setInterval(refresh, REFRESH_MS);
+        return () => {
+            clearInterval(timer);
+        };
+    }, [refresh]);
+
+    const credits = account?.meta?.credits ?? 0;
+    const unreadMail = account?.meta?.unreadMail ?? 0;
     const counter = counterDigits(credits);
+    const mailText = unreadMail > 0 ? t("header.unreadMail", { count: unreadMail }) : t("menu.mail");
 
     return (
         <div className="site player">
@@ -26,6 +49,11 @@ export function PlayerLayout() {
                         {t("menu.home")}
                     </NavLink>
                     <a href="/play/">{t("menu.play")}</a>
+                    <NavLink to="/players" end>
+                        {t("menu.players")}
+                    </NavLink>
+                    <NavLink to="/history">{t("menu.history")}</NavLink>
+                    {account && <NavLink to={`/players/${account.id}`}>{t("menu.profile")}</NavLink>}
                 </nav>
                 <span className="credit-counter" title={t("header.credits", { count: credits })}>
                     {counter.digits.map((digit, i) => (
@@ -41,6 +69,12 @@ export function PlayerLayout() {
                     aria-label={t("menu.settings")}
                     title={t("menu.settings")}
                 />
+                <Link
+                    to="/mail"
+                    className={unreadMail > 0 ? "round-button round-mail unread" : "round-button round-mail"}
+                    aria-label={mailText}
+                    title={mailText}
+                />
                 <button
                     type="button"
                     className="round-button round-logout"
@@ -48,7 +82,11 @@ export function PlayerLayout() {
                     title={t("menu.logout")}
                     onClick={() => void logout()}
                 />
-                {account && <span className="player-name">{account.attributes.displayName}</span>}
+                {account && (
+                    <Link to={`/players/${account.id}`} className="player-name">
+                        {account.attributes.displayName}
+                    </Link>
+                )}
             </header>
             <main className="site-content">
                 <Outlet />

@@ -16,3 +16,8 @@ export function showBrowserLanguage(): void {
 export function formatDateTime(iso: string): string {
     return new Intl.DateTimeFormat(i18next.language, { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
 }
+
+/** @returns the date in the language shown: "27 Dec 2026" */
+export function formatDate(iso: string): string {
+    return new Intl.DateTimeFormat(i18next.language, { dateStyle: "medium" }).format(new Date(iso));
+}

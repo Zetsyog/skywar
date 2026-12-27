@@ -13,6 +13,8 @@ export interface AccountState {
     unreachable: boolean;
     /** Take the account a login or a rename answered with, or null after a logout */
     setAccount: (account: AccountInfo | null) => void;
+    /** Ask the server again, for what the header shows (unread mail, the current game) */
+    refresh: () => void;
 }
 
 export const AccountContext = createContext<AccountState | null>(null);

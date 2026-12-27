@@ -1,0 +1,92 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link, useParams } from "react-router";
+import type { MailInfo } from "@skywar/common";
+import { useAccount } from "../account.ts";
+import { api } from "../api.ts";
+import { Box } from "../components/Box.tsx";
+import { LoadFailure } from "../components/LoadFailure.tsx";
+import { Panel } from "../components/Panel.tsx";
+import { errorText } from "../errors.ts";
+import { formatDateTime } from "../i18n.ts";
+import { mailSubject } from "../mail.ts";
+import { useApi } from "../useApi.ts";
+import { browserText } from "../userAgent.ts";
+
+/** `/mail/:id`: one message, read as it opens; it can be deleted */
+export function MailItemPage() {
+    const { id = "" } = useParams();
+    const { refresh } = useAccount();
+    const { t } = useTranslation("web");
+    // Opening it marks it read; the header learns it at once
+    const mail = useApi(id, async () => {
+        const read = await api.readMail(id);
+        refresh();
+        return read;
+    });
+    const [deleted, setDeleted] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    async function remove() {
+        setError(null);
+        try {
+            await api.deleteMail(id);
+            setDeleted(true);
+        } catch (e) {
+            setError(errorText(e));
+        }
+    }
+
+    if (deleted) {
+        return (
+            <Panel kind="confirm" title={t("mail.deleted")}>
+                <Link to="/mail">{t("mail.back")}</Link>
+            </Panel>
+        );
+    }
+    if (mail.state === "loading") return <p className="loading">{t("common.loading")}</p>;
+    if (mail.state === "failed") return <LoadFailure error={mail.error} />;
+    return (
+        <Box title={mailSubject(mail.data)}>
+            <p className="row-detail">{formatDateTime(mail.data.attributes.createdAt)}</p>
+            <MailBody mail={mail.data} />
+            <p className="actions">
+                <Link to="/mail">{t("mail.back")}</Link>
+                <button type="button" onClick={() => void remove()}>
+                    {t("mail.delete")}
+                </button>
+            </p>
+            {error && (
+                <p className="message error" role="alert">
+                    {error}
+                </p>
+            )}
+        </Box>
+    );
+}
+
+/** The text of a mail, and the page it leads to */
+function MailBody({ mail }: { mail: MailInfo }) {
+    const { t } = useTranslation("web");
+    const content = mail.attributes;
+    switch (content.kind) {
+        case "gameEnded":
+            return (
+                <>
+                    <p>{t("mail.gameEnded.body", { ...content.params, ordinal: true, count: content.params.rank })}</p>
+                    <Link to={`/results/${content.params.gameId.toString()}`}>{t("mail.gameEnded.link")}</Link>
+                </>
+            );
+        case "newBrowser":
+            return (
+                <>
+                    <p>{t("mail.newBrowser.body", { browser: browserText(content.params.userAgent) })}</p>
+                    <Link to="/settings">{t("mail.newBrowser.link")}</Link>
+                </>
+            );
+        case "identityLinked":
+            return <p>{t("mail.identityLinked.body", content.params)}</p>;
+        case "identityUnlinked":
+            return <p>{t("mail.identityUnlinked.body", content.params)}</p>;
+    }
+}
