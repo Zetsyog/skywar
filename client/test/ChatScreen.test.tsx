@@ -23,6 +23,7 @@ const message = (id: number, from: number, channel: number, text: string): ChatM
 
 afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     window.localStorage.clear();
 });
 
@@ -122,5 +123,33 @@ describe("ChatScreen: the game's events", () => {
             "[09:07] Tester took Ile du Test",
             "[09:08] Bob gave up",
         ]);
+    });
+});
+
+describe("ChatScreen: reports", () => {
+    it("reports another player's message with a reason, but not one's own", async () => {
+        vi.spyOn(remote, "canReportChat").mockReturnValue(true);
+        const reportChat = vi.spyOn(remote, "reportChat").mockResolvedValue();
+        const prompt = vi.fn(() => " Insults ");
+        vi.stubGlobal("prompt", prompt);
+        vi.spyOn(remote, "getChat")
+            .mockResolvedValueOnce([message(0, 1, 0b111, "you are bad"), message(1, 0, 0b111, "rude")])
+            .mockResolvedValue([]);
+        const { ctx } = renderWithGame(<ChatScreen />, { gameInfo: game });
+        await screen.findByText("rude");
+        const buttons = screen.getAllByRole("button", { name: "Report this message to the admins" });
+        expect(buttons).toHaveLength(1);
+        await userEvent.click(buttons[0]!);
+        expect(prompt).toHaveBeenCalledWith("Why do you report this message of Bob?");
+        expect(reportChat).toHaveBeenCalledWith(0, "Insults");
+        await vi.waitFor(() => {
+            expect(ctx.notify).toHaveBeenCalledWith("The message is reported to the admins.");
+        });
+    });
+
+    it("offers no report in the dev game, whose players are no accounts", async () => {
+        renderChat([message(0, 1, 0b111, "hello")]);
+        await screen.findByText("hello");
+        expect(screen.queryByRole("button", { name: "Report this message to the admins" })).not.toBeInTheDocument();
     });
 });

@@ -109,3 +109,4 @@ unless the change is a fix. A change that cannot have a setting is listed here, 
 | The fight replay's plasma effect is a plain trail.                                                       | Only the look; the original's effect is not rebuilt yet.                                    |
 | No avatars or chat portraits.                                                                            | They need the avatar movie (`archive/client/lecteur avatar`), which is not ported.          |
 | No "Bonus" settings: the menu's slide (`PAR_MENU_ANIM`) and the island's wobble (`PAR_BLOB`).            | Both are off in the original by default, so the default looks the same; not ported yet.     |
+| The diplomacy screen has a report button on another player's message, on hover (not in the dev game).    | Reporting is how the admins learn of abuse: a setting would let a player hide it.           |

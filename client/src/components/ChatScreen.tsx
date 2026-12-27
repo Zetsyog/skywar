@@ -94,8 +94,20 @@ function PlayerFrame({
     );
 }
 
-/** A line of the log: time, who reads it, sender, text (Chat.hx display and getFrites) */
-function MessageLine({ message, players }: { message: ChatMessage; players: readonly PlayerInfo[] }) {
+/**
+ * A line of the log: time, who reads it, sender, text (Chat.hx display and getFrites); another player's message can
+ * be reported to the admins
+ * @param onReport given for the messages that can be reported
+ */
+function MessageLine({
+    message,
+    players,
+    onReport,
+}: {
+    message: ChatMessage;
+    players: readonly PlayerInfo[];
+    onReport?: (() => void) | undefined;
+}) {
     const { t } = useTranslation("client");
     const { settings, gameInfo } = useGame();
     const sender = players.find((p) => p.id === message.from);
@@ -122,6 +134,15 @@ function MessageLine({ message, players }: { message: ChatMessage; players: read
             )}
             {settings.chatName && <b className="chat-sender"> {sender?.name ?? t("common.unknownPlayer")}&gt; </b>}
             <span className="chat-text">{message.text}</span>
+            {onReport && (
+                <button
+                    type="button"
+                    className="chat-report"
+                    aria-label={t("chat.report")}
+                    title={t("chat.report")}
+                    onClick={onReport}
+                />
+            )}
         </li>
     );
 }
@@ -251,6 +272,21 @@ export function ChatScreen() {
     };
 
     const others = players.map((p) => p.id).filter((id) => id !== selfId);
+    const canReport = remote.canReportChat();
+
+    const report = (message: ChatMessage) => {
+        const name = players.find((p) => p.id === message.from)?.name ?? t("common.unknownPlayer");
+        const reason = window.prompt(t("chat.reportReason", { name }))?.trim();
+        if (!reason) return;
+        remote.reportChat(message.id, reason).then(
+            () => {
+                notify(t("chat.reported"));
+            },
+            (err: unknown) => {
+                notify(err instanceof ApiError ? err.message : t("error.unreachable"));
+            },
+        );
+    };
 
     return (
         <div className="screen" id="chat-screen">
@@ -276,7 +312,18 @@ export function ChatScreen() {
             >
                 {lines.map((line) =>
                     line.kind === "message" ? (
-                        <MessageLine key={line.key} message={line.message} players={players} />
+                        <MessageLine
+                            key={line.key}
+                            message={line.message}
+                            players={players}
+                            onReport={
+                                canReport && line.message.from !== selfId
+                                    ? () => {
+                                          report(line.message);
+                                      }
+                                    : undefined
+                            }
+                        />
                     ) : (
                         <EventLine key={line.key} event={line.event} time={line.time} />
                     ),

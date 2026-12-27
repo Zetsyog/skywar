@@ -281,4 +281,20 @@ export const remote = {
     async writeChat(order: ChatWriteRequest): Promise<void> {
         await request<unknown>("/chat", { method: "POST", body: JSON.stringify(order) });
     },
+
+    /** @returns whether this game's chat messages can be reported: its players are accounts (not the dev game) */
+    canReportChat(): boolean {
+        return GAME_ID !== null;
+    },
+
+    /**
+     * Report another player's chat message to the admins, with why. Rejects with an ApiError if refused (409: it
+     * is reported already).
+     */
+    async reportChat(messageId: number, reason: string): Promise<void> {
+        await request<unknown>(`/chat/${messageId.toString()}/report`, {
+            method: "POST",
+            body: JSON.stringify({ reason }),
+        });
+    },
 };

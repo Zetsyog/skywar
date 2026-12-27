@@ -240,6 +240,9 @@ export const client = {
         stopWritingHint: "Stop writing to {{name}} (ctrl+click: only them, or everyone)",
         frags_one: "{{count}} frag",
         frags_other: "{{count}} frags",
+        report: "Report this message to the admins",
+        reportReason: "Why do you report this message of {{name}}?",
+        reported: "The message is reported to the admins.",
     },
 
     /** Game events, as lines of the chat log (archive/web/src/GEvent.hx) */

@@ -2232,6 +2232,33 @@ body {
     display: none;
 }
 
+/* not in the original: the report of another player's message, shown on hover of its line */
+#chat-screen .chat-report {
+    visibility: hidden;
+    margin-left: 4px;
+    padding: 0;
+    width: 10px;
+    height: 10px;
+    border: 1px solid currentcolor;
+    border-radius: 50%;
+    background: transparent;
+    color: #ff4444;
+    font:
+        bold 8px/8px Verdana,
+        sans-serif;
+    vertical-align: middle;
+    cursor: pointer;
+}
+
+#chat-screen .chat-report::before {
+    content: "!";
+}
+
+#chat-screen .chat-log li:hover .chat-report,
+#chat-screen .chat-report:focus-visible {
+    visibility: visible;
+}
+
 /* the input field: glyphs at (156, 408), in #ff4444 */
 #chat-screen .chat-input {
     position: absolute;
