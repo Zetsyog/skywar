@@ -443,8 +443,11 @@ them. Each ships on its own, in this order:
 - **Views** (done): cached per game, player and revision, with `ETag` / `304`; gzip on the API. The host gives each
   game a revision on every change (`GameHost.revision`) and keeps its views until then; the routes tag the views
   with the revision and the player, and answer `304` without making the view.
-- **Pushed views**: the event stream carries the player's view (or what changed in it) instead of a ping that makes
-  every client fetch.
+- **Pushed views** (done): the event stream carries the player's view (or what changed in it) instead of a ping that
+  makes every client fetch. Each message has the player's whole game view (about 3.5 KB compressed in the dev game:
+  the stream is compressed and flushed per message); the client takes it instead of fetching `GET /game/:gid`, and
+  still refetches the island and chat views, which the `ETag`s keep cheap. Sending only what changed is left for
+  when the full view costs too much.
 - **Bounded state**: the news capped per island; chat and fight history kept apart from the game state, so they go
   to append-only tables with persistence.
 - **Load test**: a script that runs N games with M fake players fetching as the client does, and reports the event

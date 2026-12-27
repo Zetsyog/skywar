@@ -257,7 +257,7 @@ With them, one process should hold a few thousand players at once, enough for mo
 
 - **Staggered ticks** (done): each game ticks from its own origin, so the fetches spread over the tick.
 - **View cache** (done) per game, player and revision, with `ETag` / `304`, and gzip on the API.
-- **Push the view** (or what changed in it) on the event stream, instead of a ping followed by a fetch.
+- **Push the view** (done) (or what changed in it) on the event stream, instead of a ping followed by a fetch.
 - **Bounded state**: the news capped per island; chat and fight history in append-only tables, out of the game
   state.
 - **Snapshots** only of the games that changed, at staggered times. Or the seed plus an order log, with a snapshot

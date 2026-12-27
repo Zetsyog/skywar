@@ -9,7 +9,8 @@ Base URL: `http://localhost:3000` (in the browser, through the dev proxy: `/api`
 ## Identifying the player
 
 There is no authentication yet. `POST /game/:gid/join` returns a player id; every other `/game/:gid` route acts on
-behalf of the player given by the `X-Player-Id` header. Without it, the reads (`GET`) give the lobby view of someone
+behalf of the player given by the `X-Player-Id` header, or the `player` query parameter (for the event stream, as
+`EventSource` cannot send a header). Without either, the reads (`GET`) give the lobby view of someone
 who has not joined, and the orders return `401`, as does an unknown player id. In a dev game (`DEV_SEED`) a missing
 header means player 0.
 
@@ -29,7 +30,8 @@ holds within a tick. `Cache-Control: private, no-cache` makes a browser ask each
 the players' copies apart; `fetch` in the browser does all this by itself. A tag from before a server restart never
 matches.
 
-Answers are compressed (gzip or brotli, from `Accept-Encoding`), except the event stream.
+Answers are compressed (gzip or brotli, from `Accept-Encoding`), the event stream too: it is flushed after each
+message.
 
 ```sh
 curl -i -H "If-None-Match: \"<etag>\"" localhost:3000/game/0
@@ -152,11 +154,13 @@ The history of a fight (`FightInfo`), for its attacker and defender only (`404` 
 
 ### `GET /game/:gid/events`
 
-A [server-sent event](https://html.spec.whatwg.org/multipage/server-sent-events.html) stream that says when the
-game changes: one message when it opens, then one after each tick and each accepted order (`2xx` reply to a
-`POST`, `PUT`, `PATCH` or `DELETE`). Each message is `data: {"tick": <currentTime>, "status": <GameStatus>}`:
-nothing private, so the stream needs no `X-Player-Id` (which `EventSource` cannot send). A client refetches what
-it shows when a message comes. The stream asks browsers to reconnect after 5 s, and sends a comment line every 25 s
+A [server-sent event](https://html.spec.whatwg.org/multipage/server-sent-events.html) stream of the game as the
+player sees it: one message when it opens, then one after each tick and each accepted order (`2xx` reply to a
+`POST`, `PUT`, `PATCH` or `DELETE`). Each message is a `GameStreamMessage`:
+`data: {"tick": <currentTime>, "status": <GameStatus>, "game": <GameInfo>}`, where `game` is what `GET /game/:gid`
+gives the player, so a client need not fetch it. A client refetches the other views it shows (an island, the chat)
+when a message comes. Name the player with `?player=<id>` (`EventSource` cannot send `X-Player-Id`); an unknown
+player is a `401`. A stream does not follow a join: open it again with the new id. The stream asks browsers to reconnect after 5 s, and sends a comment line every 25 s
 so proxies keep it open.
 
 ### `POST /game/:gid/join`

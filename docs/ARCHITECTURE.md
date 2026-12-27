@@ -10,9 +10,10 @@ client/  @skywar/client   React UI and Pixi rendering
 ```
 
 The server is the only source of truth. The client holds no game logic: it fetches state over HTTP, draws it, and
-sends orders. Every order is validated again on the server. The server pushes a short message on an event stream
-(`GET /game/:gid/events`) after each tick and each accepted order, and the client refetches then; it still polls,
-every 30 s while the stream is open and every tick when it is not.
+sends orders. Every order is validated again on the server. The server pushes the player's view of the game on an event
+stream (`GET /game/:gid/events`) after each tick and each accepted order; the client refetches its other views
+(the island, the chat) then. It still polls the game, every 30 s while the stream is open and every tick when it
+is not.
 
 ```
 ┌──────────── client (browser) ────────────┐        ┌──────────────── server (Node) ────────────────┐
@@ -52,10 +53,10 @@ the condition and uses `common/dist`, which `npm run build` creates first.
 | `index.ts`      | Bootstrap: configure rules, start one game, listen, start the tick loop, handle shutdown signals.                                                                                                   |
 | `config.ts`     | Environment variables, each with a default.                                                                                                                                                         |
 | `logger.ts`     | Winston setup; `getLogger(module)`. The engine's lines go there too (`setLogSink`).                                                                                                                 |
-| `app.ts`        | Express app: compression (not of the event streams), JSON body parsing, optional CORS, routes, 404, and the error handler.                                                                          |
+| `app.ts`        | Express app: compression, JSON body parsing, optional CORS, routes, 404, and the error handler.                                                                                                     |
 | `gameHost.ts`   | `GameHost`: where the games live (create, orders, views, revisions, subscriptions, snapshots, tick loop); `InProcessGameHost` keeps them in memory, with each game's views cached until it changes. |
 | `gameRouter.ts` | The `/game` routes: request → `Order` or view request → host → response. No game, no rule. Views go out with an `ETag` of the revision, or as a `304` (`sendView`).                                 |
-| `events.ts`     | `GameEvents`: the open event streams; each follows its game with `GameHost.subscribe`.                                                                                                              |
+| `events.ts`     | `GameEvents`: the open event streams; each follows its game with `GameHost.subscribe` and pushes its player's game view.                                                                            |
 | `network.ts`    | `HttpError` and JSON:API response helpers (`sendOk`, `sendError`).                                                                                                                                  |
 
 ## engine
@@ -205,8 +206,8 @@ there. Other players' travels are sent while they are in sight, without their or
 
 ### Players
 
-There is no authentication yet. `resolvePlayer` in `gameRouter.ts` reads the `X-Player-Id` header and defaults to
-player 0. With `DEV_SEED`, the server creates five players, gives player 0 the first island, 10 Apicopters and a
+There is no authentication yet. `resolvePlayer` in `gameRouter.ts` reads the `X-Player-Id` header (or the `player`
+query parameter, for the event stream) and defaults to player 0. With `DEV_SEED`, the server creates five players, gives player 0 the first island, 10 Apicopters and a
 Balloon to colonise with (15 units, below a townhall's unit limit of 20, so more ships can be built once it stands),
 and sets the starting resources to 9999.
 
@@ -215,32 +216,32 @@ Accounts, sessions, matchmaking and the website that will replace this header ar
 
 ## client
 
-| File                            | Role                                                                                 |
-| ------------------------------- | ------------------------------------------------------------------------------------ |
-| `index.tsx`                     | Entry point; imports `pixi.ts`, then renders `App`.                                  |
-| `pixi.ts`                       | Registers the Pixi classes usable as JSX (`<pixiSprite>`, `<viewport>`, ...).        |
-| `App.tsx`                       | Polls the game info, refetches on pushed updates, provides `GameContext`; screens.   |
-| `gameContext.ts`                | Context type and the `useGame()` hook.                                               |
-| `remote.ts`                     | API calls. Errors become `ApiError` with the server's message.                       |
-| `hooks/usePolling.ts`           | Runs a task now, then again after each completion; aborts on unmount.                |
-| `hooks/useGameEvents.ts`        | Follows the game's event stream: `connected`, and a `revision` that grows per push.  |
-| `settings.ts`                   | The display settings (`Param.hx`), kept in `localStorage`; `help.ts` the help texts. |
-| `components/SettingsPanel.tsx`  | The settings dialog, opened by its button or Esc.                                    |
-| `assets.ts`                     | `asset(path)` URL helper and the `useTexture(url)` hook.                             |
-| `components/MapScreen.tsx`      | World map: islands, fleets, travels; picking a destination with range and time.      |
-| `components/IsleScreen.tsx`     | Isometric island view (geysers, ruins), tile and building selection, orders.         |
-| `components/*Panel.tsx`         | DOM side panels: island info (yard, build menus, news), building details, fleet.     |
-| `lacks.ts`                      | Texts for why a construction cannot be ordered, and the geyser check of a tile.      |
-| `components/iso.ts`             | Isometric conversions (`tileToPixelCoord`, `pixelToTileCoord`).                      |
-| `components/LobbyScreen.tsx`    | Join, then pick a start island and the townhall's tile.                              |
-| `components/ResearchScreen.tsx` | Research queue, available and known technologies, ESCORT switch, saved orders.       |
-| `components/WarPanel.tsx`       | The island news as cards (`War.hx`): attacks by phase, colonisations, defeats.       |
-| `components/FightReport.tsx`    | The summary and text log of a fight, opened from an attack card.                     |
-| `components/FightReplay.tsx`    | The animated replay (Pixi), loaded on demand; `fight/replay.ts` is its pure model.   |
-| `fleets.ts`, `links.ts`         | The player's fleets in map order, and the quick links to the islands nearby.         |
-| `colors.ts`, `report.ts`        | Player colours (`Cs.COLORS`), and names and counts used by the reports.              |
-| `time.ts`                       | Time left (`constructionTimeLeft`, `yardTotalTime`), `ticksToMs`, `formatDuration`.  |
-| `env.d.ts`                      | Types of the `VITE_*` environment variables.                                         |
+| File                            | Role                                                                                                            |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `index.tsx`                     | Entry point; imports `pixi.ts`, then renders `App`.                                                             |
+| `pixi.ts`                       | Registers the Pixi classes usable as JSX (`<pixiSprite>`, `<viewport>`, ...).                                   |
+| `App.tsx`                       | Takes the pushed game info, polls it slowly as a fallback, provides `GameContext`; screens.                     |
+| `gameContext.ts`                | Context type and the `useGame()` hook.                                                                          |
+| `remote.ts`                     | API calls. Errors become `ApiError` with the server's message.                                                  |
+| `hooks/usePolling.ts`           | Runs a task now, then again after each completion; aborts on unmount.                                           |
+| `hooks/useGameEvents.ts`        | Follows the player's event stream: hands on the pushed game, `connected`, and a `revision` that grows per push. |
+| `settings.ts`                   | The display settings (`Param.hx`), kept in `localStorage`; `help.ts` the help texts.                            |
+| `components/SettingsPanel.tsx`  | The settings dialog, opened by its button or Esc.                                                               |
+| `assets.ts`                     | `asset(path)` URL helper and the `useTexture(url)` hook.                                                        |
+| `components/MapScreen.tsx`      | World map: islands, fleets, travels; picking a destination with range and time.                                 |
+| `components/IsleScreen.tsx`     | Isometric island view (geysers, ruins), tile and building selection, orders.                                    |
+| `components/*Panel.tsx`         | DOM side panels: island info (yard, build menus, news), building details, fleet.                                |
+| `lacks.ts`                      | Texts for why a construction cannot be ordered, and the geyser check of a tile.                                 |
+| `components/iso.ts`             | Isometric conversions (`tileToPixelCoord`, `pixelToTileCoord`).                                                 |
+| `components/LobbyScreen.tsx`    | Join, then pick a start island and the townhall's tile.                                                         |
+| `components/ResearchScreen.tsx` | Research queue, available and known technologies, ESCORT switch, saved orders.                                  |
+| `components/WarPanel.tsx`       | The island news as cards (`War.hx`): attacks by phase, colonisations, defeats.                                  |
+| `components/FightReport.tsx`    | The summary and text log of a fight, opened from an attack card.                                                |
+| `components/FightReplay.tsx`    | The animated replay (Pixi), loaded on demand; `fight/replay.ts` is its pure model.                              |
+| `fleets.ts`, `links.ts`         | The player's fleets in map order, and the quick links to the islands nearby.                                    |
+| `colors.ts`, `report.ts`        | Player colours (`Cs.COLORS`), and names and counts used by the reports.                                         |
+| `time.ts`                       | Time left (`constructionTimeLeft`, `yardTotalTime`), `ticksToMs`, `formatDuration`.                             |
+| `env.d.ts`                      | Types of the `VITE_*` environment variables.                                                                    |
 
 Rendering uses `@pixi/react`: Pixi objects are JSX elements prefixed with `pixi` (`<pixiSprite>`,
 `<pixiGraphics draw={...}>`). An element only works if its class is registered in `pixi.ts`. Pixi 8 needs textures
