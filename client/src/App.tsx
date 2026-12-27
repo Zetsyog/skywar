@@ -9,6 +9,7 @@ import { Overlay } from "./components/Overlay.tsx";
 import { ResearchScreen } from "./components/ResearchScreen.tsx";
 import {
     GameContext,
+    newer,
     PUSHED_POLL_INTERVAL_MS,
     tickInterval,
     type GameContextType,
@@ -17,7 +18,7 @@ import {
 import { useGameEvents } from "./hooks/useGameEvents.ts";
 import { usePolling } from "./hooks/usePolling.ts";
 import { firstOwnIslandId } from "./links.ts";
-import { remote } from "./remote.ts";
+import { remote, storedPlayerId } from "./remote.ts";
 import { loadSettings, saveSettings, withSetting, type SettingKey, type Settings } from "./settings.ts";
 
 const SCREENS: readonly Screen[] = ["map", "isle", "research", "chat"];
@@ -42,23 +43,26 @@ export function App() {
     const [notice, setNotice] = useState<string | null>(null);
     const [settings, setSettings] = useState<Settings>(loadSettings);
 
-    const { connected, revision } = useGameEvents();
+    // The stream pushes the game: no need to fetch it after each tick
+    const pushed = useCallback((game: GameInfo) => {
+        setGameInfo(game);
+        setLoadError(null);
+    }, []);
+    // The player is read at each render, so that the stream opens again for them once they join
+    const { connected, revision } = useGameEvents(storedPlayerId(), pushed);
     let pollIntervalMs = gameInfo ? tickInterval(gameInfo) : 2000;
     if (connected) pollIntervalMs = PUSHED_POLL_INTERVAL_MS;
 
-    // A pushed update restarts the polling, which fetches at once
-    const refreshGame = usePolling(
-        async (signal) => {
-            try {
-                setGameInfo(await remote.getGameInfo(signal));
-                setLoadError(null);
-            } catch (err) {
-                if (!signal.aborted) setLoadError(err instanceof Error ? err.message : String(err));
-            }
-        },
-        pollIntervalMs,
-        [revision],
-    );
+    // Fetched at start, after the player's orders, and now and then in case the stream misses a change
+    const refreshGame = usePolling(async (signal) => {
+        try {
+            const fetched = await remote.getGameInfo(signal);
+            setGameInfo((current) => newer(fetched, current));
+            setLoadError(null);
+        } catch (err) {
+            if (!signal.aborted) setLoadError(err instanceof Error ? err.message : String(err));
+        }
+    }, pollIntervalMs);
 
     useEffect(() => {
         if (!notice) return;

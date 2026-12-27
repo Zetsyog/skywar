@@ -6,6 +6,7 @@ import type {
     DestroyUnitsRequest,
     DropRequest,
     FightInfo,
+    GameStreamMessage,
     JoinRequest,
     ResearchModelInfo,
     SettleRequest,
@@ -79,8 +80,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 export interface GameWatcher {
     /** The stream is open (again) */
     onOpen: () => void;
-    /** The game changed */
-    onUpdate: () => void;
+    /** The game changed: the message carries the player's view of it */
+    onUpdate: (message: GameStreamMessage) => void;
     /** The stream is lost; the browser tries again on its own */
     onError: () => void;
 }
@@ -88,13 +89,19 @@ export interface GameWatcher {
 export const remote = {
     /**
      * Listen to the game's server-sent events.
+     * @param playerId whose view the stream carries (EventSource cannot send the X-Player-Id header); null for
+     * someone who has not joined
      * @returns a function that stops listening
      */
-    watchGame(watcher: GameWatcher): () => void {
+    watchGame(playerId: number | null, watcher: GameWatcher): () => void {
         if (typeof EventSource === "undefined") return () => undefined;
-        const source = new EventSource(`${API_BASE}/events`);
+        // TODO(audit-2.1): a real session instead of a player id the browser picks
+        const query = playerId === null ? "" : `?player=${playerId.toString()}`;
+        const source = new EventSource(`${API_BASE}/events${query}`);
         source.onopen = watcher.onOpen;
-        source.onmessage = watcher.onUpdate;
+        source.onmessage = (event: MessageEvent<string>) => {
+            watcher.onUpdate(JSON.parse(event.data) as GameStreamMessage);
+        };
         source.onerror = watcher.onError;
         return () => {
             source.close();
