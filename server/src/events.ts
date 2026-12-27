@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
-import type { GameHost, GameUpdate } from "./gameHost.ts";
+import type { GameStreamMessage } from "@skywar/common";
+import type { GameHost } from "./gameHost.ts";
 import { getLogger } from "./logger.ts";
 
 const logger = getLogger("events");
@@ -10,8 +11,9 @@ const KEEP_ALIVE_MS = 25_000;
 const RETRY_MS = 5000;
 
 /**
- * The open server-sent event streams of each game (AUDIT.md 3.9): a client opens one and
- * refetches what it shows when told that the game changed. Each stream follows its game on the host.
+ * The open server-sent event streams of each game (AUDIT.md 3.9). Each stream follows its game on the host and
+ * pushes its player's view of the game whenever it changes, so the client need not fetch it; the client refetches
+ * the other views it shows (an island, the chat). The stream is compressed, and flushed after each message.
  */
 export class GameEvents {
     /** The open streams of each game, with the function that stops following the game */
@@ -21,8 +23,9 @@ export class GameEvents {
     /**
      * Turn the response into an event stream of the game, starting with its current state.
      * The stream stays open until the client goes away or close() is called.
+     * @param playerId whose view the stream carries; null for someone who has not joined
      */
-    subscribe(host: GameHost, gameId: number, req: Request, res: Response) {
+    subscribe(host: GameHost, gameId: number, playerId: number | null, req: Request, res: Response) {
         res.status(200).set({
             "Content-Type": "text/event-stream",
             "Cache-Control": "no-cache",
@@ -31,7 +34,7 @@ export class GameEvents {
             "X-Accel-Buffering": "no",
         });
         res.flushHeaders();
-        res.write(`retry: ${RETRY_MS.toString()}\n\n`);
+        write(res, `retry: ${RETRY_MS.toString()}\n\n`);
 
         let streams = this.streams.get(gameId);
         if (!streams) {
@@ -42,7 +45,8 @@ export class GameEvents {
         streams.set(
             res,
             host.subscribe(gameId, (update) => {
-                send(res, update);
+                const message: GameStreamMessage = { ...update, game: host.view(gameId, playerId, { kind: "game" }) };
+                write(res, `data: ${JSON.stringify(message)}\n\n`);
             }),
         );
         this.startKeepAlive();
@@ -77,7 +81,7 @@ export class GameEvents {
         if (this.keepAlive) return;
         this.keepAlive = setInterval(() => {
             for (const streams of this.streams.values())
-                for (const res of streams.keys()) res.write(": keep-alive\n\n");
+                for (const res of streams.keys()) write(res, ": keep-alive\n\n");
         }, KEEP_ALIVE_MS);
         this.keepAlive.unref();
     }
@@ -88,6 +92,8 @@ export class GameEvents {
     }
 }
 
-function send(res: Response, update: GameUpdate) {
-    res.write(`data: ${JSON.stringify(update)}\n\n`);
+/** Write to the stream and send it at once, instead of when the compression has enough of it */
+function write(res: Response, text: string) {
+    res.write(text);
+    res.flush();
 }

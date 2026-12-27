@@ -23,13 +23,8 @@ export function createApp(host: GameHost, options: AppOptions = {}): Express {
     app.disable("x-powered-by");
     // The views tag themselves with the game revision (gameRouter.ts): no tag made by hashing each body
     app.set("etag", false);
-    // gzip the answers, but not the event streams: compression would hold their events back
-    app.use(
-        compression({
-            filter: (req, res) =>
-                !String(res.getHeader("Content-Type")).startsWith("text/event-stream") && compression.filter(req, res),
-        }),
-    );
+    // gzip the answers, the event streams too (they flush after each message)
+    app.use(compression());
     app.use(express.json());
     if (options.clientOrigin) {
         app.use(cors({ origin: options.clientOrigin }));

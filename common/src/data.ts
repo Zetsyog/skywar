@@ -424,6 +424,14 @@ export interface GameInfo extends ResourceObject {
     };
 }
 
+/** A message of a game's event stream (`GET /game/:gid/events`): the game changed */
+export interface GameStreamMessage {
+    tick: number;
+    status: GameStatus;
+    /** The game as the stream's player sees it now: what `GET /game/:gid` gives */
+    game: GameInfo;
+}
+
 export enum IslandNewsKind {
     /** The island lost an inhabitant for lack of food */
     STARVATION = "starvation",

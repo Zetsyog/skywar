@@ -69,11 +69,12 @@ function parseBody<T>(schema: ZodType<T>, body: unknown): T {
 /**
  * Identify the player making the request.
  * TODO(audit-2.1): real authentication. Until then the client names its player with the
- * X-Player-Id header it got when joining. Without it, a dev game answers as player 0 and
- * any other game as someone who has not joined.
+ * X-Player-Id header it got when joining, or the `player` query parameter where it cannot set a header (the event
+ * stream). Without either, a dev game answers as player 0 and any other game as someone who has not joined.
  */
 function resolvePlayer(req: Request, host: GameHost, gameId: number): number | null {
-    const header = req.header("x-player-id");
+    const query = req.query.player;
+    const header = req.header("x-player-id") ?? (typeof query === "string" ? query : undefined);
     if (header === undefined) return host.isDevGame(gameId) && host.hasPlayer(gameId, 0) ? 0 : null;
     const playerId = parseId(header, "player");
     if (!host.hasPlayer(gameId, playerId)) {
@@ -146,7 +147,8 @@ export function createGameRouter(host: GameHost, events: GameEvents): Router {
 
     // push updates (server-sent events)
     router.get("/:gid/events", (req, res) => {
-        events.subscribe(host, locals(res).gameId, req, res);
+        const { gameId, playerId } = locals(res);
+        events.subscribe(host, gameId, playerId, req, res);
     });
 
     // game info
