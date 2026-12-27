@@ -532,7 +532,9 @@ one game at a time: joining or creating a second one is `409 Already in a game`.
 #### `GET /games`
 
 The games waiting for their players, by id: `OpenGameInfo[]`, each with its players (name, race, `settled` once
-on a start island; the creator first), `playersMax`, `islands` and `tickSeconds`.
+on a start island; the creator first), `playersMax`, `islands`, `tickSeconds` and `createdAt` (ISO 8601). The
+document's `meta` (`OpenGamesMeta`) lists the speeds a game may be created with on this server:
+`{ "speeds": ["normal", "fast", "ultrafast"] }`, without `ultrafast` in production.
 
 #### `POST /games`
 
@@ -543,11 +545,11 @@ Create a game and join it as its creator; returns `{ "type": "games", "id": "4" 
 { "players": 5, "map": "medium", "speed": "normal", "race": "race0" }
 ```
 
-| Setting   | Values                     | Config                                                                             |
-| --------- | -------------------------- | ---------------------------------------------------------------------------------- |
-| `players` | 2 to 8                     | `PLAYERS_MAX`: the game starts once it has them all, each on a start island        |
-| `map`     | `small`, `medium`, `large` | `MAX_ISLANDS` = players × 1, 1.6 or 2.2, rounded up: 2 × `MAX_ISLANDS` + 1 islands |
-| `speed`   | `slow`, `normal`, `fast`   | `TICK_DURATION` = the instance's × 2, 1 or ½ (1 s at least)                        |
+| Setting   | Values                        | Config                                                                                                                                  |
+| --------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `players` | 2 to 8                        | `PLAYERS_MAX`: the game starts once it has them all, each on a start island                                                             |
+| `map`     | `small`, `medium`, `large`    | `MAX_ISLANDS` = players × 1, 1.6 or 2.2, rounded up: 2 × `MAX_ISLANDS` + 1 islands                                                      |
+| `speed`   | `normal`, `fast`, `ultrafast` | `TICK_DURATION` = 60 s (the original's), 20 s or 3 s; `ultrafast`, for debugging, outside production only (else `400 Invalid settings`) |
 
 `503 Too many games` when the server hosts `GAME_POOL` games already.
 

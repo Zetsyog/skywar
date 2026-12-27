@@ -196,6 +196,17 @@ describe("snapshots", () => {
         expect(other.getGame(id)).not.toBe(snapshot.state);
     });
 
+    it("keep when the game was created", () => {
+        const host = newHost();
+        const id = host.create("open");
+        const snapshot = host.snapshot(id);
+        expect(Math.abs(Date.now() - snapshot.createdAt)).toBeLessThan(10_000);
+        const other = newHost();
+        other.restore({ ...snapshot, createdAt: 1_000 });
+        expect(other.snapshot(id).createdAt).toBe(1_000);
+        expect(other.openGames()[0]?.createdAt).toBe(1_000);
+    });
+
     it("replace the hosted game of the same id, and tell its listeners", () => {
         const host = newHost(1);
         const game = playing(host, "replaced");
@@ -336,6 +347,7 @@ describe("the games of the browser", () => {
                 playersMax: 3,
                 islands: host.getGame(id)!.islands.length,
                 tickDuration: 1,
+                createdAt: expect.any(Number) as number,
             },
         ]);
     });

@@ -1062,15 +1062,18 @@ span.pager-arrow {
     align-items: center;
 }
 
-/* The new game of the home page: three grey portraits (jeu_noselect.png), the chosen one in colour, then its settings */
-.race-picker {
+/*
+ * The game browser of the home page, one frame: three grey portraits (jeu_noselect.png), the chosen race in colour,
+ * then down the frame as the middle and the bottom of a box, the open games and the new game
+ */
+.game-browser {
     width: 641px;
     max-width: 100%;
     margin: 0 auto 1rem;
     color: var(--ink);
 }
 
-.race-picker-title {
+.game-browser-title {
     margin: 0 0 0.5rem;
     text-align: center;
     color: #fff;
@@ -1127,9 +1130,28 @@ span.pager-arrow {
     color: var(--ink);
 }
 
-/* The settings of the new game go on down the portraits' frame, as the middle and the bottom of a box */
-.race-picker .create-game {
+.game-browser h3 {
+    margin: 0;
+    font-size: 1.05rem;
+}
+
+.game-browser-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
     padding-top: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+/* The new game, set apart from the open games above it */
+.game-browser-create {
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--ink-soft);
+}
+
+.game-browser-create h3 {
+    margin-bottom: 0.5rem;
 }
 
 /* The podium of the results (podium.jpg): the first three names on their plates */

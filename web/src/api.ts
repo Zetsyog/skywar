@@ -8,6 +8,7 @@ import {
     type LoginOptionsInfo,
     type MailInfo,
     type OpenGameInfo,
+    type OpenGamesMeta,
     type PageMeta,
     type PlayerSummaryInfo,
     type ProfileInfo,
@@ -38,6 +39,19 @@ async function requestPage<T>(path: string): Promise<Paged<T>> {
     const { response, document } = await send(path, "GET");
     const { data, meta } = readApiDocumentWithMeta(response, document);
     return { rows: data as T[], meta: meta as PageMeta };
+}
+
+/** The games waiting for their players, and the speeds a game may be created with on this server */
+export interface OpenGames {
+    games: OpenGameInfo[];
+    meta: OpenGamesMeta;
+}
+
+/** @returns the open games and their meta */
+async function requestOpenGames(): Promise<OpenGames> {
+    const { response, document } = await send("/games", "GET");
+    const { data, meta } = readApiDocumentWithMeta(response, document);
+    return { games: data as OpenGameInfo[], meta: meta as OpenGamesMeta };
 }
 
 async function send(path: string, method: string, body?: unknown) {
@@ -77,7 +91,7 @@ export const api = {
     mail: (page: number) => requestPage<MailInfo>(`/mail?page=${page.toString()}`),
     readMail: (id: string) => request<MailInfo>(`/mail/${q(id)}`, "PATCH", {}),
     deleteMail: (id: string) => request<unknown>(`/mail/${q(id)}`, "DELETE"),
-    openGames: () => request<OpenGameInfo[]>("/games"),
+    openGames: requestOpenGames,
     createGame: (game: CreateGameRequest) => request<{ id: string }>("/games", "POST", game),
     joinGame: (gameId: string, race: Race) => request<{ id: string }>(`/games/${q(gameId)}/join`, "POST", { race }),
     cancelGame: (gameId: string) => request<unknown>(`/games/${q(gameId)}/cancel`, "POST", {}),

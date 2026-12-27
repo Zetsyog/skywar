@@ -53,6 +53,8 @@ export interface GameSnapshot {
     state: Game;
     /** A dev game: a request without a player is player 0's */
     devGame: boolean;
+    /** When the game was created, in ms since the epoch */
+    createdAt: number;
 }
 
 /** A player of a game that ended, as it was at the end */
@@ -92,6 +94,8 @@ export interface OpenGame {
     islands: number;
     /** In seconds */
     tickDuration: number;
+    /** When it was created, in ms since the epoch */
+    createdAt: number;
 }
 
 export interface CreateGameOptions {
@@ -184,6 +188,8 @@ export class InProcessGameHost implements GameHost {
     private readonly games = new Map<number, Game>();
     /** Games seeded for development */
     private readonly devGames = new Set<number>();
+    /** When each game was created, in ms since the epoch: not part of the engine.s state */
+    private readonly createdAt = new Map<number, number>();
     private readonly listeners = new Map<number, Set<(update: GameUpdate) => void>>();
     private readonly lifeListeners = new Set<(event: LifeEvent) => void>();
     /** What was told of each game's life: its status, and its players defeated */
@@ -221,6 +227,7 @@ export class InProcessGameHost implements GameHost {
         }
         this.keepRecords(game);
         this.games.set(game.id, game);
+        this.createdAt.set(game.id, Date.now());
         this.told.set(game.id, lifeOf(game));
         this.changed(game.id);
         logger.info("game %d created (seed %s, %d islands)", game.id, seed, game.islands.length);
@@ -339,6 +346,7 @@ export class InProcessGameHost implements GameHost {
                 playersMax: game.config.PLAYERS_MAX,
                 islands: game.islands.length,
                 tickDuration: game.config.TICK_DURATION,
+                createdAt: this.createdAt.get(game.id) ?? Date.now(),
             });
         }
         return open.sort((a, b) => a.gameId - b.gameId);
@@ -353,6 +361,7 @@ export class InProcessGameHost implements GameHost {
         this.games.delete(gameId);
         this.devGames.delete(gameId);
         this.told.delete(gameId);
+        this.createdAt.delete(gameId);
         this.revisions.delete(gameId);
         this.viewCache.delete(gameId);
         this.listeners.delete(gameId);
@@ -360,7 +369,11 @@ export class InProcessGameHost implements GameHost {
     }
 
     snapshot(gameId: number): GameSnapshot {
-        return { state: structuredClone(this.game(gameId)), devGame: this.devGames.has(gameId) };
+        return {
+            state: structuredClone(this.game(gameId)),
+            devGame: this.devGames.has(gameId),
+            createdAt: this.createdAt.get(gameId) ?? Date.now(),
+        };
     }
 
     restore(snapshot: GameSnapshot): void {
@@ -373,6 +386,7 @@ export class InProcessGameHost implements GameHost {
         }
         this.games.set(game.id, game);
         this.keepRecords(game);
+        this.createdAt.set(game.id, snapshot.createdAt);
         // What it went through was told by the host that saved it
         this.told.set(game.id, lifeOf(game));
         if (snapshot.devGame) this.devGames.add(game.id);

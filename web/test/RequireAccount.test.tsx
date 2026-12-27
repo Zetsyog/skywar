@@ -31,7 +31,10 @@ describe("IndexPage", () => {
     });
 
     it("shows the home page to a player logged in", async () => {
-        fakeApi({ "GET /me": () => ({ data: account("Alice") }), "GET /games": () => ({ data: [] }) });
+        fakeApi({
+            "GET /me": () => ({ data: account("Alice") }),
+            "GET /games": () => ({ data: [], meta: { speeds: ["normal"] } }),
+        });
         renderSite("/");
         expect(await screen.findByText("Welcome back, Alice!")).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Create the game" })).toBeInTheDocument();

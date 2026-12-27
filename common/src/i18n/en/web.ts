@@ -224,7 +224,7 @@ export const web = {
         playing: "Your game {{id}} is running.",
         waiting: "Your game {{id}} is waiting for its players.",
         back: "Back to my game",
-        newGame: "Start a new game",
+        chooseRace: "Choose your race",
         race: "Your race",
         raceSoon: "The {{race}} cannot be played yet",
         leave: "Leave this game",
@@ -237,6 +237,8 @@ export const web = {
         players: "Players",
         settings: "Map",
         speed: "Tick",
+        age: "Created",
+        refresh: "Refresh",
         playersCount: "{{count}} / {{max}}",
         islands: "{{count}} islands",
         tick: "{{count}} s",
@@ -244,6 +246,7 @@ export const web = {
         joinAs: "Join as {{race}}",
         inGameAlready: "You are in a game already: an account plays one game at a time.",
         create: {
+            title: "Create a new game",
             players: "Players",
             map: "Map",
             speed: "Speed",
@@ -255,9 +258,9 @@ export const web = {
             large: "Large",
         },
         speeds: {
-            slow: "Slow",
             normal: "Normal",
             fast: "Fast",
+            ultrafast: "Ultra fast",
         },
     },
     settings: {

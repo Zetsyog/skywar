@@ -21,6 +21,9 @@ function me(meta: Partial<AccountMeta> = {}): { data: AccountInfo } {
 
 const PAGE = { page: 1, pages: 1, total: 1 };
 
+/** The meta of GET /games: the speeds of a server in production */
+const SPEEDS = { speeds: ["normal", "fast"] };
+
 function site(path: string, routes: FakeRoutes, meta: Partial<AccountMeta> = {}) {
     const sent = fakeApi({ "GET /me": () => me(meta), ...routes });
     return { sent, ...renderSite(path) };
@@ -69,7 +72,7 @@ describe("HomePage", () => {
     });
 
     it("offers a new game with the Skatch, the Dangren not yet", async () => {
-        site("/", { "GET /games": () => ({ data: [] }) });
+        site("/", { "GET /games": () => ({ data: [], meta: SPEEDS }) });
         const races = await screen.findByRole("radiogroup", { name: "Your race" });
         expect(within(races).getByRole("radio", { name: "Skatch" })).toBeChecked();
         expect(within(races).getByRole("radio", { name: "Dangren" })).toBeDisabled();
@@ -86,6 +89,7 @@ describe("the game browser of the home page", () => {
             playersMax: 4,
             islands: 15,
             tickSeconds: 60,
+            createdAt: new Date(Date.now() - 5 * 60_000).toISOString(),
         },
     };
 
@@ -98,12 +102,13 @@ describe("the game browser of the home page", () => {
     it("lists the games waiting, and joins one with the race chosen", async () => {
         const assign = playing();
         const { sent } = site("/", {
-            "GET /games": () => ({ data: [open] }),
+            "GET /games": () => ({ data: [open], meta: SPEEDS }),
             "POST /games/7/join": () => ({ data: { type: "games", id: "7" } }),
         });
         const row = await screen.findByRole("row", { name: /Bob/ });
         expect(row).toHaveTextContent("1 / 4");
         expect(row).toHaveTextContent("15 islands");
+        expect(row).toHaveTextContent("5 min. ago");
         await userEvent.click(within(row).getByRole("button", { name: "Join" }));
         expect(sent.find((r) => r.route === "POST /games/7/join")?.body).toEqual({ race: Race.RACE0 });
         expect(assign).toHaveBeenCalledWith("/play/7");
@@ -112,7 +117,7 @@ describe("the game browser of the home page", () => {
     it("creates a game with the race and the settings", async () => {
         const assign = playing();
         const { sent } = site("/", {
-            "GET /games": () => ({ data: [] }),
+            "GET /games": () => ({ data: [], meta: SPEEDS }),
             "POST /games": () => ({ data: { type: "games", id: "8" } }),
         });
         expect(await screen.findByText("No game is waiting for its players. Create one!")).toBeInTheDocument();
@@ -132,7 +137,7 @@ describe("the game browser of the home page", () => {
     it("shows a player in a game only their game", async () => {
         const { sent } = site(
             "/",
-            { "GET /games": () => ({ data: [open] }) },
+            { "GET /games": () => ({ data: [open], meta: SPEEDS }) },
             { currentGame: { id: 3, status: "waiting", creator: false } },
         );
         expect(await screen.findByText("Your game 3 is waiting for its players.")).toBeInTheDocument();
@@ -144,7 +149,7 @@ describe("the game browser of the home page", () => {
     it("says why a join is refused", async () => {
         playing();
         site("/", {
-            "GET /games": () => ({ data: [open] }),
+            "GET /games": () => ({ data: [open], meta: SPEEDS }),
             "POST /games/7/join": () => ({ status: 409, error: "An account plays one game at a time" }),
         });
         await userEvent.click(await screen.findByRole("button", { name: "Join" }));
@@ -152,9 +157,30 @@ describe("the game browser of the home page", () => {
     });
 
     it("sends the old /games to the home page", async () => {
-        const { router } = site("/games", { "GET /games": () => ({ data: [] }) });
+        const { router } = site("/games", { "GET /games": () => ({ data: [], meta: SPEEDS }) });
         expect(await screen.findByRole("button", { name: "Create the game" })).toBeInTheDocument();
         expect(router.state.location.pathname).toBe("/");
+    });
+
+    it("asks the open games again on Refresh", async () => {
+        let games: OpenGameInfo[] = [];
+        site("/", { "GET /games": () => ({ data: games, meta: SPEEDS }) });
+        expect(await screen.findByText("No game is waiting for its players. Create one!")).toBeInTheDocument();
+        games = [open];
+        await userEvent.click(screen.getByRole("button", { name: "Refresh" }));
+        expect(await screen.findByRole("row", { name: /Bob/ })).toBeInTheDocument();
+    });
+
+    it("offers ultra fast only when the server does", async () => {
+        site("/", { "GET /games": () => ({ data: [], meta: { speeds: ["normal", "fast", "ultrafast"] } }) });
+        expect(await screen.findByRole("radio", { name: "Ultra fast" })).toBeInTheDocument();
+    });
+
+    it("leaves ultra fast out on a server that does not offer it", async () => {
+        site("/", { "GET /games": () => ({ data: [], meta: SPEEDS }) });
+        expect(await screen.findByText("No game is waiting for its players. Create one!")).toBeInTheDocument();
+        expect(screen.getByRole("radio", { name: "Fast" })).toBeInTheDocument();
+        expect(screen.queryByRole("radio", { name: "Ultra fast" })).not.toBeInTheDocument();
     });
 });
 

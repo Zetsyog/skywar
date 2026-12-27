@@ -157,8 +157,8 @@ export const GAME_PLAYERS_MAX = 8;
 export const MAP_SIZES = ["small", "medium", "large"] as const;
 export type MapSize = (typeof MAP_SIZES)[number];
 
-/** The speeds a game may be created with: the length of its ticks */
-export const GAME_SPEEDS = ["slow", "normal", "fast"] as const;
+/** The speeds a game may be created with: the length of its ticks. Ultra fast is for debugging, outside production. */
+export const GAME_SPEEDS = ["normal", "fast", "ultrafast"] as const;
 export type GameSpeed = (typeof GAME_SPEEDS)[number];
 
 /** What the creator of a game chooses: the server turns it into the game's config */
@@ -185,6 +185,11 @@ export interface OpenGamePlayer {
     settled: boolean;
 }
 
+/** `GET /games`: the document's meta, the speeds a game may be created with on this server */
+export interface OpenGamesMeta {
+    speeds: GameSpeed[];
+}
+
 /** `GET /games`: a game waiting for its players */
 export interface OpenGameInfo extends ResourceObject {
     type: "open-games";
@@ -197,5 +202,7 @@ export interface OpenGameInfo extends ResourceObject {
         islands: number;
         /** The length of a tick of the game, in seconds */
         tickSeconds: number;
+        /** When the game was created, ISO 8601 */
+        createdAt: string;
     };
 }

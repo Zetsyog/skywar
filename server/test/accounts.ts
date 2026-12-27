@@ -1,6 +1,7 @@
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { parseSetCookie } from "cookie";
+import type { GameSpeed } from "@skywar/common";
 import { createApp } from "../src/app.ts";
 import { AccountStore, type ExternalProfile } from "../src/db/accountStore.ts";
 import { CreditStore } from "../src/db/creditStore.ts";
@@ -54,7 +55,7 @@ export interface AccountsServer {
 /** The app with accounts behind a real HTTP server, on a database in memory */
 export async function startAccountsServer(
     auth: Partial<AuthOptions> = {},
-    options: { poolSize?: number; tickDuration?: number } = {},
+    options: { poolSize?: number; speeds?: readonly GameSpeed[] } = {},
 ): Promise<AccountsServer> {
     const db = await testDb();
     const context: AuthContext = {
@@ -75,7 +76,7 @@ export async function startAccountsServer(
             context,
             seats,
             lives,
-            tickDuration: options.tickDuration ?? 60,
+            ...(options.speeds && { speeds: options.speeds }),
             auth: { providers: [], devLogin: true, loginLimit: 1000, ...auth },
         },
     });
@@ -98,7 +99,7 @@ export interface Answer {
     status: number;
     /** Where a redirect goes */
     location: string | null;
-    body: { data?: unknown; errors?: { title: string; detail: string }[] } | null;
+    body: { data?: unknown; meta?: unknown; errors?: { title: string; detail: string }[] } | null;
 }
 
 /** A browser of the site: it keeps the cookies the server sets, sends them back, and does not follow redirects */

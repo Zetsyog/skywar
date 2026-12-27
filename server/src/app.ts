@@ -2,6 +2,7 @@ import compression from "compression";
 import cors from "cors";
 import express, { type ErrorRequestHandler, type Express } from "express";
 import { StatusCodes } from "http-status-codes";
+import type { GameSpeed } from "@skywar/common";
 import { GameRuleError } from "@skywar/engine";
 import { GameEvents } from "./game/events.ts";
 import type { GameHost } from "./game/gameHost.ts";
@@ -38,8 +39,8 @@ export interface AppOptions {
         seats?: Seats;
         /** What writes the games' lives: the game browser's routes wait for it. None by default. */
         lives?: GameLives;
-        /** The instance's tick, in seconds: the speeds of the games created are multiples of it. 60 by default. */
-        tickDuration?: number;
+        /** The speeds a game may be created with; all of them by default */
+        speeds?: readonly GameSpeed[];
     };
     /** Take the client's address from X-Forwarded-For: the server is behind a reverse proxy */
     trustProxy?: boolean;
@@ -78,7 +79,7 @@ export function createApp(host: GameHost, options: AppOptions = {}): Express {
             createGamesRouter(ctx, {
                 host,
                 seats,
-                tickDuration: accounts.tickDuration ?? 60,
+                ...(accounts.speeds && { speeds: accounts.speeds }),
                 ...(accounts.lives && { lives: accounts.lives }),
             }),
         );

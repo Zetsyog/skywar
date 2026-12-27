@@ -22,8 +22,10 @@ async function openBrowser(page: Page) {
 /** Create a game from the game browser, and land in it @returns its id */
 async function createGame(page: Page, players: number): Promise<string> {
     await openBrowser(page);
-    await page.getByLabel("Players").selectOption(players.toString());
+    await page.getByRole("combobox", { name: "Players" }).selectOption(players.toString());
     await page.getByRole("radio", { name: "Small" }).check();
+    // Normal ticks every minute, as the original: too slow for a test
+    await page.getByRole("radio", { name: "Ultra fast" }).check();
     await page.getByRole("button", { name: "Create the game" }).click();
     await expect(page).toHaveURL(/\/play\/\d+$/);
     return new URL(page.url()).pathname.split("/")[2] ?? "";

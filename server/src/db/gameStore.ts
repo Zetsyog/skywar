@@ -15,8 +15,8 @@ export class GameStore {
     async save(snapshot: GameSnapshot): Promise<void> {
         const { state } = snapshot;
         await this.db.query(
-            `INSERT INTO games (id, seed, status, dev_game, state_version, tick, state)
-             VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)
+            `INSERT INTO games (id, seed, status, dev_game, state_version, tick, state, created_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, to_timestamp($8 / 1000.0))
              ON CONFLICT (id) DO UPDATE SET
                  status = excluded.status, dev_game = excluded.dev_game, state_version = excluded.state_version,
                  tick = excluded.tick, state = excluded.state, saved_at = now()`,
@@ -28,6 +28,7 @@ export class GameStore {
                 STATE_VERSION,
                 state.currentTime,
                 JSON.stringify(state),
+                snapshot.createdAt,
             ],
         );
     }
@@ -37,10 +38,15 @@ export class GameStore {
      * logged: this server cannot read it.
      */
     async loadRunning(): Promise<GameSnapshot[]> {
-        const rows = await this.db.query<{ id: number; dev_game: boolean; state_version: number; state: Game }>(
-            "SELECT id, dev_game, state_version, state FROM games WHERE status <> $1 ORDER BY id",
-            [GameStatus.END],
-        );
+        const rows = await this.db.query<{
+            id: number;
+            dev_game: boolean;
+            state_version: number;
+            state: Game;
+            created_at: Date;
+        }>("SELECT id, dev_game, state_version, state, created_at FROM games WHERE status <> $1 ORDER BY id", [
+            GameStatus.END,
+        ]);
         const snapshots: GameSnapshot[] = [];
         for (const row of rows) {
             if (row.state_version !== STATE_VERSION) {
@@ -52,7 +58,7 @@ export class GameStore {
                 );
                 continue;
             }
-            snapshots.push({ state: row.state, devGame: row.dev_game });
+            snapshots.push({ state: row.state, devGame: row.dev_game, createdAt: row.created_at.getTime() });
         }
         return snapshots;
     }

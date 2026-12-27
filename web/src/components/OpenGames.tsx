@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { OpenGameInfo, Race } from "@skywar/common";
+import { formatAge, formatDateTime } from "../i18n.ts";
 
 /** The games waiting for their players, each with its settings and its join button */
 export function OpenGames({
@@ -21,6 +22,7 @@ export function OpenGames({
                     <th scope="col">{t("games.players")}</th>
                     <th scope="col">{t("games.settings")}</th>
                     <th scope="col">{t("games.speed")}</th>
+                    <th scope="col">{t("games.age")}</th>
                     <th scope="col">
                         <span className="visually-hidden">{t("games.join")}</span>
                     </th>
@@ -28,7 +30,7 @@ export function OpenGames({
             </thead>
             <tbody>
                 {games.map((game) => {
-                    const { players, playersMax, islands, tickSeconds } = game.attributes;
+                    const { players, playersMax, islands, tickSeconds, createdAt } = game.attributes;
                     return (
                         <tr key={game.id}>
                             <td>
@@ -37,6 +39,7 @@ export function OpenGames({
                             </td>
                             <td>{t("games.islands", { count: islands })}</td>
                             <td>{t("games.tick", { count: tickSeconds })}</td>
+                            <td title={formatDateTime(createdAt)}>{formatAge(createdAt)}</td>
                             <td>
                                 <button
                                     type="button"

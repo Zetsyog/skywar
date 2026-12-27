@@ -1,18 +1,19 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ApiError, type CurrentGame, Race } from "@skywar/common";
+import { ApiError, type CurrentGame, GAME_SPEEDS, type GameSpeed, Race } from "@skywar/common";
 import { useAccount } from "../account.ts";
 import { api, playUrl } from "../api.ts";
 import { Box } from "../components/Box.tsx";
+import { CreateGame } from "../components/CreateGame.tsx";
 import { LoadFailure } from "../components/LoadFailure.tsx";
-import { NewGame } from "../components/NewGame.tsx";
 import { OpenGames } from "../components/OpenGames.tsx";
+import { RaceSlots } from "../components/RaceSlots.tsx";
 import { errorText } from "../errors.ts";
 import { useApi } from "../useApi.ts";
 
 /**
- * The home page of a player logged in: back to the game they are in; otherwise the game browser, the games waiting
- * for their players to join and the start of a new one, both with the race of the portraits
+ * The home page of a player logged in: back to the game they are in; otherwise the game browser: the race, then the
+ * games waiting for their players to join and the form of a new one
  */
 export function HomePage() {
     const { account } = useAccount();
@@ -34,15 +35,24 @@ function play(gameId: string) {
     window.location.assign(playUrl(gameId));
 }
 
-/** The games waiting for their players, and the new game, with the race chosen in the new game's portraits */
+/** The speeds offered until the server tells its own: all but ultra fast, which only a server not in production has */
+const SPEEDS_UNTIL_KNOWN = GAME_SPEEDS.filter((speed) => speed !== "ultrafast");
+
+/**
+ * The game browser, one frame: the race first, then the games waiting for their players, to join with it, and the
+ * form of a new game, created with it
+ */
 function GameBrowser() {
     const { refresh } = useAccount();
     const { t } = useTranslation("web");
     const [race, setRace] = useState<Race>(Race.RACE0);
     const [reload, setReload] = useState(0);
-    const games = useApi(`games/${reload.toString()}`, () => api.openGames());
+    const open = useApi(`games/${reload.toString()}`, () => api.openGames());
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
+    // Kept through a refresh, so the form does not change while the list loads again
+    const [speeds, setSpeeds] = useState<readonly GameSpeed[]>(SPEEDS_UNTIL_KNOWN);
+    if (open.state === "done" && open.data.meta.speeds.join() !== speeds.join()) setSpeeds(open.data.meta.speeds);
 
     /** Join or create, then play: the header learns the game too */
     async function enter(action: () => Promise<{ id: string }>) {
@@ -61,14 +71,29 @@ function GameBrowser() {
     }
 
     return (
-        <>
-            <Box title={t("games.title")}>
-                {games.state === "loading" && <p>{t("common.loading")}</p>}
-                {games.state === "failed" && <LoadFailure error={games.error} />}
-                {games.state === "done" && games.data.length === 0 && <p>{t("games.none")}</p>}
-                {games.state === "done" && games.data.length > 0 && (
+        <section className="game-browser" aria-label={t("games.title")}>
+            <h2 className="game-browser-title">{t("home.chooseRace")}</h2>
+            <RaceSlots race={race} onRace={setRace} />
+            <div className="box-body">
+                <div className="game-browser-head">
+                    <h3>{t("games.title")}</h3>
+                    <button
+                        type="button"
+                        disabled={busy || open.state === "loading"}
+                        onClick={() => {
+                            setError(null);
+                            setReload((n) => n + 1);
+                        }}
+                    >
+                        {t("games.refresh")}
+                    </button>
+                </div>
+                {open.state === "loading" && <p>{t("common.loading")}</p>}
+                {open.state === "failed" && <LoadFailure error={open.error} />}
+                {open.state === "done" && open.data.games.length === 0 && <p>{t("games.none")}</p>}
+                {open.state === "done" && open.data.games.length > 0 && (
                     <OpenGames
-                        games={games.data}
+                        games={open.data.games}
                         race={race}
                         disabled={busy}
                         onJoin={(id) => void enter(() => api.joinGame(id, race))}
@@ -79,14 +104,17 @@ function GameBrowser() {
                         {error}
                     </p>
                 )}
-            </Box>
-            <NewGame
-                race={race}
-                onRace={setRace}
-                disabled={busy}
-                onCreate={(settings) => void enter(() => api.createGame({ ...settings, race }))}
-            />
-        </>
+                <div className="game-browser-create">
+                    <h3>{t("games.create.title")}</h3>
+                    <CreateGame
+                        speeds={speeds}
+                        disabled={busy}
+                        onCreate={(settings) => void enter(() => api.createGame({ ...settings, race }))}
+                    />
+                </div>
+            </div>
+            <div className="box-foot" />
+        </section>
     );
 }
 

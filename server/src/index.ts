@@ -1,3 +1,4 @@
+import { GAME_SPEEDS } from "@skywar/common";
 import { createConfig, setLogSink } from "@skywar/engine";
 import { createApp } from "./app.ts";
 import { serverConfig } from "./config.ts";
@@ -95,7 +96,8 @@ const app = createApp(host, {
         context: accounts,
         seats,
         lives,
-        tickDuration: serverConfig.tickDuration,
+        // Ultra fast is for debugging: not in production
+        speeds: GAME_SPEEDS.filter((speed) => !serverConfig.isProduction || speed !== "ultrafast"),
         auth: {
             providers,
             devLogin: auth.devLogin,

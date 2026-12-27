@@ -4,15 +4,18 @@ import { StatusCodes } from "http-status-codes";
 import {
     CreateGameRequestSchema,
     CREATOR_ID,
+    GAME_SPEEDS,
+    type GameSpeed,
     JoinGameRequestSchema,
     type OpenGameInfo,
+    type OpenGamesMeta,
     type Race,
 } from "@skywar/common";
 import type { Account } from "../../db/accountStore.ts";
 import { AlreadyInGameError } from "../../db/gamePlayerStore.ts";
 import type { GameHost, OpenGame } from "../../game/gameHost.ts";
 import { getLogger } from "../../logger.ts";
-import { HttpError, parseBody, pathId, sendEmptyOk, sendOk } from "../../network.ts";
+import { HttpError, parseBody, pathId, sendEmptyOk, sendOk, sendPage } from "../../network.ts";
 import { type AuthContext, requireAccount, requireSession, sessionMiddleware } from "../auth/sessions.ts";
 import type { Seats } from "./seats.ts";
 import { settingsConfig } from "./settings.ts";
@@ -22,8 +25,8 @@ const logger = getLogger("games");
 export interface GamesRouterOptions {
     host: GameHost;
     seats: Seats;
-    /** The instance's tick, in seconds: a game's speed is a multiple of it */
-    tickDuration: number;
+    /** The speeds a game may be created with; all of them by default (ultra fast is left out in production) */
+    speeds?: readonly GameSpeed[];
     /** What writes the games' lives: a start or a cancel answers once it is written, for the next page to show it */
     lives?: { written(gameId: number): Promise<void> };
 }
@@ -37,6 +40,7 @@ function openGameResource(game: OpenGame): OpenGameInfo {
             playersMax: game.playersMax,
             islands: game.islands,
             tickSeconds: game.tickDuration,
+            createdAt: new Date(game.createdAt).toISOString(),
         },
     };
 }
@@ -49,7 +53,7 @@ const alreadyInGame = () =>
  * cancelling and leaving one. Every route needs a session. The dev games are not the browser's.
  */
 export function createGamesRouter(ctx: AuthContext, options: GamesRouterOptions): Router {
-    const { host, seats } = options;
+    const { host, seats, speeds = GAME_SPEEDS } = options;
     const router = Router();
     router.use(sessionMiddleware(ctx), requireAccount);
 
@@ -103,19 +107,21 @@ export function createGamesRouter(ctx: AuthContext, options: GamesRouterOptions)
 
     // the games waiting for their players
     router.get("/", (_req, res) => {
-        sendOk(res, host.openGames().map(openGameResource));
+        const meta: OpenGamesMeta = { speeds: [...speeds] };
+        sendPage(res, host.openGames().map(openGameResource), meta);
     });
 
     // create a game, and join it
     router.post("/", async (req, res) => {
         const { account } = requireSession(res);
         const { race, ...settings } = parseBody(CreateGameRequestSchema, req.body);
+        if (!speeds.includes(settings.speed)) {
+            throw new HttpError(StatusCodes.BAD_REQUEST, "Invalid settings", "This server offers no such speed");
+        }
         if (await ctx.gamePlayers.current(account.id)) throw alreadyInGame();
         let gameId;
         try {
-            gameId = host.create(randomBytes(8).toString("hex"), {
-                config: settingsConfig(settings, options.tickDuration),
-            });
+            gameId = host.create(randomBytes(8).toString("hex"), { config: settingsConfig(settings) });
         } catch (e) {
             if (e instanceof Error && e.message === "Game pool is full") {
                 throw new HttpError(StatusCodes.SERVICE_UNAVAILABLE, "Too many games", "Try again later");

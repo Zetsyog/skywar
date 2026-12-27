@@ -180,24 +180,24 @@ their `vitest.config.ts`. The HTML report is in `<workspace>/coverage/`.
 
 Server variables (put them in `server/.env`; see `server/.env.example`):
 
-| Variable        | Default (dev / production)         | Meaning                                                           |
-| --------------- | ---------------------------------- | ----------------------------------------------------------------- |
-| `PORT`          | 3000                               | HTTP port                                                         |
-| `CLIENT_ORIGIN` | unset                              | Origin allowed by CORS; unset sends no CORS headers               |
-| `PUBLIC_URL`    | `http://localhost:5173` / required | The address of the site: OAuth redirects, cookies, `Origin` check |
-| `DEV_LOGIN`     | 1 / refused                        | The dev login: a name logs in, no password                        |
-| `SESSION_DAYS`  | 30                                 | Days a session lasts after its last use                           |
-| `TRUST_PROXY`   | 0                                  | Read the address from `X-Forwarded-For`, behind a reverse proxy   |
-| `DEV_SEED`      | 1 / 0                              | A dev game: fake players, a Balloon, 9999 resources, no accounts  |
-| `TICK_DURATION` | 5 / 60                             | Seconds per tick of a normal game: slow is twice, fast half       |
-| `TIME_FACTOR`   | 0.01 / 1                           | Multiplier on every build and growth duration                     |
-| `GAME_SEED`     | `skywardabest`                     | World generation seed of the dev game                             |
-| `PLAYERS_MAX`   | 5                                  | Players of the dev game                                           |
-| `GAME_POOL`     | 100                                | Most games hosted at once: past it, creating one is refused       |
-| `LOG_LEVEL`     | debug / info                       | Winston log level                                                 |
-| `LOG_DIR`       | `logs`                             | Directory of `skywar.log`, relative to the working directory      |
-| `DATABASE_URL`  | required                           | PostgreSQL for the games and the accounts (`postgres://…`)        |
-| `SAVE_INTERVAL` | 60                                 | A game that changed is saved at most this often, in seconds       |
+| Variable        | Default (dev / production)         | Meaning                                                                |
+| --------------- | ---------------------------------- | ---------------------------------------------------------------------- |
+| `PORT`          | 3000                               | HTTP port                                                              |
+| `CLIENT_ORIGIN` | unset                              | Origin allowed by CORS; unset sends no CORS headers                    |
+| `PUBLIC_URL`    | `http://localhost:5173` / required | The address of the site: OAuth redirects, cookies, `Origin` check      |
+| `DEV_LOGIN`     | 1 / refused                        | The dev login: a name logs in, no password                             |
+| `SESSION_DAYS`  | 30                                 | Days a session lasts after its last use                                |
+| `TRUST_PROXY`   | 0                                  | Read the address from `X-Forwarded-For`, behind a reverse proxy        |
+| `DEV_SEED`      | 1 / 0                              | A dev game: fake players, a Balloon, 9999 resources, no accounts       |
+| `TICK_DURATION` | 5 / 60                             | Seconds per tick of the dev games; the game browser's speeds are fixed |
+| `TIME_FACTOR`   | 0.01 / 1                           | Multiplier on every build and growth duration                          |
+| `GAME_SEED`     | `skywardabest`                     | World generation seed of the dev game                                  |
+| `PLAYERS_MAX`   | 5                                  | Players of the dev game                                                |
+| `GAME_POOL`     | 100                                | Most games hosted at once: past it, creating one is refused            |
+| `LOG_LEVEL`     | debug / info                       | Winston log level                                                      |
+| `LOG_DIR`       | `logs`                             | Directory of `skywar.log`, relative to the working directory           |
+| `DATABASE_URL`  | required                           | PostgreSQL for the games and the accounts (`postgres://…`)             |
+| `SAVE_INTERVAL` | 60                                 | A game that changed is saved at most this often, in seconds            |
 
 The OAuth providers each take an id and a secret: `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET`, the same for
 `GITHUB_` and `GOOGLE_`, and `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` (and `OIDC_NAME`, the button's

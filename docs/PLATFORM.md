@@ -289,10 +289,11 @@ An account plays **one game at a time**: joining or creating a second one is ref
 
 - In a game: "Back to my game" leads to `/play/:gid`, with the game's state (waiting for its players, or running).
   While it waits, its creator may cancel it, and another player leave it.
-- In none, the game browser: the games waiting for their players, each with "Join"; then "Start a new game", the
-  **race** (Skatch, or Dangren, greyed out until it can be played) and down the same frame the players, map size and
-  speed, with "Create the game". Joining and creating both take that race. The client keeps only the start island and
-  the townhall tile. `/games`, the game browser's old page, leads home.
+- In none, the game browser, one frame: "Choose your race" first (Skatch, or Dangren, greyed out until it can be
+  played), then the games waiting for their players, with their age and "Join", and a "Refresh" button; then "Create
+  a new game": the players, map size and speed (normal, fast, and ultra fast outside production), with "Create the
+  game". Joining and creating both take the race chosen above. The client keeps only the start island and the
+  townhall tile. `/games`, the game browser's old page, leads home.
 - With matchmaking, the same form leads to the game modes and the queue instead.
 
 ### History and results

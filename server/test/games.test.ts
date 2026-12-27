@@ -5,7 +5,7 @@ import { type AccountsServer, Browser, startAccountsServer } from "./accounts.ts
 let server: AccountsServer;
 
 beforeEach(async () => {
-    server = await startAccountsServer({}, { poolSize: 5, tickDuration: 10 });
+    server = await startAccountsServer({}, { poolSize: 5 });
 });
 
 afterEach(async () => {
@@ -55,7 +55,7 @@ describe("the game browser", () => {
         const { browser, id } = await player("Ada");
         const gameId = await create(browser);
         const config = server.host.getGame(gameId)?.config;
-        expect(config).toMatchObject({ PLAYERS_MAX: 2, MAX_ISLANDS: 2, TICK_DURATION: 5 });
+        expect(config).toMatchObject({ PLAYERS_MAX: 2, MAX_ISLANDS: 2, TICK_DURATION: 20 });
         expect(await openGames(browser)).toEqual([
             {
                 type: "open-games",
@@ -64,10 +64,13 @@ describe("the game browser", () => {
                     players: [{ name: "Ada", race: Race.RACE0, settled: false }],
                     playersMax: 2,
                     islands: 5,
-                    tickSeconds: 5,
+                    tickSeconds: 20,
+                    createdAt: expect.any(String) as string,
                 },
             },
         ]);
+        const [open] = await openGames(browser);
+        expect(Date.now() - Date.parse(open?.attributes.createdAt ?? "")).toBeLessThan(10_000);
         expect(await server.context.gamePlayers.current(id)).toEqual({
             id: gameId,
             status: "waiting",
@@ -79,6 +82,14 @@ describe("the game browser", () => {
         const { browser } = await player("Ada");
         expect((await browser.post("/games", { ...SETTINGS, players: 9 })).status).toBe(400);
         expect((await browser.post("/games", { ...SETTINGS, map: "huge" })).status).toBe(400);
+        expect((await browser.post("/games", { ...SETTINGS, speed: "slow" })).status).toBe(400);
+    });
+
+    it("offers every speed by default, ultra fast with its 3 s tick", async () => {
+        const { browser } = await player("Ada");
+        expect((await browser.get("/games")).body?.meta).toEqual({ speeds: ["normal", "fast", "ultrafast"] });
+        const gameId = await create(browser, { ...SETTINGS, speed: "ultrafast" });
+        expect(server.host.getGame(gameId)?.config.TICK_DURATION).toBe(3);
     });
 
     it("drops the game when its creator cannot join it", async () => {
@@ -176,5 +187,17 @@ describe("the game routes with accounts", () => {
         const bob = await player("Bob");
         const answer = await bob.browser.post(`/game/${gameId.toString()}/join`, { name: "Bob", race: Race.RACE0 });
         expect(answer.status).toBe(403);
+    });
+});
+
+describe("a server that does not offer ultra fast, as in production", () => {
+    it("says so, and refuses it", async () => {
+        await server.close();
+        server = await startAccountsServer({}, { poolSize: 5, speeds: ["normal", "fast"] });
+        const { browser } = await player("Ada");
+        expect((await browser.get("/games")).body?.meta).toEqual({ speeds: ["normal", "fast"] });
+        const answer = await browser.post("/games", { ...SETTINGS, speed: "ultrafast" });
+        expect(answer.status).toBe(400);
+        expect(server.host.gameIds()).toEqual([]);
     });
 });
