@@ -92,7 +92,7 @@ export interface GameHost {
     snapshot(gameId: number): GameSnapshot;
     /** Host a saved game again, in place of the game of the same id if there is one */
     restore(snapshot: GameSnapshot): void;
-    /** Start ticking the games */
+    /** Start ticking the games: each from its own start, every TICK_DURATION of its config */
     start(): void;
     /** Stop ticking the games */
     stop(): void;
@@ -105,7 +105,10 @@ export interface InProcessGameHostOptions {
     newGameId?: () => number;
 }
 
-/** The games in memory, ticked on this event loop */
+/**
+ * The games in memory, ticked on this event loop. Each running game has its own timer: tick n of a game is due
+ * `startTime + n * TICK_DURATION`, so games that started at different times tick at different times.
+ */
 export class InProcessGameHost implements GameHost {
     private readonly games = new Map<number, Game>();
     /** Games seeded for development */
@@ -114,7 +117,9 @@ export class InProcessGameHost implements GameHost {
     private readonly config: GameConfig;
     private readonly poolSize: number;
     private readonly newGameId: () => number;
-    private timer: NodeJS.Timeout | undefined;
+    /** The next tick of each running game, while the host runs */
+    private readonly timers = new Map<number, NodeJS.Timeout>();
+    private running = false;
 
     /** @param config given to every new game */
     constructor(config: GameConfig, options: InProcessGameHostOptions) {
@@ -133,6 +138,7 @@ export class InProcessGameHost implements GameHost {
         }
         this.games.set(game.id, game);
         logger.info("game %d started (seed %s, %d islands)", game.id, seed, game.islands.length);
+        this.schedule(game);
         return game.id;
     }
 
@@ -154,6 +160,7 @@ export class InProcessGameHost implements GameHost {
         const game = this.game(gameId);
         const result = applyOrder(game, playerId, order);
         this.publish(game);
+        this.schedule(game);
         return result;
     }
 
@@ -207,56 +214,37 @@ export class InProcessGameHost implements GameHost {
     restore(snapshot: GameSnapshot): void {
         const game = structuredClone(snapshot.state);
         if (!this.games.has(game.id) && this.games.size >= this.poolSize) throw new Error("Game pool is full");
+        this.unschedule(game.id);
+        if (game.startTime !== 0) {
+            // The ticks missed while the game was not hosted are not played: it goes on from now
+            game.startTime = Math.max(game.startTime, Date.now() - game.currentTime * tickMs(game));
+        }
         this.games.set(game.id, game);
         if (snapshot.devGame) this.devGames.add(game.id);
         else this.devGames.delete(game.id);
         logger.info("game %d restored at tick %d", game.id, game.currentTime);
         this.publish(game);
+        this.schedule(game);
     }
 
     /**
-     * Advance every running game by one tick. An error in one game is logged
-     * and does not stop the others (or the process).
+     * Advance every running game by one tick, now: for the tests, which run the clock themselves. An error in one
+     * game is logged and does not stop the others (or the process).
      */
     update() {
         for (const game of this.games.values()) {
-            if (game.status !== GameStatus.PLAY) continue;
-            try {
-                tick(game);
-                this.publish(game);
-            } catch (e) {
-                logger.error(
-                    "game %d: tick %d failed: %s",
-                    game.id,
-                    game.currentTime,
-                    e instanceof Error ? e.stack : e,
-                );
-            }
+            if (game.status === GameStatus.PLAY) this.tickGame(game);
         }
     }
 
-    /**
-     * Run update() every TICK_DURATION seconds. Ticks are scheduled against
-     * the wall clock so they do not drift, and missed ticks are caught up.
-     */
     start() {
-        const tickMs = this.config.TICK_DURATION * 1000;
-        const origin = Date.now();
-        let ticks = 0;
-        const loop = () => {
-            const due = Math.floor((Date.now() - origin) / tickMs) + 1;
-            while (ticks < due) {
-                this.update();
-                ticks++;
-            }
-            this.timer = setTimeout(loop, origin + ticks * tickMs - Date.now());
-        };
-        loop();
+        this.running = true;
+        for (const game of this.games.values()) this.schedule(game);
     }
 
     stop() {
-        clearTimeout(this.timer);
-        this.timer = undefined;
+        this.running = false;
+        for (const id of [...this.timers.keys()]) this.unschedule(id);
     }
 
     /**
@@ -273,6 +261,58 @@ export class InProcessGameHost implements GameHost {
         return game;
     }
 
+    /**
+     * Tick a running game that has no timer yet. Its first tick is now, which is its start time; a game restored
+     * keeps its start time.
+     */
+    private schedule(game: Game) {
+        if (!this.running || game.status !== GameStatus.PLAY || this.timers.has(game.id)) return;
+        if (game.startTime === 0) game.startTime = Date.now();
+        this.run(game.id);
+    }
+
+    private unschedule(gameId: number) {
+        clearTimeout(this.timers.get(gameId));
+        this.timers.delete(gameId);
+    }
+
+    /**
+     * Play the ticks of the game that are due, then wait for the next one. Ticks are scheduled against the wall
+     * clock so they do not drift, and the ticks missed while the process was busy are caught up. After a failed
+     * tick it waits one tick before trying again, instead of trying again at once.
+     */
+    private run(gameId: number) {
+        this.timers.delete(gameId);
+        const game = this.games.get(gameId);
+        if (!game || !isPlaying(game)) return;
+        const ms = tickMs(game);
+        const due = Math.floor((Date.now() - game.startTime) / ms) + 1;
+        let failed = false;
+        while (!failed && game.currentTime < due && isPlaying(game)) failed = !this.tickGame(game);
+        // A tick may end the game
+        if (!isPlaying(game)) return;
+        const delay = failed ? ms : game.startTime + game.currentTime * ms - Date.now();
+        this.timers.set(
+            gameId,
+            setTimeout(() => {
+                this.run(gameId);
+            }, delay),
+        );
+    }
+
+    /** @returns whether the tick went through; a failed one is logged */
+    private tickGame(game: Game): boolean {
+        try {
+            if (game.startTime === 0) game.startTime = Date.now();
+            tick(game);
+            this.publish(game);
+            return true;
+        } catch (e) {
+            logger.error("game %d: tick %d failed: %s", game.id, game.currentTime, e instanceof Error ? e.stack : e);
+            return false;
+        }
+    }
+
     private publish(game: Game) {
         const update = gameUpdate(game);
         for (const listener of this.listeners.get(game.id) ?? []) listener(update);
@@ -282,4 +322,14 @@ export class InProcessGameHost implements GameHost {
 /** What a game's subscribers are told: public, so it needs no player */
 function gameUpdate(game: Game): GameUpdate {
     return { tick: game.currentTime, status: game.status };
+}
+
+/** The length of a tick of the game, in ms */
+function tickMs(game: Game): number {
+    return game.config.TICK_DURATION * 1000;
+}
+
+/** Read the status afresh: a tick changes it, which narrowing does not know */
+function isPlaying(game: Game): boolean {
+    return game.status === GameStatus.PLAY;
 }

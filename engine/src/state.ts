@@ -253,7 +253,7 @@ export interface Game {
     /** State of the game's random generator; use it through withRng() */
     rngState: seedrandom.State.Arc4;
     status: GameStatus;
-    /** Timestamp (ms) of the first tick */
+    /** Timestamp (ms) of tick 0, set by the host when the game starts (0 until then): tick n is due n ticks later */
     startTime: number;
     mapWidth: number;
     mapHeight: number;

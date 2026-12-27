@@ -203,6 +203,74 @@ describe("tick loop", () => {
         host.stop();
     });
 
+    it("ticks each game from its own start", () => {
+        const host = newHost();
+        host.start();
+        const first = startGame(host, "first", { devSeed: true });
+        vi.advanceTimersByTime(TICK_MS * 0.4);
+        const second = startGame(host, "second", { devSeed: true });
+        expect(second.startTime - first.startTime).toBe(TICK_MS * 0.4);
+        expect([first.currentTime, second.currentTime]).toEqual([1, 1]);
+        vi.advanceTimersByTime(TICK_MS * 0.6); // first's tick 1 is due, second's not yet
+        expect([first.currentTime, second.currentTime]).toEqual([2, 1]);
+        vi.advanceTimersByTime(TICK_MS * 0.4);
+        expect([first.currentTime, second.currentTime]).toEqual([2, 2]);
+        host.stop();
+    });
+
+    it("starts ticking a game when an order starts it, and stops when it ends", () => {
+        const host = newHost();
+        host.start();
+        const id = host.create("test-seed");
+        const game = host.getGame(id)!;
+        expect(vi.getTimerCount()).toBe(0);
+        game.config.PLAYERS_MAX = 1;
+        host.applyOrder(id, null, { kind: "join", name: "Ada", race: Race.RACE0 });
+        host.applyOrder(id, 0, { kind: "settle", islandId: 0, x: 12, y: 12 });
+        expect(game.status).toBe(GameStatus.PLAY);
+        expect(game.startTime).toBe(Date.now());
+        expect(game.currentTime).toBe(1);
+        setStatus(game, GameStatus.END);
+        vi.advanceTimersByTime(TICK_MS);
+        expect(game.currentTime).toBe(1);
+        expect(vi.getTimerCount()).toBe(0);
+        host.stop();
+    });
+
+    it("waits a tick after a failed tick before trying again", () => {
+        const host = newHost();
+        const game = playing(host, "broken");
+        const islands = game.islands;
+        game.islands = null as unknown as Game["islands"];
+        host.start();
+        expect(game.currentTime).toBe(0);
+        game.islands = islands;
+        vi.advanceTimersByTime(TICK_MS - 1);
+        expect(game.currentTime).toBe(0);
+        vi.advanceTimersByTime(1);
+        expect(game.currentTime).toBe(2); // the failed tick and the one due now
+        host.stop();
+    });
+
+    it("goes on from now with a restored game, without playing the ticks it missed", () => {
+        const host = newHost();
+        host.start();
+        const id = host.create("saved", { devSeed: true });
+        vi.advanceTimersByTime(TICK_MS * 2);
+        const snapshot = host.snapshot(id);
+        expect(snapshot.state.currentTime).toBe(3);
+
+        vi.advanceTimersByTime(TICK_MS * 10 + TICK_MS / 2);
+        host.restore(snapshot);
+        const restored = host.getGame(id)!;
+        expect(restored.currentTime).toBe(4);
+        expect(restored.startTime).toBe(Date.now() - TICK_MS * 3);
+        vi.advanceTimersByTime(TICK_MS);
+        expect(restored.currentTime).toBe(5);
+        expect(vi.getTimerCount()).toBe(1); // the replaced game's timer is gone
+        host.stop();
+    });
+
     it("stops ticking when stopped", () => {
         const host = newHost();
         const game = playing(host, "stop");

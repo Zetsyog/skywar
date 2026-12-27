@@ -33,9 +33,6 @@ export * from "./vision.ts";
  * every player remembers the islands they see.
  */
 export function tick(game: Game) {
-    if (game.currentTime === 0) {
-        game.startTime = Date.now();
-    }
     updateTravels(game);
     const cycle = isCycleTick(game);
     if (cycle) {
