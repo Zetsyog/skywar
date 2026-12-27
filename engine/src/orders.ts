@@ -9,12 +9,15 @@ import {
     enqueueBuildingOrder,
     enqueueShipOrder,
     GameRuleError,
+    cancelGame,
     giveUp,
     joinGame,
+    leaveGame,
     modifyTravel,
     saveResearchModels,
     setResearchOrder,
     settle,
+    startEarly,
     startTravel,
     swapProduction,
     swapResearch,
@@ -59,6 +62,15 @@ export function applyOrder(game: Game, playerId: number | null, order: Order): O
             break;
         case "giveUp":
             giveUp(game, playerId);
+            break;
+        case "startEarly":
+            startEarly(game, playerId);
+            break;
+        case "cancelGame":
+            cancelGame(game, playerId);
+            break;
+        case "leaveGame":
+            leaveGame(game, playerId);
             break;
         case "buildBuilding":
             enqueueBuildingOrder(game, playerId, order.islandId, order.type, order.x, order.y);

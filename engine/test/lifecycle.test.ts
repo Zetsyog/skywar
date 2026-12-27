@@ -3,13 +3,16 @@ import { buildingFootprint, BuildingType, GameEventKind, GameStatus, PlayerStatu
 import { seedDevGame } from "../src/devGame.ts";
 import { createGame, setStatus } from "../src/game.ts";
 import {
+    cancelGame,
     checkGameEnd,
     giveUp,
     joinGame,
+    leaveGame,
     maxUnits,
     playerUnits,
     ranking,
     settle,
+    startEarly,
     tick,
     updatePlayerStatuses,
 } from "../src/rules/index.ts";
@@ -100,6 +103,63 @@ describe("settling", () => {
         expect(game.status).toBe(GameStatus.PLAY);
         expect(() => {
             settle(game, bob.id, 2, 12, 12);
+        }).toThrow(/started/);
+    });
+});
+
+describe("before the start", () => {
+    it("lets the creator start early once every player has settled", () => {
+        const game = newGame(4);
+        const ada = joinGame(game, "Ada", Race.RACE0);
+        expect(() => {
+            startEarly(game, ada.id);
+        }).toThrow(/2 players/);
+        const bob = joinGame(game, "Bob", Race.RACE0);
+        settle(game, ada.id, 0, 12, 12);
+        expect(() => {
+            startEarly(game, ada.id);
+        }).toThrow(/start island/);
+        settle(game, bob.id, 1, 12, 12);
+        expect(() => {
+            startEarly(game, bob.id);
+        }).toThrow(/creator/);
+        startEarly(game, ada.id);
+        expect(game.status).toBe(GameStatus.PLAY);
+        expect(() => {
+            startEarly(game, ada.id);
+        }).toThrow(/started/);
+    });
+
+    it("lets the creator cancel the game, and no one else", () => {
+        const game = newGame();
+        const ada = joinGame(game, "Ada", Race.RACE0);
+        const bob = joinGame(game, "Bob", Race.RACE0);
+        expect(() => {
+            cancelGame(game, bob.id);
+        }).toThrow(/creator/);
+        cancelGame(game, ada.id);
+        expect(game.status).toBe(GameStatus.END);
+    });
+
+    it("frees the island of a player who leaves, and never gives their id again", () => {
+        const game = newGame(3);
+        const ada = joinGame(game, "Ada", Race.RACE0);
+        const bob = joinGame(game, "Bob", Race.RACE0);
+        const cid = joinGame(game, "Cid", Race.RACE0);
+        settle(game, bob.id, 2, 12, 12);
+        leaveGame(game, bob.id);
+        expect(game.players.map((p) => p.id)).toEqual([ada.id, cid.id]);
+        expect(game.islands[2]).toMatchObject({ ownerId: null, population: 0, placedBuildings: [] });
+        expect(joinGame(game, "Dan", Race.RACE0).id).toBe(3);
+        expect(() => {
+            leaveGame(game, ada.id);
+        }).toThrow(/cancels/);
+    });
+
+    it("refuses to let a player leave a game that started", () => {
+        const { game, players } = playing();
+        expect(() => {
+            leaveGame(game, players[1]!.id);
         }).toThrow(/started/);
     });
 });

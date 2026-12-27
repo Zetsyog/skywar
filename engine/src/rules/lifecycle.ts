@@ -6,6 +6,7 @@
  */
 import {
     BuildingType,
+    CREATOR_ID,
     GameEventKind,
     GameStatus,
     MAX_PLAYER_NAME,
@@ -96,6 +97,62 @@ export function startIfReady(game: Game) {
     if (game.status !== GameStatus.WAIT || game.players.length < game.config.PLAYERS_MAX) return;
     if (!game.players.every((p) => isSettled(game, p))) return;
     setStatus(game, GameStatus.PLAY);
+}
+
+/**
+ * @returns the player, who must be the game's creator, of a game not started yet
+ * @throws GameRuleError otherwise
+ */
+function requireCreatorBeforeStart(game: Game, playerId: number): Player {
+    const player = requirePlayer(game, playerId);
+    if (game.status !== GameStatus.WAIT) throw new GameRuleError("This game has already started");
+    if (player.id !== CREATOR_ID) throw new GameRuleError("Only the creator of the game may do this");
+    return player;
+}
+
+/**
+ * The creator starts the game before it is full, with the players it has
+ * @throws GameRuleError if the game has started, the player is not its creator, it has fewer than 2 players or one
+ * of them has no island yet
+ */
+export function startEarly(game: Game, playerId: number) {
+    requireCreatorBeforeStart(game, playerId);
+    if (game.players.length < 2) throw new GameRuleError("A game needs 2 players at least");
+    if (!game.players.every((p) => isSettled(game, p))) {
+        throw new GameRuleError("Every player must choose a start island first");
+    }
+    logger.info("game %d: started early with %d players", game.id, game.players.length);
+    setStatus(game, GameStatus.PLAY);
+}
+
+/**
+ * The creator cancels the game before it starts: it ends without having been played
+ * @throws GameRuleError if the game has started or the player is not its creator
+ */
+export function cancelGame(game: Game, playerId: number) {
+    requireCreatorBeforeStart(game, playerId);
+    logger.info("game %d: cancelled", game.id);
+    setStatus(game, GameStatus.END);
+}
+
+/**
+ * A player leaves a game before it starts, as if they had never joined: their start island is free again. The
+ * creator cancels the game instead.
+ * @throws GameRuleError if the game has started, or the player is its creator
+ */
+export function leaveGame(game: Game, playerId: number) {
+    const player = requirePlayer(game, playerId);
+    if (game.status !== GameStatus.WAIT) throw new GameRuleError("This game has already started");
+    if (player.id === CREATOR_ID) throw new GameRuleError("The creator of the game cancels it instead");
+    for (const island of ownedIslands(game, player.id)) {
+        // Before the start, a start island holds its townhall and nothing else
+        island.ownerId = null;
+        island.population = 0;
+        island.placedBuildings = [];
+        island.yard = [];
+    }
+    game.players = game.players.filter((p) => p.id !== player.id);
+    logger.info("game %d: player %d leaves", game.id, player.id);
 }
 
 /**

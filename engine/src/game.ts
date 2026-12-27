@@ -133,7 +133,8 @@ export function ownedIslands(game: Game, playerId: number): Island[] {
  */
 export function addPlayer(game: Game, name: string, race: Race): Player {
     const player: Player = {
-        id: game.players.length,
+        // After every other player's: unique even when a player left before the start
+        id: game.players.reduce((next, p) => Math.max(next, p.id + 1), 0),
         name,
         race,
         status: PlayerStatus.ALIVE,
