@@ -7,6 +7,14 @@ export const web = {
         nameTaken: "Another player already has that name.",
         close: "Close",
     },
+    unreachable: {
+        title: "No answer",
+        retry: "Try again",
+    },
+    crash: {
+        title: "Crash!",
+        text: "This page failed to draw. The error is in the console of your browser.",
+    },
     menu: {
         main: "Main menu",
         landing: "Back to the start page",
@@ -78,6 +86,7 @@ export const web = {
         devName: "Name",
         devSubmit: "Log in",
         error: {
+            title: "Login failed",
             cancelled: "The login was cancelled.",
             state: "The login expired or was started in another tab. Try again.",
             provider: "The provider refused the login. Try again.",
@@ -90,6 +99,7 @@ export const web = {
         name: "Display name",
         nameRules: "3 to 20 letters, digits, spaces, _ or -.",
         submit: "Create my account",
+        expiredTitle: "Too late",
         expired: "This signup has expired.",
         again: "Log in again",
     },

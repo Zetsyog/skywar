@@ -1,0 +1,58 @@
+<!doctype html>
+<!-- What the reverse proxy answers when the server is down (502, 503): no script, the site's panel of an error -->
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="icon" href="/favicon.ico" />
+        <title>OpenSkyWar</title>
+        <style>
+            body {
+                margin: 0;
+                padding-top: 4rem;
+                font:
+                    14px/1.4 "Trebuchet MS",
+                    "Lucida Grande",
+                    "Noto Sans",
+                    "DejaVu Sans",
+                    Verdana,
+                    sans-serif;
+                color: #fff;
+                background: #1c2631;
+                text-align: center;
+                text-shadow: 0 1px 1px rgb(0 0 0 / 40%);
+            }
+            main {
+                width: 294px;
+                margin: 0 auto;
+            }
+            h1 {
+                height: 212px;
+                margin: 0;
+                padding: 172px 20px 0;
+                box-sizing: border-box;
+                font-size: 1.1rem;
+                background: url("/assets/error_top.png") no-repeat;
+            }
+            p {
+                margin: 0;
+                padding: 0.25rem 20px 0.5rem;
+                background: url("/assets/error_tile.png") repeat-y;
+            }
+            a {
+                color: #ffd27f;
+            }
+            footer {
+                height: 23px;
+                background: url("/assets/error_bottom.png") no-repeat;
+            }
+        </style>
+    </head>
+    <body>
+        <main>
+            <h1>No answer</h1>
+            <p>The server is down for a moment. <a href="/">Try again</a> in a minute.</p>
+            <footer></footer>
+        </main>
+    </body>
+</html>

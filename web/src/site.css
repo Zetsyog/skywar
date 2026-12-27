@@ -296,19 +296,21 @@ input.icon-lock {
     color: var(--orange-light);
 }
 
+/* Under a visitor's menu, the dark bar hung on the frame: the bottom of head_bg.jpg. A page's title is in it. */
 .visitor .site-content {
-    padding-top: 0;
+    padding-top: calc(51px + 1rem);
+    background:
+        url("/assets/head_bg.jpg") no-repeat 0 -188px,
+        url("/assets/tile_bg.jpg") repeat-y;
 }
 
-/* The title of a visitor's page: the dark bar hung on the frame, the bottom of head_bg.jpg */
 .page-title {
     height: 51px;
-    margin: 0 -115px 1rem -110px;
+    margin: calc(-51px - 1rem) 0 1rem;
     padding-top: 14px;
     font-size: 1.1rem;
     text-align: center;
     color: var(--title);
-    background: url("/assets/head_bg.jpg") no-repeat 0 -188px;
 }
 
 .visitor .site-content > p,
@@ -705,4 +707,60 @@ a.player-name:hover {
     justify-content: center;
     gap: 1.2rem;
     font-weight: bold;
+}
+
+/* The panel of a message (error_top.png, confirm.png): the title and the text in its rounded box */
+.panel {
+    width: 294px;
+    margin: 1rem auto;
+    color: #fff;
+    text-align: center;
+    text-shadow: 0 1px 1px rgb(0 0 0 / 40%);
+}
+
+.panel-title {
+    height: 212px;
+    margin: 0;
+    padding: 176px 20px 0;
+    font-size: 1.1rem;
+}
+
+.panel-error .panel-title {
+    background: url("/assets/error_top.png") no-repeat;
+}
+
+.panel-body {
+    padding: 0.25rem 20px 0.25rem;
+}
+
+.panel-body > :first-child {
+    margin-top: 0;
+}
+
+.panel-body > :last-child {
+    margin-bottom: 0;
+}
+
+.panel-body a {
+    color: #ffd27f;
+}
+
+.panel-error .panel-body {
+    background: url("/assets/error_tile.png") repeat-y;
+}
+
+.panel-foot {
+    height: 23px;
+    background: url("/assets/error_bottom.png") no-repeat;
+}
+
+/* The confirmation is one picture: its box holds the text */
+.panel-confirm {
+    height: 414px;
+    background: url("/assets/confirm.png") no-repeat;
+}
+
+.panel-confirm .panel-body {
+    max-height: 190px;
+    overflow: auto;
 }

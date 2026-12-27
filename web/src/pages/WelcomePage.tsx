@@ -5,6 +5,8 @@ import { ApiError, safeReturnPath } from "@skywar/common";
 import { useAccount } from "../account.ts";
 import { api } from "../api.ts";
 import { PageTitle } from "../components/PageTitle.tsx";
+import { Panel } from "../components/Panel.tsx";
+import { Unreachable } from "../components/Unreachable.tsx";
 import { errorText } from "../errors.ts";
 
 type SignupState = "loading" | "ready" | "expired" | "unreachable";
@@ -53,20 +55,12 @@ export function WelcomePage() {
         <>
             <PageTitle>{t("welcome.title")}</PageTitle>
             {state === "loading" && <p className="center">{t("common.loading")}</p>}
-            {state === "unreachable" && (
-                <p className="message error" role="alert">
-                    {t("common.unreachable")}
-                </p>
-            )}
+            {state === "unreachable" && <Unreachable />}
             {state === "expired" && (
-                <div className="center">
-                    <p className="message error" role="alert">
-                        {t("welcome.expired")}
-                    </p>
-                    <Link className="button" to={`/login?return=${encodeURIComponent(returnTo)}`}>
-                        {t("welcome.again")}
-                    </Link>
-                </div>
+                <Panel title={t("welcome.expiredTitle")}>
+                    <p>{t("welcome.expired")}</p>
+                    <Link to={`/login?return=${encodeURIComponent(returnTo)}`}>{t("welcome.again")}</Link>
+                </Panel>
             )}
             {state === "ready" && (
                 <form onSubmit={(e) => void submit(e)}>

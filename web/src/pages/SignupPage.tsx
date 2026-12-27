@@ -4,6 +4,7 @@ import { useAccount } from "../account.ts";
 import { DevLoginForm } from "../components/DevLoginForm.tsx";
 import { PageTitle } from "../components/PageTitle.tsx";
 import { Providers } from "../components/Providers.tsx";
+import { Unreachable } from "../components/Unreachable.tsx";
 import { useLoginOptions } from "../login.ts";
 
 /**
@@ -21,11 +22,7 @@ export function SignupPage() {
         <>
             <PageTitle>{t("signup.title")}</PageTitle>
             <p className="center">{t("signup.text")}</p>
-            {failed && (
-                <p className="message error" role="alert">
-                    {t("common.unreachable")}
-                </p>
-            )}
+            {failed && <Unreachable />}
             {!options && !failed && <p className="center">{t("common.loading")}</p>}
             {options && (
                 <>

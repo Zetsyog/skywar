@@ -4,7 +4,9 @@ import { safeReturnPath } from "@skywar/common";
 import { useAccount } from "../account.ts";
 import { DevLoginForm } from "../components/DevLoginForm.tsx";
 import { PageTitle } from "../components/PageTitle.tsx";
+import { Panel } from "../components/Panel.tsx";
 import { Providers } from "../components/Providers.tsx";
+import { Unreachable } from "../components/Unreachable.tsx";
 import { useLoginOptions } from "../login.ts";
 
 const LOGIN_ERRORS = ["cancelled", "state", "provider", "taken"] as const;
@@ -29,15 +31,11 @@ export function LoginPage() {
         <>
             <PageTitle>{t("login.title")}</PageTitle>
             {isLoginError(errorCode) && (
-                <p className="message error" role="alert">
-                    {t(`login.error.${errorCode}`)}
-                </p>
+                <Panel title={t("login.error.title")}>
+                    <p>{t(`login.error.${errorCode}`)}</p>
+                </Panel>
             )}
-            {failed && (
-                <p className="message error" role="alert">
-                    {t("common.unreachable")}
-                </p>
-            )}
+            {failed && <Unreachable />}
             {!options && !failed && <p className="center">{t("common.loading")}</p>}
             {options && (
                 <>
