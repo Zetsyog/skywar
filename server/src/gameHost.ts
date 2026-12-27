@@ -66,12 +66,17 @@ export interface GameHost {
     isDevGame(gameId: number): boolean;
     hasPlayer(gameId: number, playerId: number): boolean;
     /**
+     * @returns a tag of the game's state, which changes whenever the game may have changed (a tick, an order, a
+     * restore) and is never given twice by this host or another: a view of the game is the same as long as it is
+     */
+    revision(gameId: number): string;
+    /**
      * Apply a player's order, and tell the game's subscribers when it was accepted
      * @throws GameRuleError when the rules refuse it
      */
     applyOrder(gameId: number, playerId: number | null, order: JoinOrder): { playerId: number };
     applyOrder(gameId: number, playerId: number | null, order: Order): OrderResult;
-    /** @returns what the player sees of the game */
+    /** @returns what the player sees of the game. Views are shared between callers until the game changes: do not change them. */
     view(gameId: number, playerId: number | null, request: { kind: "game" }): Views["game"];
     /** @returns what the player sees of the island, or undefined when there is no such island */
     view(
@@ -114,6 +119,13 @@ export class InProcessGameHost implements GameHost {
     /** Games seeded for development */
     private readonly devGames = new Set<number>();
     private readonly listeners = new Map<number, Set<(update: GameUpdate) => void>>();
+    /** The revision of each game: a number counted across the games of the host */
+    private readonly revisions = new Map<number, number>();
+    private lastRevision = 0;
+    /** Tells this host's revisions apart from those of another host, or of this one before a restart */
+    private readonly epoch = `${Date.now().toString(36)}${Math.floor(Math.random() * 36 ** 4).toString(36)}`;
+    /** The views of each game at its revision, by request and player */
+    private readonly viewCache = new Map<number, Map<string, Views[ViewRequest["kind"]] | undefined>>();
     private readonly config: GameConfig;
     private readonly poolSize: number;
     private readonly newGameId: () => number;
@@ -137,6 +149,7 @@ export class InProcessGameHost implements GameHost {
             this.devGames.add(game.id);
         }
         this.games.set(game.id, game);
+        this.changed(game.id);
         logger.info("game %d started (seed %s, %d islands)", game.id, seed, game.islands.length);
         this.schedule(game);
         return game.id;
@@ -154,11 +167,23 @@ export class InProcessGameHost implements GameHost {
         return getPlayer(this.game(gameId), playerId) !== undefined;
     }
 
+    revision(gameId: number): string {
+        this.game(gameId);
+        return `${this.epoch}-${(this.revisions.get(gameId) ?? 0).toString(36)}`;
+    }
+
     applyOrder(gameId: number, playerId: number | null, order: JoinOrder): { playerId: number };
     applyOrder(gameId: number, playerId: number | null, order: Order): OrderResult;
     applyOrder(gameId: number, playerId: number | null, order: Order): OrderResult {
         const game = this.game(gameId);
-        const result = applyOrder(game, playerId, order);
+        let result: OrderResult;
+        try {
+            result = applyOrder(game, playerId, order);
+        } catch (e) {
+            // A refused order changes nothing, if the rules check before they act: do not count on it
+            this.changed(gameId);
+            throw e;
+        }
         this.publish(game);
         this.schedule(game);
         return result;
@@ -174,22 +199,16 @@ export class InProcessGameHost implements GameHost {
     view(gameId: number, playerId: number, request: { kind: "fight"; fightId: number }): Views["fight"] | undefined;
     view(gameId: number, playerId: number | null, request: ViewRequest): Views[ViewRequest["kind"]] | undefined {
         const game = this.game(gameId);
-        const player = playerId === null ? undefined : getPlayer(game, playerId);
-        switch (request.kind) {
-            case "game":
-                return gameView(game, player);
-            case "island": {
-                const island = getIsland(game, request.islandId);
-                return island && islandView(game, island, player);
-            }
-            case "chat":
-                if (!player) throw new Error("the chat view needs a player of the game");
-                return chatView(game, player, request.since);
-            case "fight": {
-                const fight = game.fights.find((f) => f.id === request.fightId);
-                return (player && fight && fightView(fight, player)) ?? undefined;
-            }
+        let views = this.viewCache.get(gameId);
+        if (!views) {
+            views = new Map();
+            this.viewCache.set(gameId, views);
         }
+        const key = `${JSON.stringify(request)}/${String(playerId)}`;
+        if (views.has(key)) return views.get(key);
+        const view = buildView(game, playerId, request);
+        views.set(key, view);
+        return view;
     }
 
     subscribe(gameId: number, listener: (update: GameUpdate) => void): () => void {
@@ -308,12 +327,22 @@ export class InProcessGameHost implements GameHost {
             this.publish(game);
             return true;
         } catch (e) {
+            // What the tick did before it failed stays
+            this.changed(game.id);
             logger.error("game %d: tick %d failed: %s", game.id, game.currentTime, e instanceof Error ? e.stack : e);
             return false;
         }
     }
 
+    /** The game may have changed: give it a new revision, and forget its views */
+    private changed(gameId: number) {
+        this.revisions.set(gameId, ++this.lastRevision);
+        this.viewCache.delete(gameId);
+    }
+
+    /** Tell the game's subscribers it changed */
     private publish(game: Game) {
+        this.changed(game.id);
         const update = gameUpdate(game);
         for (const listener of this.listeners.get(game.id) ?? []) listener(update);
     }
@@ -332,4 +361,24 @@ function tickMs(game: Game): number {
 /** Read the status afresh: a tick changes it, which narrowing does not know */
 function isPlaying(game: Game): boolean {
     return game.status === GameStatus.PLAY;
+}
+
+/** @returns the document the request gives, computed afresh */
+function buildView(game: Game, playerId: number | null, request: ViewRequest): Views[ViewRequest["kind"]] | undefined {
+    const player = playerId === null ? undefined : getPlayer(game, playerId);
+    switch (request.kind) {
+        case "game":
+            return gameView(game, player);
+        case "island": {
+            const island = getIsland(game, request.islandId);
+            return island && islandView(game, island, player);
+        }
+        case "chat":
+            if (!player) throw new Error("the chat view needs a player of the game");
+            return chatView(game, player, request.since);
+        case "fight": {
+            const fight = game.fights.find((f) => f.id === request.fightId);
+            return (player && fight && fightView(fight, player)) ?? undefined;
+        }
+    }
 }

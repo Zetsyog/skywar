@@ -58,6 +58,7 @@ describe("game events", () => {
         const controller = new AbortController();
         const { res, next } = await openStream(controller);
         expect(res.headers.get("content-type")).toContain("text/event-stream");
+        expect(res.headers.get("content-encoding")).toBeNull();
         expect(await next()).toEqual({ tick: 0, status: GameStatus.PLAY });
         host.update();
         expect(await next()).toEqual({ tick: 1, status: GameStatus.PLAY });

@@ -102,6 +102,41 @@ describe("orders and views", () => {
         expect(host.view(id, 0, { kind: "chat", since: -1 }).map((m) => m.text)).toEqual(["hi"]);
     });
 
+    it("gives a new revision whenever the game may have changed, never twice", () => {
+        const host = newHost();
+        const id = host.create("dev", { devSeed: true });
+        const seen = new Set([host.revision(id)]);
+        const expectNew = () => {
+            expect(seen.has(host.revision(id))).toBe(false);
+            seen.add(host.revision(id));
+        };
+        expect(host.revision(id)).toBe([...seen][0]);
+        host.update();
+        expectNew();
+        host.applyOrder(id, 0, { kind: "writeChat", text: "hi", channel: 1, time: 5 });
+        expectNew();
+        expect(() => host.applyOrder(id, 0, { kind: "join", name: "Late", race: Race.RACE0 })).toThrow(GameRuleError);
+        expectNew();
+        host.restore(host.snapshot(id));
+        expectNew();
+        const other = newHost();
+        other.restore(host.snapshot(id));
+        expect(seen.has(other.revision(id))).toBe(false);
+    });
+
+    it("makes a view once per revision and player", () => {
+        const host = newHost();
+        const id = host.create("dev", { devSeed: true });
+        const view = host.view(id, 0, { kind: "game" });
+        expect(host.view(id, 0, { kind: "game" })).toBe(view);
+        expect(host.view(id, 1, { kind: "game" })).not.toBe(view);
+        expect(host.view(id, 0, { kind: "chat", since: -1 })).toBe(host.view(id, 0, { kind: "chat", since: -1 }));
+        host.update();
+        const next = host.view(id, 0, { kind: "game" });
+        expect(next).not.toBe(view);
+        expect(next.attributes.currentTime).toBe(view.attributes.currentTime + 1);
+    });
+
     it("refuses an unknown game: the caller checks first", () => {
         expect(() => newHost().view(7, null, { kind: "game" })).toThrow(/no game 7/);
     });

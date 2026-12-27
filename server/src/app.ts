@@ -1,3 +1,4 @@
+import compression from "compression";
 import cors from "cors";
 import express, { type ErrorRequestHandler, type Express } from "express";
 import { StatusCodes } from "http-status-codes";
@@ -20,6 +21,15 @@ export interface AppOptions {
 export function createApp(host: GameHost, options: AppOptions = {}): Express {
     const app = express();
     app.disable("x-powered-by");
+    // The views tag themselves with the game revision (gameRouter.ts): no tag made by hashing each body
+    app.set("etag", false);
+    // gzip the answers, but not the event streams: compression would hold their events back
+    app.use(
+        compression({
+            filter: (req, res) =>
+                !String(res.getHeader("Content-Type")).startsWith("text/event-stream") && compression.filter(req, res),
+        }),
+    );
     app.use(express.json());
     if (options.clientOrigin) {
         app.use(cors({ origin: options.clientOrigin }));

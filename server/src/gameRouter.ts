@@ -111,6 +111,30 @@ export function createGameRouter(host: GameHost, events: GameEvents): Router {
         sendEmptyOk(res);
     }
 
+    /**
+     * Answer with a view, or with 304 Not Modified when the client already has it. The tag names the game's
+     * revision and the player, so the view is only made when it may have changed. The client revalidates each time
+     * (`no-cache`), and its cache tells players apart (`Vary`).
+     * @param makeView gives the view, or undefined when there is nothing of that id
+     * @param what what the view is of, for the 404
+     */
+    function sendView(req: Request, res: Response, makeView: () => unknown, what: string) {
+        const { gameId, playerId } = locals(res);
+        res.set("Cache-Control", "private, no-cache");
+        res.vary("X-Player-Id");
+        res.set("ETag", `"${host.revision(gameId)}.${playerId === null ? "none" : playerId.toString()}"`);
+        if (req.fresh) {
+            res.status(StatusCodes.NOT_MODIFIED).end();
+            return;
+        }
+        const view = makeView();
+        if (view === undefined) {
+            res.removeHeader("ETag");
+            throw notFound(what);
+        }
+        sendOk(res, view);
+    }
+
     // Every /:gid route gets res.locals.gameId and res.locals.playerId
     router.param("gid", (req, res, next, value: string) => {
         const gameId = parseId(value, "game");
@@ -126,9 +150,9 @@ export function createGameRouter(host: GameHost, events: GameEvents): Router {
     });
 
     // game info
-    router.get("/:gid", (_req, res) => {
+    router.get("/:gid", (req, res) => {
         const { gameId, playerId } = locals(res);
-        sendOk(res, host.view(gameId, playerId, { kind: "game" }));
+        sendView(req, res, () => host.view(gameId, playerId, { kind: "game" }), "Game");
     });
 
     // join a game that has not started
@@ -165,7 +189,7 @@ export function createGameRouter(host: GameHost, events: GameEvents): Router {
     router.get("/:gid/chat", (req, res) => {
         const { gameId, playerId } = playerLocals(res);
         const since = typeof req.query.since === "string" ? parseId(req.query.since, "message") : -1;
-        sendOk(res, host.view(gameId, playerId, { kind: "chat", since }));
+        sendView(req, res, () => host.view(gameId, playerId, { kind: "chat", since }), "Chat");
     });
 
     router.post("/:gid/chat", (req, res) => {
@@ -184,17 +208,15 @@ export function createGameRouter(host: GameHost, events: GameEvents): Router {
     // island info
     router.get("/:gid/island/:id", (req, res) => {
         const { gameId, playerId } = locals(res);
-        const view = host.view(gameId, playerId, { kind: "island", islandId: parseId(req.params.id, "island") });
-        if (!view) throw notFound("Island");
-        sendOk(res, view);
+        const islandId = parseId(req.params.id, "island");
+        sendView(req, res, () => host.view(gameId, playerId, { kind: "island", islandId }), "Island");
     });
 
     // the history of a fight
     router.get("/:gid/fight/:id", (req, res) => {
         const { gameId, playerId } = playerLocals(res);
-        const view = host.view(gameId, playerId, { kind: "fight", fightId: parseId(req.params.id, "fight") });
-        if (!view) throw notFound("Fight");
-        sendOk(res, view);
+        const fightId = parseId(req.params.id, "fight");
+        sendView(req, res, () => host.view(gameId, playerId, { kind: "fight", fightId }), "Fight");
     });
 
     // start a construction

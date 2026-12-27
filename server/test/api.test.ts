@@ -55,6 +55,61 @@ async function post(path: string, body: unknown, at = base) {
     return { status: res.status, json: (await res.json()) as Doc };
 }
 
+/**
+ * The request a browser makes to revalidate what it has. Set by hand, If-None-Match makes fetch add
+ * `Cache-Control: no-cache`, which asks for a full answer: override it.
+ */
+function revalidate(etag: string) {
+    return { headers: { "if-none-match": etag, "cache-control": "max-age=0" } };
+}
+
+describe("HTTP API: views", () => {
+    it("answers 304 to a client that has the view, until the game changes", async () => {
+        const { host, server: own, base: at } = await startServer();
+        try {
+            const first = await fetch(at + "/game/0");
+            const etag = first.headers.get("etag")!;
+            expect(etag).toMatch(/^"[\w-]+\.0"$/);
+            expect(first.headers.get("cache-control")).toBe("private, no-cache");
+            expect(first.headers.get("vary")).toMatch(/X-Player-Id/i);
+            await first.json();
+
+            const again = await fetch(at + "/game/0", revalidate(etag));
+            expect(again.status).toBe(304);
+
+            const other = await fetch(at + "/game/0", { headers: { ...revalidate(etag).headers, "x-player-id": "1" } });
+            expect(other.status).toBe(200);
+            expect(other.headers.get("etag")).not.toBe(etag);
+            await other.json();
+
+            host.update();
+            const changed = await fetch(at + "/game/0", revalidate(etag));
+            expect(changed.status).toBe(200);
+            expect(changed.headers.get("etag")).not.toBe(etag);
+            await changed.json();
+        } finally {
+            own.close();
+        }
+    });
+
+    it("tags island views too, and sends no tag with a 404", async () => {
+        const island = await fetch(base + "/game/0/island/0");
+        const etag = island.headers.get("etag")!;
+        await island.json();
+        expect((await fetch(base + "/game/0/island/0", revalidate(etag))).status).toBe(304);
+        const missing = await fetch(base + "/game/0/island/999");
+        expect(missing.status).toBe(404);
+        expect(missing.headers.get("etag")).toBeNull();
+        await missing.json();
+    });
+
+    it("gzips the answers", async () => {
+        const res = await fetch(base + "/game/0", { headers: { "accept-encoding": "gzip" } });
+        expect(res.headers.get("content-encoding")).toBe("gzip");
+        expect((await res.json()) as Doc).toHaveProperty("data.type", "games");
+    });
+});
+
 describe("HTTP API: chat", () => {
     async function write(body: unknown, playerId = "0") {
         const res = await fetch(base + "/game/0/chat", {
