@@ -171,6 +171,19 @@ export function giveUp(game: Game, playerId: number) {
 }
 
 /**
+ * End the game now, whoever is still alive: an admin stops it. A running game ends as if played to its end, with
+ * the ranking of its players as they are; a game not started yet ends without having been played, as cancelled.
+ * Not an order: no player may give it.
+ * @throws GameRuleError if the game has already ended
+ */
+export function endGame(game: Game) {
+    if (game.status === GameStatus.END) throw new GameRuleError("This game has already ended");
+    logger.info("game %d: stopped at tick %d", game.id, game.currentTime);
+    if (game.status === GameStatus.INSTALL) setStatus(game, GameStatus.WAIT);
+    setStatus(game, GameStatus.END);
+}
+
+/**
  * A living player with no island and no unit is dead (inferred)
  */
 export function updatePlayerStatuses(game: Game) {

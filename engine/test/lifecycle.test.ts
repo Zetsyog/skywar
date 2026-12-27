@@ -5,6 +5,7 @@ import { createGame, setStatus } from "../src/game.ts";
 import {
     cancelGame,
     checkGameEnd,
+    endGame,
     giveUp,
     joinGame,
     leaveGame,
@@ -256,5 +257,26 @@ describe("the dev game", () => {
         const inCentre = (v: number) => v >= 11 && v <= 13;
         expect(buildingFootprint(townhall.x, townhall.y, 2).some((t) => inCentre(t.x) && inCentre(t.y))).toBe(false);
         expect(game.islands[0]!.ownerId).toBe(0);
+    });
+});
+
+describe("stopping a game", () => {
+    it("ends a running game with its players as they are", () => {
+        const { game, players } = playing();
+        game.players[1]!.frags = 2;
+        endGame(game);
+        expect(game.status).toBe(GameStatus.END);
+        expect(players.every((p) => p.status === PlayerStatus.ALIVE)).toBe(true);
+        expect(ranking(game.players).map((p) => p.id)[0]).toBe(1);
+        expect(() => {
+            endGame(game);
+        }).toThrow(/already ended/);
+    });
+
+    it("ends a waiting game, which was never played", () => {
+        const game = newGame();
+        joinGame(game, "Ada", Race.RACE0);
+        endGame(game);
+        expect(game.status).toBe(GameStatus.END);
     });
 });
