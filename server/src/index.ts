@@ -125,6 +125,7 @@ const app = createApp(host, {
         },
     },
     trustProxy: serverConfig.trustProxy,
+    staticDir: serverConfig.staticDir,
 });
 const server = app.listen(serverConfig.port, () => {
     logger.info(

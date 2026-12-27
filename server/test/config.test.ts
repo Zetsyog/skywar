@@ -1,3 +1,6 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 /** The variables an instance must set, and none of the optional ones */
@@ -6,6 +9,10 @@ const BASE_ENV: Record<string, string | undefined> = {
     PUBLIC_URL: "",
     DEV_LOGIN: "",
     ADMIN_ACCOUNTS: "",
+    STATIC_DIR: "",
+    LOG_LEVEL: "",
+    LOG_FILE: "",
+    LOG_DIR: "",
     ...Object.fromEntries(
         ["DISCORD", "GITHUB", "GOOGLE", "OIDC"].flatMap((p) =>
             ["CLIENT_ID", "CLIENT_SECRET", "ISSUER", "NAME"].map((v) => [`${p}_${v}`, ""]),
@@ -103,5 +110,31 @@ describe("server config", () => {
         expect(config.adminAccounts).toEqual({ identities: ["github:123", "oidc:a:b"], emails: ["boss@example.org"] });
         expect((await loadConfig({})).adminAccounts).toEqual({ identities: [], emails: [] });
         await expect(loadConfig({ ADMIN_ACCOUNTS: "github:1,alice" })).rejects.toThrow('ADMIN_ACCOUNTS lists "alice"');
+    });
+
+    it("checks the logging settings", async () => {
+        expect((await loadConfig({ NODE_ENV: "development" })).log).toEqual({
+            level: "debug",
+            file: true,
+            dir: "logs",
+        });
+        const config = await loadConfig({ LOG_LEVEL: "warn", LOG_FILE: "0", LOG_DIR: "/var/log/sky" });
+        expect(config.log).toEqual({ level: "warn", file: false, dir: "/var/log/sky" });
+        await expect(loadConfig({ LOG_LEVEL: "loud" })).rejects.toThrow("LOG_LEVEL must be one of error, warn");
+    });
+
+    it("takes a static folder only with both apps in it", async () => {
+        const dir = mkdtempSync(path.join(tmpdir(), "skywar-static-"));
+        try {
+            expect((await loadConfig({})).staticDir).toBeUndefined();
+            mkdirSync(path.join(dir, "web"));
+            writeFileSync(path.join(dir, "web", "index.html"), "web");
+            await expect(loadConfig({ STATIC_DIR: dir })).rejects.toThrow("client/index.html is not in it");
+            mkdirSync(path.join(dir, "client"));
+            writeFileSync(path.join(dir, "client", "index.html"), "client");
+            expect((await loadConfig({ STATIC_DIR: dir })).staticDir).toBe(dir);
+        } finally {
+            rmSync(dir, { recursive: true });
+        }
     });
 });

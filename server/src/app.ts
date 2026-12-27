@@ -22,6 +22,7 @@ import { createMailRouter } from "./platform/mail/mailRouter.ts";
 import { createPlayersRouter } from "./platform/players/playersRouter.ts";
 import type { GameLives } from "./platform/results/results.ts";
 import { createResultsRouter } from "./platform/results/resultsRouter.ts";
+import { serveApps } from "./static.ts";
 
 const logger = getLogger("http");
 
@@ -49,6 +50,11 @@ export interface AppOptions {
         /** The speeds a game may be created with; all of them by default */
         speeds?: readonly GameSpeed[];
     };
+    /**
+     * The built apps (`web/` and `client/`, see serveApps): served at / and /play/, and the API under /api. Without
+     * it, the API is at /.
+     */
+    staticDir?: string | undefined;
     /** Take the client's address from X-Forwarded-For: the server is behind a reverse proxy */
     trustProxy?: boolean;
 }
@@ -68,7 +74,9 @@ export function createApp(host: GameHost, options: AppOptions = {}): Express {
     // CSRF: a browser page of another site cannot change anything
     app.use(originCheck([options.accounts?.context.publicUrl, options.clientOrigin].filter((o) => o !== undefined)));
 
-    app.get("/health", (_req, res) => {
+    // The API's routes; at /api when the server serves the apps too
+    const api = express.Router();
+    api.get("/health", (_req, res) => {
         res.json({ status: "ok" });
     });
 
@@ -76,12 +84,12 @@ export function createApp(host: GameHost, options: AppOptions = {}): Express {
     const seats = accounts && (accounts.seats ?? new Seats(accounts.context.gamePlayers));
     if (accounts && seats) {
         const ctx = accounts.context;
-        app.use("/auth", createAuthRouter(ctx, accounts.auth));
-        app.use("/me", createMeRouter(ctx));
-        app.use("/players", createPlayersRouter(ctx));
-        app.use("/results", createResultsRouter(ctx));
-        app.use("/mail", createMailRouter(ctx));
-        app.use(
+        api.use("/auth", createAuthRouter(ctx, accounts.auth));
+        api.use("/me", createMeRouter(ctx));
+        api.use("/players", createPlayersRouter(ctx));
+        api.use("/results", createResultsRouter(ctx));
+        api.use("/mail", createMailRouter(ctx));
+        api.use(
             "/admin",
             createAdminRouter(ctx, {
                 db: accounts.db,
@@ -91,7 +99,7 @@ export function createApp(host: GameHost, options: AppOptions = {}): Express {
                 ...(accounts.lives && { lives: accounts.lives }),
             }),
         );
-        app.use(
+        api.use(
             "/games",
             createGamesRouter(ctx, {
                 host,
@@ -101,7 +109,7 @@ export function createApp(host: GameHost, options: AppOptions = {}): Express {
             }),
         );
     }
-    app.use(
+    api.use(
         "/game",
         createGameRouter(host, options.events ?? new GameEvents(), {
             ...(accounts &&
@@ -116,9 +124,16 @@ export function createApp(host: GameHost, options: AppOptions = {}): Express {
         }),
     );
 
-    app.use((req, res) => {
+    api.use((req, res) => {
         sendError(res, StatusCodes.NOT_FOUND, "Not found", "No route matches", req.url);
     });
+
+    if (options.staticDir) {
+        app.use("/api", api);
+        app.use(serveApps(options.staticDir));
+    } else {
+        app.use(api);
+    }
 
     const errorHandler: ErrorRequestHandler = (err: unknown, req, res, _next) => {
         if (err instanceof HttpError) {

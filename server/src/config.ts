@@ -1,27 +1,12 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { env, envBool, envNumber, logEnv } from "./env.ts";
 import { parseAdminAccounts } from "./platform/admin/adminAccounts.ts";
 
-/**
+/*
  * Server configuration read from the environment, checked when this module loads: a wrong value stops the server
  * with a message that names the variable. Everything has a default but DATABASE_URL, and PUBLIC_URL in production.
  */
-function env(name: string): string | undefined {
-    const raw = process.env[name];
-    return raw === undefined || raw === "" ? undefined : raw;
-}
-
-function envNumber(name: string, fallback: number): number {
-    const raw = env(name);
-    if (raw === undefined) return fallback;
-    const value = Number(raw);
-    if (Number.isNaN(value)) throw new Error(`Environment variable ${name} must be a number, got "${raw}"`);
-    return value;
-}
-
-function envBool(name: string, fallback: boolean): boolean {
-    const raw = env(name);
-    if (raw === undefined) return fallback;
-    return raw === "1" || raw.toLowerCase() === "true";
-}
 
 /**
  * @returns the values of a group of variables that go together, or undefined when none is set
@@ -94,6 +79,22 @@ const oidc = envGroup({ issuer: "OIDC_ISSUER", clientId: "OIDC_CLIENT_ID", clien
 if (oidc && !URL.canParse(oidc.issuer))
     throw new Error(`Environment variable OIDC_ISSUER must be a URL, got "${oidc.issuer}"`);
 
+/** @returns the absolute folder of the built web and client apps, checked to hold both, or undefined */
+function staticDir(): string | undefined {
+    const raw = env("STATIC_DIR");
+    if (raw === undefined) return undefined;
+    const dir = path.resolve(raw);
+    for (const app of ["web", "client"]) {
+        if (!existsSync(path.join(dir, app, "index.html"))) {
+            throw new Error(
+                `STATIC_DIR is ${dir}, but ${app}/index.html is not in it: it must hold web/ and client/, ` +
+                    "the dist folders npm run build makes",
+            );
+        }
+    }
+    return dir;
+}
+
 export const serverConfig = {
     isProduction,
     port: envNumber("PORT", 3000),
@@ -103,12 +104,18 @@ export const serverConfig = {
     devSeed: envBool("DEV_SEED", !isProduction),
     tickDuration: envNumber("TICK_DURATION", isProduction ? 60 : 5),
     timeFactor: envNumber("TIME_FACTOR", isProduction ? 1 : 0.01),
-    seed: process.env.GAME_SEED ?? "skywardabest",
+    seed: env("GAME_SEED") ?? "skywardabest",
     /** Players the dev game waits for before it starts */
     playersMax: envNumber("PLAYERS_MAX", 5),
     /** Most games hosted at once: past it, creating one is refused */
     gamePool: envNumber("GAME_POOL", 100),
-    logDir: process.env.LOG_DIR ?? "logs",
+    /** How the server logs: the logger reads it on its own, it is checked here with the rest */
+    log: logEnv(),
+    /**
+     * The built apps, `web/` and `client/`: the server serves them, and the API under /api. Unset, it serves the
+     * API alone at /, behind a proxy that serves the apps and strips /api.
+     */
+    staticDir: staticDir(),
     /** PostgreSQL (`postgres://…`): the games, saved as they change and restored on start, and the accounts */
     databaseUrl,
     /** A game that changed is saved at most this often, in seconds */
