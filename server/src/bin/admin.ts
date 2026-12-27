@@ -2,9 +2,9 @@
  * Give the admin role to an account of the database at DATABASE_URL, or take it away: `npm run admin -- grant Ada`.
  * It needs only the database, so it runs the same next to any server (Docker, Nix, a managed platform).
  */
-import { connectPostgres } from "../src/db/db.ts";
-import { migrate } from "../src/db/migrations.ts";
-import { runAdminCommand } from "../src/platform/admin/adminCommand.ts";
+import { connectPostgres } from "../db/db.ts";
+import { migrate } from "../db/migrations.ts";
+import { runAdminCommand } from "../platform/admin/adminCommand.ts";
 
 const url = process.env.DATABASE_URL;
 if (!url) {

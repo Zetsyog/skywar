@@ -9,8 +9,8 @@ export default defineConfig({
         coverage: {
             provider: "v8",
             include: ["src/**"],
-            // Process bootstrap: covered by the end-to-end tests
-            exclude: ["src/index.ts"],
+            // Process bootstrap and the commands: covered by the end-to-end tests and adminCommand.test.ts
+            exclude: ["src/index.ts", "src/bin/**"],
             reporter: ["text-summary", "lcov"],
             // A floor that must not go down: raise it when coverage rises (docs/CONVENTIONS.md, Tests)
             thresholds: { lines: 95, branches: 80, functions: 95, statements: 90 },

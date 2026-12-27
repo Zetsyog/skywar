@@ -1,8 +1,8 @@
 /**
  * Bring the database at DATABASE_URL up to date: `npm run db:migrate`. The server also does it on start.
  */
-import { connectPostgres } from "../src/db/db.ts";
-import { migrate } from "../src/db/migrations.ts";
+import { connectPostgres } from "../db/db.ts";
+import { migrate } from "../db/migrations.ts";
 
 const url = process.env.DATABASE_URL;
 if (!url) {
