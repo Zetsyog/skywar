@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { BUILDING_TEXTS, BuildingType, constructionName } from "@skywar/common";
+import { useTranslation } from "react-i18next";
+import { buildingText, BuildingType, constructionName } from "@skywar/common";
 import { asset } from "../assets.ts";
 
 /**
@@ -32,9 +33,10 @@ export function BuildingPanel({
     onCancel: () => void;
 }) {
     const [confirming, setConfirming] = useState(false);
+    const { t } = useTranslation("client");
     const finished = progress >= 1;
     const name = constructionName(type);
-    const texts = BUILDING_TEXTS[type];
+    const texts = buildingText(type);
 
     let actions;
     if (!own) {
@@ -42,7 +44,7 @@ export function BuildingPanel({
     } else if (!finished) {
         actions = (
             <button className="panel-btn" onClick={onCancel}>
-                Cancel
+                {t("common.cancel")}
             </button>
         );
     } else if (type === BuildingType.TOWNHALL) {
@@ -50,9 +52,9 @@ export function BuildingPanel({
     } else if (confirming) {
         actions = (
             <>
-                <p className="confirm">Destroy the {name}?</p>
+                <p className="confirm">{t("building.confirmQuestion", { name })}</p>
                 <button className="panel-btn" onClick={onDemolish}>
-                    Yes, destroy
+                    {t("building.confirmDestroy")}
                 </button>
                 <button
                     className="panel-btn"
@@ -60,7 +62,7 @@ export function BuildingPanel({
                         setConfirming(false);
                     }}
                 >
-                    Keep it
+                    {t("building.keep")}
                 </button>
             </>
         );
@@ -72,7 +74,7 @@ export function BuildingPanel({
                     setConfirming(true);
                 }}
             >
-                Destroy
+                {t("building.destroy")}
             </button>
         );
     }

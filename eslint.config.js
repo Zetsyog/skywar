@@ -1,6 +1,7 @@
 // Lint rules that enforce docs/CONVENTIONS.md. When you change a rule here, update the document too.
 import js from "@eslint/js";
 import vitest from "@vitest/eslint-plugin";
+import i18next from "eslint-plugin-i18next";
 import { importX } from "eslint-plugin-import-x";
 import reactHooks from "eslint-plugin-react-hooks";
 import unicorn from "eslint-plugin-unicorn";
@@ -139,6 +140,22 @@ export default tseslint.config(
         rules: {
             ...reactHooks.configs.recommended.rules,
             "no-console": ["error", { allow: ["warn", "error"] }],
+        },
+    },
+    {
+        // Every text a player reads goes through the translation layer (CONVENTIONS.md, "Client")
+        files: ["client/src/**/*.tsx"],
+        plugins: { i18next },
+        rules: {
+            "i18next/no-literal-string": [
+                "error",
+                {
+                    mode: "jsx-text-only",
+                    // The plugin's own (digits and punctuation, constants), then what is the same in every language:
+                    // the game's name, and the signs and symbols drawn as text (➤, ×, "- ", "12/40")
+                    words: { exclude: ["[0-9!-/:-@[-`{-~]+", "[A-Z_-]+", "OpenSkyWar", /^[\s\p{N}\p{P}\p{S}]+$/u] },
+                },
+            ],
         },
     },
     {

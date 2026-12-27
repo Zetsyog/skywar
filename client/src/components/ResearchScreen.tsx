@@ -1,10 +1,11 @@
 import { useState, type CSSProperties, type DragEvent, type HTMLAttributes, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { ApiError } from "@skywar/common";
 import {
     canBeDisabled,
     getTechnologyDef,
     researchTicks,
-    TECHNOLOGY_TEXTS,
+    technologyText,
     technologyName,
     type Race,
     type ResearchInfo,
@@ -50,10 +51,11 @@ export function slotCell(index: number): { row: number; column: number } {
 /** @returns a function that sends an order, reports a refusal and refreshes the game */
 function useOrder() {
     const { refreshGame, notify } = useGame();
+    const { t } = useTranslation("client");
     return (send: () => Promise<void>) => {
         send()
             .catch((err: unknown) => {
-                notify(err instanceof ApiError ? err.message : "Cannot reach the server");
+                notify(err instanceof ApiError ? err.message : t("error.unreachable"));
             })
             .finally(refreshGame);
     };
@@ -75,7 +77,7 @@ const HINT_WIDTH = 250;
 
 /** The hint of a slot: name, effect, research time if queued, story (archive/client/jeu/src/inter/mod/Tec.hx setSlotHelp) */
 function TechnologyHint({ technology, timeMs }: { technology: Technology; timeMs?: number }) {
-    const text = TECHNOLOGY_TEXTS[technology];
+    const text = technologyText(technology);
     return (
         <>
             <strong className="hint-technology">{text.name}</strong>
@@ -119,9 +121,10 @@ function Slot({
 
 /** A preset button, with its hint (Tec.hx initInter: SAVE_TECHNO, LOAD_TECHNO, TOO_MANY_SAVE_TECHNO) */
 function PresetButton({ load, disabled, onClick }: { load: boolean; disabled: boolean; onClick: () => void }) {
-    const label = load ? "Load preset" : "Save preset";
-    let text = `${load ? "Load" : "Save"} the order of the technologies`;
-    if (disabled && !load) text = "Too many saved orders. Delete one to save again.";
+    const { t } = useTranslation("client");
+    const label = load ? t("research.loadPreset") : t("research.savePreset");
+    let text = load ? t("research.loadHint") : t("research.saveHint");
+    if (disabled && !load) text = t("research.tooManyPresets");
     const hint = useHint(text);
     return (
         <button
@@ -138,11 +141,12 @@ function PresetButton({ load, disabled, onClick }: { load: boolean; disabled: bo
 
 /** A panel over the research screen, as the message box, with a cross to close it (Tec.hx mcTecNewModel, mcTecBuildPanel) */
 function PresetPanel({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+    const { t } = useTranslation("client");
     return (
         <div className="msg-box-layer">
             <div className="msg-box preset-panel" role="dialog" aria-label={title}>
                 <h2>{title}</h2>
-                <button className="preset-close" aria-label="Close" onClick={onClose}>
+                <button className="preset-close" aria-label={t("common.close")} onClick={onClose}>
                     ×
                 </button>
                 {children}
@@ -154,8 +158,9 @@ function PresetPanel({ title, onClose, children }: { title: string; onClose: () 
 /** Name the current order and save it (Tec.hx loadNewModelPanel, saveModel) */
 function SavePanel({ onSave, onClose }: { onSave: (name: string) => void; onClose: () => void }) {
     const [name, setName] = useState("");
+    const { t } = useTranslation("client");
     return (
-        <PresetPanel title="Save the order" onClose={onClose}>
+        <PresetPanel title={t("research.saveTitle")} onClose={onClose}>
             <form
                 onSubmit={(e) => {
                     e.preventDefault();
@@ -163,7 +168,7 @@ function SavePanel({ onSave, onClose }: { onSave: (name: string) => void; onClos
                 }}
             >
                 <input
-                    aria-label="Name"
+                    aria-label={t("research.name")}
                     autoFocus
                     maxLength={MAX_PROFILE_NAME}
                     value={name}
@@ -172,7 +177,7 @@ function SavePanel({ onSave, onClose }: { onSave: (name: string) => void; onClos
                     }}
                 />
                 <button type="submit" disabled={!isProfileName(name)}>
-                    Save
+                    {t("research.save")}
                 </button>
             </form>
         </PresetPanel>
@@ -191,8 +196,9 @@ function LoadPanel({
     onDelete: (profile: ResearchProfile) => void;
     onClose: () => void;
 }) {
+    const { t } = useTranslation("client");
     return (
-        <PresetPanel title="Load an order" onClose={onClose}>
+        <PresetPanel title={t("research.loadTitle")} onClose={onClose}>
             <ul className="preset-list">
                 {profiles.map((profile) => (
                     <li key={profile.name}>
@@ -206,7 +212,7 @@ function LoadPanel({
                         </button>
                         <button
                             className="preset-delete"
-                            aria-label={`Delete ${profile.name}`}
+                            aria-label={t("research.delete", { name: profile.name })}
                             onClick={() => {
                                 onDelete(profile);
                             }}
@@ -348,6 +354,7 @@ function PresetIcon({ load }: { load: boolean }) {
  */
 export function ResearchScreen() {
     const { gameInfo } = useGame();
+    const { t } = useTranslation("client");
     const order = useOrder();
     const researchTime = useResearchTime();
     const [dragged, setDragged] = useState<number | null>(null);
@@ -410,7 +417,9 @@ export function ResearchScreen() {
                             technology={technology}
                             className={className("research-slot", "known", target === slot && "target")}
                             style={place(slot)}
-                            aria-label={switchable ? `${disabled ? "Switch on" : "Switch off"} ${name}` : name}
+                            aria-label={
+                                switchable ? t(disabled ? "research.switchOn" : "research.switchOff", { name }) : name
+                            }
                             onClick={
                                 switchable
                                     ? () => {

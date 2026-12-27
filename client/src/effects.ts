@@ -12,17 +12,7 @@ import {
     type GameInfo,
     type IslandInfo,
 } from "@skywar/common";
-
-const STAT_NAMES: Record<EffectStat, string> = {
-    food: "food",
-    attack: "attack",
-    defense: "defence",
-    view: "view",
-    material: "material per cycle",
-    ether: "ether per cycle",
-    research: "research speed",
-    units: "unit limit",
-};
+import { t } from "./i18n.ts";
 
 /** @returns the amount with its sign; the research bonus as a percentage */
 export function formatAmount(stat: EffectStat, amount: number): string {
@@ -32,19 +22,22 @@ export function formatAmount(stat: EffectStat, amount: number): string {
 
 /** @returns "+6 food" */
 export function effectTotal(effect: BuildingEffect): string {
-    return `${formatAmount(effect.stat, effect.total)} ${STAT_NAMES[effect.stat]}`;
+    return t("effect.total", {
+        amount: formatAmount(effect.stat, effect.total),
+        stat: t(`effect.stat.${effect.stat}`),
+    });
 }
 
 /** @returns what a part comes from: "base", a technology, or the buildings it counts ("3 Fields") */
 export function sourceName(source: EffectSource): string {
     switch (source.kind) {
         case "base":
-            return "base";
+            return t("effect.base");
         case "technology":
             return technologyName(source.technology);
         case "buildings": {
             const name = constructionName(source.building);
-            return source.count === 1 ? name : `${source.count.toString()} × ${name}`;
+            return source.count === 1 ? name : t("effect.buildings", { count: source.count, building: name });
         }
     }
 }
@@ -57,14 +50,12 @@ export function stackingText(effect: BuildingEffect, type: BuildingType, ctx: Ef
         case "perBuilding":
             return null;
         case "perIsland":
-            return "One per island.";
+            return t("effect.perIsland");
         case "largest":
-            return "Only the island's largest view counts.";
+            return t("effect.largest");
         case "perPlayer": {
             const owned = ctx.player.some((b) => b.type === type && b.progress >= 1);
-            return owned
-                ? "Counts once per player: you have one already, another adds nothing."
-                : "Counts once per player, however many you build.";
+            return owned ? t("effect.perPlayerOwned") : t("effect.perPlayer");
         }
     }
 }

@@ -138,7 +138,7 @@ describe("IslandInfoPanel", () => {
         expect(screen.queryByRole("img", { name: BuildingType.WEAVER })).not.toBeInTheDocument();
         const pump = screen.getByRole("img", { name: BuildingType.PUMP }).closest(".construction-order");
         expect(pump).toHaveAttribute("aria-disabled", "true");
-        expect(pump).toHaveAttribute("aria-description", "Needs the geology technology");
+        expect(pump).toHaveAttribute("aria-description", "Needs the Geology technology");
     });
 
     it("lists, greyed, the constructions whose building is missing when that setting is on", () => {

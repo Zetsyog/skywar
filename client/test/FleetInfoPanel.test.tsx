@@ -146,7 +146,7 @@ describe("FleetInfoPanel on an island", () => {
         expect(screen.queryByRole("button", { name: /scrap/i })).not.toBeInTheDocument();
 
         await userEvent.keyboard("{Delete}");
-        expect(screen.getByRole("alertdialog")).toHaveTextContent("Scrap 2 unit(s)?");
+        expect(screen.getByRole("alertdialog")).toHaveTextContent("Scrap 2 units?");
         await userEvent.click(button("No"));
         expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
         expect(onScrap).not.toHaveBeenCalled();

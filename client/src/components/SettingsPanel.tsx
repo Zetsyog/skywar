@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { ApiError, GameStatus, PlayerStatus } from "@skywar/common";
 import { useGame } from "../gameContext.ts";
 import { remote } from "../remote.ts";
@@ -6,6 +7,7 @@ import { SETTING_SECTIONS } from "../settings.ts";
 /** Leave the game, after a confirmation */
 function GiveUpButton() {
     const { gameInfo, refreshGame, notify } = useGame();
+    const { t } = useTranslation("client");
     const { playerId, players, status } = gameInfo.attributes;
     const me = players.find((p) => p.id === playerId);
     if (status !== GameStatus.PLAY || me?.status !== PlayerStatus.ALIVE) return null;
@@ -13,16 +15,16 @@ function GiveUpButton() {
         <button
             id="give-up-btn"
             onClick={() => {
-                if (!window.confirm("Give up? You leave the game for good; your islands stay as they are.")) return;
+                if (!window.confirm(t("settings.giveUpConfirm"))) return;
                 remote
                     .giveUp()
                     .catch((err: unknown) => {
-                        notify(err instanceof ApiError ? err.message : "Cannot reach the server");
+                        notify(err instanceof ApiError ? err.message : t("error.unreachable"));
                     })
                     .finally(refreshGame);
             }}
         >
-            Give up
+            {t("settings.giveUp")}
         </button>
     );
 }
@@ -33,21 +35,22 @@ function GiveUpButton() {
  */
 export function SettingsPanel({ onClose }: { onClose: () => void }) {
     const { settings, changeSetting } = useGame();
+    const { t } = useTranslation("client");
     return (
-        <div id="settings-panel" role="dialog" aria-label="Settings">
+        <div id="settings-panel" role="dialog" aria-label={t("settings.title")}>
             <header>
-                <h2>Settings</h2>
-                <button className="close-settings" aria-label="Close the settings" onClick={onClose}>
+                <h2>{t("settings.title")}</h2>
+                <button className="close-settings" aria-label={t("settings.close")} onClick={onClose}>
                     ×
                 </button>
             </header>
             <div className="settings-sections">
-                {SETTING_SECTIONS.map((section) => (
-                    <fieldset key={section.title}>
-                        <legend>{section.title}</legend>
-                        {section.settings.map(({ key, label }) => (
+                {SETTING_SECTIONS.map(({ section, settings: keys }) => (
+                    <fieldset key={section}>
+                        <legend>{t(`settings.section.${section}`)}</legend>
+                        {keys.map((key) => (
                             <label key={key}>
-                                <span>{label}</span>
+                                <span>{t(`settings.setting.${key}`)}</span>
                                 <input
                                     type="checkbox"
                                     name={key}
@@ -62,7 +65,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                 ))}
             </div>
             <footer>
-                <p className="settings-hint">Esc opens and closes this panel. The settings are kept in this browser.</p>
+                <p className="settings-hint">{t("settings.escHint")}</p>
                 <GiveUpButton />
             </footer>
         </div>

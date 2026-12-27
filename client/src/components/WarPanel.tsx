@@ -1,7 +1,9 @@
 import { useState, type CSSProperties } from "react";
+import { useTranslation } from "react-i18next";
 import { constructionName, IslandNewsKind, type AttackSummary, type IslandNews, type PlayerInfo } from "@skywar/common";
 import { cssColor, playerColor, tintColor } from "../colors.ts";
 import { useGame } from "../gameContext.ts";
+import { t } from "../i18n.ts";
 import { countTypes, playerName } from "../report.ts";
 import { FightReport } from "./FightReport.tsx";
 
@@ -19,58 +21,54 @@ interface NewsCard {
     attack?: AttackSummary;
 }
 
-/** archive/com/Lang.hx NOTHING_HAPPEN */
-const NOTHING_HAPPENED = "Nothing happened.";
-
 /** @returns the ships lost, e.g. "2 Apicopter, 1 Drakkar" (War.getCasualty) */
 function losses(name: string, types: AttackSummary["attackerLosses"] | AttackSummary["buildingLosses"]): string {
-    return `${name} lost ${countTypes(types)}.`;
+    return t("war.lost", { name, what: countTypes(types) });
 }
 
 function inhabitantsLost(name: string, attack: AttackSummary): string {
-    const n = attack.populationLosses;
-    const people = `${n.toString()} inhabitant${n > 1 ? "s" : ""}`;
+    const people = t("war.inhabitants", { count: attack.populationLosses });
     // Lang.hx ATTACK_CASUALTY_POP2 and ATTACK_CASUALTY_POP
     return attack.populationDamage > 0
-        ? `${name} lost ${people} (${attack.populationDamage.toString()} damage).`
-        : `${name} lost ${people}.`;
+        ? t("war.lostInhabitantsDamage", { name, people, damage: attack.populationDamage })
+        : t("war.lostInhabitants", { name, people });
 }
 
 /** The air and ground phases of an attack (archive/client/jeu/src/inter/pan/War.hx, `_Attack`) */
 function attackSections(attack: AttackSummary, players: readonly PlayerInfo[]): NewsSection[] {
-    const attacker = playerName(players, attack.attackerId, "The attacker");
-    const defender = playerName(players, attack.defenderId, "The island");
+    const attacker = playerName(players, attack.attackerId, t("war.theAttacker"));
+    const defender = playerName(players, attack.defenderId, t("war.theIsland"));
     const sections: NewsSection[] = [];
 
     const air: string[] = [];
-    if (attack.attackerDamage > 0) air.push(`${attacker} deals ${attack.attackerDamage.toString()} damage.`);
-    if (attack.defenderDamage > 0) air.push(`${defender} deals ${attack.defenderDamage.toString()} damage.`);
+    if (attack.attackerDamage > 0) air.push(t("war.deals", { name: attacker, damage: attack.attackerDamage }));
+    if (attack.defenderDamage > 0) air.push(t("war.deals", { name: defender, damage: attack.defenderDamage }));
     if (attack.defenderLosses.length > 0) air.push(losses(defender, attack.defenderLosses));
     if (attack.attackerLosses.length > 0) air.push(losses(attacker, attack.attackerLosses));
-    if (air.length > 0) sections.push({ heading: "Air phase", lines: air });
+    if (air.length > 0) sections.push({ heading: t("war.airPhase"), lines: air });
 
     const ground: string[] = [];
     const buildingDamage = attack.buildingDamage + attack.yardDamage;
-    if (attack.towerDamage > 0) ground.push(`The defence deals ${attack.towerDamage.toString()} damage.`);
-    if (buildingDamage > 0) ground.push(`The buildings lost ${buildingDamage.toString()} structure points.`);
+    if (attack.towerDamage > 0) ground.push(t("war.defenceDeals", { damage: attack.towerDamage }));
+    if (buildingDamage > 0) ground.push(t("war.buildingsLost", { damage: buildingDamage }));
     if (attack.buildingLosses.length > 0) ground.push(losses(defender, attack.buildingLosses));
     if (attack.populationLosses > 0) ground.push(inhabitantsLost(defender, attack));
-    if (ground.length > 0) sections.push({ heading: "Ground phase", lines: ground });
+    if (ground.length > 0) sections.push({ heading: t("war.groundPhase"), lines: ground });
 
     return sections;
 }
 
 /** An Archimortar shot (War.hx, `_Archimortar`) */
 function archimortarSections(attack: AttackSummary, players: readonly PlayerInfo[]): NewsSection[] {
-    const defender = playerName(players, attack.defenderId, "The island");
+    const defender = playerName(players, attack.defenderId, t("war.theIsland"));
     const buildingDamage = attack.buildingDamage + attack.yardDamage;
     if (buildingDamage === 0 && attack.populationLosses === 0) return [];
     const lines: string[] = [];
-    if (attack.towerDamage > 0) lines.push(`The defence deals ${attack.towerDamage.toString()} damage.`);
-    if (buildingDamage > 0) lines.push(`The buildings lost ${buildingDamage.toString()} structure points.`);
+    if (attack.towerDamage > 0) lines.push(t("war.defenceDeals", { damage: attack.towerDamage }));
+    if (buildingDamage > 0) lines.push(t("war.buildingsLost", { damage: buildingDamage }));
     if (attack.buildingLosses.length > 0) lines.push(losses(defender, attack.buildingLosses));
     if (attack.populationLosses > 0) lines.push(inhabitantsLost(defender, attack));
-    return [{ heading: "Archimortar", lines }];
+    return [{ heading: t("war.archimortar"), lines }];
 }
 
 /** @returns what a news item says (archive/client/jeu/src/inter/pan/War.hx display) */
@@ -79,51 +77,51 @@ export function newsCard(news: IslandNews, players: readonly PlayerInfo[]): News
         case IslandNewsKind.ATTACK:
             return {
                 playerId: news.attack.attackerId,
-                title: `${playerName(players, news.attack.attackerId, "A player")} attacks!`,
+                title: t("war.attacks", { name: playerName(players, news.attack.attackerId, t("war.aPlayer")) }),
                 sections: attackSections(news.attack, players),
                 attack: news.attack,
             };
         case IslandNewsKind.ARCHIMORTAR:
             return {
                 playerId: news.attack.attackerId,
-                title: `${playerName(players, news.attack.attackerId, "A player")} attacks!`,
+                title: t("war.attacks", { name: playerName(players, news.attack.attackerId, t("war.aPlayer")) }),
                 sections: archimortarSections(news.attack, players),
                 attack: news.attack,
             };
         case IslandNewsKind.COLONIZE:
             return {
                 playerId: news.playerId,
-                title: "Colonisation",
+                title: t("war.colonisation"),
                 sections: [
-                    { lines: [`${playerName(players, news.playerId, "A player")} takes control of the island!`] },
+                    { lines: [t("war.takesControl", { name: playerName(players, news.playerId, t("war.aPlayer")) })] },
                 ],
             };
         case IslandNewsKind.DEFEAT:
             return {
                 playerId: news.ownerId,
-                title: "Defeat",
+                title: t("war.defeat"),
                 sections: [
                     {
                         lines: [
-                            `${playerName(players, news.ownerId, "A player")} lost control of the island!`,
-                            `It was razed by ${playerName(players, news.playerId, "a player")}.`,
+                            t("war.lostControl", { name: playerName(players, news.ownerId, t("war.aPlayer")) }),
+                            t("war.razedBy", { name: playerName(players, news.playerId, t("war.aPlayerLower")) }),
                         ],
                     },
                 ],
             };
         case IslandNewsKind.STARVATION:
-            return { playerId: null, title: "Famine", sections: [{ lines: ["An inhabitant starved."] }] };
+            return { playerId: null, title: t("war.famine"), sections: [{ lines: [t("war.starved")] }] };
         case IslandNewsKind.NEW_SHIP:
             return {
                 playerId: null,
-                title: "Ship finished",
-                sections: [{ lines: [`${constructionName(news.ship)} is ready.`] }],
+                title: t("war.shipFinished"),
+                sections: [{ lines: [t("war.shipReady", { ship: constructionName(news.ship) })] }],
             };
         case IslandNewsKind.NEW_BUILDING:
             return {
                 playerId: null,
-                title: "Building finished",
-                sections: [{ lines: [`The ${constructionName(news.building)} is working.`] }],
+                title: t("war.buildingFinished"),
+                sections: [{ lines: [t("war.buildingWorking", { building: constructionName(news.building) })] }],
             };
     }
 }
@@ -144,6 +142,7 @@ function cardColors(color: number): CSSProperties {
 }
 
 function Card({ news, onReport }: { news: IslandNews; onReport: (attack: AttackSummary) => void }) {
+    const { t } = useTranslation("client");
     const { gameInfo } = useGame();
     const { startTime, tickDuration, players } = gameInfo.attributes;
     const card = newsCard(news, players);
@@ -155,7 +154,7 @@ function Card({ news, onReport }: { news: IslandNews; onReport: (attack: AttackS
                 <time>{newsDate(startTime + news.tick * tickDuration * 1000)}</time>
             </header>
             {card.sections.length === 0 ? (
-                <p>{NOTHING_HAPPENED}</p>
+                <p>{t("war.nothing")}</p>
             ) : (
                 card.sections.map((section, i) => (
                     <section key={i}>
@@ -173,7 +172,7 @@ function Card({ news, onReport }: { news: IslandNews; onReport: (attack: AttackS
                         onReport(attack);
                     }}
                 >
-                    Report
+                    {t("war.report")}
                 </button>
             )}
         </li>
@@ -185,6 +184,7 @@ function Card({ news, onReport }: { news: IslandNews; onReport: (attack: AttackS
  * (archive/client/jeu/src/inter/pan/War.hx)
  */
 export function WarPanel({ events }: { events: IslandNews[] }) {
+    const { t } = useTranslation("client");
     const { gameInfo } = useGame();
     const [report, setReport] = useState<AttackSummary | null>(null);
     if (report) {
@@ -198,7 +198,7 @@ export function WarPanel({ events }: { events: IslandNews[] }) {
             />
         );
     }
-    if (events.length === 0) return <p className="news-empty">Nothing happened yet</p>;
+    if (events.length === 0) return <p className="news-empty">{t("war.nothingYet")}</p>;
     return (
         <ul className="war-panel">
             {events

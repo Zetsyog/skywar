@@ -1,4 +1,5 @@
 import { useState, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 import {
     constructionName,
     isBuildingType,
@@ -16,7 +17,7 @@ import {
 import { asset } from "../assets.ts";
 import { effectContext } from "../effects.ts";
 import { useGame } from "../gameContext.ts";
-import { ISLAND_HELP, TAB_HELP, YARD_CANCEL_HELP, type TitledHelp } from "../help.ts";
+import { islandHelp, tabHelp, yardCancelHelp, type TitledHelp } from "../help.ts";
 import { useHint } from "../hint.ts";
 import { useClock } from "../hooks/useClock.ts";
 import { geyserLacks } from "../lacks.ts";
@@ -122,7 +123,12 @@ export function stackYard(yard: DataConstruct[], stack = true): YardEntry[] {
 function YardTotalTime({ yard }: { yard: DataConstruct[] }) {
     const { gameInfo } = useGame();
     const now = useClock();
-    return <p className="yard-total">Total time: {formatDuration(yardTotalTime(gameInfo, yard, now))}</p>;
+    const { t } = useTranslation("client");
+    return (
+        <p className="yard-total">
+            {t("island.totalTime", { time: formatDuration(yardTotalTime(gameInfo, yard, now)) })}
+        </p>
+    );
 }
 
 function YardItem({
@@ -161,13 +167,15 @@ function YardItem({
         />,
         { force: true },
     );
+    const { t } = useTranslation("client");
+    const cancelHelp = yardCancelHelp();
     const cancelHint = useHint(
-        <HintTitle title={YARD_CANCEL_HELP.title}>
-            {YARD_CANCEL_HELP.refund}
+        <HintTitle title={cancelHelp.title}>
+            {cancelHelp.refund}
             {count > 1 && (
                 <>
                     <br />
-                    {YARD_CANCEL_HELP.group}
+                    {cancelHelp.group}
                 </>
             )}
         </HintTitle>,
@@ -201,13 +209,13 @@ function YardItem({
                 {name}
                 {count > 1 && <span className="count"> ×{count}</span>}
             </span>
-            <span className="time-left">{construct.paused ? "Paused" : formatDuration(ms)}</span>
+            <span className="time-left">{construct.paused ? t("island.paused") : formatDuration(ms)}</span>
             <div className="progress-bar" role="progressbar" aria-valuenow={Math.round(progress * 100)}>
                 <div className="progress" style={{ width: `${(progress * 100).toString()}%` }} />
             </div>
             <button
                 className="cancel"
-                aria-label={`Cancel ${name}`}
+                aria-label={t("island.cancelConstruction", { name })}
                 {...cancelHint}
                 onClick={(e) => {
                     onCancel(e.shiftKey);
@@ -299,7 +307,8 @@ function IslandCounter({ id, value, help }: { id: string; value: number; help: T
 function PopulationCounter({ islandInfo }: { islandInfo: IslandInfo }) {
     const { gameInfo, settings } = useGame();
     const { population, growth } = islandInfo.attributes;
-    const help = ISLAND_HELP.population;
+    const { t } = useTranslation("client");
+    const help = islandHelp("population");
     const hint = useHint(
         () =>
             (settings.inGameHelp || growth) && (
@@ -307,7 +316,7 @@ function PopulationCounter({ islandInfo }: { islandInfo: IslandInfo }) {
                     {settings.inGameHelp && <HintTitle title={help.title}>{help.text}</HintTitle>}
                     {growth && (
                         <span className="hint-center">
-                            <b>Next inhabitant:</b>
+                            <b>{t("island.nextInhabitant")}</b>
                             <br />
                             {formatDuration(constructionTimeLeft(gameInfo, { counter: growth }))}
                         </span>
@@ -349,6 +358,7 @@ export function IslandInfoPanel({
     const { gameInfo } = useGame();
     const [currentPanel, setCurrentPanel] = useState<Panel>("queue");
     const [shipCount, setShipCount] = useState(1);
+    const { t } = useTranslation("client");
     const context = effectContext(gameInfo, islandInfo);
 
     const available = islandInfo.attributes.availableConstructions;
@@ -369,7 +379,7 @@ export function IslandInfoPanel({
         panel = (
             <>
                 <label className="ship-count">
-                    Ships per order{" "}
+                    {t("island.shipsPerOrder")}{" "}
                     <input
                         type="number"
                         min={1}
@@ -400,7 +410,7 @@ export function IslandInfoPanel({
     const tab = (id: string, value: Panel, image: string, label: string) => (
         <PanelTab
             id={id}
-            help={TAB_HELP[value]}
+            help={tabHelp(value)}
             image={image}
             label={label}
             active={currentPanel === value}
@@ -425,17 +435,17 @@ export function IslandInfoPanel({
             <h1 className="isle-title">{islandInfo.attributes.name}</h1>
             <ul className="resources">
                 <PopulationCounter islandInfo={islandInfo} />
-                <IslandCounter id="food" value={islandInfo.attributes.food} help={ISLAND_HELP.food} />
-                <IslandCounter id="attack" value={islandInfo.attributes.attack} help={ISLAND_HELP.attack} />
-                <IslandCounter id="defense" value={islandInfo.attributes.defense} help={ISLAND_HELP.defense} />
+                <IslandCounter id="food" value={islandInfo.attributes.food} help={islandHelp("food")} />
+                <IslandCounter id="attack" value={islandInfo.attributes.attack} help={islandHelp("attack")} />
+                <IslandCounter id="defense" value={islandInfo.attributes.defense} help={islandHelp("defense")} />
             </ul>
             {buildingDetail ?? (
                 <>
                     {!showBuildingSelector && (
                         <ul className="nav-panel">
-                            {tab("activity", "activity", "yard_activity.png", "Activity")}
-                            {tab("ship", "ship", "yard_ship.png", "Ships")}
-                            {tab("yard", "queue", "yard_building.png", "Yard")}
+                            {tab("activity", "activity", "yard_activity.png", t("island.tab.activity"))}
+                            {tab("ship", "ship", "yard_ship.png", t("island.tab.ship"))}
+                            {tab("yard", "queue", "yard_building.png", t("island.tab.queue"))}
                         </ul>
                     )}
                     <div className="yard-content">{panel}</div>

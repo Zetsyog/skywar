@@ -1,4 +1,5 @@
 import { useCallback, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
 /** A question the player answers with Yes or No */
 export interface ConfirmRequest {
@@ -26,6 +27,7 @@ function buttonLeft(index: number, count: number): number {
  * (archive/client/jeu/src/Inter.hx msgBox)
  */
 export function MessageBox({ request, onClose }: { request: ConfirmRequest; onClose: () => void }) {
+    const { t } = useTranslation("client");
     return (
         <div className="msg-box-layer">
             <div className="msg-box" role="alertdialog" aria-labelledby="msg-box-title" aria-describedby="msg-box-text">
@@ -39,7 +41,7 @@ export function MessageBox({ request, onClose }: { request: ConfirmRequest; onCl
                             request.onYes();
                         }}
                     >
-                        Yes
+                        {t("common.yes")}
                     </button>
                     <button
                         style={{ left: buttonLeft(1, 2) }}
@@ -48,7 +50,7 @@ export function MessageBox({ request, onClose }: { request: ConfirmRequest; onCl
                             request.onNo?.();
                         }}
                     >
-                        No
+                        {t("common.no")}
                     </button>
                 </div>
             </div>

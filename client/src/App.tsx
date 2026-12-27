@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { GameStatus, type GameInfo } from "@skywar/common";
 import { ChatScreen } from "./components/ChatScreen.tsx";
 import { HintLayer } from "./components/HintLayer.tsx";
@@ -36,6 +37,7 @@ function initialView(): { screen: Screen; islandId: number | null } {
 }
 
 export function App() {
+    const { t } = useTranslation("client");
     const [currentScreen, setCurrentScreen] = useState<Screen>(() => initialView().screen);
     const [islandId, setIslandId] = useState<number | null>(() => initialView().islandId);
     const [gameInfo, setGameInfo] = useState<GameInfo | null>(null);
@@ -107,7 +109,7 @@ export function App() {
     if (!ctx) {
         return (
             <div className="race0" id="App">
-                <div id="loading">{loadError ? `Cannot reach the server: ${loadError}` : "Loading..."}</div>
+                <div id="loading">{loadError ? t("app.unreachable", { error: loadError }) : t("app.loading")}</div>
             </div>
         );
     }

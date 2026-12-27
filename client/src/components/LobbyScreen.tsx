@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ApiError } from "@skywar/common";
 import {
     BuildingType,
@@ -18,6 +19,7 @@ import { remote } from "../remote.ts";
 /** Enter a name and join the game */
 function JoinForm() {
     const { refreshGame, notify } = useGame();
+    const { t } = useTranslation("client");
     const [name, setName] = useState("");
     return (
         <form
@@ -27,13 +29,13 @@ function JoinForm() {
                 remote
                     .join({ name, race: Race.RACE0 })
                     .catch((err: unknown) => {
-                        notify(err instanceof ApiError ? err.message : "Cannot reach the server");
+                        notify(err instanceof ApiError ? err.message : t("error.unreachable"));
                     })
                     .finally(refreshGame);
             }}
         >
             <label>
-                Your name{" "}
+                {t("lobby.yourName")}{" "}
                 <input
                     value={name}
                     maxLength={MAX_PLAYER_NAME}
@@ -44,8 +46,8 @@ function JoinForm() {
                 />
             </label>
             {/* TODO(race1): choose the Dangren */}
-            <p className="race">Race: Skatch</p>
-            <button type="submit">Join</button>
+            <p className="race">{t("lobby.race")}</p>
+            <button type="submit">{t("lobby.join")}</button>
         </form>
     );
 }
@@ -59,6 +61,7 @@ function fitsTownhall(island: IslandInfo, x: number, y: number): boolean {
 
 /** The land of an island as a grid of tiles: a click puts the townhall there */
 function TownhallPicker({ island, onPick }: { island: IslandInfo; onPick: (x: number, y: number) => void }) {
+    const { t } = useTranslation("client");
     const { min, max } = getMinMaxGrid(island.attributes.grid);
     const rows = [];
     for (let y = min.y; y <= max.y; y++) {
@@ -70,7 +73,7 @@ function TownhallPicker({ island, onPick }: { island: IslandInfo; onPick: (x: nu
                 <td key={x} className={`tile tile-${Tile[tile].toLowerCase()}`}>
                     {fits && (
                         <button
-                            aria-label={`Townhall on ${x.toString()}, ${y.toString()}`}
+                            aria-label={t("lobby.townhallOn", { x, y })}
                             onClick={() => {
                                 onPick(x, y);
                             }}
@@ -91,12 +94,13 @@ function TownhallPicker({ island, onPick }: { island: IslandInfo; onPick: (x: nu
 /** Pick a free island, then the tile of its townhall */
 function SettleForm() {
     const { gameInfo, refreshGame, notify } = useGame();
+    const { t } = useTranslation("client");
     const [islandId, setIslandId] = useState<number | null>(null);
     const free = gameInfo.attributes.islands.filter((i) => i.attributes.owner === null);
     const island = free.find((i) => Number(i.id) === islandId);
     return (
         <div className="settle-form">
-            <h2>Choose your start island</h2>
+            <h2>{t("lobby.chooseIsland")}</h2>
             <ul className="free-islands">
                 {free.map((i) => (
                     <li key={i.id}>
@@ -114,14 +118,14 @@ function SettleForm() {
             </ul>
             {island && (
                 <>
-                    <p>Click where your townhall will stand</p>
+                    <p>{t("lobby.clickTownhall")}</p>
                     <TownhallPicker
                         island={island}
                         onPick={(x, y) => {
                             remote
                                 .settle({ islandId: Number(island.id), x, y })
                                 .catch((err: unknown) => {
-                                    notify(err instanceof ApiError ? err.message : "Cannot reach the server");
+                                    notify(err instanceof ApiError ? err.message : t("error.unreachable"));
                                 })
                                 .finally(refreshGame);
                         }}
@@ -138,24 +142,23 @@ function SettleForm() {
  */
 export function LobbyScreen() {
     const { gameInfo } = useGame();
+    const { t } = useTranslation("client");
     const { playerId, players, playersMax, status, islands } = gameInfo.attributes;
     const settled = playerId !== null && islands.some((i) => i.attributes.owner?.id === playerId);
     let content;
     if (status !== GameStatus.WAIT) {
-        content = <p>This game has already started.</p>;
+        content = <p>{t("lobby.started")}</p>;
     } else if (playerId === null) {
         content = <JoinForm />;
     } else if (!settled) {
         content = <SettleForm />;
     } else {
-        content = <p>Waiting for the other players to choose their island...</p>;
+        content = <p>{t("lobby.waiting")}</p>;
     }
     return (
         <div className="screen" id="lobby-screen">
             <h1>OpenSkyWar</h1>
-            <p className="players-count">
-                Players: {players.length}/{playersMax}
-            </p>
+            <p className="players-count">{t("lobby.players", { count: players.length, max: playersMax })}</p>
             <ul className="players">
                 {players.map((p) => (
                     <li key={p.id}>{p.name}</li>

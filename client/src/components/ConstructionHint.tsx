@@ -1,12 +1,13 @@
 import { Fragment } from "react";
+import { useTranslation } from "react-i18next";
 import {
-    BUILDING_TEXTS,
+    buildingText,
     buildingEffects,
     constructionName,
     effectiveShipStats,
     getShipDef,
     isBuildingType,
-    SHIP_STATUS_TEXTS,
+    shipStatusText,
     shipCapacityText,
     type BuildingType,
     type EffectContext,
@@ -15,9 +16,6 @@ import {
     type UnitInfo,
 } from "@skywar/common";
 import { effectTotal, formatAmount, sourceName, stackingText } from "../effects.ts";
-
-/** archive/com/Lang.hx SHIP_CAR */
-const STAT_NAMES = ["Structure", "Attack", "Armour", "Speed", "Range"] as const;
 
 /**
  * Hint of a building or a ship: its name and what it does, and in red why it cannot be built
@@ -40,11 +38,12 @@ export function ConstructionHint({
     /** The island and player a building is for: its hint then gives the amounts it brings there */
     context?: EffectContext;
 }) {
+    const { t } = useTranslation("client");
     let body;
     if (isBuildingType(type)) {
         body = (
             <>
-                <span className="hint-desc">{BUILDING_TEXTS[type]?.description}</span>
+                <span className="hint-desc">{buildingText(type)?.description}</span>
                 {context && <BuildingEffects type={type} context={context} />}
             </>
         );
@@ -55,9 +54,18 @@ export function ConstructionHint({
         body = stats && (
             <>
                 <ul className="hint-stats">
-                    {[stats.maxLife, stats.power, stats.armor, stats.speed, stats.range].map((value, i) => (
-                        <li key={STAT_NAMES[i]}>
-                            {STAT_NAMES[i]}: <b>{value}</b>
+                    {(
+                        [
+                            // archive/com/Lang.hx SHIP_CAR
+                            ["structure", stats.maxLife],
+                            ["attack", stats.power],
+                            ["armour", stats.armor],
+                            ["speed", stats.speed],
+                            ["range", stats.range],
+                        ] as const
+                    ).map(([stat, value]) => (
+                        <li key={stat}>
+                            {t(`construction.stat.${stat}`)}: <b>{value}</b>
                         </li>
                     ))}
                 </ul>
@@ -65,7 +73,7 @@ export function ConstructionHint({
                     <span className="hint-capacities">{stats.capacities.map(shipCapacityText).join(", ")}</span>
                 )}
                 {status.length > 0 && (
-                    <span className="hint-lacks">{status.map((s) => SHIP_STATUS_TEXTS[s].name).join(", ")}</span>
+                    <span className="hint-lacks">{status.map((s) => shipStatusText(s).name).join(", ")}</span>
                 )}
             </>
         );

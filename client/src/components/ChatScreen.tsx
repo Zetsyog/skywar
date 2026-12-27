@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type SyntheticEvent } from "react";
+import { useTranslation } from "react-i18next";
 import { ApiError } from "@skywar/common";
 import { MAX_CHAT_LENGTH, PlayerStatus, Race, type ChatMessage, type PlayerInfo } from "@skywar/common";
 import { inChannel, loadChannel, markChatRead, saveChannel, toggleChannel } from "../chat.ts";
@@ -44,10 +45,9 @@ function PlayerFrame({
     talking: boolean;
     onToggle: (solo: boolean) => void;
 }) {
+    const { t } = useTranslation("client");
     const hint = useHint(
-        isSelf
-            ? null
-            : `${talking ? "Stop writing to" : "Write to"} ${player.name} (ctrl+click: only them, or everyone)`,
+        isSelf ? null : t(talking ? "chat.stopWritingHint" : "chat.writeToHint", { name: player.name }),
     );
     const gone = player.status !== PlayerStatus.ALIVE;
     const side = player.id % 2 === 0 ? "left" : "right";
@@ -60,12 +60,12 @@ function PlayerFrame({
             <div
                 className="chat-frags"
                 role="img"
-                aria-label={`${player.frags.toString()} frag(s)`}
+                aria-label={t("chat.frags", { count: player.frags })}
                 style={{ backgroundPositionX: -FRAG_PX * Math.min(player.frags, MAX_FRAGS_SHOWN) }}
             />
             <button
                 className={"chat-talk" + (talking ? " on" : "")}
-                aria-label={`Write to ${player.name}`}
+                aria-label={t("chat.writeTo", { name: player.name })}
                 aria-pressed={talking}
                 disabled={isSelf}
                 {...hint}
@@ -85,6 +85,7 @@ function PlayerFrame({
 
 /** A line of the log: time, who reads it, sender, text (Chat.hx display and getFrites) */
 function MessageLine({ message, players }: { message: ChatMessage; players: readonly PlayerInfo[] }) {
+    const { t } = useTranslation("client");
     const { settings, gameInfo } = useGame();
     const sender = players.find((p) => p.id === message.from);
     const me = players.find((p) => p.id === gameInfo.attributes.playerId);
@@ -97,7 +98,10 @@ function MessageLine({ message, players }: { message: ChatMessage; players: read
                 </span>
             )}
             {settings.chatChannel && (
-                <span className="chat-readers" aria-label={`To ${readers.map((p) => p.name).join(", ")}`}>
+                <span
+                    className="chat-readers"
+                    aria-label={t("chat.readers", { names: readers.map((p) => p.name).join(t("common.separator")) })}
+                >
                     {readers.map((p) => (
                         <b key={p.id} style={{ color: cssColor(playerColor(p.id)) }}>
                             |
@@ -105,7 +109,7 @@ function MessageLine({ message, players }: { message: ChatMessage; players: read
                     ))}
                 </span>
             )}
-            {settings.chatName && <b className="chat-sender"> {sender?.name ?? "?"}&gt; </b>}
+            {settings.chatName && <b className="chat-sender"> {sender?.name ?? t("common.unknownPlayer")}&gt; </b>}
             <span className="chat-text">{message.text}</span>
         </li>
     );
@@ -118,6 +122,7 @@ function MessageLine({ message, players }: { message: ChatMessage; players: read
  */
 export function ChatScreen() {
     const { gameInfo, notify, revision, pollIntervalMs } = useGame();
+    const { t } = useTranslation("client");
     const gameId = gameInfo.id;
     const { players, playerId } = gameInfo.attributes;
     const selfId = playerId ?? 0;
@@ -165,7 +170,7 @@ export function ChatScreen() {
         remote
             .writeChat({ text: trimmed, channel })
             .catch((err: unknown) => {
-                notify(err instanceof ApiError ? err.message : "Cannot reach the server");
+                notify(err instanceof ApiError ? err.message : t("error.unreachable"));
             })
             .finally(refreshChat);
     };
@@ -188,7 +193,7 @@ export function ChatScreen() {
             <ol
                 className="chat-log"
                 ref={log}
-                aria-label="Messages"
+                aria-label={t("chat.messages")}
                 onScroll={(e) => {
                     const element = e.currentTarget;
                     atBottom.current = element.scrollHeight - element.scrollTop - element.clientHeight <= BOTTOM_SLACK;
@@ -201,8 +206,8 @@ export function ChatScreen() {
             <form className="chat-input" onSubmit={send}>
                 <input
                     type="text"
-                    aria-label="Message"
-                    placeholder="enter your text here"
+                    aria-label={t("chat.message")}
+                    placeholder={t("chat.placeholder")}
                     maxLength={MAX_CHAT_LENGTH}
                     value={text}
                     onChange={(e) => {

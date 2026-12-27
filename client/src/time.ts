@@ -1,4 +1,5 @@
 import type { Counter, DataConstruct, GameInfo } from "@skywar/common";
+import { t } from "./i18n.ts";
 
 /**
  * @returns milliseconds until a construction or a research ends (negative when overdue)
@@ -31,7 +32,7 @@ export function formatDuration(ms: number): string {
     const hours = Math.floor(total / 3600);
     const minutes = Math.floor(total / 60) % 60;
     const seconds = total % 60;
-    return `${hours}h ${minutes}m ${seconds}s`;
+    return t("time.long", { h: hours, m: minutes, s: seconds });
 }
 
 /**
@@ -43,10 +44,10 @@ export function formatShortDuration(ms: number): string {
     const hours = Math.floor(total / 3600);
     const minutes = Math.floor(total / 60) % 60;
     const pad = (n: number) => n.toString().padStart(2, "0");
-    let text = `${pad(total % 60)}s`;
-    if (minutes > 0 || hours > 0) text = `${pad(minutes)}m ${text}`;
-    if (hours > 0) text = `${hours.toString()}h ${text}`;
-    return text;
+    const parts = [t("time.seconds", { n: pad(total % 60) })];
+    if (minutes > 0 || hours > 0) parts.unshift(t("time.minutes", { n: pad(minutes) }));
+    if (hours > 0) parts.unshift(t("time.hours", { n: hours }));
+    return parts.join(" ");
 }
 
 /**

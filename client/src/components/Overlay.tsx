@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { asset } from "../assets.ts";
 import { hasUnreadChat } from "../chat.ts";
 import { useGame, type Screen } from "../gameContext.ts";
-import { BAR_HELP, SCREEN_HELP } from "../help.ts";
+import { barHelp, screenHelp } from "../help.ts";
 import { useHint } from "../hint.ts";
 import { useClock } from "../hooks/useClock.ts";
 import { cycleProgress, formatDuration } from "../time.ts";
@@ -11,7 +12,7 @@ import { SettingsPanel } from "./SettingsPanel.tsx";
 
 function NavigationButton({ name }: { name: Screen }) {
     const { currentScreen, setCurrentScreen, gameInfo } = useGame();
-    const help = SCREEN_HELP[name];
+    const help = screenHelp(name);
     const hint = useHint(<HintTitle title={help.title}>{help.text}</HintTitle>);
     const classNames = ["nav-main-btn"];
     if (currentScreen === name) classNames.push("active");
@@ -43,10 +44,10 @@ function NavigationBar() {
 
 /** A resource counter of the bottom bar; its hint gives what the player's islands earn each cycle (Inter.hx) */
 function ResourceIndicator({ amount, income, name, id }: { amount: number; income: number; name: string; id: string }) {
+    const { t } = useTranslation("client");
     const hint = useHint(
         <HintTitle title={name}>
-            {income > 0 ? "+" : ""}
-            {income}/cycle
+            {t("overlay.income", { income: income > 0 ? `+${income.toString()}` : income })}
         </HintTitle>,
         { force: true },
     );
@@ -76,11 +77,12 @@ const SLIDER_LENGTH = 263;
  * (archive/client/jeu/src/Inter.hx mcSlider, updateBar, getSliderHint)
  */
 function CycleSlider() {
+    const { t } = useTranslation("client");
     const { gameInfo } = useGame();
     const now = useClock(SLIDER_STEP_MS);
     const { fraction } = cycleProgress(gameInfo, now);
     const hint = useHint(
-        () => <HintTitle title={BAR_HELP.cycle}>{formatDuration(cycleProgress(gameInfo).msLeft)}</HintTitle>,
+        () => <HintTitle title={barHelp("cycle")}>{formatDuration(cycleProgress(gameInfo).msLeft)}</HintTitle>,
         { force: true },
     );
     return (
@@ -90,7 +92,7 @@ function CycleSlider() {
             src={asset("ui/race0/slider.png")}
             style={{ left: SLIDER_START + fraction * SLIDER_LENGTH }}
             role="progressbar"
-            aria-label="Cycle"
+            aria-label={t("overlay.cycle")}
             aria-valuenow={Math.round(fraction * 100)}
             {...hint}
         />
@@ -101,7 +103,7 @@ function CycleSlider() {
 function UnitsIndicator() {
     const { gameInfo } = useGame();
     const { units, maxUnits } = gameInfo.attributes.playerResources;
-    const hint = useHint(BAR_HELP.units);
+    const hint = useHint(barHelp("units"));
     return (
         <span id="units-indicator" className={units >= maxUnits ? "full" : ""} {...hint}>
             {units}/{maxUnits}
@@ -111,24 +113,30 @@ function UnitsIndicator() {
 
 /** The heart next to the units: it opens the settings */
 function SettingsButton({ onClick }: { onClick: () => void }) {
-    const hint = useHint(BAR_HELP.settings);
-    return <button id="settings-btn" aria-label="Settings" {...hint} onClick={onClick} />;
+    const { t } = useTranslation("client");
+    const hint = useHint(barHelp("settings"));
+    return <button id="settings-btn" aria-label={t("settings.title")} {...hint} onClick={onClick} />;
 }
 
 /** The final ranking, once the game is over (`GameEnded`) */
 function EndBanner() {
+    const { t } = useTranslation("client");
     const { gameInfo } = useGame();
     const { ranking, players } = gameInfo.attributes;
     if (!ranking) return null;
     return (
-        <div id="end-banner" role="dialog" aria-label="The game is over">
-            <h2>The game is over</h2>
+        <div id="end-banner" role="dialog" aria-label={t("overlay.gameOver")}>
+            <h2>{t("overlay.gameOver")}</h2>
             <ol>
                 {ranking.map((id) => {
                     const player = players.find((p) => p.id === id);
                     return (
                         <li key={id}>
-                            {player?.name ?? "?"} — {player?.frags ?? 0} frag(s), power {player?.power ?? 0}
+                            {t("overlay.ranking", {
+                                name: player?.name ?? t("common.unknownPlayer"),
+                                count: player?.frags ?? 0,
+                                power: player?.power ?? 0,
+                            })}
                         </li>
                     );
                 })}
@@ -178,13 +186,13 @@ export function Overlay() {
                     <ResourceIndicator
                         amount={resources.material}
                         income={resources.income.material}
-                        name={BAR_HELP.material}
+                        name={barHelp("material")}
                         id="materials-indicator"
                     />
                     <ResourceIndicator
                         amount={resources.ether}
                         income={resources.income.ether}
-                        name={BAR_HELP.ether}
+                        name={barHelp("ether")}
                         id="ether-indicator"
                     />
                 </div>

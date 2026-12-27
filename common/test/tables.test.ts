@@ -7,13 +7,13 @@ import {
     Race,
     SHIPS,
     TECHNOLOGIES,
-    TECHNOLOGY_TEXTS,
     Technology,
     TechnologyPrice,
     canBeDisabled,
     buildingSize,
     getBuildingDef,
     getShipDef,
+    technologyText,
     isBuildingType,
     isShipType,
     type BuildingDef,
@@ -226,7 +226,7 @@ describe("technology table", () => {
 
     it("has a name, a description and a story for each technology", () => {
         for (const type of Object.values(Technology)) {
-            const text = TECHNOLOGY_TEXTS[type];
+            const text = technologyText(type);
             expect(text.name.length * text.description.length * text.story.length).toBeGreaterThan(0);
         }
     });

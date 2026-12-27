@@ -1,13 +1,14 @@
 import { useEffect, useState, type MouseEvent } from "react";
+import { useTranslation } from "react-i18next";
 import {
-    BUILDING_CATEGORY_TEXTS,
+    buildingCategoryText,
     BuildingCategory,
     ShipCapacityType,
     type TravelOptions,
     type UnitInfo,
 } from "@skywar/common";
 import { asset } from "../assets.ts";
-import { FLEET_MODE_HELP, type TitledHelp } from "../help.ts";
+import { fleetModeHelp, type TitledHelp } from "../help.ts";
 import { useHint } from "../hint.ts";
 import { formatShortDuration } from "../time.ts";
 import { ConstructionHint } from "./ConstructionHint.tsx";
@@ -126,7 +127,7 @@ function MissionBox({
         <div className="objective-selector">
             <ModeButton
                 id="oneway"
-                help={FLEET_MODE_HELP.oneWay}
+                help={fleetModeHelp("oneWay")}
                 active={options.oneShot}
                 onClick={() => {
                     onChange({ ...options, oneShot: true });
@@ -134,7 +135,7 @@ function MissionBox({
             />
             <ModeButton
                 id="round"
-                help={FLEET_MODE_HELP.round}
+                help={fleetModeHelp("round")}
                 active={!options.oneShot}
                 onClick={() => {
                     onChange({ ...options, oneShot: false });
@@ -142,7 +143,7 @@ function MissionBox({
             />
             <ModeButton
                 id="autodrop"
-                help={FLEET_MODE_HELP.autoDrop}
+                help={fleetModeHelp("autoDrop")}
                 active={hasColonist && options.autoColonize}
                 disabled={!hasColonist}
                 onClick={() => {
@@ -167,8 +168,9 @@ function PriorityButton({
     disabled: boolean;
     onClick: () => void;
 }) {
-    const text = BUILDING_CATEGORY_TEXTS[category];
-    const hint = useHint(`Strike first ${text.description}`);
+    const { t } = useTranslation("client");
+    const text = buildingCategoryText(category);
+    const hint = useHint(t("fleet.strikeFirst", { target: text.description }));
     return (
         <button
             className={percent === undefined ? "" : "active"}
@@ -200,6 +202,7 @@ function PrioritySelector({
     percents: readonly number[];
     onChange: (options: TravelOptions) => void;
 }) {
+    const { t } = useTranslation("client");
     const { priorities } = options;
     function toggle(category: BuildingCategory) {
         if (priorities.includes(category)) {
@@ -210,7 +213,7 @@ function PrioritySelector({
     }
     return (
         <div className="priority-selector">
-            <h2 className="priority-title">Targets</h2>
+            <h2 className="priority-title">{t("fleet.targets")}</h2>
             <ul>
                 {CATEGORIES.map((category) => {
                     const rank = priorities.indexOf(category);
@@ -273,6 +276,7 @@ export function FleetInfoPanel({
     onCycle,
     onSelectionChange,
 }: FleetInfoPanelProps) {
+    const { t } = useTranslation("client");
     // ids of the ships not selected; every ship starts selected
     const [unselected, setUnselected] = useState<ReadonlySet<number>>(() => new Set());
     const canSelect = mode.kind === "stationed";
@@ -295,8 +299,8 @@ export function FleetInfoPanel({
             if (event.key !== "Delete" || isTyping(event)) return;
             // Lang.hx DELETE_FLEET_CONFIRM
             onConfirm({
-                title: "Scrap units",
-                text: `Scrap ${ids.length.toString()} unit(s)? Nothing is refunded.`,
+                title: t("fleet.scrapTitle"),
+                text: t("fleet.scrapText", { count: ids.length }),
                 onYes: () => {
                     onScrap(ids);
                 },
@@ -306,7 +310,7 @@ export function FleetInfoPanel({
         return () => {
             window.removeEventListener("keydown", onKeyDown);
         };
-    }, [scrap, selectionKey, onConfirm]);
+    }, [scrap, selectionKey, onConfirm, t]);
 
     /** Fleet.hx toggleSelection: Ctrl keeps only this ship, Shift every ship of its type */
     function select(unit: UnitInfo, event: MouseEvent) {
@@ -331,17 +335,17 @@ export function FleetInfoPanel({
                 {onCycle && !foreign && (
                     <button
                         className="fleet-cycle prev"
-                        aria-label="Previous fleet"
+                        aria-label={t("fleet.previous")}
                         onClick={() => {
                             onCycle(-1);
                         }}
                     />
                 )}
-                Fleet
+                {t("fleet.title")}
                 {onCycle && !foreign && (
                     <button
                         className="fleet-cycle next"
-                        aria-label="Next fleet"
+                        aria-label={t("fleet.next")}
                         onClick={() => {
                             onCycle(1);
                         }}
@@ -371,7 +375,7 @@ export function FleetInfoPanel({
                         {mode.kind === "stationed" ? (
                             <>
                                 <ActionButton
-                                    label="send"
+                                    label={t("fleet.send")}
                                     disabled={selected.length === 0}
                                     onClick={() => {
                                         mode.onSend(selectedIds);
@@ -379,13 +383,13 @@ export function FleetInfoPanel({
                                 />
                                 {mode.islandIsFree && hasColonist && (
                                     <ActionButton
-                                        label="land"
+                                        label={t("fleet.land")}
                                         onClick={() => {
                                             const colonists = selected.filter(isColonist).map((u) => u.id);
                                             // Lang.hx DROP_FLEET_CONFIRM
                                             onConfirm({
-                                                title: "Landing",
-                                                text: "Land the selected colonists on this island?",
+                                                title: t("fleet.landTitle"),
+                                                text: t("fleet.landText"),
                                                 onYes: () => {
                                                     mode.onDrop(colonists);
                                                 },
@@ -396,13 +400,13 @@ export function FleetInfoPanel({
                             </>
                         ) : (
                             <ActionButton
-                                label="back"
+                                label={t("fleet.back")}
                                 disabled={!mode.canCancel}
                                 onClick={() => {
                                     // Lang.hx CANCEL_FLEET_CONFIRM
                                     onConfirm({
-                                        title: "Cancel the move",
-                                        text: "Are you sure?",
+                                        title: t("fleet.cancelMoveTitle"),
+                                        text: t("fleet.cancelMoveText"),
                                         onYes: mode.onCancel,
                                     });
                                 }}

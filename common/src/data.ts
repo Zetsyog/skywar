@@ -738,3 +738,31 @@ export interface ChatMessage {
     /** When it was sent, as a timestamp in ms */
     time: number;
 }
+
+/** Names given to generated islands, from the original game */
+export const ISLAND_NAMES: readonly string[] = [
+    "Ile du Sucre",
+    "Ile de la Félicité",
+    "Ile Bleue",
+    "Ile de Monsegor",
+    "Ile du Billot",
+    "Ile Oubliée",
+    "Ile de Sole",
+    "Ile aux Mangues",
+    "Ile du Buselier",
+    "Ile Sanctive",
+    "Ile Alizée",
+    "Ile de Grive",
+    "Ile de Poque",
+    "Ile de Caushmesh",
+    "Ile du Comte d'If",
+    "Ile Morte",
+    "Ile du Muguet",
+    "Ile Doctevine",
+    "Ile de Forcether",
+    "Ile d'Archibald",
+    "Îlot des Damnés",
+    "Ile Francis",
+    "Ile de Crèche",
+    "Ile Yogurtine",
+];

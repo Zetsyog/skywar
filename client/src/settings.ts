@@ -54,42 +54,19 @@ export const DEFAULT_SETTINGS: Settings = {
     showUnavailable: false,
 };
 
-/** The settings panel, by section (archive/com/Lang.hx PARAM_SECTION and PARAMS) */
-export const SETTING_SECTIONS: readonly { title: string; settings: readonly { key: SettingKey; label: string }[] }[] = [
-    { title: "General", settings: [{ key: "inGameHelp", label: "Show the in-game help" }] },
-    {
-        title: "Island",
-        settings: [
-            { key: "fastLinks", label: "Show quick links to the islands nearby" },
-            { key: "fastLinksOwnOnly", label: "Quick links to my own islands only" },
-            { key: "technologyMask", label: "Hide the buildings and units of unknown technologies" },
-            { key: "stackShips", label: "Stack the units in the yard" },
-            { key: "yardTotalTime", label: "Show the total time of the yard" },
-        ],
-    },
-    {
-        title: "Map",
-        settings: [
-            { key: "islandInfoOnMap", label: "Show the island names on the map" },
-            { key: "unitLifeOnMap", label: "Show the life of the units on the map" },
-        ],
-    },
-    {
-        title: "Diplomacy",
-        settings: [
-            { key: "chatTime", label: "Show the time of the messages" },
-            { key: "chatName", label: "Show the name of the sender" },
-            { key: "chatChannel", label: "Show who reads the messages" },
-        ],
-    },
-    {
-        title: "Changes from the original",
-        settings: [
-            { key: "selectionOnTop", label: "Show the selected tile over the buildings" },
-            { key: "showUnavailable", label: "Show the buildings and units whose building is missing" },
-        ],
-    },
+/**
+ * The settings panel, by section (archive/com/Lang.hx PARAM_SECTION and PARAMS): each title and label is the
+ * `settings.section` and `settings.setting` text of its key
+ */
+export const SETTING_SECTIONS: readonly { section: SettingSection; settings: readonly SettingKey[] }[] = [
+    { section: "general", settings: ["inGameHelp"] },
+    { section: "island", settings: ["fastLinks", "fastLinksOwnOnly", "technologyMask", "stackShips", "yardTotalTime"] },
+    { section: "map", settings: ["islandInfoOnMap", "unitLifeOnMap"] },
+    { section: "diplomacy", settings: ["chatTime", "chatName", "chatChannel"] },
+    { section: "changes", settings: ["selectionOnTop", "showUnavailable"] },
 ];
+
+export type SettingSection = "general" | "island" | "map" | "diplomacy" | "changes";
 
 const STORAGE_KEY = "skywar:settings";
 

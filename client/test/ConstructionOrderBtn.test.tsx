@@ -66,7 +66,7 @@ describe("ConstructionOrderBtn when it cannot be ordered", () => {
         const lacks = [...screen.getByRole("tooltip").querySelectorAll(".hint-lacks li")].map((li) => li.textContent);
         expect(lacks).toEqual([
             "- Needs a School",
-            "- Needs the canon powder technology",
+            "- Needs the Gunpowder technology",
             "- Missing 20 material and 5 ether",
         ]);
     });

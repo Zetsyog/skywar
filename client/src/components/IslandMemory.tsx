@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useGame } from "../gameContext.ts";
 import { formatShortDuration, ticksToMs } from "../time.ts";
 
@@ -7,7 +8,8 @@ import { formatShortDuration, ticksToMs } from "../time.ts";
  */
 export function IslandMemory({ seenAt }: { seenAt: number | null }) {
     const { gameInfo } = useGame();
+    const { t } = useTranslation("client");
     if (seenAt === null) return null;
     const age = ticksToMs(gameInfo, Math.max(0, gameInfo.attributes.currentTime - seenAt));
-    return <p className="island-memory">Out of sight. Last seen {formatShortDuration(age)} ago</p>;
+    return <p className="island-memory">{t("island.outOfSight", { age: formatShortDuration(age) })}</p>;
 }

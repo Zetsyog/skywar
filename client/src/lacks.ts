@@ -1,4 +1,5 @@
-import { constructionName, getBuildingDef, Tile, type BuildingType, type Lack } from "@skywar/common";
+import { constructionName, getBuildingDef, technologyName, Tile, type BuildingType, type Lack } from "@skywar/common";
+import { t } from "./i18n.ts";
 
 /**
  * @returns the sentence shown to the player for a reason a construction cannot be ordered
@@ -6,21 +7,22 @@ import { constructionName, getBuildingDef, Tile, type BuildingType, type Lack } 
 export function lackText(lack: Lack): string {
     switch (lack.kind) {
         case "building":
-            return `Needs a ${constructionName(lack.building)}`;
+            return t("lack.building", { building: constructionName(lack.building) });
         case "technology":
-            return `Needs the ${lack.technology.replaceAll("_", " ")} technology`;
+            return t("lack.technology", { technology: technologyName(lack.technology) });
         case "resources": {
             const parts = [];
-            if (lack.missing.material > 0) parts.push(`${lack.missing.material} material`);
-            if (lack.missing.ether > 0) parts.push(`${lack.missing.ether} ether`);
-            return `Missing ${parts.join(" and ")}`;
+            if (lack.missing.material > 0) parts.push(t("lack.material", { count: lack.missing.material }));
+            if (lack.missing.ether > 0) parts.push(t("lack.ether", { count: lack.missing.ether }));
+            const [first = "", second] = parts;
+            return t("lack.missing", { resources: second === undefined ? first : t("lack.and", { first, second }) });
         }
         case "unique":
-            return "Already built";
+            return t("lack.unique");
         case "unitLimit":
-            return "Unit limit reached";
+            return t("lack.unitLimit");
         case "population":
-            return "Not enough population";
+            return t("lack.population");
     }
 }
 
@@ -30,7 +32,7 @@ export function lackText(lack: Lack): string {
  */
 export function geyserLacks(type: BuildingType, tile: Tile): string[] {
     const needsGeyser = getBuildingDef(type)?.requiresEtherSource ?? false;
-    if (needsGeyser && tile !== Tile.ETHER) return ["Must stand on an ether geyser"];
-    if (!needsGeyser && tile === Tile.ETHER) return ["Cannot be built on an ether geyser"];
+    if (needsGeyser && tile !== Tile.ETHER) return [t("lack.needsGeyser")];
+    if (!needsGeyser && tile === Tile.ETHER) return [t("lack.notOnGeyser")];
     return [];
 }

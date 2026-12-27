@@ -6,7 +6,7 @@ describe("lack texts", () => {
     it("says what is missing", () => {
         expect(lackText({ kind: "building", building: BuildingType.WATCH_TOWER })).toBe("Needs a Watch tower");
         expect(lackText({ kind: "technology", technology: Technology.CANON_POWDER })).toBe(
-            "Needs the canon powder technology",
+            "Needs the Gunpowder technology",
         );
         expect(lackText({ kind: "resources", missing: { material: 0, ether: 3, population: 0 } })).toBe(
             "Missing 3 ether",

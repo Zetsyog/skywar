@@ -1,6 +1,7 @@
 import { Application, useTick } from "@pixi/react";
 import type { Graphics } from "pixi.js";
 import { useCallback, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { buildingSize, isBuildingType, type BuildingType, type FightInfo } from "@skywar/common";
 import { asset, useTexture } from "../assets.ts";
 import { playerColor } from "../colors.ts";
@@ -183,6 +184,7 @@ function ReplayStage({
  * then they fly back (archive/client/jeu/src/inter/Fight.hx, Fight2.hx)
  */
 export function FightReplay({ fight, onClose }: { fight: FightInfo; onClose: () => void }) {
+    const { t: text } = useTranslation("client");
     const { gameInfo } = useGame();
     const grid =
         gameInfo.attributes.islands.find((i) => Number(i.id) === fight.attributes.islandId)?.attributes.grid ?? null;
@@ -213,7 +215,7 @@ export function FightReplay({ fight, onClose }: { fight: FightInfo; onClose: () 
               : total;
 
     return (
-        <div id="fight-replay" role="dialog" aria-label="Fight replay">
+        <div id="fight-replay" role="dialog" aria-label={text("replay.title")}>
             <Application width={STAGE_WIDTH} height={STAGE_HEIGHT}>
                 <ReplayStage fight={fight} layout={layout} t={Math.min(t, end - 1)} onTick={onTick} />
             </Application>
@@ -224,7 +226,7 @@ export function FightReplay({ fight, onClose }: { fight: FightInfo; onClose: () 
                         setPlaying(finished || !playing);
                     }}
                 >
-                    {finished ? "Replay" : playing ? "Pause" : "Play"}
+                    {finished ? text("replay.replay") : playing ? text("replay.pause") : text("replay.play")}
                 </button>
                 <button
                     disabled={nextEvent >= total}
@@ -233,7 +235,7 @@ export function FightReplay({ fight, onClose }: { fight: FightInfo; onClose: () 
                         setPlaying(false);
                     }}
                 >
-                    Next step
+                    {text("replay.next")}
                 </button>
                 <button
                     onClick={() => {
@@ -241,9 +243,9 @@ export function FightReplay({ fight, onClose }: { fight: FightInfo; onClose: () 
                         setPlaying(false);
                     }}
                 >
-                    Skip to the end
+                    {text("replay.end")}
                 </button>
-                <span className="replay-speed" role="group" aria-label="Speed">
+                <span className="replay-speed" role="group" aria-label={text("replay.speed")}>
                     {SPEEDS.map((s) => (
                         <button
                             key={s}
@@ -257,11 +259,9 @@ export function FightReplay({ fight, onClose }: { fight: FightInfo; onClose: () 
                         </button>
                     ))}
                 </span>
-                <span className="replay-step">
-                    Step {step} / {total}
-                </span>
+                <span className="replay-step">{text("replay.step", { step, total })}</span>
                 <button className="close-replay" onClick={onClose}>
-                    Close
+                    {text("common.close")}
                 </button>
             </div>
         </div>

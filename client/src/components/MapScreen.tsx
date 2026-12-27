@@ -10,6 +10,7 @@ import {
     type TextStyleOptions,
 } from "pixi.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ApiError } from "@skywar/common";
 import {
     arrivalSpeed,
@@ -659,6 +660,7 @@ function SendOverlay({
     hoveredId: number | null;
     layer: "lines" | "time";
 }) {
+    const { t } = useTranslation("client");
     const from = findIsland(gameInfo, send.fromId);
     const to = hoveredId !== null && reachable.has(hoveredId) ? findIsland(gameInfo, hoveredId) : undefined;
     const glow = useMemo(
@@ -688,7 +690,9 @@ function SendOverlay({
     if (to) {
         const [tx, ty] = islandPos(to);
         const text =
-            to === from ? "Cancel" : formatShortDuration(ticksToMs(gameInfo, previewTicks(gameInfo, send, from, to)));
+            to === from
+                ? t("map.cancel")
+                : formatShortDuration(ticksToMs(gameInfo, previewTicks(gameInfo, send, from, to)));
         label = <TimeBox text={text} x={tx} y={ty - 10} />;
     }
     if (layer === "time") return label;
@@ -863,6 +867,7 @@ function useNow(running: boolean): number {
 
 export function MapScreen() {
     const { gameInfo, setIslandId, setCurrentScreen, refreshGame, notify, settings } = useGame();
+    const { t } = useTranslation("client");
     const { playerId, travels } = gameInfo.attributes;
     const { technologies, targetPercents } = gameInfo.attributes.playerResources;
     const [selection, setSelection] = useState<Selection | null>(null);
@@ -878,7 +883,7 @@ export function MapScreen() {
         try {
             await request();
         } catch (err) {
-            notify(err instanceof ApiError ? err.message : "Cannot reach the server");
+            notify(err instanceof ApiError ? err.message : t("error.unreachable"));
         }
         refreshGame();
     }
@@ -920,8 +925,8 @@ export function MapScreen() {
         }
         // Map.hx selectMove: Lang.hx SEND_FLEET_CONFIRM, ARE_YOU_SURE_BACK_UNAVAILABLE
         ask({
-            title: "Send the fleet",
-            text: "This fleet will not be able to come back: you do not own the island it leaves from.",
+            title: t("fleet.sendTitle"),
+            text: t("fleet.sendNoReturn"),
             onYes: go,
             onNo: () => {
                 setSend(null);

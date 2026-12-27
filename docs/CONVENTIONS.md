@@ -155,6 +155,13 @@ argument (see `worldGenerator.ts`). _(review)_
   the original" section of `client/src/settings.ts`, whose default is the original's behaviour unless the change
   is a fix. A change that cannot have one gets a line in
   [ORIGINAL_CLIENT.md](ORIGINAL_CLIENT.md#changes-from-the-original) saying why. _(review)_
+- **Every text a player reads goes through the translation layer** (i18next, `common/src/i18n/`): no text in
+  the code, only keys. The texts are in `common/src/i18n/en/` (`client` for the game client, `web` for the
+  website, `game` for the names and descriptions of the rules' types). Components take `t` from
+  `useTranslation("client")`; modules outside React import it from `client/src/i18n.ts`; the game's texts come
+  from the functions of `common/src/lang.ts` (`constructionName`, `technologyText`, …). A count goes in `count`,
+  with `_one` and `_other` keys, never "unit(s)". `i18next/no-literal-string` catches text left in JSX; the
+  attributes (`aria-label`, `title`, `placeholder`) are checked in review. _(review)_
 - Pixi classes used as JSX elements are registered in `client/src/pixi.ts`.
 - Browser-only state (screen, selection) stays in React state. Game data comes from polling `remote`.
 - Environment variables are declared in `client/src/env.d.ts`.

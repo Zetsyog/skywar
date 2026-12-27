@@ -2,6 +2,7 @@ import { Application, useTick } from "@pixi/react";
 import { GlowFilter } from "pixi-filters";
 import { Rectangle, Texture, TextStyle, type FederatedPointerEvent, type Graphics, type Sprite } from "pixi.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ApiError } from "@skywar/common";
 import {
     buildingFootprint,
@@ -509,11 +510,12 @@ function IslandLink({
     style: React.CSSProperties;
     onClick: () => void;
 }) {
+    const { t } = useTranslation("client");
     const hint = useHint(name);
     return (
         <button
             className={near ? "island-link near" : "island-link"}
-            aria-label={`Go to ${name}`}
+            aria-label={t("island.goTo", { name })}
             style={style}
             {...hint}
             onClick={onClick}
@@ -529,10 +531,11 @@ function IslandLink({
  */
 function IslandLinks({ islandId }: { islandId: number }) {
     const { gameInfo, settings, setIslandId } = useGame();
+    const { t } = useTranslation("client");
     const halfWidth = LINK_AREA.width / 2;
     const halfHeight = LINK_AREA.height / 2;
     return (
-        <nav className="island-links" aria-label="Islands nearby">
+        <nav className="island-links" aria-label={t("island.nearby")}>
             {islandLinks(gameInfo, islandId, settings).map(({ island, distance, angle }) => {
                 const { x, y } = edgePoint(angle, halfWidth - LINK_AREA.margin, halfHeight - LINK_AREA.margin);
                 return (
@@ -561,6 +564,7 @@ type Selection = { kind: "tile"; x: number; y: number } | { kind: "building"; x:
 
 export function IsleScreen({ islandId }: { islandId: number }) {
     const { gameInfo, refreshGame, notify, revision, pollIntervalMs, settings } = useGame();
+    const { t } = useTranslation("client");
     const [islandInfo, setIslandInfo] = useState<IslandInfo | null>(null);
     const [selection, setSelection] = useState<Selection | null>(null);
 
@@ -576,7 +580,7 @@ export function IsleScreen({ islandId }: { islandId: number }) {
         try {
             await send();
         } catch (err) {
-            notify(err instanceof ApiError ? err.message : "Cannot reach the server");
+            notify(err instanceof ApiError ? err.message : t("error.unreachable"));
         }
         refreshIsland();
         refreshGame();

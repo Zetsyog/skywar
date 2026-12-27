@@ -97,7 +97,7 @@ describe("Overlay: leaving and the end of the game", () => {
         await userEvent.click(screen.getByRole("button", { name: "Settings" }));
         expect(screen.queryByRole("button", { name: "Give up" })).toBeNull();
         const items = screen.getByRole("dialog", { name: "The game is over" }).querySelectorAll("li");
-        expect(items[0]).toHaveTextContent("Bob — 2 frag(s)");
+        expect(items[0]).toHaveTextContent("Bob — 2 frags");
         expect(items[1]).toHaveTextContent("Tester");
     });
 });

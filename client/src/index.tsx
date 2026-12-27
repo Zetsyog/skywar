@@ -2,6 +2,9 @@ import { createRoot } from "react-dom/client";
 import "./pixi.ts";
 import { App } from "./App.tsx";
 import { loadFonts } from "./fonts.ts";
+import { showBrowserLanguage } from "./i18n.ts";
+
+showBrowserLanguage();
 
 const container = document.getElementById("app-container");
 if (!container) throw new Error("#app-container is missing from index.html");
