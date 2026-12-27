@@ -1291,3 +1291,98 @@ span.pager-arrow {
 .ranking .row-detail {
     color: #b3a684;
 }
+
+/* The admin page: its tabs, tables, forms and chat reports */
+.admin-tabs,
+.admin-subtabs {
+    display: flex;
+    gap: 1.2rem;
+    margin: 0 0 1rem;
+    font-weight: bold;
+}
+
+.admin-tabs a[aria-current="page"],
+.admin-subtabs a[aria-current="page"] {
+    color: var(--ink);
+    text-decoration: none;
+    border-bottom: 2px solid var(--brass-dark);
+}
+
+.admin-table tr[aria-current="true"] {
+    background: rgb(255 255 255 / 35%);
+}
+
+.admin-actions {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+}
+
+.link-button {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--brass-dark);
+    font: inherit;
+    font-weight: bold;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.link-button:disabled {
+    color: var(--ink-soft);
+    cursor: not-allowed;
+}
+
+.badge-alert {
+    background: rgb(200 40 20 / 25%);
+}
+
+/* A link at the right of a box's title bar */
+.box-action {
+    position: absolute;
+    top: 30px;
+    right: 48px;
+    font-weight: bold;
+}
+
+.admin-facts {
+    padding-left: 1.2rem;
+}
+
+.admin-ban {
+    font-weight: bold;
+}
+
+.admin-form {
+    margin-top: 1rem;
+}
+
+.admin-form h3,
+.admin-report h3 {
+    margin: 0 0 0.3rem;
+    font-size: 1rem;
+}
+
+.admin-report {
+    padding: 0.6rem 0;
+    border-bottom: 1px solid rgb(0 0 0 / 15%);
+}
+
+.admin-chat {
+    list-style: none;
+    padding: 0.4rem 0.6rem;
+    background: rgb(255 255 255 / 35%);
+}
+
+.admin-chat li.reported {
+    background: rgb(200 40 20 / 20%);
+}
+
+.mail-quote {
+    margin: 0.5rem 0;
+    padding: 0.5rem 0.8rem;
+    border-left: 3px solid var(--brass-dark);
+    background: rgb(255 255 255 / 35%);
+    white-space: pre-wrap;
+}

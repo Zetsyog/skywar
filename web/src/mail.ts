@@ -21,5 +21,15 @@ export function mailSubject(mail: MailInfo): string {
             return i18next.t("web:mail.identityLinked.subject", content.params);
         case "identityUnlinked":
             return i18next.t("web:mail.identityUnlinked.subject", content.params);
+        case "gameStopped":
+            return i18next.t("web:mail.gameStopped.subject", content.params);
+        case "gameDeleted":
+            return i18next.t("web:mail.gameDeleted.subject", content.params);
+        case "renamedByAdmin":
+            return i18next.t("web:mail.renamedByAdmin.subject", content.params);
+        case "adminWarning":
+            return i18next.t("web:mail.adminWarning.subject");
+        case "banLifted":
+            return i18next.t("web:mail.banLifted.subject");
     }
 }

@@ -12,7 +12,7 @@ import {
 } from "@skywar/common";
 import { account, fakeApi, renderSite, type FakeRoutes } from "./fakeApi.tsx";
 
-const NO_META: AccountMeta = { unreadMail: 0, unreadSocial: 0, credits: 0, currentGame: null };
+const NO_META: AccountMeta = { unreadMail: 0, unreadSocial: 0, credits: 0, currentGame: null, isAdmin: false };
 
 /** The answer of GET /me for Alice (account 1), with the header's meta */
 function me(meta: Partial<AccountMeta> = {}): { data: AccountInfo } {

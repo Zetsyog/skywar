@@ -121,5 +121,35 @@ function MailBody({ mail }: { mail: MailInfo }) {
             return <p>{t("mail.identityLinked.body", content.params)}</p>;
         case "identityUnlinked":
             return <p>{t("mail.identityUnlinked.body", content.params)}</p>;
+        case "gameStopped":
+            return (
+                <>
+                    <p>{t("mail.gameStopped.body", content.params)}</p>
+                    <Link to={`/results/${content.params.gameId.toString()}`}>{t("mail.gameEnded.link")}</Link>
+                </>
+            );
+        case "gameDeleted":
+            return (
+                <>
+                    <p>{t("mail.gameDeleted.body", content.params)}</p>
+                    <Link to="/">{t("mail.gameCancelled.link")}</Link>
+                </>
+            );
+        case "renamedByAdmin":
+            return (
+                <>
+                    <p>{t("mail.renamedByAdmin.body", content.params)}</p>
+                    <Link to="/settings">{t("menu.settings")}</Link>
+                </>
+            );
+        case "adminWarning":
+            return (
+                <>
+                    <p>{t("mail.adminWarning.body")}</p>
+                    <blockquote className="mail-quote">{content.params.text}</blockquote>
+                </>
+            );
+        case "banLifted":
+            return <p>{t("mail.banLifted.body")}</p>;
     }
 }

@@ -2,6 +2,12 @@ import {
     readApiDocument,
     readApiDocumentWithMeta,
     type AccountInfo,
+    type AdminAccountDetailInfo,
+    type AdminAccountInfo,
+    type AdminGameInfo,
+    type AdminLogInfo,
+    type BanRequest,
+    type ChatReportInfo,
     type CreateGameRequest,
     type HistoryGameInfo,
     type IdentityInfo,
@@ -13,6 +19,8 @@ import {
     type PlayerSummaryInfo,
     type ProfileInfo,
     type Race,
+    type ReportResolution,
+    type ReportStatus,
     type ResultsInfo,
     type SessionInfo,
     type SignupInfo,
@@ -96,6 +104,27 @@ export const api = {
     joinGame: (gameId: string, race: Race) => request<{ id: string }>(`/games/${q(gameId)}/join`, "POST", { race }),
     cancelGame: (gameId: string) => request<unknown>(`/games/${q(gameId)}/cancel`, "POST", {}),
     leaveGame: (gameId: string) => request<unknown>(`/games/${q(gameId)}/leave`, "POST", {}),
+};
+
+/** The admin page's routes, for the admins only */
+export const adminApi = {
+    accounts: (text: string, page: number) =>
+        requestPage<AdminAccountInfo>(`/admin/accounts?q=${q(text)}&page=${page.toString()}`),
+    account: (id: string) => request<AdminAccountDetailInfo>(`/admin/accounts/${q(id)}`),
+    ban: (id: string, ban: BanRequest) => request<AdminAccountInfo>(`/admin/accounts/${q(id)}/ban`, "POST", ban),
+    unban: (id: string) => request<AdminAccountInfo>(`/admin/accounts/${q(id)}/ban`, "DELETE"),
+    rename: (id: string, displayName: string) =>
+        request<AdminAccountInfo>(`/admin/accounts/${q(id)}`, "PATCH", { displayName }),
+    warn: (id: string, text: string) => request<unknown>(`/admin/accounts/${q(id)}/warn`, "POST", { text }),
+    games: (page: number) => requestPage<AdminGameInfo>(`/admin/games?page=${page.toString()}`),
+    stopGame: (id: string) => request<unknown>(`/admin/games/${q(id)}/stop`, "POST", {}),
+    restoreGame: (id: string) => request<unknown>(`/admin/games/${q(id)}/restore`, "POST", {}),
+    deleteGame: (id: string) => request<unknown>(`/admin/games/${q(id)}`, "DELETE"),
+    reports: (status: ReportStatus, page: number) =>
+        requestPage<ChatReportInfo>(`/admin/reports?status=${status}&page=${page.toString()}`),
+    resolveReport: (id: string, resolution: ReportResolution) =>
+        request<ChatReportInfo>(`/admin/reports/${q(id)}/resolve`, "POST", { resolution }),
+    log: (page: number) => requestPage<AdminLogInfo>(`/admin/log?page=${page.toString()}`),
 };
 
 /** @returns where the game client plays the game */

@@ -56,6 +56,7 @@ export function PlayerLayout() {
                     </NavLink>
                     <NavLink to="/history">{t("menu.history")}</NavLink>
                     {account && <NavLink to={`/players/${account.id}`}>{t("menu.profile")}</NavLink>}
+                    {account?.meta?.isAdmin && <NavLink to="/admin">{t("menu.admin")}</NavLink>}
                 </nav>
                 <span className="credit-counter" title={t("header.credits", { count: credits })}>
                     {counter.digits.map((digit, i) => (

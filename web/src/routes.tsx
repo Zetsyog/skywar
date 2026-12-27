@@ -3,6 +3,7 @@ import { PlayerLayout } from "./components/PlayerLayout.tsx";
 import { RequireAccount } from "./components/RequireAccount.tsx";
 import { SiteLayout } from "./components/SiteLayout.tsx";
 import { VisitorLayout } from "./components/VisitorLayout.tsx";
+import { AdminPage } from "./pages/AdminPage.tsx";
 import { BonusPage } from "./pages/BonusPage.tsx";
 import { CrashPage } from "./pages/CrashPage.tsx";
 import { HistoryPage } from "./pages/HistoryPage.tsx";
@@ -53,6 +54,7 @@ export const ROUTES: RouteObject[] = [
                             { path: "/mail", element: <MailPage /> },
                             { path: "/mail/:id", element: <MailItemPage /> },
                             { path: "/settings", element: <SettingsPage /> },
+                            { path: "/admin", element: <AdminPage /> },
                         ],
                     },
                 ],
