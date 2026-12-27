@@ -1,13 +1,17 @@
 # Architecture
 
-OpenSkyWar is a TypeScript monorepo with four npm workspaces:
+OpenSkyWar is a TypeScript monorepo with five npm workspaces:
 
 ```
-common/  @skywar/common   types, enums, grid helpers and request schemas
+common/  @skywar/common   types, enums, grid helpers, request schemas and the translations
 engine/  @skywar/engine   game state, rules and views: pure, no HTTP, no I/O
-server/  @skywar/server   REST API, event streams, the tick loop; runs the engine
-client/  @skywar/client   React UI and Pixi rendering
+server/  @skywar/server   REST API, event streams, the tick loop, accounts and sessions; runs the engine
+client/  @skywar/client   the game: React UI and Pixi rendering, served at /play/
+web/     @skywar/web      the website: landing, login, home, settings (React + React Router), served at /
 ```
+
+The website and the game client are separate apps, on one origin: the session cookie the site sets reaches the
+API from both ([PLATFORM.md](PLATFORM.md#urls-and-serving)).
 
 The server is the only source of truth. The client holds no game logic: it fetches state over HTTP, draws it, and
 sends orders. Every order is validated again on the server. The server pushes the player's view of the game on an event
@@ -40,7 +44,11 @@ Imported by both sides as `@skywar/common`.
   what each building brings to its island, with where it comes from (`buildingEffects`, `islandStat`). The server
   applies them; the client reads them to show costs, sizes, range, travel times and building effects.
 - `requests.ts`: zod schemas for request bodies. The server validates with them; the client uses the inferred types.
-- `lang.ts`: island names (`ISLAND_NAMES`).
+- `accounts.ts`: the account resources (`AccountInfo`, `IdentityInfo`, `SessionInfo`, ...), `DisplayNameSchema`
+  and `safeReturnPath`; `apiError.ts`: `ApiError` and `readApiDocument`, how both apps read an answer.
+- `i18n/`: i18next, set up at import, with the English texts in `en/` in three namespaces: `game` (the names and
+  descriptions of the constructions, technologies, statuses), `client` and `web`. Their keys are typed, so `tsc`
+  refuses a missing one. `lang.ts` reads the `game` namespace (`buildingText`, `shipName`, `technologyName`, ...).
 
 The package exports a custom `source` condition that points at the TypeScript files. Dev tools (tsx, Vite, Vitest,
 `tsc --noEmit`) use it, so changes in `common` show up without a build step. The server's production build ignores
@@ -48,19 +56,21 @@ the condition and uses `common/dist`, which `npm run build` creates first.
 
 ## server
 
-| File                 | Role                                                                                                                                                                                                    |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `index.ts`           | Bootstrap: configure rules, connect and migrate the database (with `DATABASE_URL`), restore the saved games or start one, listen, start the tick loop, save on shutdown.                                |
-| `config.ts`          | Environment variables, each with a default.                                                                                                                                                             |
-| `logger.ts`          | Winston setup; `getLogger(module)`. The engine's lines go there too (`setLogSink`).                                                                                                                     |
-| `app.ts`             | Express app: compression, JSON body parsing, optional CORS, routes, 404, and the error handler.                                                                                                         |
-| `game/gameHost.ts`   | `GameHost`: where the games live (create, orders, views, revisions, subscriptions, snapshots, tick loop); `InProcessGameHost` keeps them in memory, with each game's views cached until it changes.     |
-| `game/gameRouter.ts` | The `/game` routes: request → `Order` or view request → host → response. No game, no rule. Views go out with an `ETag` of the revision, or as a `304` (`sendView`).                                     |
-| `game/history.ts`    | `GameHistory`: the chat and fight records, kept apart from the game state; `InMemoryHistory` keeps the last 200 fights of each game; `PersistentHistory` also writes them to the database as they come. |
-| `persistence.ts`     | `GamePersister`: saves each game that changed as a snapshot, at most every `SAVE_INTERVAL`, and all on stop; restores the saved games on start.                                                         |
-| `db/`                | `db.ts`: the `Db` interface over `pg` (PGlite in the tests); `migrations.ts`: the schema and `migrate`; `gameStore.ts`: the games, chat and fights tables.                                              |
-| `game/events.ts`     | `GameEvents`: the open event streams; each follows its game with `GameHost.subscribe` and pushes its player's game view.                                                                                |
-| `network.ts`         | `HttpError` and JSON:API response helpers (`sendOk`, `sendError`).                                                                                                                                      |
+| File                 | Role                                                                                                                                                                                                              |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.ts`           | Bootstrap: configure rules, connect and migrate the database (with `DATABASE_URL`), restore the saved games or start one, listen, start the tick loop, save on shutdown.                                          |
+| `config.ts`          | Environment variables, each with a default, but `DATABASE_URL` (required).                                                                                                                                        |
+| `logger.ts`          | Winston setup; `getLogger(module)`. The engine's lines go there too (`setLogSink`).                                                                                                                               |
+| `app.ts`             | Express app: compression, JSON body parsing, optional CORS, the `Origin` check, routes, 404, and the error handler.                                                                                               |
+| `game/gameHost.ts`   | `GameHost`: where the games live (create, orders, views, revisions, subscriptions, snapshots, tick loop); `InProcessGameHost` keeps them in memory, with each game's views cached until it changes.               |
+| `game/gameRouter.ts` | The `/game` routes: request → `Order` or view request → host → response. No game, no rule. Views go out with an `ETag` of the revision, or as a `304` (`sendView`).                                               |
+| `game/history.ts`    | `GameHistory`: the chat and fight records, kept apart from the game state; `InMemoryHistory` keeps the last 200 fights of each game; `PersistentHistory` also writes them to the database as they come.           |
+| `persistence.ts`     | `GamePersister`: saves each game that changed as a snapshot, at most every `SAVE_INTERVAL`, and all on stop; restores the saved games on start.                                                                   |
+| `db/`                | `db.ts`: the `Db` interface over `pg` (PGlite in the tests); `migrations.ts`: the schema and `migrate`; `gameStore.ts`: the games, chat and fights tables; `accountStore.ts` and `sessionStore.ts`: the accounts. |
+| `game/events.ts`     | `GameEvents`: the open event streams; each follows its game with `GameHost.subscribe` and pushes its player's game view.                                                                                          |
+| `network.ts`         | `HttpError`, `parseBody` and JSON:API response helpers (`sendOk`, `sendError`).                                                                                                                                   |
+| `platform/auth/`     | The `/auth` routes (`authRouter.ts`): OAuth logins (`providers.ts`, on `arctic`), signups, the dev login, logout; the session cookie and middleware (`sessions.ts`); the `Origin` check (`origin.ts`).            |
+| `platform/accounts/` | The `/me` routes (`meRouter.ts`): the account, its identities and sessions.                                                                                                                                       |
 
 ## engine
 
@@ -192,8 +202,8 @@ with its chat and fights, and goes on from there: the ticks missed while it was 
 `GamePersister` writes each game that changed, at most every `SAVE_INTERVAL` seconds, each at its own times, and
 every game on shutdown; a crash loses what happened since a game's last save. The chat and fights are written as
 they come. A snapshot carries the engine's `STATE_VERSION`, and a server restores only its own. A restored game
-keeps the config it was created with (its tick duration among them). Without `DATABASE_URL` the games live in
-memory only, as in the tests.
+keeps the config it was created with (its tick duration among them). The server does not start without
+`DATABASE_URL`; the game tests run without one, on an `InProcessGameHost` alone.
 
 ### Production queue
 
@@ -265,6 +275,7 @@ Accounts, sessions, matchmaking and the website that will replace this header ar
 | `colors.ts`, `report.ts`        | Player colours (`Cs.COLORS`), and names and counts used by the reports.                                         |
 | `time.ts`                       | Time left (`constructionTimeLeft`, `yardTotalTime`), `ticksToMs`, `formatDuration`.                             |
 | `env.d.ts`                      | Types of the `VITE_*` environment variables.                                                                    |
+| `i18n.ts`                       | Hands the i18next instance to react-i18next; `t` for the modules outside React.                                 |
 
 Rendering uses `@pixi/react`: Pixi objects are JSX elements prefixed with `pixi` (`<pixiSprite>`,
 `<pixiGraphics draw={...}>`). An element only works if its class is registered in `pixi.ts`. Pixi 8 needs textures
@@ -272,8 +283,24 @@ to be loaded before use, so sprites get their texture from `useTexture(asset("..
 
 Static files live in `client/public`: images in `public/assets`, the stylesheet in `public/style/main.css`.
 
-In dev, Vite serves the client on port 5173 and forwards `/api/*` to the server on port 3000 (see
-`client/vite.config.ts`), so no CORS setup is needed.
+In dev, Vite serves the client at `/play/` on port 5174, and the website's Vite server (port 5173) forwards
+`/play` to it and `/api/*` to the server on port 3000, so the game is opened at `http://localhost:5173/play/` and
+no CORS setup is needed.
+
+## web
+
+| File                        | Role                                                                                      |
+| --------------------------- | ----------------------------------------------------------------------------------------- |
+| `index.tsx`, `routes.tsx`   | Entry point, and the pages by path (`createBrowserRouter`).                               |
+| `api.ts`                    | The `/api` calls; errors become `ApiError`. `loginUrl` and `linkUrl` start an OAuth flow. |
+| `account.ts`                | `useAccount()` (who is logged in) and `useLogout()`; `AccountProvider` asks `GET /me`.    |
+| `components/RequireAccount` | Sends someone logged out to `/login?return=…`.                                            |
+| `components/Layout.tsx`     | The header, menu and footer of the pages of a player logged in; `Box` a panel.            |
+| `pages/`                    | `/` (landing or home), `/login`, `/welcome`, `/settings`, and the 404.                    |
+| `site.css`                  | The look, drawn with the original site's images in `public/assets`.                       |
+
+In dev, Vite serves it on port 5173 and is the one origin: it forwards `/api` to the server and `/play` to the
+client (`web/vite.config.ts`).
 
 ### Isometric grid
 

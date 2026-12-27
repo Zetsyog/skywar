@@ -5,34 +5,40 @@ How to work on OpenSkyWar day to day. For how the pieces fit together, see [ARCH
 ## Setup
 
 ```sh
-nix develop      # Node.js 24; or `direnv allow` once with nix-direnv
+nix develop                          # Node.js 24 and PostgreSQL; or `direnv allow` once with nix-direnv
 npm install
-npm run dev      # server :3000 (restarts on change) + client :5173 (hot reload)
+npm run db:start                     # PostgreSQL in .postgres/, on port 5433
+cp server/.env.example server/.env   # its DATABASE_URL points at that one
+npm run dev                          # server :3000, website :5173, game client :5174, all with reload
 ```
 
-Without Nix, install Node.js 24 or later yourself.
+The server needs PostgreSQL: it refuses to start without `DATABASE_URL`. Without Nix, install Node.js 24 or later
+and PostgreSQL yourself, and set `DATABASE_URL` to your database.
 
-Useful URLs while developing:
+Open everything through the website, on port 5173: it forwards `/api` to the server and `/play` to the game
+client, so the session cookie it sets reaches both, as in production.
 
-- `http://localhost:5173/`: the map
-- `http://localhost:5173/?screen=isle&island=0`: open an island directly
+- `http://localhost:5173/`: the website; log in with the **dev login** (any name, made the first time)
+- `http://localhost:5173/play/`: the game, the map first
+- `http://localhost:5173/play/?screen=isle&island=0`: open an island directly
 - `http://localhost:3000/game/0`: raw game state
 
 Set `VITE_DEBUG_ISLAND=1` (for example in `client/.env.local`) to draw the tile outlines on the island view.
 
-### Keep the games over restarts
+### The database
 
-Without a database, a restart of the server starts its game again. To keep the games, run a local PostgreSQL (from
-the Nix devshell) and point the server at it:
+The server migrates the database on start, restores the saved games and keeps the accounts there.
+`npm run db:stop` stops it; `bash tools/postgres/db.sh reset` deletes it, with its games and accounts. A saved game
+keeps its seed and config: to start a new dev game, reset the database. `npm run db:migrate` runs the migrations
+alone.
 
-```sh
-npm run db:start                                                           # in .postgres/, on port 5433
-echo "DATABASE_URL=postgres://skywar@localhost:5433/skywar" >> server/.env
-npm run dev                                                                # migrates, restores the saved games
-```
+### Log in with a real provider
 
-`npm run db:stop` stops it; `bash tools/postgres/db.sh reset` deletes it with its games. A saved game keeps its seed
-and config: to start a new dev game, reset the database. `npm run db:migrate` runs the migrations alone.
+The dev login (`DEV_LOGIN`, on outside production) stands in for the providers. To try a real one, register an
+OAuth app with it, with the redirect URI `http://localhost:5173/api/auth/callback/<provider>` (`discord`,
+`github`, `google` or `oidc`), and put its id and secret in `server/.env` (`GITHUB_CLIENT_ID` and
+`GITHUB_CLIENT_SECRET`, ...; see `server/.env.example`). GitHub's is the quickest: Settings → Developer settings →
+OAuth Apps. Its login button shows after a restart of the server.
 
 ## Before you push
 
@@ -106,18 +112,20 @@ declare its props in the `PixiElements` interface there, as is done for `Viewpor
 
 ## Tests
 
-| Where          | What                                                                                             | Tools                              |
-| -------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------- |
-| `engine/test/` | Rules (production, placement, economy, ...), views, world, state, the dev game, the logger       | Vitest                             |
-| `server/test/` | Tick loop, config, event streams, HTTP API                                                       | Vitest                             |
-| `common/test/` | Data tables (invariants, sprites, parity with the archive), grid helpers, schemas                | Vitest                             |
-| `client/test/` | Hooks, `remote.ts`, DOM panels, isometric and time helpers                                       | Vitest, Testing Library, happy-dom |
-| `e2e/`         | The whole game in Chromium: map, fleets, island screen, build orders, refusals, demolish, cancel | Playwright                         |
+| Where          | What                                                                                                                             | Tools                              |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `engine/test/` | Rules (production, placement, economy, ...), views, world, state, the dev game, the logger                                       | Vitest                             |
+| `server/test/` | Tick loop, config, event streams, HTTP API, logins and sessions (a fake OAuth provider, PGlite)                                  | Vitest                             |
+| `common/test/` | Data tables (invariants, sprites, parity with the archive), grid helpers, schemas                                                | Vitest                             |
+| `client/test/` | Hooks, `remote.ts`, DOM panels, isometric and time helpers                                                                       | Vitest, Testing Library, happy-dom |
+| `web/test/`    | The pages against a fake `/api` (`fakeApi.tsx`): login, welcome, the guard, settings                                             | Vitest, Testing Library, happy-dom |
+| `e2e/`         | The whole game in Chromium: map, fleets, island screen, build orders, refusals, demolish, cancel; the dev login and the settings | Playwright                         |
 
 ```sh
 npm test                      # every workspace, with coverage for engine, server and common
 npx vitest                    # inside a workspace: watch mode
-npm run test:e2e              # starts a server on :3100 and a client on :5174, then runs Playwright
+npm run test:e2e              # a PostgreSQL of its own on :5434, the server on :3100, the website on :5180
+                              # and the client on :5181, then Playwright, through the website
 npx playwright test --ui      # interactive E2E runner
 ```
 
@@ -172,27 +180,39 @@ their `vitest.config.ts`. The HTML report is in `<workspace>/coverage/`.
 
 Server variables (put them in `server/.env`; see `server/.env.example`):
 
-| Variable        | Default (dev / production) | Meaning                                                          |
-| --------------- | -------------------------- | ---------------------------------------------------------------- |
-| `PORT`          | 3000                       | HTTP port                                                        |
-| `CLIENT_ORIGIN` | unset                      | Origin allowed by CORS; unset sends no CORS headers              |
-| `DEV_SEED`      | 1 / 0                      | Fake players, starting fleet with a Balloon, 9999 resources      |
-| `TICK_DURATION` | 5 / 60                     | Seconds per tick                                                 |
-| `TIME_FACTOR`   | 0.01 / 1                   | Multiplier on every build and growth duration                    |
-| `GAME_SEED`     | `skywardabest`             | World generation seed                                            |
-| `LOG_LEVEL`     | debug / info               | Winston log level                                                |
-| `LOG_DIR`       | `logs`                     | Directory of `skywar.log`, relative to the working directory     |
-| `DATABASE_URL`  | unset                      | PostgreSQL for the games (`postgres://…`); unset, in memory only |
-| `SAVE_INTERVAL` | 60                         | A game that changed is saved at most this often, in seconds      |
+| Variable        | Default (dev / production)         | Meaning                                                           |
+| --------------- | ---------------------------------- | ----------------------------------------------------------------- |
+| `PORT`          | 3000                               | HTTP port                                                         |
+| `CLIENT_ORIGIN` | unset                              | Origin allowed by CORS; unset sends no CORS headers               |
+| `PUBLIC_URL`    | `http://localhost:5173` / required | The address of the site: OAuth redirects, cookies, `Origin` check |
+| `DEV_LOGIN`     | 1 / refused                        | The dev login: a name logs in, no password                        |
+| `SESSION_DAYS`  | 30                                 | Days a session lasts after its last use                           |
+| `TRUST_PROXY`   | 0                                  | Read the address from `X-Forwarded-For`, behind a reverse proxy   |
+| `DEV_SEED`      | 1 / 0                              | Fake players, starting fleet with a Balloon, 9999 resources       |
+| `TICK_DURATION` | 5 / 60                             | Seconds per tick                                                  |
+| `TIME_FACTOR`   | 0.01 / 1                           | Multiplier on every build and growth duration                     |
+| `GAME_SEED`     | `skywardabest`                     | World generation seed                                             |
+| `LOG_LEVEL`     | debug / info                       | Winston log level                                                 |
+| `LOG_DIR`       | `logs`                             | Directory of `skywar.log`, relative to the working directory      |
+| `DATABASE_URL`  | required                           | PostgreSQL for the games and the accounts (`postgres://…`)        |
+| `SAVE_INTERVAL` | 60                                 | A game that changed is saved at most this often, in seconds       |
+
+The OAuth providers each take an id and a secret: `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET`, the same for
+`GITHUB_` and `GOOGLE_`, and `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` (and `OIDC_NAME`, the button's
+text) for any OpenID Connect provider. A provider is on when its whole set is given; a partial set stops the
+server on start.
 
 Client variables (Vite, in `client/.env.local`): `VITE_API_URL` (default `/api/game/0`), `VITE_DEBUG_ISLAND`.
+The dev servers' ports and targets: `SKYWAR_WEB_PORT` (5173), `SKYWAR_CLIENT_PORT` (5174), `SKYWAR_API_TARGET`
+(`http://localhost:3000`) and `SKYWAR_PLAY_TARGET` (`http://localhost:5174`).
 
 ## Production build
 
 ```sh
-npm run build    # common/dist, server/dist, client/dist
+npm run build    # common/dist, server/dist, client/dist, web/dist
 npm start        # NODE_ENV=production node server/dist/index.js
 ```
 
-The server does not serve the client. Host `client/dist` with any static server, and either proxy `/api` to the
-game server or build the client with `VITE_API_URL` pointing at it and set `CLIENT_ORIGIN` on the server.
+The server serves neither app. Host them on one origin with any static server or reverse proxy: `web/dist` at
+`/` (every unknown path answered with its `index.html`), `client/dist` at `/play/`, and `/api` proxied to the
+server, with `/api` stripped. Set `PUBLIC_URL` to that origin.

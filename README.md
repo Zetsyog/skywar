@@ -4,46 +4,51 @@ Open source re-implementation of the game SkyWar by Motion Twin.
 All credits go to Motion Twin and the SkyWar game.
 Only the assets were taken as is; all of the code is original. The original sources in `archive/` are kept for reference.
 
-Everything is written in TypeScript: a React 19 + PixiJS 8 client (built with Vite), an Express 5 REST server, and
-the game engine the server runs (`@skywar/engine`: the state, rules and views, with no HTTP and no I/O).
+Everything is written in TypeScript: a React 19 + PixiJS 8 game client (built with Vite), a React website with
+OAuth login, an Express 5 REST server over PostgreSQL, and the game engine the server runs (`@skywar/engine`: the
+state, rules and views, with no HTTP and no I/O).
 
 ## Getting started
 
-The dev environment is a Nix flake (Node.js 24):
+The dev environment is a Nix flake (Node.js 24 and PostgreSQL):
 
 ```sh
-nix develop        # or `direnv allow` once, with nix-direnv
+nix develop                          # or `direnv allow` once, with nix-direnv
 npm install
-npm run dev        # server on :3000, client on http://localhost:5173
+npm run db:start                     # a local PostgreSQL on :5433
+cp server/.env.example server/.env   # points the server at it
+npm run dev                          # the site on http://localhost:5173, the game at /play/
 ```
 
-Without Nix, any Node.js ≥ 24 works.
+Without Nix, any Node.js ≥ 24 works, with a PostgreSQL of your own in `DATABASE_URL`.
 
-In dev, the server starts one game with fake players. You are player 0, you own the first island, and you have
-plenty of resources. The client reaches the server through the Vite proxy (`/api`).
+Log in on the site with the dev login: any name makes an account. In dev, the server starts one game with fake
+players. You are player 0, you own the first island, and you have plenty of resources. The website's Vite server
+forwards `/api` to the server and `/play` to the game client's.
 
-Tip: `http://localhost:5173/?screen=isle&island=0` opens an island directly.
+Tip: `http://localhost:5173/play/?screen=isle&island=0` opens an island directly.
 
 ### Commands
 
-| Command                   | What it does                                                                                                        |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`             | Start the server (watch mode) and the client                                                                        |
-| `npm test`                | Unit, component and API tests with coverage (Vitest)                                                                |
-| `npm run test:e2e`        | Browser tests of the whole game (Playwright, Chromium)                                                              |
-| `npm run load-test`       | Run N games of fake players against a server and report its load ([docs](docs/DEVELOPMENT.md#load-test))            |
-| `npm run db:start`        | Start a local PostgreSQL to keep the games over restarts ([docs](docs/DEVELOPMENT.md#keep-the-games-over-restarts)) |
-| `npm run check`           | Typecheck, lint and test (what CI runs)                                                                             |
-| `npm run format`          | Format with Prettier                                                                                                |
-| `npm run original-client` | Build and open the archived Flash client in Ruffle ([docs](docs/ORIGINAL_CLIENT.md))                                |
-| `npm run original-assets` | Export the original SWFs' art and fonts, and trace the client's assets ([docs](docs/ASSETS.md))                     |
-| `npm run build`           | Build common, server (`server/dist`) and client (`client/dist`)                                                     |
-| `npm start`               | Run the built server in production mode                                                                             |
+| Command                   | What it does                                                                                             |
+| ------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `npm run dev`             | Start the server (watch mode), the website and the game client                                           |
+| `npm test`                | Unit, component and API tests with coverage (Vitest)                                                     |
+| `npm run test:e2e`        | Browser tests of the whole game (Playwright, Chromium)                                                   |
+| `npm run load-test`       | Run N games of fake players against a server and report its load ([docs](docs/DEVELOPMENT.md#load-test)) |
+| `npm run db:start`        | Start the local PostgreSQL the server needs ([docs](docs/DEVELOPMENT.md#the-database))                   |
+| `npm run check`           | Typecheck, lint and test (what CI runs)                                                                  |
+| `npm run format`          | Format with Prettier                                                                                     |
+| `npm run original-client` | Build and open the archived Flash client in Ruffle ([docs](docs/ORIGINAL_CLIENT.md))                     |
+| `npm run original-assets` | Export the original SWFs' art and fonts, and trace the client's assets ([docs](docs/ASSETS.md))          |
+| `npm run build`           | Build common, server (`server/dist`), client (`client/dist`) and website (`web/dist`)                    |
+| `npm start`               | Run the built server in production mode                                                                  |
 
 ### Configuration
 
-The server reads optional variables from `server/.env` (see `server/.env.example`): `PORT`, `CLIENT_ORIGIN`,
-`DEV_SEED`, `TICK_DURATION`, `TIME_FACTOR`, `GAME_SEED`, `LOG_LEVEL`, `LOG_DIR`.
+The server reads its variables from `server/.env` (see `server/.env.example`): `DATABASE_URL` (required), `PORT`,
+`PUBLIC_URL`, `CLIENT_ORIGIN`, `DEV_SEED`, `DEV_LOGIN`, `TICK_DURATION`, `TIME_FACTOR`, `GAME_SEED`, `LOG_LEVEL`,
+`LOG_DIR`, and the OAuth providers' ids and secrets ([docs](docs/DEVELOPMENT.md#configuration)).
 
 The client reads `VITE_API_URL` (default `/api/game/0`) and `VITE_DEBUG_ISLAND=1` (draws the tile grid).
 
@@ -55,17 +60,18 @@ The client reads `VITE_API_URL` (default `/api/game/0`) and `VITE_DEBUG_ISLAND=1
 - [Code conventions](docs/CONVENTIONS.md): the rules every change follows, and how they are enforced
 - [Audit](docs/AUDIT.md): code review and infrastructure roadmap
 - [Roadmap](docs/ROADMAP.md): the todo list, and the gameplay features compared with the original sources
-- [Platform](docs/PLATFORM.md): the planned website, accounts, game modes, matchmaking and rewards
+- [Platform](docs/PLATFORM.md): the website, accounts, game modes, matchmaking and rewards, built and planned
 - [Original client](docs/ORIGINAL_CLIENT.md): build and play the archived Flash client offline, for reference
-- [Assets](docs/ASSETS.md): where each picture and font of the client comes from, the original text styles and the layout rules
+- [Assets](docs/ASSETS.md): where each picture and font of the client and the website comes from, the original text styles and the layout rules
 
 ## Project layout
 
 ```
 common/   @skywar/common: types, enums, building/ship tables and request schemas shared by client and server
 engine/   @skywar/engine: game state and rules, views, world generation; no HTTP, no I/O
-server/   @skywar/server: REST API, event streams and the tick loop, over the engine
-client/   @skywar/client: React UI, Pixi rendering; static assets in client/public
+server/   @skywar/server: REST API, event streams, the tick loop, accounts and sessions, over the engine
+client/   @skywar/client: the game, React UI and Pixi rendering; static assets in client/public
+web/      @skywar/web: the website (landing, login, home, settings), in the original site's look
 archive/  original Motion Twin sources (reference only)
 tools/    originalClient: builds and runs the archived Flash client (npm run original-client)
           originalAssets: exports the original art and fonts, traces the client's assets (npm run original-assets)

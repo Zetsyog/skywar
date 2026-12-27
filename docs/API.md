@@ -1,21 +1,21 @@
 # HTTP API
 
 The server speaks JSON, in [JSON:API](https://jsonapi.org/) style documents: successful responses wrap their content
-in `data`, errors are returned in an `errors` array. The types below are defined in `common/src/data.ts` and
-`common/src/requests.ts`.
+in `data`, errors are returned in an `errors` array. The types below are defined in `common/src/data.ts`,
+`common/src/requests.ts` and `common/src/accounts.ts`.
 
 Base URL: `http://localhost:3000` (in the browser, through the dev proxy: `/api`).
 
 ## Identifying the player
 
-There is no authentication yet. `POST /game/:gid/join` returns a player id; every other `/game/:gid` route acts on
+The game API does not use the [accounts](#accounts) yet. `POST /game/:gid/join` returns a player id; every other `/game/:gid` route acts on
 behalf of the player given by the `X-Player-Id` header, or the `player` query parameter (for the event stream, as
 `EventSource` cannot send a header). Without either, the reads (`GET`) give the lobby view of someone
 who has not joined, and the orders return `401`, as does an unknown player id. In a dev game (`DEV_SEED`) a missing
 header means player 0.
 
-Sessions will replace the header; the planned `/auth`, `/me`, `/modes` and `/queue` endpoints are in
-[PLATFORM.md](PLATFORM.md).
+The session will replace the header ([step 4](ROADMAP.md#4-playing)); the planned `/modes` and `/queue` endpoints
+are in [PLATFORM.md](PLATFORM.md).
 
 ```sh
 curl -H "X-Player-Id: 1" localhost:3000/game/0
@@ -354,6 +354,127 @@ Scrap units that are yours and not travelling, wherever they stand. Nothing is r
 { "units": [3, 4] }
 ```
 
+## Accounts
+
+Mounted at `/auth` and `/me`. The types are in `common/src/accounts.ts`; the design is in
+[PLATFORM.md](PLATFORM.md#authentication). A session is the `skywar_session` cookie (`httpOnly`, `SameSite=Lax`,
+`Secure` on https), set by a login and sent back by the browser; `/me` answers `401 Not logged in` without one.
+Every request that changes something (not `GET`, `HEAD`, `OPTIONS`), on the whole API, is refused with
+`403 Forbidden origin` when its `Origin` is not the site's (`PUBLIC_URL`, or `CLIENT_ORIGIN`), or when it has none
+and the browser says `Sec-Fetch-Site: cross-site`. Tools that send no `Origin` pass. The login routes (`/login`,
+`/link`, `/callback`, `POST /signup`, `/dev`) answer `429 Too many logins` past 20 requests in 5 minutes from one
+address.
+
+### `GET /auth/providers`
+
+How one logs in on this instance: a `LoginOptionsInfo`, with the providers configured and whether the dev login
+is on.
+
+```json
+{
+    "data": {
+        "type": "login-options",
+        "id": "login-options",
+        "attributes": { "providers": [{ "id": "github", "label": "GitHub" }], "devLogin": true }
+    }
+}
+```
+
+### `GET /auth/login/:provider?return=/path`
+
+Starts an OAuth login with `discord`, `github`, `google` or `oidc` (`404 Unknown provider` for one not configured):
+it keeps the state, the PKCE verifier and the return path in a 10-minute `skywar_oauth` cookie and redirects
+(`303`) to the provider. `return` must be a path of the site (it starts with `/`, not `//`), else it is `/`.
+
+### `GET /auth/link/:provider`
+
+The same, to link the provider's account to the account logged in. Without a session it redirects to
+`/login?return=/settings`.
+
+### `GET /auth/callback/:provider`
+
+Where the provider sends the browser back (register `PUBLIC_URL/api/auth/callback/<provider>` as the redirect
+URI). It always redirects (`303`), to a page of the website:
+
+| Case                                     | Goes to                                                        |
+| ---------------------------------------- | -------------------------------------------------------------- |
+| A known identity                         | the return path, with a new session                            |
+| An identity new to the instance          | `/welcome?return=…`, with a 30-minute `skywar_signup` cookie   |
+| Linking, done                            | `/settings?linked=<provider>`                                  |
+| Linking an identity of another account   | `/settings?error=taken`                                        |
+| Cancelled at the provider                | `/login?error=cancelled` (or `/settings?error=…` when linking) |
+| No `skywar_oauth` cookie, or a bad state | `/login?error=state`                                           |
+| The provider refused the code            | `/login?error=provider`                                        |
+
+### `GET /auth/signup`
+
+The signup waiting for its display name: a `SignupInfo` with the provider and a `suggestedName` (the provider's
+name, if it is a valid display name that no one has, else empty). `404 No signup` without one, or once it expired.
+
+### `POST /auth/signup`
+
+Creates the account of the signup, logs it in and returns its `AccountInfo`.
+
+```json
+{ "displayName": "Alice" }
+```
+
+A display name has 3 to 20 letters, digits, spaces, `_` or `-`, with no space at either end or two in a row
+(`DisplayNameSchema`); it is unique on the instance whatever the case: `409 Name taken`.
+
+### `POST /auth/dev`
+
+The dev login, when `DEV_LOGIN` is on (`404 No dev login` otherwise): logs in as the account of that name, made
+the first time, and returns its `AccountInfo`. `409 Name taken` when an account made otherwise has the name.
+
+```json
+{ "name": "Alice" }
+```
+
+### `POST /auth/logout`
+
+Ends the session of the request and clears the cookie.
+
+### `GET /me`
+
+The account logged in: an `AccountInfo`.
+
+```json
+{
+    "data": {
+        "type": "accounts",
+        "id": "1",
+        "attributes": { "displayName": "Alice", "email": null, "createdAt": "2026-12-27T10:00:00.000Z" }
+    }
+}
+```
+
+### `PATCH /me`
+
+Renames the account (`{ "displayName": "Alicia" }`, as for the signup; `409 Name taken`) and returns it.
+
+### `GET /me/identities`
+
+The provider accounts it can log in with: `IdentityInfo[]` (id `provider:subject`, with the provider's name and
+email at the last login).
+
+### `DELETE /me/identities/:provider/:subject`
+
+Unlinks one. `409 Last identity` for the last one, with which the account could no longer log in;
+`404 Identity not found`.
+
+### `GET /me/sessions`
+
+The browsers logged in: `SessionInfo[]`, the session of the request with `current: true`.
+
+### `DELETE /me/sessions/:id`
+
+Ends a session (`404 Session not found` for one not of the account).
+
+### `DELETE /me/sessions`
+
+Ends every session but the current one.
+
 ## Errors
 
 ```json
@@ -374,7 +495,10 @@ Scrap units that are yours and not travelling, wherever they stand. Nothing is r
 | 400    | `Invalid request body` / `Invalid JSON`                       | The body does not match the schema; `detail` lists the fields        |
 | 400    | `Order refused`                                               | A game rule refuses the order; `detail` gives the reason (see below) |
 | 400    | `Invalid game id` / `Invalid island id` / `Invalid travel id` | An id is not a non-negative integer                                  |
-| 401    | `Not logged in`                                               | Unknown `X-Player-Id`                                                |
+| 401    | `Not logged in`                                               | Unknown `X-Player-Id`, or no session on `/me`                        |
+| 403    | `Forbidden origin`                                            | A change sent from another site (see [Accounts](#accounts))          |
+| 409    | `Name taken` / `Last identity` / `Already signed up`          | See [Accounts](#accounts)                                            |
+| 429    | `Too many logins`                                             | Over the login rate limit                                            |
 | 404    | `Game not found` / `Island not found` / `Not found`           | Unknown id or route                                                  |
 | 500    | `Internal error`                                              | Server bug; details go to the server log only                        |
 

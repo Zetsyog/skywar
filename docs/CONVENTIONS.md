@@ -144,7 +144,9 @@ argument (see `worldGenerator.ts`). _(review)_
     - `warn` for a refused internal call that should not happen;
     - `error` for a failure caught at a boundary.
 
-## 9. Client
+## 9. Client and website
+
+These hold for the game client (`client/`) and the website (`web/`) alike.
 
 - Function components with typed props.
 - The rules of hooks are enforced (`react-hooks`). Disabling `exhaustive-deps` needs the reason in the comment, as
@@ -159,12 +161,16 @@ argument (see `worldGenerator.ts`). _(review)_
   the code, only keys. The texts are in `common/src/i18n/en/` (`client` for the game client, `web` for the
   website, `game` for the names and descriptions of the rules' types). Components take `t` from
   `useTranslation("client")`; modules outside React import it from `client/src/i18n.ts`; the game's texts come
-  from the functions of `common/src/lang.ts` (`constructionName`, `technologyText`, …). A count goes in `count`,
+  from the functions of `common/src/lang.ts`; the website's pages take `t` from `useTranslation("web")` (`constructionName`, `technologyText`, …). A count goes in `count`,
   with `_one` and `_other` keys, never "unit(s)". `i18next/no-literal-string` catches text left in JSX; the
   attributes (`aria-label`, `title`, `placeholder`) are checked in review. _(review)_
 - Pixi classes used as JSX elements are registered in `client/src/pixi.ts`.
 - Browser-only state (screen, selection) stays in React state. Game data comes from polling `remote`.
 - Environment variables are declared in `client/src/env.d.ts`.
+- **The website never imports the client, nor the client the website**: they meet through URLs and the session
+  cookie, and what both need goes in `@skywar/common` (`ApiError`, the account types). The site loads no Pixi.
+- A page of the website is a component in `web/src/pages/`, routed in `web/src/routes.tsx`; a page that needs a
+  login sits under `RequireAccount` there. API calls go through `web/src/api.ts`.
 
 ## 10. Comments and documentation
 
@@ -203,6 +209,7 @@ argument (see `worldGenerator.ts`). _(review)_
 | API, tick loop      | `server/test/**/*.test.ts`    | `npm test`         |
 | Tables, schemas     | `common/test/**/*.test.ts`    | `npm test`         |
 | Components, hooks   | `client/test/**/*.test.ts(x)` | `npm test`         |
+| Website pages       | `web/test/**/*.test.ts(x)`    | `npm test`         |
 | Whole game          | `e2e/**/*.spec.ts`            | `npm run test:e2e` |
 
 Tests live in `test/`, never next to the code, so `src/` only holds what ships.

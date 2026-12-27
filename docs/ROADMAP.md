@@ -35,7 +35,7 @@ To do, in this order:
     - [x] [Ready to scale](#1-ready-to-scale-done): the engine package, orders as data, `GameHost`, staggered ticks,
           view cache, pushed views, bounded state, load test
     - [x] [Persistence](#2-persistence-done): PostgreSQL, migrations, game snapshots of the games that changed
-    - [ ] [Accounts](#3-accounts): OAuth login (Discord, GitHub, Google, OpenID Connect), the `web/` workspace,
+    - [x] [Accounts](#3-accounts-done): OAuth login (Discord, GitHub, Google, OpenID Connect), the `web/` workspace,
           i18n-ready
     - [ ] [Playing](#4-playing): game browser, `/play/:gid` with the session, settings and research profiles in the
           account
@@ -339,7 +339,7 @@ the original: the "Show the selected tile over the buildings" setting draws it o
 Any client behaviour that differs from the original client gets its own entry in `Settings`
 (`client/src/settings.ts`), so it can be switched back. The default keeps the original's behaviour unless the change
 is a fix. These settings are grouped in a "Changes from the original" section of the settings panel. The rule is in
-[CONVENTIONS.md](CONVENTIONS.md#9-client).
+[CONVENTIONS.md](CONVENTIONS.md#9-client-and-website).
 
 - The audit found two of the original's own flags missing: the **technology mask** (`PAR_TECHNO_MASK`, on by
   default) and **ship stacking** (`PAR_STACK_SHIP`, on by default). Both are now in the Island section. With the
@@ -465,23 +465,34 @@ that changed is written at most every `SAVE_INTERVAL` (60 s), each at its own ti
 on start, so games survive a restart. **Decided**: snapshots alone (the order log, for replays, can come later on
 top). The `games`, `chat_messages` and `fights` tables ([PLATFORM.md](PLATFORM.md#persistence)); `game_players`
 comes with the accounts it links to. A snapshot carries the engine's `STATE_VERSION`. Postgres for dev comes from
-the Nix flake (`npm run db:start`); the tests run on PGlite. Without `DATABASE_URL` the server keeps its games in
-memory, as before.
+the Nix flake (`npm run db:start`); the tests run on PGlite. Since the accounts, `DATABASE_URL` is required.
 
-### 3. Accounts
+### 3. Accounts (done)
 
-- **OAuth only** at first: Discord, GitHub, Google and any OpenID Connect provider (Keycloak, Authentik, ...), with
-  PKCE. A provider shows on the login page only when the instance configures it. The first login creates the account
-  and asks for a display name. An account can link more identities. Passwords come later, with email (see
+- **OAuth only** at first (done): Discord, GitHub, Google and any OpenID Connect provider (Keycloak, Authentik,
+  ...), on `arctic`, with PKCE (GitHub has none). A provider shows on the login page only when the instance
+  configures its whole set of variables; a partial set stops the server on start. The first login keeps the
+  provider's answer in a `signups` row and asks for a display name (`/welcome`); an account links more identities
+  from its settings, and unlinks any but the last. Passwords come later, with email (see
   [after the first release](#website-after-the-first-release)), so no account depends on a password that cannot be
-  reset.
-- **Every player has an account**: no guest play.
-- **Sessions** in Postgres, in an `httpOnly` cookie, listed and revoked from the settings page; the `Origin` check
-  against CSRF; rate limiting on login.
-- **The `web/` workspace** (React + React Router): landing, login, home, settings. The look is the original site's,
-  with its images in [`archive/web/www/gfx`](../archive/web/www/gfx).
-- **i18n-ready**: English only, but every string of the website and of the game client goes through a translation
-  layer (the client's `common/src/lang.ts` included), so another language is only a new file.
+  reset. A **dev login** (`DEV_LOGIN`, on outside production and refused in production) logs in by name, for
+  development and the end-to-end tests.
+- **Every player has an account**: no guest play. The game API still takes `X-Player-Id` until
+  [step 4](#4-playing) binds it to the session.
+- **Sessions** (done) in Postgres (the token's SHA-256 only), in an `httpOnly`, `SameSite=Lax` cookie, `Secure` on
+  https, for `SESSION_DAYS` (30) after the last use; listed and revoked from the settings page. The `Origin` check
+  against CSRF covers every request that changes something; login, callback, signup and dev login are rate limited
+  (20 per 5 minutes per address; `TRUST_PROXY` behind a reverse proxy). Code: `server/src/platform/auth/`,
+  `server/src/platform/accounts/`, `server/src/db/accountStore.ts` and `sessionStore.ts`; routes in
+  [API.md](API.md#accounts).
+- **The `web/` workspace** (done; React + React Router): landing, login, welcome, home, settings and a 404, with the
+  original site's images from [`archive/web/www/gfx`](../archive/web/www/gfx) ([ASSETS.md](ASSETS.md#the-website)).
+  In dev its Vite server is the one origin: it proxies `/api` to the server and `/play` to the game client, now
+  built with `base: "/play/"`. The server game modules moved to `server/src/game/`, which may not import the
+  platform.
+- **i18n-ready** (done): English only, but every string of the website and of the game client goes through
+  i18next (`common/src/i18n/`: the `game`, `client` and `web` namespaces, typed), `common/src/lang.ts` included, so
+  another language is a new folder next to `en/`. A lint rule refuses text written in the JSX of both apps.
 
 ### 4. Playing
 

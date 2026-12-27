@@ -58,8 +58,9 @@ there, and matchmaking creates them there, so splitting into services would only
 server/src/
   game/          today's code: gameHost (games, tick loop), gameRouter, events; the rules are in @skywar/engine
   platform/
-    auth/          passwords (argon2id), OAuth (Discord, GitHub), sessions, the requireAccount middleware
-    accounts/      profile, display name, settings, saved research models
+    auth/          OAuth (Discord, GitHub, Google, OpenID Connect), sessions, the Origin check, requireAccount (done);
+                   passwords (argon2id) later
+    accounts/      display name, linked identities, sessions (done); settings, saved research models
     modes/         the mode catalogue, turned into a GameConfig
     matchmaking/   one queue per mode, private duel codes; a match calls the GameHost to create the game
     results/       the end-of-game hook: statistics, medals, credits, ranking points
@@ -105,18 +106,23 @@ Everything is served from one origin, so the session cookie reaches the API and 
 | `/play/:gid`                                                   | client    |
 | `/api/*`                                                       | server    |
 
-- **Dev**: `npm run dev` runs the server, the web app and the client. The web's Vite server proxies `/api` to the
-  server and `/play` to the client's Vite server (built with `base: "/play/"`).
+- **Dev** (done): `npm run dev` runs the server (3000), the web app (5173) and the client (5174). The web's Vite
+  server proxies `/api` to the server and `/play` to the client's Vite server (built with `base: "/play/"`), so
+  everything is opened at `http://localhost:5173`. Until [step 4](ROADMAP.md#4-playing) the game is at `/play/`,
+  without a game id.
 - **Prod**: a reverse proxy (Caddy or nginx) serves `web/dist` at `/`, `client/dist` at `/play/` and forwards
   `/api` to the server. Serving both folders from Express is a fallback for a single-container deployment.
 
 ## Authentication
 
-| Table        | Holds                                                                                    |
-| ------------ | ---------------------------------------------------------------------------------------- |
-| `accounts`   | id, display name (unique), email, created at                                             |
-| `identities` | account, provider (`password`, `discord`, `github`), subject, password hash for password |
-| `sessions`   | opaque id, account, created at, expires at                                               |
+Done (migration `0002_accounts`), except the password parts:
+
+| Table        | Holds                                                                                                     |
+| ------------ | --------------------------------------------------------------------------------------------------------- |
+| `accounts`   | id, display name (unique whatever the case), email (only as a provider verified it), created at           |
+| `identities` | provider and subject (the key), account, the provider's name and email, created at; a password hash later |
+| `sessions`   | id (public, to revoke it), SHA-256 of the token, account, created at, last seen at, expires at, browser   |
+| `signups`    | an OAuth login with no account yet, waiting 30 minutes for its display name                               |
 
 - An OAuth login is the authorization-code flow with PKCE (library: `arctic`), for Discord, GitHub, Google and a
   generic OpenID Connect provider. A provider is offered only when the instance configures it. An account can link
@@ -126,6 +132,10 @@ Everything is served from one origin, so the session cookie reaches the API and 
 - The session id is a random token in an `httpOnly`, `Secure`, `SameSite=Lax` cookie. Sessions live in Postgres,
   so they can be listed and revoked. Requests that change something also check the `Origin` header (CSRF).
 - Rate limiting on login and signup.
+- A dev login (a name, no password) stands in for the providers in development and in the end-to-end tests. It is
+  on by default outside production, and the server refuses to start with it in production.
+
+The routes are in [API.md](API.md#accounts); the flow is in `server/src/platform/auth/authRouter.ts`.
 
 ## Administration
 
@@ -217,16 +227,16 @@ them to `Player` in `state.ts` first, as stored counters like `power` and `frags
 
 ## Website pages
 
-| Page                 | Content                                                                     |
-| -------------------- | --------------------------------------------------------------------------- |
-| Home                 | news, the account's credits, medals and running games ("back to the game")  |
-| Signup, login        | password form and OAuth buttons                                             |
-| Profile, player page | statistics, medals, game history; the public page shows what others may see |
-| Rankings             | the weekly ranking and the all-time high scores, per counter                |
-| Game modes           | the catalogue, entry costs, the button to enter the queue                   |
-| Queue                | waiting, players found so far, cancel                                       |
-| Results              | the ranking of a game, what each player gained: medals, credits, rank       |
-| Settings             | display name, password, linked OAuth identities, sessions                   |
+| Page                 | Content                                                                            |
+| -------------------- | ---------------------------------------------------------------------------------- |
+| Home                 | news, credits, medals, running games (done: a greeting and the link to the game)   |
+| Signup, login        | password form and OAuth buttons (done: OAuth buttons and the dev login)            |
+| Profile, player page | statistics, medals, game history; the public page shows what others may see        |
+| Rankings             | the weekly ranking and the all-time high scores, per counter                       |
+| Game modes           | the catalogue, entry costs, the button to enter the queue                          |
+| Queue                | waiting, players found so far, cancel                                              |
+| Results              | the ranking of a game, what each player gained: medals, credits, rank              |
+| Settings             | display name, password, linked OAuth identities, sessions (done, but the password) |
 
 The look reuses the original site's images in [`archive/web/www/gfx`](../archive/web/www/gfx) (home, medals, flags).
 
@@ -315,7 +325,7 @@ Each step ships on its own:
 
 1. The engine package, `Order` and `GameHost`, and the cheap fixes of [Scaling](#scaling); then Postgres,
    migrations, and the game snapshots (games survive a restart).
-2. Accounts with OAuth, and the `web/` workspace with login.
+2. Accounts with OAuth, and the `web/` workspace with login (done).
 3. The game browser, `/play/:gid` in the client, and the game API resolving the player from the session.
 4. Administration.
 5. Self-hosting: configuration, Docker, Nix, the hosting guide. **First public release.**
