@@ -69,10 +69,14 @@ button,
     cursor: pointer;
 }
 
-button:hover:not(:disabled),
+/*
+ * Only the colour, and at the weight of one element and one class, so that a button drawn with a picture (the round
+ * buttons of the header, the race portraits) keeps its own hover and its picture
+ */
+button:where(:not(:disabled)):hover,
 .button:hover {
     color: #fff;
-    background: #4b535a;
+    background-color: #4b535a;
 }
 
 button:disabled {
@@ -1073,7 +1077,8 @@ span.pager-arrow {
     background: url("/assets/jeu_race02select.jpg") no-repeat;
 }
 
-.race-slot:hover:not(:disabled) {
+/* The portraits do not change under the mouse: only a click chooses */
+.race-slot:hover {
     background-color: transparent;
 }
 
