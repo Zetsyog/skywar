@@ -7,6 +7,7 @@ import {
     buildingSize,
     GameStatus,
     getMinMaxGrid,
+    CREATOR_ID,
     MAX_PLAYER_NAME,
     Race,
     Tile,
@@ -14,7 +15,7 @@ import {
     type IslandInfo,
 } from "@skywar/common";
 import { useGame } from "../gameContext.ts";
-import { remote } from "../remote.ts";
+import { GAME_ID, goToSite, remote } from "../remote.ts";
 
 /** Enter a name and join the game */
 function JoinForm() {
@@ -137,8 +138,60 @@ function SettleForm() {
 }
 
 /**
- * Before the game: join, take a start island and wait for the other players
- * (`StartThere`, `Lang.WAITING_PLAYERS`)
+ * In a game of the website, before it starts: its creator may start it with the players it has, or cancel it; the
+ * others may leave it. Either way, out of the game, the player goes back to the website.
+ */
+function BeforeStart() {
+    const { gameInfo, refreshGame, notify } = useGame();
+    const { t } = useTranslation("client");
+    const { playerId, players, islands } = gameInfo.attributes;
+    const refused = (err: unknown) => {
+        notify(err instanceof ApiError ? err.message : t("error.unreachable"));
+    };
+    if (playerId !== CREATOR_ID) {
+        return (
+            <p className="before-start">
+                <button
+                    onClick={() => {
+                        remote.leaveGame().then(() => {
+                            goToSite("/");
+                        }, refused);
+                    }}
+                >
+                    {t("lobby.leave")}
+                </button>
+            </p>
+        );
+    }
+    const ready = players.length >= 2 && players.every((p) => islands.some((i) => i.attributes.owner?.id === p.id));
+    return (
+        <p className="before-start">
+            <button
+                disabled={!ready}
+                title={t("lobby.startHint")}
+                onClick={() => {
+                    remote.startEarly().catch(refused).finally(refreshGame);
+                }}
+            >
+                {t("lobby.startNow")}
+            </button>{" "}
+            <button
+                onClick={() => {
+                    if (!window.confirm(t("lobby.cancelConfirm"))) return;
+                    remote.cancelGame().then(() => {
+                        goToSite("/");
+                    }, refused);
+                }}
+            >
+                {t("lobby.cancel")}
+            </button>
+        </p>
+    );
+}
+
+/**
+ * Before the game: join (the dev game; the website's are joined from its game browser), take a start island and
+ * wait for the other players (`StartThere`, `Lang.WAITING_PLAYERS`)
  */
 export function LobbyScreen() {
     const { gameInfo } = useGame();
@@ -149,7 +202,7 @@ export function LobbyScreen() {
     if (status !== GameStatus.WAIT) {
         content = <p>{t("lobby.started")}</p>;
     } else if (playerId === null) {
-        content = <JoinForm />;
+        content = GAME_ID === null ? <JoinForm /> : null;
     } else if (!settled) {
         content = <SettleForm />;
     } else {
@@ -168,6 +221,7 @@ export function LobbyScreen() {
                 ))}
             </ul>
             {content}
+            {GAME_ID !== null && playerId !== null && status === GameStatus.WAIT && <BeforeStart />}
         </div>
     );
 }

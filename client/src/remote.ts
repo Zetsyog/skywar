@@ -20,18 +20,51 @@ import {
     type YardSwapRequest,
 } from "@skywar/common";
 
-const API_BASE = import.meta.env.VITE_API_URL ?? "/api/game/0";
+/**
+ * @returns the game a page of the client plays, from its path: `/play/<gid>`; null for `/play/` alone, the dev game
+ */
+export function gameIdFromPath(pathname: string): number | null {
+    const match = /^\/play\/(\d+)\/?$/.exec(pathname);
+    return match ? Number(match[1]) : null;
+}
 
-/** Where the player id got when joining is kept, per game */
+/** The game this page plays, joined from the website; null for the dev game */
+export const GAME_ID = gameIdFromPath(window.location.pathname);
+
+const API_BASE = GAME_ID === null ? (import.meta.env.VITE_API_URL ?? "/api/game/0") : `/api/game/${GAME_ID.toString()}`;
+
+/** Where the player id got when joining the dev game is kept */
 const PLAYER_KEY = `skywar:player:${API_BASE}`;
 
 /**
- * @returns the id of the player this browser joined the game as, if any
+ * @returns the id of the player this browser joined the dev game as, if any. In a game of the website, the player
+ * is the account logged in: the server knows it from the session.
  */
 export function storedPlayerId(): number | null {
+    if (GAME_ID !== null) return null;
     const raw = window.localStorage.getItem(PLAYER_KEY);
     const id = raw === null ? NaN : Number(raw);
     return Number.isInteger(id) && id >= 0 ? id : null;
+}
+
+/** Leave the game for a page of the website */
+export function goToSite(path: string) {
+    window.location.assign(path);
+}
+
+/** @returns the website's login, coming back to this game */
+export function loginPath(): string {
+    return `/login?return=${encodeURIComponent(window.location.pathname)}`;
+}
+
+/**
+ * A game of the website refused the request for who makes it: logged out (401), to the login; not in the game
+ * (403), to the home page
+ */
+function leaveIfRefused(status: number) {
+    if (GAME_ID === null) return;
+    if (status === 401) goToSite(loginPath());
+    else if (status === 403) goToSite("/");
 }
 
 /** Forget the player, e.g. once their game is over */
@@ -39,15 +72,22 @@ export function forgetPlayer() {
     window.localStorage.removeItem(PLAYER_KEY);
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function request<T>(path: string, init: RequestInit = {}, base = API_BASE): Promise<T> {
     const headers = new Headers(init.headers);
     headers.set("Content-Type", "application/json");
-    // TODO(audit-2.1): a real session instead of a player id the browser picks
+    // The dev game names its player; a game of the website takes the session's (the cookie goes with the request)
     const playerId = storedPlayerId();
     if (playerId !== null) headers.set("X-Player-Id", playerId.toString());
-    const response = await fetch(API_BASE + path, { ...init, headers });
+    const response = await fetch(base + path, { ...init, headers, credentials: "same-origin" });
     const body: unknown = await response.json().catch(() => null);
+    leaveIfRefused(response.status);
     return readApiDocument(response, body) as T;
+}
+
+/** The game browser's routes for this game, on the website's API */
+function browserRequest(action: "start" | "cancel" | "leave"): Promise<unknown> {
+    if (GAME_ID === null) return Promise.reject(new Error("the dev game is not the game browser's"));
+    return request<unknown>(`/${action}`, { method: "POST", body: "{}" }, `/api/games/${GAME_ID.toString()}`);
 }
 
 /** What the game's event stream reports */
@@ -63,13 +103,12 @@ export interface GameWatcher {
 export const remote = {
     /**
      * Listen to the game's server-sent events.
-     * @param playerId whose view the stream carries (EventSource cannot send the X-Player-Id header); null for
-     * someone who has not joined
+     * @param playerId whose view the stream carries in the dev game (EventSource cannot send the X-Player-Id
+     * header); null for someone who has not joined it, and in a game of the website, where the cookie says who it is
      * @returns a function that stops listening
      */
     watchGame(playerId: number | null, watcher: GameWatcher): () => void {
         if (typeof EventSource === "undefined") return () => undefined;
-        // TODO(audit-2.1): a real session instead of a player id the browser picks
         const query = playerId === null ? "" : `?player=${playerId.toString()}`;
         const source = new EventSource(`${API_BASE}/events${query}`);
         source.onopen = watcher.onOpen;
@@ -98,7 +137,8 @@ export const remote = {
     },
 
     /**
-     * Join the game; the new player id is kept for the next requests. Rejects with an ApiError if refused.
+     * Join the dev game; the new player id is kept for the next requests. Rejects with an ApiError if refused. A
+     * game of the website is joined from its game browser.
      */
     async join(order: JoinRequest): Promise<number> {
         const player = await request<{ attributes: { playerId: number } }>("/join", {
@@ -114,6 +154,27 @@ export const remote = {
      */
     async settle(order: SettleRequest): Promise<void> {
         await request<unknown>("/settle", { method: "POST", body: JSON.stringify(order) });
+    },
+
+    /** @returns whether someone is logged in to the website */
+    async loggedIn(): Promise<boolean> {
+        const response = await fetch("/api/me", { credentials: "same-origin" });
+        return response.ok;
+    },
+
+    /** The creator starts the game with the players it has. Rejects with an ApiError if refused. */
+    async startEarly(): Promise<void> {
+        await browserRequest("start");
+    },
+
+    /** The creator cancels the game before it starts. Rejects with an ApiError if refused. */
+    async cancelGame(): Promise<void> {
+        await browserRequest("cancel");
+    },
+
+    /** Leave the game before it starts. Rejects with an ApiError if refused. */
+    async leaveGame(): Promise<void> {
+        await browserRequest("leave");
     },
 
     /**

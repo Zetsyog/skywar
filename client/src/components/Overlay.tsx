@@ -6,6 +6,7 @@ import { useGame, type Screen } from "../gameContext.ts";
 import { barHelp, screenHelp } from "../help.ts";
 import { useHint } from "../hint.ts";
 import { useClock } from "../hooks/useClock.ts";
+import { GAME_ID } from "../remote.ts";
 import { cycleProgress, formatDuration } from "../time.ts";
 import { HintTitle } from "./HintTitle.tsx";
 import { SettingsPanel } from "./SettingsPanel.tsx";
@@ -141,6 +142,11 @@ function EndBanner() {
                     );
                 })}
             </ol>
+            {GAME_ID !== null && (
+                <a className="website-link" href={`/results/${GAME_ID.toString()}`}>
+                    {t("overlay.results")}
+                </a>
+            )}
             <a className="website-link" href="/">
                 {t("common.website")}
             </a>

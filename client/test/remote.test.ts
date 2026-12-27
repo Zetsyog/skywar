@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { Race, ShipType, ApiError } from "@skywar/common";
-import { forgetPlayer, remote, storedPlayerId } from "../src/remote.ts";
+import { forgetPlayer, gameIdFromPath, remote, storedPlayerId } from "../src/remote.ts";
 import { gameInfo, islandInfo } from "./fixtures.ts";
 
 let fetchMock: Mock<typeof fetch>;
@@ -149,5 +149,15 @@ describe("remote: the player", () => {
         expect(lastRequest().url).toBe("/api/game/0/giveup");
         forgetPlayer();
         expect(storedPlayerId()).toBeNull();
+    });
+});
+
+describe("gameIdFromPath", () => {
+    it("reads the game of /play/<gid>, and none from /play/ alone (the dev game)", () => {
+        expect(gameIdFromPath("/play/12")).toBe(12);
+        expect(gameIdFromPath("/play/12/")).toBe(12);
+        expect(gameIdFromPath("/play/")).toBeNull();
+        expect(gameIdFromPath("/play/abc")).toBeNull();
+        expect(gameIdFromPath("/")).toBeNull();
     });
 });

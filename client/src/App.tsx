@@ -19,7 +19,7 @@ import {
 import { useGameEvents } from "./hooks/useGameEvents.ts";
 import { usePolling } from "./hooks/usePolling.ts";
 import { firstOwnIslandId } from "./links.ts";
-import { remote, storedPlayerId } from "./remote.ts";
+import { GAME_ID, goToSite, loginPath, remote, storedPlayerId } from "./remote.ts";
 import { loadSettings, saveSettings, withSetting, type SettingKey, type Settings } from "./settings.ts";
 
 const SCREENS: readonly Screen[] = ["map", "isle", "research", "chat"];
@@ -65,6 +65,23 @@ export function App() {
             if (!signal.aborted) setLoadError(err instanceof Error ? err.message : String(err));
         }
     }, pollIntervalMs);
+
+    // A production build has no dev game: `/play/` alone is the website's way to a game
+    useEffect(() => {
+        if (GAME_ID === null && import.meta.env.PROD && !import.meta.env.VITE_API_URL) goToSite("/");
+    }, []);
+
+    // A game of the website is only its players': anyone else goes to the login, or back to the home page
+    const outsider = GAME_ID !== null && gameInfo?.attributes.playerId === null;
+    useEffect(() => {
+        if (!outsider) return;
+        void remote.loggedIn().then(
+            (loggedIn) => {
+                goToSite(loggedIn ? "/" : loginPath());
+            },
+            () => undefined,
+        );
+    }, [outsider]);
 
     useEffect(() => {
         if (!notice) return;
