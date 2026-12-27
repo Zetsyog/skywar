@@ -97,6 +97,20 @@ body {
     background: url("../assets/0_play_bg.jpg") no-repeat;
 }
 
+/*
+ * The big logo of the backdrop, a link back to the website: its dome (x 455-590) and the wings of its banner (x 345-655
+ * from y 55), down to the top of the game (y 91)
+ */
+#logo-link {
+    position: absolute;
+    z-index: 20;
+    left: 345px;
+    top: 4px;
+    width: 310px;
+    height: 87px;
+    clip-path: polygon(110px 0, 245px 0, 245px 50px, 310px 50px, 310px 87px, 0 87px, 0 50px, 110px 50px);
+}
+
 #App {
     font-family: var(--font-ui);
     display: inline-block;

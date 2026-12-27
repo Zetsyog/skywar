@@ -13,6 +13,7 @@ export const client = {
     common: {
         close: "Close",
         website: "Back to the website",
+        websiteConfirm: "Leave the game and go back to the website?",
         cancel: "Cancel",
         yes: "Yes",
         no: "No",

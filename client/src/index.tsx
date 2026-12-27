@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import "./pixi.ts";
 import { App } from "./App.tsx";
+import { LogoLink } from "./components/LogoLink.tsx";
 import { loadFonts } from "./fonts.ts";
 import { showBrowserLanguage } from "./i18n.ts";
 
@@ -16,5 +17,10 @@ if (!container) throw new Error("#app-container is missing from index.html");
 // then freezes on the island screen.
 // Pixi's canvas text is drawn once: start when its fonts are there
 void loadFonts().then(() => {
-    createRoot(container).render(<App />);
+    createRoot(container).render(
+        <>
+            <LogoLink />
+            <App />
+        </>,
+    );
 });
