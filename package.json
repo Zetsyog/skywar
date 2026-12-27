@@ -23,6 +23,9 @@
         "check": "npm run typecheck && npm run lint && npm test",
         "test:e2e": "playwright test",
         "load-test": "npm run load-test -w server --",
+        "db:start": "bash tools/postgres/db.sh start",
+        "db:stop": "bash tools/postgres/db.sh stop",
+        "db:migrate": "npm run db:migrate -w server",
         "original-client": "bash tools/originalClient/run.sh",
         "original-assets": "bash tools/originalAssets/extract.sh"
     },

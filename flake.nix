@@ -24,6 +24,8 @@
             nodejs
             pkgs.typescript-language-server
             pkgs.git
+            # npm run db:start (tools/postgres/db.sh)
+            pkgs.postgresql_17
           ];
 
           # Browsers for the end-to-end tests. @playwright/test in package.json must stay at the same
@@ -40,6 +42,7 @@
               echo "  npm test         run unit tests"
               echo "  npm run test:e2e run browser tests"
               echo "  npm run check    typecheck + lint + test"
+              echo "  npm run db:start local PostgreSQL for the games (then DATABASE_URL in server/.env)"
             fi
           '';
         };
