@@ -8,7 +8,8 @@
         "build": "tsc -p tsconfig.build.json",
         "start": "NODE_ENV=production node --env-file-if-exists=.env dist/index.js",
         "typecheck": "tsc -p tsconfig.json --noEmit",
-        "test": "vitest run --coverage"
+        "test": "vitest run --coverage",
+        "load-test": "tsx --conditions=source scripts/loadTest.ts"
     },
     "dependencies": {
         "@skywar/common": "*",

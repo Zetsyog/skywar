@@ -22,6 +22,7 @@
         "test": "npm run test --workspaces --if-present",
         "check": "npm run typecheck && npm run lint && npm test",
         "test:e2e": "playwright test",
+        "load-test": "npm run load-test -w server --",
         "original-client": "bash tools/originalClient/run.sh",
         "original-assets": "bash tools/originalAssets/extract.sh"
     },
