@@ -1025,7 +1025,7 @@ span.pager-arrow {
     --gris: url("/assets/icons/bt_abandonner_gris.png");
 }
 
-/* The game browser: the games waiting, and the form of a new one */
+/* The game browser of the home page: the games waiting, and the form of a new one */
 .create-game {
     display: flex;
     flex-wrap: wrap;
@@ -1062,7 +1062,7 @@ span.pager-arrow {
     align-items: center;
 }
 
-/* The race picker of the home page: three grey portraits (jeu_noselect.png), the chosen one in colour */
+/* The new game of the home page: three grey portraits (jeu_noselect.png), the chosen one in colour, then its settings */
 .race-picker {
     width: 641px;
     max-width: 100%;
@@ -1127,15 +1127,9 @@ span.pager-arrow {
     color: var(--ink);
 }
 
-.race-picker-foot {
-    margin-top: -26px;
-    padding: 0 48px;
-    text-align: center;
-    position: relative;
-}
-
-.race-picker-foot .hint {
-    color: #fff;
+/* The settings of the new game go on down the portraits' frame, as the middle and the bottom of a box */
+.race-picker .create-game {
+    padding-top: 0.5rem;
 }
 
 /* The podium of the results (podium.jpg): the first three names on their plates */

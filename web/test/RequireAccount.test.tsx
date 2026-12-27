@@ -31,10 +31,10 @@ describe("IndexPage", () => {
     });
 
     it("shows the home page to a player logged in", async () => {
-        fakeApi({ "GET /me": () => ({ data: account("Alice") }) });
+        fakeApi({ "GET /me": () => ({ data: account("Alice") }), "GET /games": () => ({ data: [] }) });
         renderSite("/");
         expect(await screen.findByText("Welcome back, Alice!")).toBeInTheDocument();
-        expect(screen.getByRole("link", { name: "Games" })).toHaveAttribute("href", "/games");
+        expect(screen.getByRole("button", { name: "Create the game" })).toBeInTheDocument();
         expect(screen.queryByRole("link", { name: "Play" })).not.toBeInTheDocument();
     });
 

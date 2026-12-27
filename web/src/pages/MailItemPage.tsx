@@ -91,7 +91,7 @@ function MailBody({ mail }: { mail: MailInfo }) {
             return (
                 <>
                     <p>{t("mail.gameCancelled.body", content.params)}</p>
-                    <Link to="/games">{t("mail.gameCancelled.link")}</Link>
+                    <Link to="/">{t("mail.gameCancelled.link")}</Link>
                 </>
             );
         case "gameDefeated":

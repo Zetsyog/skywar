@@ -24,7 +24,7 @@ landing ──► signup / login ──► home ──► game modes ──► q
                                 medals, rankings)                                                credits, rank)
 ```
 
-Until matchmaking exists, and afterwards for custom games, the home page leads to a **game browser** instead: the
+Until matchmaking exists, and afterwards for custom games, the home page is a **game browser** instead: the
 open games, join one, or create one with its `GameConfig` (players, map size, speed). The creator can start it early
 or cancel it while it waits.
 
@@ -102,13 +102,13 @@ An ESLint `import-x/no-restricted-paths` rule enforces the direction, next to `i
 
 Everything is served from one origin, so the session cookie reaches the API and there is no CORS:
 
-| Path                                                                       | Served by    |
-| -------------------------------------------------------------------------- | ------------ |
-| `/`, `/present`, `/login`, `/signup`, `/welcome`, `/bonus`                 | web (public) |
-| `/games`, `/news`, `/players`, `/players/:id`, `/history`, `/results/:gid` | web          |
-| `/mail`, `/friends`, `/settings`, `/modes`, `/queue`, `/rankings`, ...     | web          |
-| `/play/:gid`                                                               | client       |
-| `/api/*`                                                                   | server       |
+| Path                                                                   | Served by    |
+| ---------------------------------------------------------------------- | ------------ |
+| `/`, `/present`, `/login`, `/signup`, `/welcome`, `/bonus`             | web (public) |
+| `/news`, `/players`, `/players/:id`, `/history`, `/results/:gid`       | web          |
+| `/mail`, `/friends`, `/settings`, `/modes`, `/queue`, `/rankings`, ... | web          |
+| `/play/:gid`                                                           | client       |
+| `/api/*`                                                               | server       |
 
 - **Dev** (done): `npm run dev` runs the server (3000), the web app (5173) and the client (5174). The web's Vite
   server proxies `/api` to the server and `/play` to the client's Vite server (built with `base: "/play/"`), so
@@ -243,7 +243,7 @@ them to `Player` in `state.ts` first, as stored counters like `power` and `frags
 
 The look follows screenshots of the original site. This section sets what each page holds and who may open it.
 
-Done (`web/src/pages/`): the public pages, both headers, home, the game browser, players and profiles, history,
+Done (`web/src/pages/`): the public pages, both headers, home with the game browser, players and profiles, history,
 results, mail and the error pages, with their routes ([API.md](API.md#the-site)). The game browser joins the
 accounts to the games (`game_players`), the game links go to `/play/:gid`, the client's end-of-game box leads to
 `/results/:gid`, and every game mail is written (joined, started, defeated, cancelled, ended). Not built: news,
@@ -269,8 +269,7 @@ Terms of use (`/terms`) will be public too. Logged out, any other page sends to 
 
 | Page       | URL             | Content                                                                                                                            |
 | ---------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Home       | `/`             | A greeting (done); the current game or a new one (below); the latest news                                                          |
-| Games      | `/games`        | The game browser (done): open games, join one with the race chosen on the home page, create one                                    |
+| Home       | `/`             | A greeting (done); the current game, or the game browser and a new game (done, below); the latest news                             |
 | News       | `/news`         | The news, newest first, paged; one item at `/news/:slug`                                                                           |
 | Players    | `/players`      | Search by display name (case ignored, from its start, 2 characters at least), paged: name, member since; each links to its profile |
 | Profile    | `/players/:id`  | A player's page, by account id (names change): name, member since, statistics, medals, "Add friend"; no list of games              |
@@ -290,8 +289,10 @@ An account plays **one game at a time**: joining or creating a second one is ref
 
 - In a game: "Back to my game" leads to `/play/:gid`, with the game's state (waiting for its players, or running).
   While it waits, its creator may cancel it, and another player leave it.
-- In none: "Start a new game", with the **race**: Skatch, or Dangren, greyed out until it can be played. Then the game
-  browser, which joins with that race. The client keeps only the start island and the townhall tile.
+- In none, the game browser: the games waiting for their players, each with "Join"; then "Start a new game", the
+  **race** (Skatch, or Dangren, greyed out until it can be played) and down the same frame the players, map size and
+  speed, with "Create the game". Joining and creating both take that race. The client keeps only the start island and
+  the townhall tile. `/games`, the game browser's old page, leads home.
 - With matchmaking, the same form leads to the game modes and the queue instead.
 
 ### History and results

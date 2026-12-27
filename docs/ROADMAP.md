@@ -501,9 +501,9 @@ the Nix flake (`npm run db:start`); the tests run on PGlite. Since the accounts,
 
 ### 4. Playing
 
-- **Game browser** (done), until matchmaking and afterwards for custom games: `/games`, the open games with their
-  players and settings, a button to join with the race of the home page, and a form to create one (2 to 8 players,
-  a small, medium or large map, a slow, normal or fast speed: presets the server turns into the game's
+- **Game browser** (done), until matchmaking and afterwards for custom games, on the home page: the open games with
+  their players and settings, a button to join with the race of the new game, and the new game (the race, then 2 to 8
+  players, a small, medium or large map, a slow, normal or fast speed: presets the server turns into the game's
   `GameConfig`, [API.md](API.md#the-game-browser)). The creator can start it early or cancel it while it waits;
   another player can leave it, which frees their start island (player ids are never given twice). The account's
   game is on the home page ("Back to my game"). The mails of a game's life (joined, started, defeated, cancelled)
@@ -519,8 +519,8 @@ the Nix flake (`npm run db:start`); the tests run on PGlite. Since the accounts,
       needs a login.
     - **Two headers**: the visitor's (`bg_menu_visitor.jpg` and one of `banner1.jpg` to `banner4.jpg` at random) and
       the player's (`head_bg.jpg`: the menu bar, the credit counter, the settings, social, mail and logout buttons).
-    - **Home**: back to the current game, or start a new one with the race, then the game browser. One game at a time
-      per account.
+    - **Home**: back to the current game, or the game browser: join an open game, or start a new one with the race and
+      the settings. One game at a time per account.
     - **Players**: search by name, and the profiles with the games played, won, lost and given up.
     - **History and results**: the player's own games, and `/results/:gid` (the podium and every player's
       statistics), also linked from the end-of-game box. Only the game's players open it.

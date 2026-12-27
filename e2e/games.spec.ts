@@ -13,10 +13,10 @@ async function player(browser: Browser, name: string): Promise<Page> {
     return page;
 }
 
-/** From the home page to the game browser, with the race of the picker */
+/** The game browser of the home page, with the open games as they are now */
 async function openBrowser(page: Page) {
-    await page.getByRole("link", { name: "Find a game" }).click();
-    await expect(page).toHaveURL(/\/games\?race=race0$/);
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: "Create the game" })).toBeVisible();
 }
 
 /** Create a game from the game browser, and land in it @returns its id */
@@ -133,12 +133,12 @@ test("a player leaves a game before it starts, and its creator cancels it", asyn
 
     await openSettings(vega);
     await vega.getByRole("button", { name: "Leave the game" }).click();
-    await expect(vega.getByRole("link", { name: "Find a game" })).toBeVisible();
+    await expect(vega.getByRole("button", { name: "Create the game" })).toBeVisible();
 
     await lyra.goto("/");
     lyra.once("dialog", (dialog) => void dialog.accept());
     await lyra.getByRole("button", { name: "Cancel this game" }).click();
-    await expect(lyra.getByRole("link", { name: "Find a game" })).toBeVisible();
+    await expect(lyra.getByRole("button", { name: "Create the game" })).toBeVisible();
 
     await openBrowser(vega);
     await expect(vega.getByRole("row", { name: /Lyra/ })).toHaveCount(0);

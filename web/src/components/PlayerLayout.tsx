@@ -50,7 +50,6 @@ export function PlayerLayout() {
                     <NavLink to="/" end>
                         {t("menu.home")}
                     </NavLink>
-                    <NavLink to="/games">{t("menu.games")}</NavLink>
                     {currentGame && <a href={playUrl(currentGame.id)}>{t("menu.play")}</a>}
                     <NavLink to="/players" end>
                         {t("menu.players")}

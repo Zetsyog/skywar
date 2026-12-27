@@ -1,11 +1,10 @@
-import type { RouteObject } from "react-router";
+import { Navigate, type RouteObject } from "react-router";
 import { PlayerLayout } from "./components/PlayerLayout.tsx";
 import { RequireAccount } from "./components/RequireAccount.tsx";
 import { SiteLayout } from "./components/SiteLayout.tsx";
 import { VisitorLayout } from "./components/VisitorLayout.tsx";
 import { BonusPage } from "./pages/BonusPage.tsx";
 import { CrashPage } from "./pages/CrashPage.tsx";
-import { GamesPage } from "./pages/GamesPage.tsx";
 import { HistoryPage } from "./pages/HistoryPage.tsx";
 import { HomePage } from "./pages/HomePage.tsx";
 import { IndexPage } from "./pages/IndexPage.tsx";
@@ -45,7 +44,8 @@ export const ROUTES: RouteObject[] = [
                     {
                         element: <PlayerLayout />,
                         children: [
-                            { path: "/games", element: <GamesPage /> },
+                            // The game browser is on the home page: the old links land there
+                            { path: "/games", element: <Navigate to="/" replace /> },
                             { path: "/players", element: <PlayersPage /> },
                             { path: "/players/:id", element: <ProfilePage /> },
                             { path: "/history", element: <HistoryPage /> },
