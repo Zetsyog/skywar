@@ -4,7 +4,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { ApiError, safeReturnPath } from "@skywar/common";
 import { useAccount } from "../account.ts";
 import { api } from "../api.ts";
-import { IntroFrame } from "../components/IntroFrame.tsx";
+import { PageTitle } from "../components/PageTitle.tsx";
 import { errorText } from "../errors.ts";
 
 type SignupState = "loading" | "ready" | "expired" | "unreachable";
@@ -50,30 +50,32 @@ export function WelcomePage() {
     }
 
     return (
-        <IntroFrame>
-            <h1>{t("welcome.title")}</h1>
-            {state === "loading" && <p>{t("common.loading")}</p>}
+        <>
+            <PageTitle>{t("welcome.title")}</PageTitle>
+            {state === "loading" && <p className="center">{t("common.loading")}</p>}
             {state === "unreachable" && (
                 <p className="message error" role="alert">
                     {t("common.unreachable")}
                 </p>
             )}
             {state === "expired" && (
-                <>
+                <div className="center">
                     <p className="message error" role="alert">
                         {t("welcome.expired")}
                     </p>
                     <Link className="button" to={`/login?return=${encodeURIComponent(returnTo)}`}>
                         {t("welcome.again")}
                     </Link>
-                </>
+                </div>
             )}
             {state === "ready" && (
                 <form onSubmit={(e) => void submit(e)}>
-                    <p>{t("welcome.text")}</p>
-                    <label>
-                        {t("welcome.name")}
+                    <p className="center">{t("welcome.text")}</p>
+                    <div className="form-grid">
+                        <label htmlFor="display-name">{t("welcome.name")}</label>
                         <input
+                            id="display-name"
+                            className="with-icon icon-player"
                             value={name}
                             onChange={(e) => {
                                 setName(e.target.value);
@@ -81,11 +83,13 @@ export function WelcomePage() {
                             autoComplete="nickname"
                             required
                         />
-                    </label>
-                    <p className="hint">{t("welcome.nameRules")}</p>
-                    <button type="submit" disabled={busy}>
-                        {t("welcome.submit")}
-                    </button>
+                        <span className="form-note">{t("welcome.nameRules")}</span>
+                    </div>
+                    <div className="form-actions">
+                        <button type="submit" disabled={busy}>
+                            {t("welcome.submit")}
+                        </button>
+                    </div>
                     {error && (
                         <p className="message error" role="alert">
                             {error}
@@ -93,6 +97,6 @@ export function WelcomePage() {
                     )}
                 </form>
             )}
-        </IntroFrame>
+        </>
     );
 }

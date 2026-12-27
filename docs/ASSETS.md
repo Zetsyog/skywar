@@ -138,28 +138,28 @@ the function each number comes from. Flash rules that matter when moving them to
 `web/public/assets` holds the images of the original website the new one is drawn with, copied byte for byte
 from `archive/web/www/gfx`. The layout in `web/src/site.css` sits the page in them as the original did.
 
-| File                  | Original                    | Used for                                                         |
-| --------------------- | --------------------------- | ---------------------------------------------------------------- |
-| `intro.jpg`           | `gfx/intro.jpg`             | The landing, login and welcome pages: the picture and its frame  |
-| `head_bg.jpg`         | `gfx/head_bg.jpg`           | The header of the pages of a player logged in, with the menu bar |
-| `tile_bg.jpg`         | `gfx/tile_bg.jpg`           | The riveted sides of the content, repeated down                  |
-| `foot_bg.jpg`         | `gfx/foot_bg.jpg`           | The footer                                                       |
-| `boutbleu_fleche.png` | `gfx/boutbleu_fleche.png`   | The arrow before each menu entry                                 |
-| `perso_header.png`    | `gfx/home/perso_header.png` | The top of a box, under its title                                |
-| `jeu_tile.png`        | `gfx/home/jeu_tile.png`     | The middle of a box, repeated down                               |
-| `jeu_footer.png`      | `gfx/home/jeu_footer.png`   | The bottom of a box                                              |
-
-The [website pages](PLATFORM.md#website-pages) still to come use more of them, not copied yet:
-
-| Original                                                  | For                                                                           |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `gfx/bg_menu_visitor.jpg`, `gfx/banner1.jpg` to `4`       | The header of a visitor: the menu bar, and a banner picked at random          |
-| `gfx/head_bg.jpg`                                         | Its credit counter and its four round buttons: settings, social, mail, logout |
-| `gfx/mailblink.gif`                                       | The mail button while a mail is unread                                        |
-| `gfx/error_top.png`, `error_tile.png`, `error_bottom.png` | The panel of the error pages                                                  |
-| `gfx/confirm.png`                                         | The panel of a confirmation                                                   |
-| `gfx/or_*`, `gfx/argent_*`, `gfx/bronze_*`                | The podium of the results page                                                |
-| `gfx/backgrounds/`                                        | The wallpapers of the bonus page                                              |
+| File                                                  | Original                                     | Used for                                                                                                                               |
+| ----------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `favicon.ico` (in `web/public`)                       | the original site's icon                     | The tab icon of the site, and of the game served beside it                                                                             |
+| `intro.jpg`                                           | `gfx/intro.jpg`                              | The landing: the picture and its frame                                                                                                 |
+| `banner1.jpg` to `banner4.jpg`                        | `gfx/banner1.jpg` to `4`                     | The header of a visitor, one picked at random per visit                                                                                |
+| `bg_menu_visitor.jpg`                                 | `gfx/bg_menu_visitor.jpg`                    | The menu bar of a visitor                                                                                                              |
+| `head_bg.jpg`                                         | `gfx/head_bg.jpg`                            | The header of a player: menu bar, credit counter, round buttons, name bar. Its bottom 51 px are also the title bar of a visitor's page |
+| `tile_bg.jpg`                                         | `gfx/tile_bg.jpg`                            | The riveted sides of the content, repeated down                                                                                        |
+| `foot_bg.jpg`                                         | `gfx/foot_bg.jpg`                            | The footer                                                                                                                             |
+| `boutbleu_fleche.png`                                 | `gfx/boutbleu_fleche.png`                    | The arrow before each entry of a player's menu                                                                                         |
+| `bonom.gif`, `lock.gif`                               | `gfx/smiley/bonom.gif`, `gfx/icons/lock.gif` | The pictures at the left of the name and password fields                                                                               |
+| `mailblink.gif`                                       | `gfx/mailblink.gif`                          | The mail button while a mail is unread                                                                                                 |
+| `perso_header.png`                                    | `gfx/home/perso_header.png`                  | The top of a box, under its title                                                                                                      |
+| `jeu_tile.png`                                        | `gfx/home/jeu_tile.png`                      | The middle of a box, repeated down                                                                                                     |
+| `jeu_footer.png`                                      | `gfx/home/jeu_footer.png`                    | The bottom of a box                                                                                                                    |
+| `jeu_noselect.png`, `jeu_race0{1,2}select.jpg`        | `gfx/home/`                                  | The race picker of the home page: the three grey portraits, and the chosen race in colour                                              |
+| `podium.jpg`                                          | `gfx/podium.jpg`                             | The podium of the results page                                                                                                         |
+| `or_`, `argent_`, `bronze_`, `defaite_assaut.png`     | `gfx/`                                       | The rank of each player in the results and the history                                                                                 |
+| `error_top.png`, `error_tile.png`, `error_bottom.png` | `gfx/`                                       | The panel of the error pages                                                                                                           |
+| `confirm.png`                                         | `gfx/confirm.png`                            | The panel of a confirmation                                                                                                            |
+| `screens/`                                            | `gfx/screens/`                               | The screenshots of the presentation and their thumbnails                                                                               |
+| `backgrounds/`                                        | `gfx/backgrounds/`                           | The wallpaper of the bonus page, in five sizes                                                                                         |
 
 ## Every file
 

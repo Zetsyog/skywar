@@ -127,7 +127,7 @@ describe("SettingsPage", () => {
         await userEvent.click(screen.getByRole("button", { name: "Save" }));
         expect(await screen.findByText("Your name is now Alicia.")).toBeInTheDocument();
         // The header shows the new name too
-        expect(document.querySelector(".site-player")).toHaveTextContent("Alicia");
+        expect(document.querySelector(".player-name")).toHaveTextContent("Alicia");
         expect(sent).toContainEqual({ route: "PATCH /me", body: { displayName: "Alicia" } });
     });
 
