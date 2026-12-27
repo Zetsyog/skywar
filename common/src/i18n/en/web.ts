@@ -60,6 +60,9 @@ export const web = {
         lost: "Lost",
         gaveUp: "Given up",
         settings: "Change my name and my accounts",
+        addContact: "Add to my contacts (not available yet)",
+        message: "Send a private message (not available yet)",
+        invite: "Invite to a game (not available yet)",
     },
     history: {
         title: "My games",
@@ -68,6 +71,7 @@ export const web = {
         players: "Players",
         race: "Race",
         rank: "Rank",
+        results: "See the results",
     },
     results: {
         title: "Game {{id}}",

@@ -30,36 +30,60 @@ export function ResultsPage() {
                         {t("results.goesOn")} <a href="/play/">{t("home.back")}</a>
                     </p>
                 )}
-                <table className="games">
-                    <thead>
-                        <tr>
-                            <th scope="col">{t("history.rank")}</th>
-                            <th scope="col">{t("results.player")}</th>
-                            <th scope="col">{t("history.race")}</th>
-                            <th scope="col">{t("results.frags")}</th>
-                            <th scope="col">{t("results.power")}</th>
-                            <th scope="col">{t("results.islands")}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {players.map((player) => (
-                            <tr key={player.accountId}>
-                                <td>
-                                    <RankIcon rank={player.rank} result={player.result} />
-                                </td>
-                                <td>
-                                    <Link to={`/players/${player.accountId}`}>{player.displayName}</Link>
-                                </td>
-                                <td>{t(`races.${player.race}`)}</td>
-                                <td>{player.stats?.frags ?? "-"}</td>
-                                <td>{player.stats?.power ?? "-"}</td>
-                                <td>{player.stats?.islands ?? "-"}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
             </Box>
+            <Ranking players={players} />
         </>
+    );
+}
+
+/**
+ * The original's ranking table (class_tableau_*.jpg): its top, the band of the column names, a row per player with the
+ * rank's plate in the cartouche at the left and the rest along the slot, its bottom. A table with display: grid rows,
+ * whose roles say it is still one.
+ */
+function Ranking({ players }: { players: ResultPlayer[] }) {
+    const { t } = useTranslation("web");
+    return (
+        <table className="ranking" role="table">
+            <thead role="rowgroup">
+                <tr className="ranking-head" role="row">
+                    <th scope="col" role="columnheader">
+                        {t("history.rank")}
+                    </th>
+                    <th scope="col" role="columnheader">
+                        {t("results.player")}
+                    </th>
+                    <th scope="col" role="columnheader">
+                        {t("history.race")}
+                    </th>
+                    <th scope="col" role="columnheader">
+                        {t("results.frags")}
+                    </th>
+                    <th scope="col" role="columnheader">
+                        {t("results.power")}
+                    </th>
+                    <th scope="col" role="columnheader">
+                        {t("results.islands")}
+                    </th>
+                </tr>
+            </thead>
+            <tbody role="rowgroup">
+                {players.map((player) => (
+                    <tr key={player.accountId} className="ranking-row" role="row">
+                        <td role="cell">
+                            <RankIcon rank={player.rank} result={player.result} />
+                        </td>
+                        <td role="cell">
+                            <Link to={`/players/${player.accountId}`}>{player.displayName}</Link>
+                        </td>
+                        <td role="cell">{t(`races.${player.race}`)}</td>
+                        <td role="cell">{player.stats?.frags ?? "-"}</td>
+                        <td role="cell">{player.stats?.power ?? "-"}</td>
+                        <td role="cell">{player.stats?.islands ?? "-"}</td>
+                    </tr>
+                ))}
+            </tbody>
+        </table>
     );
 }
 

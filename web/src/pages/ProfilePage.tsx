@@ -9,6 +9,13 @@ import { useApi } from "../useApi.ts";
 
 const COUNTS = ["played", "won", "lost", "gaveUp"] as const;
 
+/** The round buttons drawn on the profile's bar, left to right */
+const ACTIONS = [
+    ["addcontact", "addContact"],
+    ["pm", "message"],
+    ["invite", "invite"],
+] as const;
+
 /** `/players/:id`: a player's profile, their name, since when they play, their games */
 export function ProfilePage() {
     const { id = "" } = useParams();
@@ -19,7 +26,20 @@ export function ProfilePage() {
     if (profile.state === "failed") return <LoadFailure error={profile.error} />;
     const { displayName, memberSince, games } = profile.data.attributes;
     return (
-        <Box title={displayName}>
+        <Box
+            title={displayName}
+            variant="profile"
+            actions={ACTIONS.map(([picture, label]) => (
+                <button
+                    key={picture}
+                    type="button"
+                    className={`profile-action profile-action-${picture}`}
+                    title={t(`profile.${label}`)}
+                    aria-label={t(`profile.${label}`)}
+                    aria-disabled="true"
+                />
+            ))}
+        >
             <p>{t("players.memberSince", { date: formatDate(memberSince) })}</p>
             <table className="counts">
                 <tbody>

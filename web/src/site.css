@@ -480,12 +480,56 @@ a.player-name:hover {
     color: var(--error-ink);
 }
 
-.box-title {
+.box-head {
+    position: relative;
     height: 54px;
-    margin: 0;
     padding: 26px 48px 0;
-    font-size: 1.05rem;
     background: url("/assets/perso_header.png") no-repeat;
+}
+
+.box-title {
+    margin: 0;
+    font-size: 1.05rem;
+}
+
+/* The profile's bar (gfx/perso_header.png): 19 px taller, with its three round buttons drawn at the right */
+.box-profile .box-head {
+    height: 73px;
+    padding-top: 48px;
+    background-image: url("/assets/perso_header_profile.png");
+}
+
+/*
+ * The buttons sit over their drawing: add contact, private message, invite. They do nothing until friends, private
+ * messages and invites exist; then perso_{addcontact,pm,invite}_o.png (hover) and _a.png (pressed) go on them.
+ */
+.profile-action {
+    position: absolute;
+    top: 8px;
+    width: 31px;
+    height: 31px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: none;
+}
+
+.profile-action[aria-disabled="true"],
+.profile-action[aria-disabled="true"]:hover {
+    cursor: default;
+    background: none;
+}
+
+.profile-action-addcontact {
+    left: 519px;
+}
+
+.profile-action-pm {
+    left: 558px;
+}
+
+.profile-action-invite {
+    left: 597px;
 }
 
 .box-body {
@@ -792,6 +836,32 @@ a.player-name:hover {
     white-space: nowrap;
 }
 
+/* The small "+" of a history row (perso_histo_*.png: idle, hover, pressed), to the game's results */
+.histo-button {
+    display: block;
+    width: 27px;
+    height: 15px;
+    background: url("/assets/perso_histo_i.png") no-repeat;
+}
+
+.histo-button:hover,
+.histo-button:focus-visible {
+    background-image: url("/assets/perso_histo_o.png");
+}
+
+.histo-button:active {
+    background-image: url("/assets/perso_histo_a.png");
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 .pager {
     display: flex;
     justify-content: space-between;
@@ -922,4 +992,101 @@ a.player-name:hover {
 .podium-3 {
     left: 400px;
     top: 158px;
+}
+
+/*
+ * The ranking of the results (class_tableau_*.jpg, 661 px wide): its top, the band of the column names (tile2: the
+ * names in its light lower half), a row per player (tile1: the rank's plate in the beige cartouche at x 32-76, the rest
+ * along the slot from x 100 to 640), its bottom
+ */
+.ranking,
+.ranking thead,
+.ranking tbody {
+    display: block;
+}
+
+.ranking {
+    width: 661px;
+    max-width: 100%;
+    margin: 0 auto 1rem;
+    border-collapse: collapse;
+    color: var(--title);
+    font-size: 13px;
+}
+
+.ranking::before,
+.ranking::after {
+    content: "";
+    display: block;
+}
+
+.ranking::before {
+    height: 19px;
+    background: url("/assets/class_tableau_haut.jpg") no-repeat;
+}
+
+.ranking::after {
+    height: 67px;
+    background: url("/assets/class_tableau_bas.jpg") no-repeat;
+}
+
+.ranking tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: 200px 1fr 80px 56px 64px 60px;
+    align-items: center;
+    padding-right: 26px;
+}
+
+.ranking th,
+.ranking td {
+    padding: 0 0.3rem;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ranking th:nth-child(n + 4),
+.ranking td:nth-child(n + 4) {
+    text-align: right;
+}
+
+.ranking-head {
+    height: 44px;
+    padding-top: 23px;
+    background: url("/assets/class_tableau_tile2.jpg") no-repeat;
+}
+
+.ranking-head th {
+    color: #fff;
+    font-size: 12px;
+}
+
+.ranking-head th:first-child {
+    padding-left: 32px;
+}
+
+.ranking-row {
+    height: 52px;
+    background: url("/assets/class_tableau_tile1.jpg") no-repeat;
+}
+
+.ranking-row td:first-child {
+    padding-left: 108px;
+}
+
+/* The plate in the middle of the cartouche */
+.ranking-row .rank img {
+    position: absolute;
+    left: 41px;
+    top: 18px;
+}
+
+.ranking a {
+    color: var(--orange-light);
+}
+
+.ranking .row-detail {
+    color: #b3a684;
 }

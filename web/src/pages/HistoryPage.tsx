@@ -29,18 +29,27 @@ export function HistoryPage() {
                                 <th scope="col">{t("history.players")}</th>
                                 <th scope="col">{t("history.race")}</th>
                                 <th scope="col">{t("history.rank")}</th>
+                                <th scope="col">
+                                    <span className="visually-hidden">{t("history.results")}</span>
+                                </th>
                             </tr>
                         </thead>
                         <tbody>
                             {history.data.rows.map((game) => (
                                 <tr key={game.id}>
-                                    <td>
-                                        <Link to={`/results/${game.id}`}>{formatDate(game.attributes.joinedAt)}</Link>
-                                    </td>
+                                    <td>{formatDate(game.attributes.joinedAt)}</td>
                                     <td>{game.attributes.players}</td>
                                     <td>{t(`races.${game.attributes.race}`)}</td>
                                     <td>
                                         <RankIcon rank={game.attributes.rank} result={game.attributes.result} />
+                                    </td>
+                                    <td>
+                                        <Link
+                                            to={`/results/${game.id}`}
+                                            className="histo-button"
+                                            title={t("history.results")}
+                                            aria-label={t("history.results")}
+                                        />
                                     </td>
                                 </tr>
                             ))}
