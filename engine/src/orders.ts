@@ -14,7 +14,6 @@ import {
     joinGame,
     leaveGame,
     modifyTravel,
-    saveResearchModels,
     setResearchOrder,
     settle,
     startEarly,
@@ -50,9 +49,6 @@ export function applyOrder(game: Game, playerId: number | null, order: Order): O
             break;
         case "swapResearch":
             swapResearch(game, playerId, order.a, order.b);
-            break;
-        case "saveResearchModels":
-            saveResearchModels(game, playerId, order.models);
             break;
         case "enableTechnology":
             enableTechnology(game, playerId, order.technology, order.enabled);

@@ -230,14 +230,6 @@ Switch a researched technology on or off. Only `escort` can be switched off.
 { "technology": "escort", "enabled": false }
 ```
 
-### `PUT /game/:gid/research/models`
-
-Replace your saved research orders: at most 12, each with a name of 1 to 20 characters and technologies of your race.
-
-```json
-{ "models": [{ "name": "Defence", "technologies": ["shields", "military_service"] }] }
-```
-
 ### `POST /game/:gid/build`
 
 Queue a building or a ship on one of your islands. The body is a `BuildRequest`:
@@ -494,6 +486,47 @@ Ends every session but the current one.
 
 The player's own games, the last joined first: `HistoryGameInfo[]` (id: the game's), with the race, the number of
 players, and the rank and result (`won`, `lost`, `gaveUp`) once the game ended, else `null`. A paged list.
+
+### `GET /me/preferences`
+
+The game client's settings and research profiles, kept in the account: a `PreferencesInfo`. `settings` has every
+flag of `ClientSettings`, the ones never stored at their default; `researchProfiles` lists the profiles of each race,
+oldest first. `meta.imported` is `false` until the account stores any: the client then imports what the browser
+kept.
+
+```json
+{
+    "data": {
+        "type": "preferences",
+        "id": "preferences",
+        "meta": { "imported": true },
+        "attributes": {
+            "settings": { "inGameHelp": true, "fastLinks": false, "...": "..." },
+            "researchProfiles": { "race0": [{ "name": "Defence", "technologies": ["shields", "military_service"] }] }
+        }
+    }
+}
+```
+
+### `POST /me/preferences/import`
+
+`{ "settings": {...}, "researchProfiles": {...} }`, as `GET` gives them: stored only when the account has nothing
+stored yet, so a second browser's import changes nothing. Answers the account's preferences, as `GET`. Unknown
+settings are dropped; at most 12 profiles per race, of different names of 1 to 20 characters (`400` otherwise).
+
+### `PUT /me/preferences/settings`
+
+Every settings flag, as booleans; a flag left out takes its default. Unknown ones are dropped.
+
+### `PUT /me/preferences/research-profiles/:race/:name`
+
+Saves a profile of the race (`race0`, `race1`) under that name, in place of the one of that name if there is one:
+`{ "technologies": ["shields", "vrille"] }`. `409 Too many profiles` for a 13th, `404` for a race that is not one,
+`400` for a name of more than 20 characters.
+
+### `DELETE /me/preferences/research-profiles/:race/:name`
+
+Deletes it (`404 Profile not found`).
 
 ## The site
 

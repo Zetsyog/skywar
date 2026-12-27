@@ -8,7 +8,6 @@ import {
     DropRequestSchema,
     EnableTechnologyRequestSchema,
     JoinRequestSchema,
-    ResearchModelsRequestSchema,
     ResearchOrderRequestSchema,
     ResearchSwapRequestSchema,
     SettleRequestSchema,
@@ -205,10 +204,6 @@ export function createGameRouter(host: GameHost, events: GameEvents, options: Ga
 
     router.post("/:gid/research/swap", (req, res) => {
         sendOrder(res, () => ({ kind: "swapResearch", ...parseBody(ResearchSwapRequestSchema, req.body) }));
-    });
-
-    router.put("/:gid/research/models", (req, res) => {
-        sendOrder(res, () => ({ kind: "saveResearchModels", ...parseBody(ResearchModelsRequestSchema, req.body) }));
     });
 
     // switch a technology on or off

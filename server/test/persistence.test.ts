@@ -40,7 +40,13 @@ function server(store = new GameStore(db), onError = vi.fn()) {
 describe("migrations", () => {
     it("run once, in order", async () => {
         const fresh = await testDb(false);
-        expect(await migrate(fresh)).toEqual(["0001_games", "0002_accounts", "0003_site", "0004_credits"]);
+        expect(await migrate(fresh)).toEqual([
+            "0001_games",
+            "0002_accounts",
+            "0003_site",
+            "0004_credits",
+            "0005_preferences",
+        ]);
         expect(await migrate(fresh)).toEqual([]);
         await fresh.close();
     });

@@ -6,6 +6,7 @@ export const client = {
     app: {
         loading: "Loading...",
         unreachable: "Cannot reach the server: {{error}}",
+        preferencesNotSaved: "Your settings could not be saved to your account",
     },
     error: {
         unreachable: "Cannot reach the server",

@@ -9,6 +9,7 @@ import type { Db } from "../src/db/db.ts";
 import { GamePlayerStore } from "../src/db/gamePlayerStore.ts";
 import { MailStore } from "../src/db/mailStore.ts";
 import { PlayerStore } from "../src/db/playerStore.ts";
+import { PreferenceStore } from "../src/db/preferenceStore.ts";
 import { SessionStore } from "../src/db/sessionStore.ts";
 import { InProcessGameHost } from "../src/game/gameHost.ts";
 import type { AuthOptions } from "../src/platform/auth/authRouter.ts";
@@ -65,6 +66,7 @@ export async function startAccountsServer(
         gamePlayers: new GamePlayerStore(db),
         mail: new MailStore(db),
         credits: new CreditStore(db),
+        preferences: new PreferenceStore(db),
         publicUrl: PUBLIC_URL,
         sessionDays: 30,
     };

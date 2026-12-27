@@ -204,12 +204,6 @@ export interface ResearchInfo {
     counter: Counter;
 }
 
-/** A saved research order */
-export interface ResearchModelInfo {
-    name: string;
-    technologies: Technology[];
-}
-
 /**
  * A construction order is an object that holds information about
  * a construction.
@@ -402,8 +396,6 @@ export interface GameInfo extends ResourceObject {
             researchRate: number;
             /** Researched technologies switched off */
             disabledTechnologies: Technology[];
-            /** Saved research orders */
-            researchModels: ResearchModelInfo[];
         };
         /** Fleets in flight the player can see: their own for now */
         travels: TravelInfo[];

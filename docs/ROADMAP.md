@@ -26,7 +26,7 @@ To do, in this order:
     - [x] [Selection cursor on top](#selection-cursor-on-top-done): a setting to keep it over the buildings in front
     - [x] [Vision and island memory](#vision-and-island-memory-done): document the fog of war, remember what was seen
     - [x] [Research profiles](#research-profiles-done): named research orders per race, saved and loaded, kept in the
-          browser
+          account (in the browser before [Playing](#4-playing-done))
     - [x] [Dynamic descriptions](#dynamic-descriptions-done): exact amounts for the current context, base and modifiers,
           stacking and caps
     - [x] [Unavailable constructions](#unavailable-constructions-done): list them in the build menus, with why
@@ -37,9 +37,9 @@ To do, in this order:
     - [x] [Persistence](#2-persistence-done): PostgreSQL, migrations, game snapshots of the games that changed
     - [x] [Accounts](#3-accounts-done): OAuth login (Discord, GitHub, Google, OpenID Connect), the `web/` workspace,
           i18n-ready
-    - [ ] [Playing](#4-playing): settings and research profiles in the account; the game browser, `/play/:gid`
-          with the session and the website pages are done (headers, presentation, signup, bonus, home, players,
-          history and results, mail, error pages)
+    - [x] [Playing](#4-playing-done): the game browser, `/play/:gid` with the session, the website pages (headers,
+          presentation, signup, bonus, home, players, history and results, mail, error pages), the settings and
+          research profiles in the account
     - [ ] [Administration](#5-administration): admin role, accounts, games, chat reports
     - [ ] [Self-hosting](#6-self-hosting): configuration, Docker, Nix, hosting guide
 - [ ] [Website after the first release](#website-after-the-first-release): password accounts with email, news,
@@ -225,7 +225,8 @@ Left for later: choosing a race (Race1).
 - **ESCORT**: each finished ship that is not an Apicopter comes with an Apicopter, for 1 inhabitant, when the island
   has more than one and the unit limit allows. It is the only technology that can be switched off
   (`POST /:gid/technology {technology, enabled}`).
-- **Saved research orders** (`PUT /:gid/research/models`): up to 12, named 1 to 20 characters.
+- **Saved research orders**: up to 12, named 1 to 20 characters; now the
+  [research profiles](#research-profiles-done) of the account.
 - **Client**: the research screen (queue with drag and arrows, available and known technologies, the ESCORT switch)
   and the current research in the status bar. Its save and load buttons came with the
   [research profiles](#research-profiles-done).
@@ -373,13 +374,13 @@ and the queue as a named profile, and load one. A profile is the order of the te
 and only the profiles of the player's race are offered. Loading one puts its technologies still queued first, in
 its order, then the rest of the queue, through `PUT /:gid/research`.
 
-- **Storage**: in the browser's local storage for now (as `client/src/settings.ts` does), so a profile outlives the
-  game. It moves to the account with [Website and accounts](#website-and-accounts).
+- **Storage**: in the account since [Playing](#4-playing-done), so a profile outlives the game and follows the
+  player; in the browser's local storage without a login.
 - **Limits** as the original's research models: up to 12 per race, named 1 to 20 characters. Saving under a name
   that exists replaces that profile; the load panel deletes one. There is no rename, as in the original: saving
   again under the new name and deleting the old one does it.
-- The per-game `PUT /:gid/research/models` is no longer used by the client; it is removed when the profiles move to
-  the account.
+- The per-game `PUT /:gid/research/models` and `Player.researchModels` were removed when the profiles moved to the
+  account.
 
 ### Dynamic descriptions (done)
 
@@ -483,7 +484,7 @@ the Nix flake (`npm run db:start`); the tests run on PGlite. Since the accounts,
   reset. A **dev login** (`DEV_LOGIN`, on outside production and refused in production) logs in by name, for
   development and the end-to-end tests.
 - **Every player has an account**: no guest play. The game API still takes `X-Player-Id` until
-  [step 4](#4-playing) binds it to the session.
+  [step 4](#4-playing-done) binds it to the session.
 - **Sessions** (done) in Postgres (the token's SHA-256 only), in an `httpOnly`, `SameSite=Lax` cookie, `Secure` on
   https, for `SESSION_DAYS` (30) after the last use; listed and revoked from the settings page. The `Origin` check
   against CSRF covers every request that changes something; login, callback, signup and dev login are rate limited
@@ -499,7 +500,7 @@ the Nix flake (`npm run db:start`); the tests run on PGlite. Since the accounts,
   i18next (`common/src/i18n/`: the `game`, `client` and `web` namespaces, typed), `common/src/lang.ts` included, so
   another language is a new folder next to `en/`. A lint rule refuses text written in the JSX of both apps.
 
-### 4. Playing
+### 4. Playing (done)
 
 - **Game browser** (done), until matchmaking and afterwards for custom games, on the home page, in one frame: the
   race first, then the open games with their players, settings and age (a button to join each with that race, and
@@ -529,9 +530,13 @@ the Nix flake (`npm run db:start`); the tests run on PGlite. Since the accounts,
       account (new browser, identities); `mailblink.gif` in the header while one is unread.
     - **Error pages**: the original's red panel (`error_top.png`) for 404, 403, an unreachable server, the login
       errors and a page that crashes; the green one (`confirm.png`) for confirmations.
-- **Settings and research profiles in the account**: the [settings](#client-screens-done) and the
-  [research profiles](#research-profiles-done) move from the browser to the account, synced between devices. The
-  browser's are imported on the first login.
+- **Settings and research profiles in the account** (done): the [settings](#client-screens-done) and the
+  [research profiles](#research-profiles-done) are kept in an `account_preferences` row
+  (`server/src/db/preferenceStore.ts`, routes in [API.md](API.md#get-mepreferences)), so every browser of the
+  account has them. The client (`client/src/preferences.ts`) reads them when the game opens; while the account has
+  none, it imports what the browser kept, once. A change shows at once and is sent on its own (a setting, a saved or
+  deleted profile), so two browsers do not undo each other's profiles; a refused one is reported. Without a login
+  (the dev game), they stay in the browser.
 
 ### 5. Administration
 

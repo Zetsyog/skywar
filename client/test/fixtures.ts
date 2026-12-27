@@ -83,7 +83,6 @@ export function gameInfo(attributes: Partial<GameInfo["attributes"]> = {}): Game
                 research: [],
                 researchRate: 1,
                 disabledTechnologies: [],
-                researchModels: [],
             },
             travels: [],
             travelTicksPerUnit: 30,

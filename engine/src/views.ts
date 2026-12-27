@@ -299,7 +299,6 @@ function playerResources(game: Game, viewer: Player | undefined): GameInfo["attr
             research: [],
             researchRate: 1,
             disabledTechnologies: [],
-            researchModels: [],
         };
     }
     const income = { material: 0, ether: 0 };
@@ -319,7 +318,6 @@ function playerResources(game: Game, viewer: Player | undefined): GameInfo["attr
         research: researchView(game, viewer),
         researchRate: researchRate(game, viewer),
         disabledTechnologies: [...viewer.disabledTechnologies],
-        researchModels: viewer.researchModels.map((m) => ({ name: m.name, technologies: [...m.technologies] })),
     };
 }
 

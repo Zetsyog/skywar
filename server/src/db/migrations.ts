@@ -156,6 +156,20 @@ export const MIGRATIONS: readonly { name: string; sql: string }[] = [
             CREATE INDEX credit_ledger_account ON credit_ledger (account_id, created_at DESC);
         `,
     },
+    {
+        name: "0005_preferences",
+        sql: `
+            -- The game client's settings and research profiles of an account; no row until it stores any
+            CREATE TABLE account_preferences (
+                account_id integer PRIMARY KEY REFERENCES accounts ON DELETE CASCADE,
+                -- The settings flags, each missing one at its default (ClientSettingsSchema)
+                settings jsonb NOT NULL,
+                -- The research profiles per race, oldest first (ResearchProfilesSchema)
+                research_profiles jsonb NOT NULL,
+                updated_at timestamptz NOT NULL DEFAULT now()
+            );
+        `,
+    },
 ];
 
 /**

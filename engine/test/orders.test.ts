@@ -63,13 +63,6 @@ describe("applyOrder", () => {
         expect(player.research.map((r) => r.technology)).toEqual([Technology.ETHERODUC, Technology.GEOLOGY]);
     });
 
-    it("saves the research models", () => {
-        const { game, player } = setupGame();
-        const models = [{ name: "eco", technologies: [Technology.GEOLOGY] }];
-        applyOrder(game, 0, { kind: "saveResearchModels", models });
-        expect(player.researchModels).toEqual(models);
-    });
-
     it("switches a technology off", () => {
         const { game, player } = setupGame();
         player.technologies.push(Technology.ESCORT);

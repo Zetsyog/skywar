@@ -7,6 +7,7 @@ import type { CreditStore } from "../../db/creditStore.ts";
 import type { GamePlayerStore } from "../../db/gamePlayerStore.ts";
 import type { MailStore } from "../../db/mailStore.ts";
 import type { PlayerStore } from "../../db/playerStore.ts";
+import type { PreferenceStore } from "../../db/preferenceStore.ts";
 import type { Session, SessionStore } from "../../db/sessionStore.ts";
 import { HttpError } from "../../network.ts";
 
@@ -25,6 +26,7 @@ export interface AuthContext {
     gamePlayers: GamePlayerStore;
     mail: MailStore;
     credits: CreditStore;
+    preferences: PreferenceStore;
     /** The origin players open the site at, `https://…` in production */
     publicUrl: string;
     /** A session not used for this many days is logged out */

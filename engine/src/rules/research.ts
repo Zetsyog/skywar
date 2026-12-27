@@ -9,8 +9,6 @@ import {
     GameEventKind,
     getBuildingDef,
     getTechnologyDef,
-    MAX_PLAYER_NAME,
-    MAX_RESEARCH_MODELS,
     researchTicks,
     SHIELD_DRAKKAR_LIFE,
     ShipStatus,
@@ -23,7 +21,7 @@ import {
 import { addGameEvent, ownedIslands } from "../game.ts";
 import { fleetOf } from "../island.ts";
 import { getLogger } from "../log.ts";
-import type { Game, GameConfig, Player, ResearchModel, Unit } from "../state.ts";
+import type { Game, GameConfig, Player, Unit } from "../state.ts";
 import { NEVER } from "./economy.ts";
 import { GameRuleError } from "./errors.ts";
 import { requirePlayer } from "./fleet.ts";
@@ -157,12 +155,12 @@ export function updateResearch(game: Game, player: Player) {
  * Check a list of technologies the player could research
  * @throws GameRuleError naming the first that cannot be
  */
-function checkResearchable(player: Player, technologies: readonly Technology[], allowKnown: boolean) {
+function checkResearchable(player: Player, technologies: readonly Technology[]) {
     if (new Set(technologies).size !== technologies.length) throw new GameRuleError("A technology is listed twice");
     for (const technology of technologies) {
         const def = getTechnologyDef(technology);
         if (def?.race !== player.race) throw new GameRuleError(`Your race cannot research ${technology}`);
-        if (!allowKnown && player.technologies.includes(technology)) {
+        if (player.technologies.includes(technology)) {
             throw new GameRuleError(`You already know ${technology}`);
         }
     }
@@ -174,7 +172,7 @@ function checkResearchable(player: Player, technologies: readonly Technology[], 
  */
 export function setResearchOrder(game: Game, playerId: number, technologies: readonly Technology[]) {
     const player = requirePlayer(game, playerId);
-    checkResearchable(player, technologies, false);
+    checkResearchable(player, technologies);
     const progress = new Map(player.research.map((r) => [r.technology, r.progress]));
     player.research = technologies.map((technology) => ({ technology, progress: progress.get(technology) ?? 0 }));
 }
@@ -202,24 +200,4 @@ export function enableTechnology(game: Game, playerId: number, technology: Techn
     if (!canBeDisabled(technology)) throw new GameRuleError("This technology cannot be switched off");
     player.disabledTechnologies = player.disabledTechnologies.filter((t) => t !== technology);
     if (!enabled) player.disabledTechnologies.push(technology);
-}
-
-/**
- * Replace the player's saved research orders (`SaveTecModels`)
- * @throws GameRuleError if there are too many, or one is invalid
- */
-export function saveResearchModels(game: Game, playerId: number, models: readonly ResearchModel[]) {
-    const player = requirePlayer(game, playerId);
-    if (models.length > MAX_RESEARCH_MODELS) {
-        throw new GameRuleError(`At most ${MAX_RESEARCH_MODELS.toString()} research orders can be saved`);
-    }
-    const saved = models.map((model) => {
-        const name = model.name.trim();
-        if (name.length === 0 || name.length > MAX_PLAYER_NAME) {
-            throw new GameRuleError(`A research order name has 1 to ${MAX_PLAYER_NAME.toString()} characters`);
-        }
-        checkResearchable(player, model.technologies, true);
-        return { name, technologies: [...model.technologies] };
-    });
-    player.researchModels = saved;
 }

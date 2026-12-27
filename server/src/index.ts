@@ -10,6 +10,7 @@ import { GameStore } from "./db/gameStore.ts";
 import { MailStore } from "./db/mailStore.ts";
 import { migrate } from "./db/migrations.ts";
 import { PlayerStore } from "./db/playerStore.ts";
+import { PreferenceStore } from "./db/preferenceStore.ts";
 import { SessionStore } from "./db/sessionStore.ts";
 import { GameEvents } from "./game/events.ts";
 import { InProcessGameHost } from "./game/gameHost.ts";
@@ -59,6 +60,7 @@ const accounts: AuthContext = {
     gamePlayers: new GamePlayerStore(db),
     mail: new MailStore(db),
     credits: new CreditStore(db),
+    preferences: new PreferenceStore(db),
     publicUrl: auth.publicUrl,
     sessionDays: auth.sessionDays,
 };

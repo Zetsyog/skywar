@@ -17,13 +17,11 @@ import { useHint } from "../hint.ts";
 import { useClock } from "../hooks/useClock.ts";
 import { remote } from "../remote.ts";
 import {
-    deleteProfile,
     isProfileName,
-    loadProfiles,
     MAX_PROFILE_NAME,
     MAX_PROFILES,
+    profilesOf,
     queueFromProfile,
-    saveProfile,
     type ResearchProfile,
 } from "../researchProfiles.ts";
 import { constructionTimeLeft, formatDuration, ticksToMs } from "../time.ts";
@@ -226,7 +224,7 @@ function LoadPanel({
     );
 }
 
-/** The save and load buttons, and their panels; the profiles are kept in this browser, per race */
+/** The save and load buttons, and their panels; the profiles are kept in the account (or the browser), per race */
 function ResearchPresets({
     race,
     known,
@@ -238,7 +236,8 @@ function ResearchPresets({
     queue: readonly Technology[];
     onLoad: (queue: Technology[]) => void;
 }) {
-    const [profiles, setProfiles] = useState(() => loadProfiles(race));
+    const { researchProfiles, saveResearchProfile, deleteResearchProfile } = useGame();
+    const profiles = profilesOf(researchProfiles, race);
     const [panel, setPanel] = useState<"save" | "load" | null>(null);
     const close = () => {
         setPanel(null);
@@ -265,8 +264,7 @@ function ResearchPresets({
                 <SavePanel
                     onClose={close}
                     onSave={(name) => {
-                        saveProfile(race, name, [...known, ...queue]);
-                        setProfiles(loadProfiles(race));
+                        saveResearchProfile(race, name, [...known, ...queue]);
                         close();
                     }}
                 />
@@ -280,10 +278,8 @@ function ResearchPresets({
                         onLoad(queueFromProfile(profile, queue));
                     }}
                     onDelete={(profile) => {
-                        deleteProfile(race, profile.name);
-                        const left = loadProfiles(race);
-                        setProfiles(left);
-                        if (left.length === 0) close();
+                        deleteResearchProfile(race, profile.name);
+                        if (profiles.length <= 1) close();
                     }}
                 />
             )}

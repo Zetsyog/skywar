@@ -1,58 +1,15 @@
 /**
- * Display settings of the player, kept in the browser
+ * Display settings of the player, kept in the account, or without one in the browser
  * (archive/client/jeu/src/Param.hx and `_ParamFlag` in archive/com/Datas.hx)
  */
-export interface Settings {
-    /** Hints on the screens' controls (`PAR_IN_GAME_HELP`) */
-    inGameHelp: boolean;
-    /** Arrows to the islands nearby on the island screen (`PAR_FAST_LINK`) */
-    fastLinks: boolean;
-    /** Those arrows only for the player's own islands (`PAR_FAST_LINK_SELF`) */
-    fastLinksOwnOnly: boolean;
-    /** Leave the buildings and ships of unknown technologies out of the build menus (`PAR_TECHNO_MASK`) */
-    technologyMask: boolean;
-    /** Show consecutive queued ships of the same type as one line of the yard (`PAR_STACK_SHIP`) */
-    stackShips: boolean;
-    /** The time until the whole yard is done (`PAR_DISPLAY_YARD_TOTAL_TIME`) */
-    yardTotalTime: boolean;
-    /** Island names on the map (`PAR_DISPLAY_ISLAND_INFO`) */
-    islandInfoOnMap: boolean;
-    /** Life bars under the ships on the map (`PAR_DISPLAY_UNIT_LIFE`) */
-    unitLifeOnMap: boolean;
-    /** The time of each chat message (`PAR_CHAT_TIME`) */
-    chatTime: boolean;
-    /** The sender's name before each chat message (`PAR_CHAT_PSEUDO`) */
-    chatName: boolean;
-    /** Who reads each chat message, as a coloured bar per player (`PAR_CHAT_CANAL`) */
-    chatChannel: boolean;
+import { type ClientSettingKey, type ClientSettings, DEFAULT_CLIENT_SETTINGS } from "@skywar/common";
 
-    // Changes from the original: off by default, so the client behaves as the original unless asked
-    // (docs/CONVENTIONS.md, Client)
+export type Settings = ClientSettings;
 
-    /** Draw the tile selection over the buildings, where the original lets those in front hide it */
-    selectionOnTop: boolean;
-    /** List, greyed, the constructions whose building is missing, which the original leaves out of the build menus */
-    showUnavailable: boolean;
-}
-
-export type SettingKey = keyof Settings;
+export type SettingKey = ClientSettingKey;
 
 /** archive/client/jeu/src/Param.hx initParams */
-export const DEFAULT_SETTINGS: Settings = {
-    inGameHelp: true,
-    fastLinks: false,
-    fastLinksOwnOnly: false,
-    technologyMask: true,
-    stackShips: true,
-    yardTotalTime: false,
-    islandInfoOnMap: true,
-    unitLifeOnMap: false,
-    chatTime: true,
-    chatName: true,
-    chatChannel: true,
-    selectionOnTop: false,
-    showUnavailable: false,
-};
+export const DEFAULT_SETTINGS: Settings = DEFAULT_CLIENT_SETTINGS;
 
 /**
  * The settings panel, by section (archive/com/Lang.hx PARAM_SECTION and PARAMS): each title and label is the
@@ -71,9 +28,9 @@ export type SettingSection = "general" | "island" | "map" | "diplomacy" | "chang
 const STORAGE_KEY = "skywar:settings";
 
 /**
- * @returns the stored settings; missing or invalid values take their default
+ * @returns the settings this browser kept; missing or invalid values take their default
  */
-export function loadSettings(): Settings {
+export function loadBrowserSettings(): Settings {
     let stored: unknown = null;
     try {
         stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null");
@@ -92,7 +49,7 @@ function isSettingKey(key: string): key is SettingKey {
     return Object.hasOwn(DEFAULT_SETTINGS, key);
 }
 
-export function saveSettings(settings: Settings) {
+export function saveBrowserSettings(settings: Settings) {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
 }
 

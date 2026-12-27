@@ -508,7 +508,7 @@ describe("HTTP API: research", () => {
         return res.status;
     }
 
-    it("sets, swaps and saves the research orders, and switches ESCORT", async () => {
+    it("sets and swaps the research queue, and switches ESCORT", async () => {
         const started = await startServer();
         const player = started.host.getGame(0)!.players[0]!;
         const at = started.base + "/game/0";
@@ -516,12 +516,6 @@ describe("HTTP API: research", () => {
         expect(await send(at, "PUT", "/research", { list: [Technology.SHIELDS, Technology.VRILLE] })).toBe(200);
         expect(await send(at, "POST", "/research/swap", { a: 0, b: 1 })).toBe(200);
         expect(player.research.map((r) => r.technology)).toEqual([Technology.VRILLE, Technology.SHIELDS]);
-        expect(
-            await send(at, "PUT", "/research/models", {
-                models: [{ name: "Fast", technologies: [Technology.VRILLE] }],
-            }),
-        ).toBe(200);
-        expect(player.researchModels).toEqual([{ name: "Fast", technologies: [Technology.VRILLE] }]);
 
         player.technologies.push(Technology.ESCORT);
         expect(await send(at, "POST", "/technology", { technology: Technology.ESCORT, enabled: false })).toBe(200);
@@ -541,6 +535,5 @@ describe("HTTP API: research", () => {
         expect(await send(at, "PUT", "/research", { list: [Technology.DANGREN_HERITAGE] })).toBe(400);
         expect(await send(at, "POST", "/research/swap", { a: 100, b: 101 })).toBe(400);
         expect(await send(at, "POST", "/technology", { technology: Technology.SHIELDS, enabled: true })).toBe(400);
-        expect(await send(at, "PUT", "/research/models", { models: [{ name: "", technologies: [] }] })).toBe(400);
     });
 });

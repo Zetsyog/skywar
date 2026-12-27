@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { BuildingCategory, BuildingType, ISLAND_GRID_MAX, Race, ShipType, Technology } from "./data.ts";
-import { MAX_RESEARCH_MODELS } from "./rules/technologies.ts";
 
 /** Most units a player may have (the original's MAX_UNITS) */
 export const MAX_UNITS = 99;
@@ -191,17 +190,6 @@ export const EnableTechnologyRequestSchema = z.object({
 });
 
 export type EnableTechnologyRequest = z.infer<typeof EnableTechnologyRequestSchema>;
-
-/**
- * Body of PUT /game/:gid/research/models: the saved research orders (`SaveTecModels`)
- */
-export const ResearchModelsRequestSchema = z.object({
-    models: z
-        .array(z.object({ name: z.string().trim().min(1).max(MAX_PLAYER_NAME), technologies: technologyList }))
-        .max(MAX_RESEARCH_MODELS),
-});
-
-export type ResearchModelsRequest = z.infer<typeof ResearchModelsRequestSchema>;
 
 /** Longest chat message (archive/client/jeu/src/inter/mod/Chat.hx `maxChars`) */
 export const MAX_CHAT_LENGTH = 150;

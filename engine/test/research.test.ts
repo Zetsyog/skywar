@@ -23,7 +23,6 @@ import {
     researchDuration,
     researchRate,
     runCycleEffects,
-    saveResearchModels,
     setResearchOrder,
     shipBuildTime,
     swapResearch,
@@ -172,31 +171,6 @@ describe("technology switches and saved orders", () => {
         expect(player.disabledTechnologies).toEqual([Technology.ESCORT]);
         enableTechnology(game, player.id, Technology.ESCORT, true);
         expect(player.disabledTechnologies).toEqual([]);
-    });
-
-    it("saves research orders, even with known technologies", () => {
-        const { game, player } = setupGame();
-        player.technologies.push(Technology.SHIELDS);
-        saveResearchModels(game, player.id, [{ name: " Attack ", technologies: [Technology.SHIELDS] }]);
-        expect(player.researchModels).toEqual([{ name: "Attack", technologies: [Technology.SHIELDS] }]);
-    });
-
-    it("refuses too many orders, a bad name or another race's technology", () => {
-        const { game, player } = setupGame();
-        const model = { name: "A", technologies: [] };
-        expect(() => {
-            saveResearchModels(
-                game,
-                player.id,
-                Array.from({ length: 13 }, () => model),
-            );
-        }).toThrow(/At most 12/);
-        expect(() => {
-            saveResearchModels(game, player.id, [{ name: " ", technologies: [] }]);
-        }).toThrow(/characters/);
-        expect(() => {
-            saveResearchModels(game, player.id, [{ name: "A", technologies: [Technology.STEROID_OAT] }]);
-        }).toThrow(/race/);
     });
 });
 

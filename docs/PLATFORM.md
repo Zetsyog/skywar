@@ -60,7 +60,8 @@ server/src/
   platform/
     auth/          OAuth (Discord, GitHub, Google, OpenID Connect), sessions, the Origin check, requireAccount (done);
                    passwords (argon2id) later
-    accounts/      display name, linked identities, sessions (done); settings, saved research models, player search
+    accounts/      display name, linked identities, sessions, the game client's settings and research profiles (done)
+    players/       the player search and the profiles (done)
     modes/         the mode catalogue, turned into a GameConfig
     matchmaking/   one queue per mode, private duel codes; a match calls the GameHost to create the game
     results/       the end-of-game hook: statistics, medals, credits, ranking points
@@ -112,7 +113,7 @@ Everything is served from one origin, so the session cookie reaches the API and 
 
 - **Dev** (done): `npm run dev` runs the server (3000), the web app (5173) and the client (5174). The web's Vite
   server proxies `/api` to the server and `/play` to the client's Vite server (built with `base: "/play/"`), so
-  everything is opened at `http://localhost:5173`. Until [step 4](ROADMAP.md#4-playing) the game is at `/play/`,
+  everything is opened at `http://localhost:5173`. Until [step 4](ROADMAP.md#4-playing-done) the game is at `/play/`,
   without a game id.
 - **Prod**: a reverse proxy (Caddy or nginx) serves `web/dist` at `/`, `client/dist` at `/play/` and forwards
   `/api` to the server. Serving both folders from Express is a fallback for a single-container deployment.

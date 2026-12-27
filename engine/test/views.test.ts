@@ -206,7 +206,6 @@ describe("game view", () => {
             research: [],
             researchRate: 1,
             disabledTechnologies: [],
-            researchModels: [],
         });
         expect(gameView(game, rival).attributes.playerResources).toEqual({
             material: 11,
@@ -219,7 +218,6 @@ describe("game view", () => {
             research: [],
             researchRate: 1,
             disabledTechnologies: [],
-            researchModels: [],
         });
     });
 

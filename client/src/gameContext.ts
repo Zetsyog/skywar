@@ -1,10 +1,14 @@
 import { createContext, useContext } from "react";
 import type { GameInfo } from "@skywar/common";
-import type { SettingKey, Settings } from "./settings.ts";
+import type { PreferencesState } from "./hooks/usePreferences.ts";
 
 export type Screen = "map" | "isle" | "research" | "chat";
 
-export interface GameContextType {
+/**
+ * The game being played, and the player's settings and research profiles (kept in the account, or without one in
+ * the browser)
+ */
+export interface GameContextType extends PreferencesState {
     currentScreen: Screen;
     setCurrentScreen: (screen: Screen) => void;
     islandId: number;
@@ -14,10 +18,6 @@ export interface GameContextType {
     refreshGame: () => void;
     /** Show a message to the player, e.g. a refused order */
     notify: (message: string) => void;
-    /** The player's display settings */
-    settings: Settings;
-    /** Change one setting, and the ones tied to it; the change is kept in the browser */
-    changeSetting: (key: SettingKey, value: boolean) => void;
     /** Grows each time the server pushes that the game changed: screens refetch their views then (the game view
      * itself comes with the push) */
     revision: number;

@@ -9,7 +9,6 @@ import {
     type FightInfo,
     type GameStreamMessage,
     type JoinRequest,
-    type ResearchModelInfo,
     type SettleRequest,
     type Technology,
     type GameInfo,
@@ -259,13 +258,6 @@ export const remote = {
      */
     async enableTechnology(technology: Technology, enabled: boolean): Promise<void> {
         await request<unknown>("/technology", { method: "POST", body: JSON.stringify({ technology, enabled }) });
-    },
-
-    /**
-     * Replace the saved research orders. Rejects with an ApiError if refused.
-     */
-    async saveResearchModels(models: ResearchModelInfo[]): Promise<void> {
-        await request<unknown>("/research/models", { method: "PUT", body: JSON.stringify({ models }) });
     },
 
     /**

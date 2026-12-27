@@ -10,7 +10,6 @@ const EXAMPLES: Record<OrderKind, Order> = {
     settle: { kind: "settle", islandId: 1, x: 5, y: 6 },
     setResearch: { kind: "setResearch", list: [Technology.GEOLOGY] },
     swapResearch: { kind: "swapResearch", a: 0, b: 1 },
-    saveResearchModels: { kind: "saveResearchModels", models: [{ name: "eco", technologies: [] }] },
     enableTechnology: { kind: "enableTechnology", technology: Technology.GEOLOGY, enabled: false },
     writeChat: { kind: "writeChat", text: "hello", channel: 3, time: 1000 },
     giveUp: { kind: "giveUp" },

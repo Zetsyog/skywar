@@ -1,17 +1,21 @@
 /**
- * Research profiles: named orders of the technologies, kept in the browser per race, so they outlive a game
- * (`TecModel` in archive/com/Datas.hx, archive/client/jeu/src/inter/mod/Tec.hx saveModel and loadModel)
+ * Research profiles: named orders of the technologies, kept per race in the account (or, without one, in the
+ * browser), so they outlive a game (`TecModel` in archive/com/Datas.hx, archive/client/jeu/src/inter/mod/Tec.hx
+ * saveModel and loadModel)
  */
-import { MAX_PLAYER_NAME, MAX_RESEARCH_MODELS, Race, Technology } from "@skywar/common";
+import {
+    MAX_RESEARCH_PROFILE_NAME,
+    MAX_RESEARCH_PROFILES,
+    Race,
+    type ResearchProfile,
+    type ResearchProfiles,
+    Technology,
+} from "@skywar/common";
 
-export interface ResearchProfile {
-    name: string;
-    /** The known technologies, then the queue, as when it was saved */
-    technologies: Technology[];
-}
+export type { ResearchProfile, ResearchProfiles };
 
-export const MAX_PROFILES = MAX_RESEARCH_MODELS;
-export const MAX_PROFILE_NAME = MAX_PLAYER_NAME;
+export const MAX_PROFILES = MAX_RESEARCH_PROFILES;
+export const MAX_PROFILE_NAME = MAX_RESEARCH_PROFILE_NAME;
 
 const STORAGE_KEY = "skywar:research-profiles";
 
@@ -22,37 +26,36 @@ function isRace(value: string): value is Race {
     return RACES.includes(value);
 }
 
-type Stored = Partial<Record<Race, ResearchProfile[]>>;
-
 /** @returns the profile, or null when it is not one: invalid entries are dropped */
 function asProfile(value: unknown): ResearchProfile | null {
     if (typeof value !== "object" || value === null) return null;
     const { name, technologies } = value as Record<string, unknown>;
     if (typeof name !== "string" || !isProfileName(name) || !Array.isArray(technologies)) return null;
     const list = technologies.filter((t): t is Technology => typeof t === "string" && TECHNOLOGIES.has(t));
-    return { name, technologies: list };
+    return { name: name.trim(), technologies: [...new Set(list)] };
 }
 
-function loadAll(): Stored {
+/** @returns the profiles this browser kept: invalid ones, and those of a name already seen, are dropped */
+export function loadBrowserProfiles(): ResearchProfiles {
     let stored: unknown = null;
     try {
         stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null");
     } catch (err) {
         console.warn("ignoring unreadable research profiles", err);
     }
-    const all: Stored = {};
+    const all: ResearchProfiles = {};
     if (typeof stored !== "object" || stored === null) return all;
     for (const [race, profiles] of Object.entries(stored)) {
         if (!isRace(race) || !Array.isArray(profiles)) continue;
         all[race] = profiles
             .map(asProfile)
-            .filter((p): p is ResearchProfile => p !== null)
+            .filter((p, i, list): p is ResearchProfile => p !== null && list.findIndex((q) => q?.name === p.name) === i)
             .slice(0, MAX_PROFILES);
     }
     return all;
 }
 
-function saveAll(all: Stored) {
+export function saveBrowserProfiles(all: ResearchProfiles) {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
 }
 
@@ -63,35 +66,36 @@ export function isProfileName(name: string): boolean {
 }
 
 /** @returns the profiles of a race, oldest first */
-export function loadProfiles(race: Race): ResearchProfile[] {
-    return loadAll()[race] ?? [];
+export function profilesOf(all: ResearchProfiles, race: Race): ResearchProfile[] {
+    return all[race] ?? [];
 }
 
 /**
- * Save a profile, in place of the one of that name if there is one
- * @returns false when the name is invalid, or the race has as many profiles as it may
+ * @returns the profiles with one saved, in place of the one of that name if there is one; null when the name is
+ * invalid, or the race has as many profiles as it may
  */
-export function saveProfile(race: Race, name: string, technologies: readonly Technology[]): boolean {
-    if (!isProfileName(name)) return false;
-    const profile = { name: name.trim(), technologies: [...technologies] };
-    const all = loadAll();
-    const profiles = all[race] ?? [];
+export function withProfile(
+    all: ResearchProfiles,
+    race: Race,
+    name: string,
+    technologies: readonly Technology[],
+): ResearchProfiles | null {
+    if (!isProfileName(name)) return null;
+    const profile = { name: name.trim(), technologies: [...new Set(technologies)] };
+    const profiles = [...profilesOf(all, race)];
     const index = profiles.findIndex((p) => p.name === profile.name);
     if (index >= 0) {
         profiles[index] = profile;
     } else {
-        if (profiles.length >= MAX_PROFILES) return false;
+        if (profiles.length >= MAX_PROFILES) return null;
         profiles.push(profile);
     }
-    all[race] = profiles;
-    saveAll(all);
-    return true;
+    return { ...all, [race]: profiles };
 }
 
-export function deleteProfile(race: Race, name: string) {
-    const all = loadAll();
-    all[race] = (all[race] ?? []).filter((p) => p.name !== name);
-    saveAll(all);
+/** @returns the profiles without the race's one of that name */
+export function withoutProfile(all: ResearchProfiles, race: Race, name: string): ResearchProfiles {
+    return { ...all, [race]: profilesOf(all, race).filter((p) => p.name !== name) };
 }
 
 /**

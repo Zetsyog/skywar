@@ -148,7 +148,6 @@ export function addPlayer(game: Game, name: string, race: Race): Player {
             technology: def.type,
             progress: 0,
         })),
-        researchModels: [],
         memory: {},
     };
     game.players.push(player);

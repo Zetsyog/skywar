@@ -7,7 +7,6 @@ import {
     DropRequestSchema,
     EnableTechnologyRequestSchema,
     JoinRequestSchema,
-    ResearchModelsRequestSchema,
     ResearchOrderRequestSchema,
     ResearchSwapRequestSchema,
     SettleRequestSchema,
@@ -30,7 +29,6 @@ export const OrderSchema = z.discriminatedUnion("kind", [
     SettleRequestSchema.extend({ kind: z.literal("settle") }),
     ResearchOrderRequestSchema.extend({ kind: z.literal("setResearch") }),
     ResearchSwapRequestSchema.extend({ kind: z.literal("swapResearch") }),
-    ResearchModelsRequestSchema.extend({ kind: z.literal("saveResearchModels") }),
     EnableTechnologyRequestSchema.extend({ kind: z.literal("enableTechnology") }),
     // `time` is the server's clock when the message came, so the order replays the same
     ChatWriteRequestSchema.extend({ kind: z.literal("writeChat"), time: z.number().int().min(0) }),

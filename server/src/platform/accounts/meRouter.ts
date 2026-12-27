@@ -7,6 +7,7 @@ import type { HistoryGame } from "../../db/gamePlayerStore.ts";
 import { getLogger } from "../../logger.ts";
 import { HttpError, parseBody, sendEmptyOk, sendOk, sendPage } from "../../network.ts";
 import { type AuthContext, requireAccount, requireSession, sessionMiddleware } from "../auth/sessions.ts";
+import { createPreferencesRouter } from "./preferencesRouter.ts";
 import { accountResource, identityResource, sessionResource } from "./resources.ts";
 
 const logger = getLogger("accounts");
@@ -32,6 +33,7 @@ function historyResource(game: HistoryGame): HistoryGameInfo {
 export function createMeRouter(ctx: AuthContext): Router {
     const router = Router();
     router.use(sessionMiddleware(ctx), requireAccount);
+    router.use("/preferences", createPreferencesRouter(ctx));
 
     // the account, and in its meta what the player's header shows
     router.get("/", async (_req, res) => {

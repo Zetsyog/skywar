@@ -104,8 +104,6 @@ export interface Player {
     disabledTechnologies: Technology[];
     /** Research queue: the head progresses */
     research: Research[];
-    /** Research orders saved for later games (`TecModel`) */
-    researchModels: ResearchModel[];
     /** The last view the player had of each island they do not own, by island id (`rules/vision.ts`) */
     memory: Record<number, IslandMemory>;
 }
@@ -123,12 +121,6 @@ export interface Research {
     technology: Technology;
     /** From 0 to 1 */
     progress: number;
-}
-
-/** A saved research order (`TecModel` in archive/com/Datas.hx) */
-export interface ResearchModel {
-    name: string;
-    technologies: Technology[];
 }
 
 /**

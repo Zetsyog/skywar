@@ -18,10 +18,10 @@ import {
 } from "./gameContext.ts";
 import { useGameEvents } from "./hooks/useGameEvents.ts";
 import { usePolling } from "./hooks/usePolling.ts";
+import { usePreferences } from "./hooks/usePreferences.ts";
 import { firstOwnIslandId } from "./links.ts";
 import { gamePhase } from "./phase.ts";
 import { GAME_ID, goToSite, loginPath, remote, storedPlayerId } from "./remote.ts";
-import { loadSettings, saveSettings, withSetting, type SettingKey, type Settings } from "./settings.ts";
 
 const SCREENS: readonly Screen[] = ["map", "isle", "research", "chat"];
 
@@ -44,7 +44,6 @@ export function App() {
     const [gameInfo, setGameInfo] = useState<GameInfo | null>(null);
     const [loadError, setLoadError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
-    const [settings, setSettings] = useState<Settings>(loadSettings);
 
     // The stream pushes the game: no need to fetch it after each tick
     const pushed = useCallback((game: GameInfo) => {
@@ -98,13 +97,7 @@ export function App() {
         setNotice(message);
     }, []);
 
-    const changeSetting = useCallback((key: SettingKey, value: boolean) => {
-        setSettings((current) => {
-            const changed = withSetting(current, key, value);
-            saveSettings(changed);
-            return changed;
-        });
-    }, []);
+    const preferences = usePreferences(notify);
 
     const ctx = useMemo<GameContextType | null>(
         () =>
@@ -116,12 +109,11 @@ export function App() {
                 gameInfo,
                 refreshGame,
                 notify,
-                settings,
-                changeSetting,
+                ...preferences,
                 revision,
                 pollIntervalMs,
             },
-        [currentScreen, islandId, gameInfo, refreshGame, notify, settings, changeSetting, revision, pollIntervalMs],
+        [currentScreen, islandId, gameInfo, refreshGame, notify, preferences, revision, pollIntervalMs],
     );
 
     if (!ctx) {
