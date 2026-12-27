@@ -3,6 +3,7 @@ import { parseCookie } from "cookie";
 import type { CookieOptions, Request, RequestHandler, Response } from "express";
 import { StatusCodes } from "http-status-codes";
 import type { Account, AccountStore } from "../../db/accountStore.ts";
+import type { CreditStore } from "../../db/creditStore.ts";
 import type { GamePlayerStore } from "../../db/gamePlayerStore.ts";
 import type { MailStore } from "../../db/mailStore.ts";
 import type { PlayerStore } from "../../db/playerStore.ts";
@@ -23,6 +24,7 @@ export interface AuthContext {
     players: PlayerStore;
     gamePlayers: GamePlayerStore;
     mail: MailStore;
+    credits: CreditStore;
     /** The origin players open the site at, `https://…` in production */
     publicUrl: string;
     /** A session not used for this many days is logged out */

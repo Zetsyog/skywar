@@ -200,7 +200,7 @@ Clan Duel waits for clans, which are out of scope.
 | `fights` (done)        | game, fight id, tick, the record (`jsonb`: island, attacker, defender, units, buildings, history), append-only                                      |
 | `account_stats`        | the career counters of `MedailCounters`: victories, losses, ether, Gaias, islands, production, frags, damage                                        |
 | `medals`               | account, kind, earned at, expires at (Solo and Bisou last 30 days)                                                                                  |
-| `credit_ledger`        | account, amount (+ or −), reason, game, time                                                                                                        |
+| `credit_ledger` (done) | account, amount (+ or −), reason, game, time                                                                                                        |
 | `ranking_snapshots`    | the weekly ranking, for the `First` medal and the history                                                                                           |
 | `research_models`      | the saved research orders, moved from `Player.researchModels` to the account ("saved for later games")                                              |
 | `mail` (done)          | account, kind, parameters (`jsonb`, translated when shown), created at, read at; kept 90 days                                                       |

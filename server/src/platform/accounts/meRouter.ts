@@ -40,12 +40,13 @@ export function createMeRouter(ctx: AuthContext): Router {
     });
 
     async function withMeta(account: Account): Promise<AccountInfo> {
-        const [unreadMail, currentGame] = await Promise.all([
+        const [unreadMail, currentGame, credits] = await Promise.all([
             ctx.mail.unreadCount(account.id),
             ctx.gamePlayers.current(account.id),
+            ctx.credits.balance(account.id),
         ]);
-        // TODO(rewards): the credit balance; TODO(social): the friend requests and private messages not read
-        return { ...accountResource(account), meta: { unreadMail, unreadSocial: 0, credits: 0, currentGame } };
+        // TODO(social): the friend requests and private messages not read
+        return { ...accountResource(account), meta: { unreadMail, unreadSocial: 0, credits, currentGame } };
     }
 
     // the player's own games, the last joined first

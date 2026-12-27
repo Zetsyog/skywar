@@ -2,6 +2,7 @@ import { createConfig, setLogSink } from "@skywar/engine";
 import { createApp } from "./app.ts";
 import { serverConfig } from "./config.ts";
 import { AccountStore } from "./db/accountStore.ts";
+import { CreditStore } from "./db/creditStore.ts";
 import { connectPostgres } from "./db/db.ts";
 import { GamePlayerStore } from "./db/gamePlayerStore.ts";
 import { GameStore } from "./db/gameStore.ts";
@@ -16,6 +17,7 @@ import { getLogger } from "./logger.ts";
 import { GamePersister } from "./persistence.ts";
 import { configuredProviders } from "./platform/auth/providers.ts";
 import type { AuthContext } from "./platform/auth/sessions.ts";
+import { seedDevAccount } from "./platform/dev/devAccounts.ts";
 import { recordGameEnd } from "./platform/results/results.ts";
 
 // The engine's modules log through winston, as the server's own
@@ -54,6 +56,7 @@ const accounts: AuthContext = {
     players: new PlayerStore(db),
     gamePlayers: new GamePlayerStore(db),
     mail: new MailStore(db),
+    credits: new CreditStore(db),
     publicUrl: auth.publicUrl,
     sessionDays: auth.sessionDays,
 };
@@ -90,7 +93,15 @@ const events = new GameEvents();
 const app = createApp(host, {
     clientOrigin: serverConfig.clientOrigin,
     events,
-    accounts: { context: accounts, auth: { providers, devLogin: auth.devLogin } },
+    accounts: {
+        context: accounts,
+        auth: {
+            providers,
+            devLogin: auth.devLogin,
+            // In dev, a dev account gets a made-up past: games, credits, mail
+            ...(serverConfig.devSeed && { onDevLogin: (account) => seedDevAccount(db, accounts, account) }),
+        },
+    },
     trustProxy: serverConfig.trustProxy,
 });
 const server = app.listen(serverConfig.port, () => {

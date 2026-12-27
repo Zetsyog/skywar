@@ -139,6 +139,23 @@ export const MIGRATIONS: readonly { name: string; sql: string }[] = [
             CREATE INDEX accounts_display_name_prefix ON accounts (lower(display_name) text_pattern_ops);
         `,
     },
+    {
+        name: "0004_credits",
+        sql: `
+            -- The credits of the accounts, append-only: the balance is the sum of an account's rows
+            CREATE TABLE credit_ledger (
+                id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                account_id integer NOT NULL REFERENCES accounts ON DELETE CASCADE,
+                -- Earned when positive, spent when negative
+                amount integer NOT NULL,
+                reason text NOT NULL,
+                -- The game the credits came from or went to, if any
+                game_id integer,
+                created_at timestamptz NOT NULL DEFAULT now()
+            );
+            CREATE INDEX credit_ledger_account ON credit_ledger (account_id, created_at DESC);
+        `,
+    },
 ];
 
 /**

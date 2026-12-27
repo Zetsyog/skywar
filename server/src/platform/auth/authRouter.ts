@@ -57,6 +57,8 @@ export interface AuthOptions {
     providers: readonly OAuthProvider[];
     /** Log in with a name and no password: never in production */
     devLogin: boolean;
+    /** Called at each dev login, before its session opens: in dev, it gives the account made-up data */
+    onDevLogin?: (account: Account) => Promise<void>;
     /** Logins and signups an address may start in 5 minutes. 20 by default. */
     loginLimit?: number;
 }
@@ -272,6 +274,7 @@ export function createAuthRouter(ctx: AuthContext, options: AuthOptions): Router
                 throw e;
             }
         }
+        await options.onDevLogin?.(account);
         await openSession(ctx, req, res, account.id);
         sendOk(res, accountResource(account));
     });

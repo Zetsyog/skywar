@@ -23,8 +23,9 @@ npm run dev                          # the site on http://localhost:5173, the ga
 Without Nix, any Node.js ≥ 24 works, with a PostgreSQL of your own in `DATABASE_URL`.
 
 Log in on the site with the dev login: any name makes an account. In dev, the server starts one game with fake
-players. You are player 0, you own the first island, and you have plenty of resources. The website's Vite server
-forwards `/api` to the server and `/play` to the game client's.
+players. You are player 0, you own the first island, and you have plenty of resources. A dev account also gets a
+made-up past at its first login: 12 ended games against dev accounts (Aldebaran, Calypso, …), credits and mail.
+The website's Vite server forwards `/api` to the server and `/play` to the game client's.
 
 Tip: `http://localhost:5173/play/?screen=isle&island=0` opens an island directly.
 

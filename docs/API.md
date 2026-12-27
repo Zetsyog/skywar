@@ -439,9 +439,9 @@ Ends the session of the request and clears the cookie.
 ### `GET /me`
 
 The account logged in: an `AccountInfo`, with in its `meta` what the player's header shows (`AccountMeta`): the
-unread mail, the unread friend requests and messages (`0` until the social page exists), the credit balance (`0`
-until credits exist), and the game the account is in until it ends for it (`waiting` or `playing`), or `null`.
-Only this route gives the meta: a login or a rename answers the account without it.
+unread mail, the unread friend requests and messages (`0` until the social page exists), the credit balance (the sum
+of the account's `credit_ledger` rows), and the game the account is in until it ends for it (`waiting` or
+`playing`), or `null`. Only this route gives the meta: a login or a rename answers the account without it.
 
 ```json
 {

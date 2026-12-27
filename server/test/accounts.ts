@@ -3,6 +3,7 @@ import type { AddressInfo } from "node:net";
 import { parseSetCookie } from "cookie";
 import { createApp } from "../src/app.ts";
 import { AccountStore, type ExternalProfile } from "../src/db/accountStore.ts";
+import { CreditStore } from "../src/db/creditStore.ts";
 import type { Db } from "../src/db/db.ts";
 import { GamePlayerStore } from "../src/db/gamePlayerStore.ts";
 import { MailStore } from "../src/db/mailStore.ts";
@@ -56,6 +57,7 @@ export async function startAccountsServer(auth: Partial<AuthOptions> = {}): Prom
         players: new PlayerStore(db),
         gamePlayers: new GamePlayerStore(db),
         mail: new MailStore(db),
+        credits: new CreditStore(db),
         publicUrl: PUBLIC_URL,
         sessionDays: 30,
     };
