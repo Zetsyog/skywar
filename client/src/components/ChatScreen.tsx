@@ -1,13 +1,24 @@
 import { useEffect, useLayoutEffect, useRef, useState, type SyntheticEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "@skywar/common";
-import { MAX_CHAT_LENGTH, PlayerStatus, Race, type ChatMessage, type PlayerInfo } from "@skywar/common";
+import {
+    GameEventKind,
+    MAX_CHAT_LENGTH,
+    PlayerStatus,
+    Race,
+    type ChatMessage,
+    type GameEvent,
+    type GameInfo,
+    type PlayerInfo,
+} from "@skywar/common";
 import { inChannel, loadChannel, markChatRead, saveChannel, toggleChannel } from "../chat.ts";
 import { cssColor, playerColor } from "../colors.ts";
 import { useGame } from "../gameContext.ts";
 import { useHint } from "../hint.ts";
 import { usePolling } from "../hooks/usePolling.ts";
+import { t } from "../i18n.ts";
 import { remote } from "../remote.ts";
+import { ticksToMs } from "../time.ts";
 
 /** Colour of the time of a message, per race (Chat.hx display) */
 const TIME_COLORS: Readonly<Record<Race, string>> = { [Race.RACE0]: "#C07700", [Race.RACE1]: "#00CCDD" };
@@ -115,6 +126,69 @@ function MessageLine({ message, players }: { message: ChatMessage; players: read
     );
 }
 
+/** A line of the chat log: a message of a player, or something that happened in the game */
+type LogLine =
+    | { kind: "message"; time: number; key: string; message: ChatMessage }
+    | { kind: "event"; time: number; key: string; event: GameEvent };
+
+/**
+ * @returns the messages and the game's events of the war, oldest first; an event's time is its tick's. Research
+ * is the player's own business and stays out (archive/web/src/GEvent.hx has no such kind).
+ */
+function logLines(game: GameInfo, messages: readonly ChatMessage[]): LogLine[] {
+    const events: LogLine[] = game.attributes.events
+        .map((event, i) => ({
+            kind: "event" as const,
+            time: game.attributes.startTime + ticksToMs(game, event.tick),
+            key: `e${i.toString()}`,
+            event,
+        }))
+        .filter((line) => line.event.kind !== GameEventKind.SEARCH_DONE);
+    const lines: LogLine[] = messages.map((message) => ({
+        kind: "message",
+        time: message.time,
+        key: `m${message.id.toString()}`,
+        message,
+    }));
+    // stable: at the same time, the messages come before the events
+    return [...lines, ...events].sort((a, b) => a.time - b.time);
+}
+
+/** @returns the text of a game event */
+function eventText(event: GameEvent, game: GameInfo): string {
+    const name = (id: number) => game.attributes.players.find((p) => p.id === id)?.name ?? t("common.unknownPlayer");
+    switch (event.kind) {
+        case GameEventKind.FRAG:
+            return t("events.frag", { player: name(event.playerId), victim: name(event.victimId) });
+        case GameEventKind.ISLE_RAZED:
+            return t("events.isleRazed", { player: name(event.playerId), victim: name(event.victimId) });
+        case GameEventKind.ISLE_WON: {
+            const island = game.attributes.islands.find((i) => Number(i.id) === event.islandId);
+            return t("events.isleWon", { player: name(event.playerId), island: island?.attributes.name ?? "?" });
+        }
+        case GameEventKind.GIVE_UP:
+            return t("events.giveUp", { player: name(event.playerId) });
+        case GameEventKind.SEARCH_DONE:
+            return "";
+    }
+}
+
+/** A game event in the log: its time, then what happened, in the colour of the player who did it */
+function EventLine({ event, time }: { event: GameEvent; time: number }) {
+    const { settings, gameInfo } = useGame();
+    const me = gameInfo.attributes.players.find((p) => p.id === gameInfo.attributes.playerId);
+    return (
+        <li className="chat-event" style={{ color: cssColor(playerColor(event.playerId)) }}>
+            {settings.chatTime && (
+                <span className="chat-time" style={{ color: TIME_COLORS[me?.race ?? Race.RACE0] }}>
+                    [{clockTime(time)}]{" "}
+                </span>
+            )}
+            <span className="chat-text">{eventText(event, gameInfo)}</span>
+        </li>
+    );
+}
+
 /**
  * The diplomacy screen (archive/client/jeu/src/inter/mod/Chat.hx): the players on both sides, the messages
  * in the middle, and the field to write in under them. A player's speech bubble adds them to the readers
@@ -146,6 +220,7 @@ export function ChatScreen() {
     );
 
     const newest = messages.at(-1)?.id;
+    const lines = logLines(gameInfo, messages);
     useEffect(() => {
         if (newest !== undefined) markChatRead(gameId, newest);
     }, [gameId, newest]);
@@ -154,7 +229,7 @@ export function ChatScreen() {
     useLayoutEffect(() => {
         const element = log.current;
         if (element && atBottom.current) element.scrollTop = element.scrollHeight;
-    }, [newest]);
+    }, [lines.length]);
 
     const changeChannel = (next: number) => {
         setChannel(next);
@@ -199,9 +274,13 @@ export function ChatScreen() {
                     atBottom.current = element.scrollHeight - element.scrollTop - element.clientHeight <= BOTTOM_SLACK;
                 }}
             >
-                {messages.map((message) => (
-                    <MessageLine key={message.id} message={message} players={players} />
-                ))}
+                {lines.map((line) =>
+                    line.kind === "message" ? (
+                        <MessageLine key={line.key} message={line.message} players={players} />
+                    ) : (
+                        <EventLine key={line.key} event={line.event} time={line.time} />
+                    ),
+                )}
             </ol>
             <form className="chat-input" onSubmit={send}>
                 <input

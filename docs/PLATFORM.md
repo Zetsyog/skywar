@@ -187,12 +187,13 @@ Done:
 - The game id comes from the URL (`/play/:gid`). `/play/` alone is the dev game (`VITE_API_URL`, `/api/game/0` by
   default), in development only: a production build sends it to the website.
 - The player is known from the cookie: `storedPlayerId` and `X-Player-Id` stay for the dev game, as does the name
-  form of `LobbyScreen`. The race is chosen on the website before joining (see
-  [Home](#home-the-current-game-or-a-new-one)). The lobby keeps picking the start island and the townhall tile, and
-  gives the creator "Start now" and "Cancel the game", the others "Leave the game".
+  form over the map (`JoinBox`). The race is chosen on the website before joining (see
+  [Home](#home-the-current-game-or-a-new-one)). The client keeps picking the start island on the map and the townhall
+  tile on the island screen; its settings give the creator "Start now" and "Cancel the game", the others "Leave the
+  game".
 - A `401` sends the player to the web's `/login`, back to the game afterwards. A `403` (not in this game) goes to
   the home page, as does opening a game one is not in.
-- The end-of-game banner links to `/results/:gid`.
+- The end-of-game box leads to `/results/:gid`.
 
 ## Persistence
 
@@ -244,7 +245,7 @@ The look follows screenshots of the original site. This section sets what each p
 
 Done (`web/src/pages/`): the public pages, both headers, home, the game browser, players and profiles, history,
 results, mail and the error pages, with their routes ([API.md](API.md#the-site)). The game browser joins the
-accounts to the games (`game_players`), the game links go to `/play/:gid`, the client's end-of-game banner links to
+accounts to the games (`game_players`), the game links go to `/play/:gid`, the client's end-of-game box leads to
 `/results/:gid`, and every game mail is written (joined, started, defeated, cancelled, ended). Not built: news,
 social, rankings, terms (their menu entries and the social button are left out until they exist).
 
@@ -290,14 +291,13 @@ An account plays **one game at a time**: joining or creating a second one is ref
 - In a game: "Back to my game" leads to `/play/:gid`, with the game's state (waiting for its players, or running).
   While it waits, its creator may cancel it, and another player leave it.
 - In none: "Start a new game", with the **race**: Skatch, or Dangren, greyed out until it can be played. Then the game
-  browser, which joins with that race. The race leaves the client's lobby, which keeps the start island and the
-  townhall tile.
+  browser, which joins with that race. The client keeps only the start island and the townhall tile.
 - With matchmaking, the same form leads to the game modes and the queue instead.
 
 ### History and results
 
 - A player sees only their own history for now. There is no `/players/:id/history`; opening it is a later decision.
-- The results are one page for both ways in: the client's end-of-game banner and the history link to `/results/:gid`.
+- The results are one page for both ways in: the client's end-of-game box and the history link to `/results/:gid`.
   It shows the settings and the dates of the game, a podium of the first three (with the original's `or_`,
   `argent_` and `bronze_` images), then a row per player: rank, result (won, lost, gave up), race, frags, power,
   islands at the end; ether, Gaias and damage once the engine counts them; medals and credits gained once they

@@ -334,6 +334,7 @@ function PopulationCounter({ islandInfo }: { islandInfo: IslandInfo }) {
 
 export function IslandInfoPanel({
     islandInfo,
+    settling = false,
     showBuildingSelector,
     selectedTile,
     buildingDetail = null,
@@ -343,6 +344,8 @@ export function IslandInfoPanel({
     onSwap,
 }: {
     islandInfo: IslandInfo;
+    /** The player picks where their townhall stands on this free island: the panel only says so */
+    settling?: boolean;
     showBuildingSelector: boolean;
     /** Tile chosen for the building selector, to show which buildings fit there */
     selectedTile?: Tile;
@@ -439,18 +442,20 @@ export function IslandInfoPanel({
                 <IslandCounter id="attack" value={islandInfo.attributes.attack} help={islandHelp("attack")} />
                 <IslandCounter id="defense" value={islandInfo.attributes.defense} help={islandHelp("defense")} />
             </ul>
-            {buildingDetail ?? (
-                <>
-                    {!showBuildingSelector && (
-                        <ul className="nav-panel">
-                            {tab("activity", "activity", "yard_activity.png", t("island.tab.activity"))}
-                            {tab("ship", "ship", "yard_ship.png", t("island.tab.ship"))}
-                            {tab("yard", "queue", "yard_building.png", t("island.tab.queue"))}
-                        </ul>
-                    )}
-                    <div className="yard-content">{panel}</div>
-                </>
-            )}
+            {settling && <p className="settle-hint">{t("status.placeTownhall")}</p>}
+            {!settling &&
+                (buildingDetail ?? (
+                    <>
+                        {!showBuildingSelector && (
+                            <ul className="nav-panel">
+                                {tab("activity", "activity", "yard_activity.png", t("island.tab.activity"))}
+                                {tab("ship", "ship", "yard_ship.png", t("island.tab.ship"))}
+                                {tab("yard", "queue", "yard_building.png", t("island.tab.queue"))}
+                            </ul>
+                        )}
+                        <div className="yard-content">{panel}</div>
+                    </>
+                ))}
         </div>
     );
 }

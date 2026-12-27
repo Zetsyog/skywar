@@ -60,18 +60,18 @@ The original embedded subsets of its fonts in the SWFs. The client serves them a
 (`"SW Verdana"` and so on), so that an installed font of the same name cannot take their place, and falls back
 on the system fonts for missing glyphs.
 
-| File                        | SWF font                    | Glyphs        | CSS                           |
-| --------------------------- | --------------------------- | ------------- | ----------------------------- |
-| `verdana.woff2`             | `gfx.swf` 1045, Verdana     | 820, Latin    | `--font-ui`                   |
-| `verdana-bold.woff2`        | `gfx.swf` 144, Verdana bold | 820, Latin    | `--font-ui`, bold             |
-| `georgia-bold.woff2`        | `gfx.swf` 523, Georgia bold | capitals      | `--font-title`                |
-| `trebuchet-bold.woff2`      | `gfx.swf` 440, Trebuchet MS | digits        | `--font-digits`               |
-| `arial-black.woff2`         | `gfx.swf` 412, Arial Black  | digits        | `--font-life`                 |
-| `lithograph-bold.woff2`     | `gfx.swf` 9                 | digits        | race 1 panels, not used yet   |
-| `sinking-ship-bold.woff2`   | `gfx.swf` 14                | capitals      | race 1 panels, not used yet   |
-| `arcade-classic.woff2`      | `gfx.swf` 128               | small letters | `mcScrollText`, not used yet  |
-| `chopin-script.woff2`       | `base.swf` 29               |               | `mcIslandTitle`, not used yet |
-| `prestige-elite-bold.woff2` | `base.swf` 189              |               | `mcPanelTitle`, not used yet  |
+| File                        | SWF font                    | Glyphs        | CSS                             |
+| --------------------------- | --------------------------- | ------------- | ------------------------------- |
+| `verdana.woff2`             | `gfx.swf` 1045, Verdana     | 820, Latin    | `--font-ui`                     |
+| `verdana-bold.woff2`        | `gfx.swf` 144, Verdana bold | 820, Latin    | `--font-ui`, bold               |
+| `georgia-bold.woff2`        | `gfx.swf` 523, Georgia bold | capitals      | `--font-title`                  |
+| `trebuchet-bold.woff2`      | `gfx.swf` 440, Trebuchet MS | digits        | `--font-digits`                 |
+| `arial-black.woff2`         | `gfx.swf` 412, Arial Black  | digits        | `--font-life`                   |
+| `lithograph-bold.woff2`     | `gfx.swf` 9                 | digits        | race 1 panels, not used yet     |
+| `sinking-ship-bold.woff2`   | `gfx.swf` 14                | capitals      | race 1 panels, not used yet     |
+| `arcade-classic.woff2`      | `gfx.swf` 128               | small letters | `mcScrollText`, `--font-scroll` |
+| `chopin-script.woff2`       | `base.swf` 29               |               | `mcIslandTitle`, not used yet   |
+| `prestige-elite-bold.woff2` | `base.swf` 189              |               | `mcPanelTitle`, not used yet    |
 
 `gfx.swf` fonts 48 and 280 are Verdana bold and regular with 54 000 glyphs (2.5 MB each). Their glyphs are only
 used by "device font" fields, which Flash drew with the system's Verdana; the client draws those with

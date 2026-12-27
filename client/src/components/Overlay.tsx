@@ -6,10 +6,13 @@ import { useGame, type Screen } from "../gameContext.ts";
 import { barHelp, screenHelp } from "../help.ts";
 import { useHint } from "../hint.ts";
 import { useClock } from "../hooks/useClock.ts";
-import { GAME_ID } from "../remote.ts";
+import { gamePhase } from "../phase.ts";
+import { GAME_ID, goToSite } from "../remote.ts";
 import { cycleProgress, formatDuration } from "../time.ts";
 import { HintTitle } from "./HintTitle.tsx";
+import { MessageBox } from "./MessageBox.tsx";
 import { SettingsPanel } from "./SettingsPanel.tsx";
+import { StatusTicker } from "./StatusTicker.tsx";
 
 function NavigationButton({ name }: { name: Screen }) {
     const { currentScreen, setCurrentScreen, gameInfo } = useGame();
@@ -81,7 +84,9 @@ function CycleSlider() {
     const { t } = useTranslation("client");
     const { gameInfo } = useGame();
     const now = useClock(SLIDER_STEP_MS);
-    const { fraction } = cycleProgress(gameInfo, now);
+    // The game is paused until it starts: the knob stays at the start of the rail
+    const playing = gamePhase(gameInfo) === "play";
+    const { fraction } = playing ? cycleProgress(gameInfo, now) : { fraction: 0 };
     const hint = useHint(
         () => <HintTitle title={barHelp("cycle")}>{formatDuration(cycleProgress(gameInfo).msLeft)}</HintTitle>,
         { force: true },
@@ -119,38 +124,34 @@ function SettingsButton({ onClick }: { onClick: () => void }) {
     return <button id="settings-btn" aria-label={t("settings.title")} {...hint} onClick={onClick} />;
 }
 
-/** The final ranking, once the game is over (`GameEnded`) */
-function EndBanner() {
+/**
+ * Once the game is over: who won, and the way to the results page on the website; the player may also stay,
+ * and the scrolling text keeps saying the game is over (`GameEnded`, Inter.hx launchMode MODE_END)
+ */
+function EndPopup() {
     const { t } = useTranslation("client");
     const { gameInfo } = useGame();
-    const { ranking, players } = gameInfo.attributes;
-    if (!ranking) return null;
+    const [dismissed, setDismissed] = useState(false);
+    if (gamePhase(gameInfo) !== "end" || dismissed) return null;
+    const { ranking, players, currentTime } = gameInfo.attributes;
+    // A game cancelled before it started has no winner
+    const winner = currentTime > 0 ? players.find((p) => p.id === ranking?.[0]) : undefined;
+    const question = t("overlay.leaveForResults");
     return (
-        <div id="end-banner" role="dialog" aria-label={t("overlay.gameOver")}>
-            <h2>{t("overlay.gameOver")}</h2>
-            <ol>
-                {ranking.map((id) => {
-                    const player = players.find((p) => p.id === id);
-                    return (
-                        <li key={id}>
-                            {t("overlay.ranking", {
-                                name: player?.name ?? t("common.unknownPlayer"),
-                                count: player?.frags ?? 0,
-                                power: player?.power ?? 0,
-                            })}
-                        </li>
-                    );
-                })}
-            </ol>
-            {GAME_ID !== null && (
-                <a className="website-link" href={`/results/${GAME_ID.toString()}`}>
-                    {t("overlay.results")}
-                </a>
-            )}
-            <a className="website-link" href="/">
-                {t("common.website")}
-            </a>
-        </div>
+        <MessageBox
+            request={{
+                title: t("overlay.gameOver"),
+                text: winner ? `${t("overlay.winner", { name: winner.name })} ${question}` : question,
+                yesLabel: t("overlay.results"),
+                noLabel: t("overlay.stay"),
+                onYes: () => {
+                    goToSite(GAME_ID === null ? "/" : `/results/${GAME_ID.toString()}`);
+                },
+            }}
+            onClose={() => {
+                setDismissed(true);
+            }}
+        />
     );
 }
 
@@ -211,8 +212,9 @@ export function Overlay() {
                         setSettingsOpen((wasOpen) => !wasOpen);
                     }}
                 />
-                <EndBanner />
             </div>
+            <StatusTicker />
+            <EndPopup />
             {/* Outside the overlay, so that it shows above the screens' panels */}
             {settingsOpen && (
                 <SettingsPanel

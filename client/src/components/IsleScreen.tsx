@@ -12,7 +12,7 @@ import {
     ISLAND_GRID_MAX,
     Tile,
     tileAt,
-    type BuildingType,
+    BuildingType,
     type DataConstruct,
     type IslandInfo,
     type PlacedBuilding,
@@ -28,6 +28,7 @@ import { usePolling } from "../hooks/usePolling.ts";
 import { islandDrawOrder } from "../isleDepth.ts";
 import { clearUnderBuildings, terrainSprites, tileKey } from "../isleTerrain.ts";
 import { edgePoint, islandLinks, LINK_NEAR_DISTANCE } from "../links.ts";
+import { gamePhase, isFreeIsland, townhallAnchor } from "../phase.ts";
 import { remote } from "../remote.ts";
 import { constructionProgress } from "../time.ts";
 import { BuildingPanel } from "./BuildingPanel.tsx";
@@ -104,6 +105,9 @@ function TileSelection({ x, y }: { x: number; y: number }) {
         />
     );
 }
+
+/** The townhall the player is placing (Isle.hx showGhost: _alpha 60) */
+const GHOST_ALPHA = 0.6;
 
 /** Ruins are their building's sprite, darkened (there is no ruin sprite in the assets) */
 const RUIN_TINT = 0x3a3a3a;
@@ -319,6 +323,7 @@ function IslandRenderer({
     yard,
     selected,
     selectionOnTop,
+    townhallGhost = false,
     onTileClick,
 }: {
     islandId: number;
@@ -330,6 +335,8 @@ function IslandRenderer({
     selected: Tilepos | null;
     /** Draw the selection over the buildings instead of under them (a change from the original) */
     selectionOnTop: boolean;
+    /** The player picks where their townhall stands: it follows the mouse, half see-through (Isle.hx showGhost) */
+    townhallGhost?: boolean;
     onTileClick: (x: number, y: number) => void;
 }) {
     const [hovered, setHovered] = useState<Tilepos | null>(null);
@@ -401,7 +408,9 @@ function IslandRenderer({
                   buildingFootprint(b.x, b.y, b.big ? 2 : 1).some((t) => t.x === hovered.x && t.y === hovered.y),
           )
         : undefined;
-    const marked = [selected, hoveredBuilding ? null : hovered].filter(
+    const ghostAt = townhallGhost && hovered ? townhallAnchor(grid, hovered.x, hovered.y) : null;
+    const ghostPos = ghostAt && tileToPixelCoord(ghostAt.x, ghostAt.y);
+    const marked = [selected, hoveredBuilding || townhallGhost ? null : hovered].filter(
         (t, i, all): t is Tilepos => t !== null && all.findIndex((o) => o?.x === t.x && o.y === t.y) === i,
     );
     // Every tile's ground, building and selection, in the original's depth order (isleDepth.ts)
@@ -463,6 +472,14 @@ function IslandRenderer({
                         }
                     }
                 })}
+                {ghostPos && (
+                    <TextureSprite
+                        url={asset(`island/buildings/${BuildingType.TOWNHALL}.png`)}
+                        x={ghostPos.x}
+                        y={ghostPos.y + buildingDy(true, true)}
+                        alpha={GHOST_ALPHA}
+                    />
+                )}
                 {DEBUG && <DebugLayer grid={grid} />}
             </pixiContainer>
         </Application>
@@ -607,6 +624,8 @@ export function IsleScreen({ islandId }: { islandId: number }) {
     const closeSelection = () => {
         setSelection(null);
     };
+    // Before the game, on a free island: a click puts the player's townhall there (Isle.hx placePalace)
+    const settling = gamePhase(gameInfo) === "install" && isFreeIsland(islandInfo);
 
     return (
         <div className="screen" id="isle-screen">
@@ -618,7 +637,13 @@ export function IsleScreen({ islandId }: { islandId: number }) {
                 yard={yard.filter((c) => !c.started)}
                 selected={selection?.kind === "tile" ? selection : null}
                 selectionOnTop={settings.selectionOnTop}
+                townhallGhost={settling}
                 onTileClick={(x, y) => {
+                    if (settling) {
+                        const anchor = townhallAnchor(grid, x, y);
+                        if (anchor) void order(() => remote.settle({ islandId, ...anchor }));
+                        return;
+                    }
                     const building = buildingOnTile(islandInfo, x, y);
                     setSelection(
                         building ? { kind: "building", x: building.x, y: building.y } : { kind: "tile", x, y },
@@ -634,6 +659,7 @@ export function IsleScreen({ islandId }: { islandId: number }) {
             {selection && <div className="back-button" onClick={closeSelection} />}
             <IslandInfoPanel
                 islandInfo={islandInfo}
+                settling={settling}
                 showBuildingSelector={selection?.kind === "tile"}
                 selectedTile={selection ? tileAt(grid, selection.x, selection.y) : undefined}
                 buildingDetail={

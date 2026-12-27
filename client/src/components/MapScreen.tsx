@@ -37,6 +37,7 @@ import { cycleFleet, playerFleets, travelProgress, type FleetSelection } from ".
 import { UI_FONT } from "../fonts.ts";
 import { useGame } from "../gameContext.ts";
 import { firstOwnIslandId } from "../links.ts";
+import { gamePhase, isFreeIsland } from "../phase.ts";
 import { remote } from "../remote.ts";
 import type { Settings } from "../settings.ts";
 import { formatShortDuration, ticksToMs } from "../time.ts";
@@ -54,6 +55,8 @@ const LINE_GOLD = 0xe0c86b;
 /** The outline of the ships on the map (Cs.hx COLOR_SKY) */
 const SHIP_OUTLINE = 0x875800;
 const MOVE_YELLOW = 0xffff00;
+/** The white glow of a free island under the mouse while the player picks a start island (Map.hx rollOverSettler) */
+const SETTLER_GLOW = [new GlowFilter({ distance: 6, outerStrength: 3, color: 0xffffff, quality: 0.3 })];
 /** How often fleets in flight move on the map and their time left changes */
 const TRAVEL_FRAME_MS = 250;
 
@@ -139,13 +142,24 @@ function islandPos(island: IslandInfo): [number, number] {
     return [island.attributes.x + MARGIN, island.attributes.y + MARGIN];
 }
 
-/** @returns where the map opens: on the player's first island */
-function homeCenter(gameInfo: GameInfo): { x: number; y: number } | undefined {
+/** @returns where the map opens: on the player's first island, or the middle of the world before they have one */
+function homeCenter(gameInfo: GameInfo): { x: number; y: number } {
     const id = firstOwnIslandId(gameInfo);
     const home = id === undefined ? undefined : findIsland(gameInfo, id);
-    if (!home) return undefined;
+    if (!home) return { x: gameInfo.attributes.mapWidth / 2 + MARGIN, y: gameInfo.attributes.mapHeight / 2 + MARGIN };
     const [x, y] = islandPos(home);
     return { x, y };
+}
+
+/**
+ * @returns before the game starts, whether the player may pick the island as a start island (Map.hx
+ * initSettlerMode): only free ones, and none for someone who has not joined; null once the player has settled
+ */
+function settlerState(gameInfo: GameInfo, island: IslandInfo): "free" | "taken" | null {
+    const phase = gamePhase(gameInfo);
+    if (phase === "join") return "taken";
+    if (phase !== "install") return null;
+    return isFreeIsland(island) ? "free" : "taken";
 }
 
 function findIsland(gameInfo: GameInfo, id: number): IslandInfo | undefined {
@@ -383,6 +397,7 @@ function Island({
     settings,
     selectedOwnerId,
     moveState,
+    settler,
     onClick,
     onHover,
     onFleetSelected,
@@ -394,6 +409,8 @@ function Island({
     selectedOwnerId: number | null;
     /** While a fleet is being sent: whether it can reach this island */
     moveState: "none" | "reachable" | "unreachable";
+    /** Before the game: whether the player may take this island as a start island; null once it has started */
+    settler: "free" | "taken" | null;
     onClick: (island: IslandInfo) => void;
     onHover: (island: IslandInfo, hovered: boolean) => void;
     onFleetSelected: (island: IslandInfo, ownerId: number) => void;
@@ -444,13 +461,13 @@ function Island({
     const [x, y] = islandPos(island);
     const groups = dockedGroups(island.attributes.fleets, playerId);
     const labelY = ((max.y + 1) * TILE_SIZE) / 2;
-    const clickable = moveState !== "unreachable";
+    const clickable = moveState !== "unreachable" && settler !== "taken";
 
     return (
         <pixiContainer x={x} y={y}>
             <pixiGraphics
                 draw={draw}
-                filters={moveGlow}
+                filters={settler === "free" && hovered ? SETTLER_GLOW : moveGlow}
                 eventMode={clickable ? "static" : "none"}
                 cursor="pointer"
                 onPointerOver={() => {
@@ -818,6 +835,7 @@ function WorldRenderer({
                                 selection?.kind === "island" && selection.islandId === id ? selection.ownerId : null
                             }
                             moveState={moveState}
+                            settler={settlerState(gameInfo, island)}
                             onClick={onIslandSelected}
                             onHover={onIslandHovered}
                             onFleetSelected={onFleetSelected}

@@ -268,7 +268,9 @@ Accounts, sessions, matchmaking and the website that will replace this header ar
 | `components/*Panel.tsx`         | DOM side panels: island info (yard, build menus, news), building details, fleet.                                |
 | `lacks.ts`                      | Texts for why a construction cannot be ordered, and the geyser check of a tile.                                 |
 | `components/iso.ts`             | Isometric conversions (`tileToPixelCoord`, `pixelToTileCoord`).                                                 |
-| `components/LobbyScreen.tsx`    | Join, then pick a start island and the townhall's tile.                                                         |
+| `phase.ts`                      | The player's phase (install, wait, play, end) from the status, and the start island and townhall checks.        |
+| `components/StatusTicker.tsx`   | The text that scrolls at the top: choose an island, waiting for players, game over (`mcScrollText`).            |
+| `components/JoinBox.tsx`        | The dev game's name form, over the map.                                                                         |
 | `components/ResearchScreen.tsx` | Research queue, available and known technologies, ESCORT switch, saved orders.                                  |
 | `components/WarPanel.tsx`       | The island news as cards (`War.hx`): attacks by phase, colonisations, defeats.                                  |
 | `components/FightReport.tsx`    | The summary and text log of a fight, opened from an attack card.                                                |

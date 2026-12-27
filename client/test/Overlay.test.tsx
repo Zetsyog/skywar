@@ -89,15 +89,28 @@ describe("Overlay: leaving and the end of the game", () => {
         });
     });
 
-    it("shows the ranking once the game is over, without the give up button", async () => {
+    it("tells who won once the game is over, without the give up button", async () => {
         const bob = { ...PLAYER, id: 1, name: "Bob", frags: 2 };
         renderWithGame(<Overlay />, {
-            gameInfo: gameInfo({ status: GameStatus.END, players: [PLAYER, bob], ranking: [1, 0] }),
+            gameInfo: gameInfo({ status: GameStatus.END, players: [PLAYER, bob], ranking: [1, 0], currentTime: 9 }),
         });
+        const popup = screen.getByRole("alertdialog", { name: "The game is over" });
+        expect(popup).toHaveTextContent("Bob wins the game. Leave the game and see the results?");
+        await userEvent.click(screen.getByRole("button", { name: "Stay" }));
         await userEvent.click(screen.getByRole("button", { name: "Settings" }));
         expect(screen.queryByRole("button", { name: "Give up" })).toBeNull();
-        const items = screen.getByRole("dialog", { name: "The game is over" }).querySelectorAll("li");
-        expect(items[0]).toHaveTextContent("Bob — 2 frags");
-        expect(items[1]).toHaveTextContent("Tester");
+    });
+
+    it("names no winner of a game cancelled before it started", () => {
+        renderWithGame(<Overlay />, { gameInfo: gameInfo({ status: GameStatus.END, ranking: [0], currentTime: 0 }) });
+        expect(screen.getByRole("alertdialog")).not.toHaveTextContent("wins");
+    });
+
+    it("keeps the cycle slider still while the game waits for its players", () => {
+        vi.spyOn(Date, "now").mockReturnValue(1_000_000 + 7_500);
+        renderWithGame(<Overlay />, {
+            gameInfo: gameInfo({ status: GameStatus.WAIT, startTime: 1_000_000, tickDuration: 5, cycleTicks: 2 }),
+        });
+        expect(screen.getByRole("progressbar", { name: "Cycle" })).toHaveAttribute("aria-valuenow", "0");
     });
 });

@@ -11,17 +11,19 @@ export const MAP_MARGIN = 60;
 
 /**
  * @returns the map's scroll when it opens: a world point p is drawn at p - scroll. The map opens
- * centred on the player's first island, clamped to the world as pixi-viewport's clamp plugin does
+ * centred on the player's first island, or on the world before they have one, clamped to the world as pixi-viewport's clamp plugin does
  * (centred when the world is smaller than the screen).
  */
 export function initialMapScroll(game: GameInfo, box: { width: number; height: number }): { x: number; y: number } {
     const home = game.attributes.islands.find((i) => i.attributes.owner?.id === game.attributes.playerId);
-    if (!home) throw new Error("the player has no island");
-    const corner = (center: number, screen: number, size: number) =>
-        size < screen ? (size - screen) / 2 : Math.min(Math.max(center - screen / 2, 0), size - screen);
+    const center = home
+        ? { x: home.attributes.x, y: home.attributes.y }
+        : { x: game.attributes.mapWidth / 2, y: game.attributes.mapHeight / 2 };
+    const corner = (middle: number, screen: number, size: number) =>
+        size < screen ? (size - screen) / 2 : Math.min(Math.max(middle - screen / 2, 0), size - screen);
     return {
-        x: corner(home.attributes.x + MAP_MARGIN, box.width, game.attributes.mapWidth + 2 * MAP_MARGIN),
-        y: corner(home.attributes.y + MAP_MARGIN, box.height, game.attributes.mapHeight + 2 * MAP_MARGIN),
+        x: corner(center.x + MAP_MARGIN, box.width, game.attributes.mapWidth + 2 * MAP_MARGIN),
+        y: corner(center.y + MAP_MARGIN, box.height, game.attributes.mapHeight + 2 * MAP_MARGIN),
     };
 }
 

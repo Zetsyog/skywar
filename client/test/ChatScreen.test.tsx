@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PlayerStatus, type ChatMessage } from "@skywar/common";
+import { GameEventKind, PlayerStatus, Technology, type ChatMessage } from "@skywar/common";
 import { lastReadChatId } from "../src/chat.ts";
 import { ChatScreen } from "../src/components/ChatScreen.tsx";
 import { remote } from "../src/remote.ts";
@@ -94,5 +94,33 @@ describe("ChatScreen", () => {
         renderChat();
         expect(screen.getByRole("button", { name: "Write to Tester" })).toBeDisabled();
         expect(screen.getByRole("button", { name: "Write to Cyd" }).closest(".chat-player")).toHaveClass("gone");
+    });
+});
+
+describe("ChatScreen: the game's events", () => {
+    it("logs the war's events among the messages, by time, and leaves out research", async () => {
+        const start = new Date(2026, 0, 1, 9, 0).getTime();
+        const events = gameInfo({
+            players: [PLAYER, BOB, CYD],
+            startTime: start,
+            tickDuration: 60,
+            events: [
+                { tick: 2, kind: GameEventKind.FRAG, playerId: 1, victimId: 2 },
+                { tick: 3, kind: GameEventKind.SEARCH_DONE, playerId: 0, technology: Technology.PARACHUTE },
+                { tick: 7, kind: GameEventKind.ISLE_WON, playerId: 0, islandId: 0 },
+                { tick: 8, kind: GameEventKind.GIVE_UP, playerId: 1 },
+            ],
+        });
+        vi.spyOn(remote, "getChat")
+            .mockResolvedValueOnce([message(0, 1, 0b111, "hello")])
+            .mockResolvedValue([]);
+        renderWithGame(<ChatScreen />, { gameInfo: events });
+        await screen.findByText("hello");
+        expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+            "[09:02] Bob killed Cyd",
+            "[09:05] || Bob> hello",
+            "[09:07] Tester took Ile du Test",
+            "[09:08] Bob gave up",
+        ]);
     });
 });

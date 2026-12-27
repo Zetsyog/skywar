@@ -194,9 +194,13 @@ The animated fight replay came with the client screens.
 - **Lobby view**: `GET /:gid` without a player gives the map and the players, with `playerId: null`.
 - **Dev game**: `seedDevGame` joins and settles its players through the same rules; in a dev game a request without
   `X-Player-Id` is player 0.
-- **Client**: a lobby to join and pick a start island and townhall tile, a "Give up" button and an end-of-game banner.
+- **Client**: as the original's `MODE_INSTALL`, the map offers the free islands, and the island screen places the
+  townhall under the mouse; a text scrolls at the top while the player picks an island, while the game waits for
+  players (`Lang.WAITING_PLAYERS`) and once it is over (`Lang.GAME_END`). The settings hold "Start now", "Cancel the
+  game" and "Leave the game" before the start, and "Give up" after it. The game's events (frags, razed and taken
+  islands, players who give up) are lines of the chat. At the end, a box leads to the results.
 
-Left for later: choosing a race (Race1), a game paused while waiting for players (`Lang.WAITING_PLAYERS`).
+Left for later: choosing a race (Race1).
 
 ## Technologies (done)
 
@@ -266,7 +270,7 @@ Most screens came with the server feature they belong to:
   call back and change options.
 - **Research** screen (technologies): queue, saved orders, the ESCORT switch.
 - **Status bar**: units / unit limit, income per cycle, current research.
-- **Lobby** (game lifecycle): name and start island.
+- **Start island** (game lifecycle): picked on the map, the townhall placed on the island screen.
 
 The client screens then added the rest:
 
@@ -296,7 +300,7 @@ The client screens then added the rest:
 - **Push updates** ([AUDIT.md](AUDIT.md) item 3.9): `GET /game/:gid/events` streams a message after each tick and
   each accepted order; the client refetches then, and polls only every 30 s while the stream is open.
 
-Left for later: choosing a race in the lobby (Race1).
+Left for later: choosing a race on the website (Race1).
 
 Matching the screenshots of the original (`docs/original-client/screenshots/`) then added:
 
@@ -519,7 +523,7 @@ the Nix flake (`npm run db:start`); the tests run on PGlite. Since the accounts,
       per account.
     - **Players**: search by name, and the profiles with the games played, won, lost and given up.
     - **History and results**: the player's own games, and `/results/:gid` (the podium and every player's
-      statistics), also linked from the end-of-game banner. Only the game's players open it.
+      statistics), also linked from the end-of-game box. Only the game's players open it.
     - **Mail**: the messages of the instance, for the games (joined, started, defeated, ended, cancelled) and the
       account (new browser, identities); `mailblink.gif` in the header while one is unread.
     - **Error pages**: the original's red panel (`error_top.png`) for 404, 403, an unreachable server, the login

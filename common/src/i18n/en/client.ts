@@ -89,6 +89,7 @@ export const client = {
             map: "Map",
             diplomacy: "Diplomacy",
             changes: "Changes from the original",
+            game: "Game",
         },
         setting: {
             inGameHelp: "Show the in-game help",
@@ -204,9 +205,10 @@ export const client = {
         income: "{{income}}/cycle",
         cycle: "Cycle",
         gameOver: "The game is over",
-        results: "See the results",
-        ranking_one: "{{name}} — {{count}} frag, power {{power}}",
-        ranking_other: "{{name}} — {{count}} frags, power {{power}}",
+        winner: "{{name}} wins the game.",
+        leaveForResults: "Leave the game and see the results?",
+        results: "Results",
+        stay: "Stay",
     },
 
     /** The research screen */
@@ -239,17 +241,25 @@ export const client = {
         frags_other: "{{count}} frags",
     },
 
-    /** The lobby, before the game starts */
-    lobby: {
+    /** Game events, as lines of the chat log (archive/web/src/GEvent.hx) */
+    events: {
+        frag: "{{player}} killed {{victim}}",
+        isleRazed: "{{player}} razed an island of {{victim}}",
+        isleWon: "{{player}} took {{island}}",
+        giveUp: "{{player}} gave up",
+    },
+
+    /** Before the game starts, and the text that scrolls at the top (Inter.hx initScrollText, Lang.hx) */
+    status: {
+        chooseIsland: "Choose a start island.",
+        placeTownhall: "Click where your townhall will stand.",
+        waiting: "Waiting for new players: game paused.",
+        gameEnd: "End of the game",
+        started: "This game has already started.",
+        joinTitle: "Join the game",
         yourName: "Your name",
         race: "Race: Skatch",
         join: "Join",
-        chooseIsland: "Choose your start island",
-        townhallOn: "Townhall on {{x}}, {{y}}",
-        clickTownhall: "Click where your townhall will stand",
-        started: "This game has already started.",
-        waiting: "Waiting for the other players to choose their island...",
-        players: "Players: {{count}}/{{max}}",
         startNow: "Start now",
         startHint: "Start the game with the players it has, once every one of them has an island",
         cancel: "Cancel the game",

@@ -7,6 +7,9 @@ export interface ConfirmRequest {
     text: string;
     onYes: () => void;
     onNo?: () => void;
+    /** The buttons' labels: Yes and No unless given */
+    yesLabel?: string;
+    noLabel?: string;
 }
 
 /** Opens a question; its answer calls `onYes` or `onNo` */
@@ -41,7 +44,7 @@ export function MessageBox({ request, onClose }: { request: ConfirmRequest; onCl
                             request.onYes();
                         }}
                     >
-                        {t("common.yes")}
+                        {request.yesLabel ?? t("common.yes")}
                     </button>
                     <button
                         style={{ left: buttonLeft(1, 2) }}
@@ -50,7 +53,7 @@ export function MessageBox({ request, onClose }: { request: ConfirmRequest; onCl
                             request.onNo?.();
                         }}
                     >
-                        {t("common.no")}
+                        {request.noLabel ?? t("common.no")}
                     </button>
                 </div>
             </div>

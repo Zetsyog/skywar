@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { GameStatus, type GameInfo } from "@skywar/common";
+import type { GameInfo } from "@skywar/common";
 import { ChatScreen } from "./components/ChatScreen.tsx";
 import { HintLayer } from "./components/HintLayer.tsx";
 import { IsleScreen } from "./components/IsleScreen.tsx";
-import { LobbyScreen } from "./components/LobbyScreen.tsx";
+import { JoinBox } from "./components/JoinBox.tsx";
 import { MapScreen } from "./components/MapScreen.tsx";
 import { Overlay } from "./components/Overlay.tsx";
 import { ResearchScreen } from "./components/ResearchScreen.tsx";
@@ -19,6 +19,7 @@ import {
 import { useGameEvents } from "./hooks/useGameEvents.ts";
 import { usePolling } from "./hooks/usePolling.ts";
 import { firstOwnIslandId } from "./links.ts";
+import { gamePhase } from "./phase.ts";
 import { GAME_ID, goToSite, loginPath, remote, storedPlayerId } from "./remote.ts";
 import { loadSettings, saveSettings, withSetting, type SettingKey, type Settings } from "./settings.ts";
 
@@ -131,13 +132,21 @@ export function App() {
         );
     }
 
-    const { status, playerId } = ctx.gameInfo.attributes;
-    if (status === GameStatus.WAIT || playerId === null) {
+    // Someone who is not in the game: the dev game lets them join over its map, a game of the website sends them
+    // away (see `outsider` above)
+    if (ctx.gameInfo.attributes.playerId === null) {
         return (
             <div className="race0" id="App">
                 <GameContext value={ctx}>
                     <HintLayer>
-                        <LobbyScreen />
+                        {gamePhase(ctx.gameInfo) === "join" && GAME_ID === null ? (
+                            <>
+                                <MapScreen />
+                                <JoinBox />
+                            </>
+                        ) : (
+                            <div id="loading">{t(GAME_ID === null ? "status.started" : "app.loading")}</div>
+                        )}
                         {notice && <div id="notice">{notice}</div>}
                     </HintLayer>
                 </GameContext>
