@@ -88,7 +88,7 @@ test("replays a fight from the island's war panel", async ({ page }) => {
         await route.fulfill({ json: { data: fight(home) } });
     });
 
-    await page.goto("/?screen=isle&island=0");
+    await page.goto("/play/?screen=isle&island=0");
     await page.getByRole("img", { name: "Activity" }).click();
     const card = page.locator(".war-card").filter({ hasText: "Player 1 attacks!" });
     await expect(card).toContainText("Air phase");

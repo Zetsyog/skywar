@@ -1,2 +1,88 @@
 /** The texts of the website (web/), in English */
-export const web = {};
+export const web = {
+    common: {
+        loading: "Loading...",
+        unreachable: "Cannot reach the server. Try again in a moment.",
+        save: "Save",
+        nameTaken: "Another player already has that name.",
+    },
+    menu: {
+        home: "Home",
+        play: "Play",
+        settings: "Settings",
+        logout: "Log out",
+        login: "Log in",
+        main: "Main menu",
+    },
+    footer: {
+        text: "OpenSkyWar, an open-source revival of SkyWar",
+    },
+    landing: {
+        tagline: "Build your islands, launch your fleets, rule the skies.",
+        login: "Log in to play",
+    },
+    login: {
+        title: "Log in",
+        with: "Log in with {{provider}}",
+        none: "No way to log in is configured on this server.",
+        devTitle: "Dev login",
+        devHint: "For development only: any name logs in as that player, created the first time.",
+        devName: "Name",
+        devSubmit: "Log in",
+        error: {
+            cancelled: "The login was cancelled.",
+            state: "The login expired or was started in another tab. Try again.",
+            provider: "The provider refused the login. Try again.",
+            taken: "That account is already linked to another player.",
+        },
+    },
+    welcome: {
+        title: "Welcome to OpenSkyWar",
+        text: "Choose the name other players will know you by. You can change it later in your settings.",
+        name: "Display name",
+        nameRules: "3 to 20 letters, digits, spaces, _ or -.",
+        submit: "Create my account",
+        expired: "This signup has expired.",
+        again: "Log in again",
+    },
+    home: {
+        greeting: "Welcome back, {{name}}!",
+        text: "The skies are waiting. Join the game and take your first island.",
+        play: "Play",
+    },
+    settings: {
+        title: "Settings",
+        name: {
+            title: "Display name",
+            label: "Display name",
+            saved: "Your name is now {{name}}.",
+        },
+        identities: {
+            title: "Linked accounts",
+            text: "You can log in with any of these accounts.",
+            unlink: "Unlink",
+            unlinkLast: "This is your only way to log in: link another account before you unlink it.",
+            link: "Link a {{provider}} account",
+            linked: "Your {{provider}} account is linked.",
+            dev: "Dev login",
+        },
+        sessions: {
+            title: "Sessions",
+            text: "The browsers logged in to your account.",
+            current: "This browser",
+            unknownBrowser: "Unknown browser",
+            browserOn: "{{browser}} on {{system}}",
+            lastSeen: "last used {{date}}",
+            separator: ", ",
+            created: "Logged in {{date}}",
+            revoke: "Log out",
+            revokeOthers: "Log out every other browser",
+        },
+        logout: "Log out",
+    },
+    notFound: {
+        title: "Page not found",
+        text: "This page does not exist.",
+        home: "Back to the home page",
+    },
+};

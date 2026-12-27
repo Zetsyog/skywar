@@ -6,14 +6,15 @@
         "common",
         "engine",
         "server",
-        "client"
+        "client",
+        "web"
     ],
     "engines": {
         "node": ">=24"
     },
     "scripts": {
-        "dev": "concurrently -k -n server,client -c blue,green \"npm run dev -w server\" \"npm run dev -w client\"",
-        "build": "npm run build -w common && npm run build -w engine && npm run build -w server && npm run build -w client",
+        "dev": "concurrently -k -n server,web,client -c blue,magenta,green \"npm run dev -w server\" \"npm run dev -w web\" \"npm run dev -w client\"",
+        "build": "npm run build -w common && npm run build -w engine && npm run build -w server && npm run build -w client && npm run build -w web",
         "start": "npm run start -w server",
         "typecheck": "npm run typecheck --workspaces --if-present && tsc -p tsconfig.json",
         "lint": "eslint .",

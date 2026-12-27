@@ -6,7 +6,7 @@ test.beforeEach(({ page }) => {
 });
 
 test("shows the world map and the player's resources", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/play/");
     await expect(page.locator("#map-screen canvas")).toBeVisible();
     // Other specs spend resources on the same game: compare with the server's current value
     await expect(async () => {
@@ -18,7 +18,7 @@ test("shows the world map and the player's resources", async ({ page }) => {
 });
 
 test("opens centred on the player's island, and opens an island from there", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/play/");
     const canvas = page.locator("#map-screen canvas");
     await expect(canvas).toBeVisible();
     const box = await canvas.boundingBox();
@@ -45,7 +45,7 @@ test("opens centred on the player's island, and opens an island from there", asy
 });
 
 test("switches screens with the navigation bar", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/play/");
     await page.getByRole("button", { name: "isle" }).click();
     await expect(page.locator("#isle-screen canvas")).toBeVisible();
     await page.getByRole("button", { name: "map" }).click();
@@ -53,7 +53,7 @@ test("switches screens with the navigation bar", async ({ page }) => {
 });
 
 test("receives the game's pushed updates through the proxy, one per tick", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/play/");
     const ticks = await page.evaluate(
         () =>
             new Promise<number[]>((resolve, reject) => {

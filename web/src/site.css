@@ -1,0 +1,306 @@
+/* The look of the original site (archive/web/www/gfx): a dark sky around a 990px wide riveted frame */
+
+:root {
+    --sky: #1c2631;
+    --ink: #2c241b;
+    --paper: #d8cdb5;
+    --brass: #c99a3b;
+    --brass-dark: #8a6520;
+    --metal: #9aa7b1;
+    --error: #9b2a1c;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 15px;
+    color: var(--ink);
+    background: var(--sky);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+}
+
+h1 {
+    font-size: 1.6rem;
+    margin: 0 0 0.75rem;
+}
+
+h2 {
+    font-size: 1.2rem;
+}
+
+a {
+    color: var(--brass-dark);
+}
+
+.loading {
+    color: var(--metal);
+    text-align: center;
+    margin-top: 4rem;
+}
+
+/* Buttons: brass plates, and the links that look like them */
+button,
+.button {
+    display: inline-block;
+    font: inherit;
+    font-weight: bold;
+    color: var(--ink);
+    text-decoration: none;
+    padding: 0.35rem 0.9rem;
+    border: 1px solid var(--brass-dark);
+    border-radius: 4px;
+    background: linear-gradient(#e6c77a, var(--brass));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 40%);
+    cursor: pointer;
+}
+
+button:hover:not(:disabled),
+.button:hover {
+    background: linear-gradient(#f0d48c, #d6a84a);
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+button.link {
+    border: none;
+    background: none;
+    box-shadow: none;
+    padding: 0;
+    font-weight: normal;
+}
+
+label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-weight: bold;
+    margin-bottom: 0.5rem;
+}
+
+input {
+    font: inherit;
+    padding: 0.3rem 0.5rem;
+    border: 1px solid #8b7d63;
+    border-radius: 3px;
+    background: #f6f1e6;
+}
+
+.hint {
+    font-size: 0.9rem;
+    font-style: italic;
+    color: #5b4e3d;
+}
+
+.message {
+    padding: 0.4rem 0.6rem;
+    border-left: 4px solid var(--brass);
+    background: rgb(255 255 255 / 35%);
+}
+
+.message.error {
+    border-color: var(--error);
+    color: var(--error);
+}
+
+/* The landing, login and welcome pages: the intro picture, the page in its frame */
+.intro {
+    width: 743px;
+    max-width: 100%;
+    margin: 2rem auto;
+    padding: 330px 140px 4rem 143px;
+    background: url("/assets/intro.jpg") no-repeat center top;
+}
+
+.intro-frame {
+    min-height: 135px;
+    padding: 0.8rem 1rem;
+    border-radius: 4px;
+    background: linear-gradient(#c5d0d8, #aebbc5);
+    text-align: center;
+}
+
+.intro-frame form {
+    text-align: left;
+}
+
+.intro .tagline {
+    font-size: 1.1rem;
+    font-style: italic;
+}
+
+.providers {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: center;
+}
+
+.dev-login {
+    margin-top: 1rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid rgb(0 0 0 / 20%);
+}
+
+.dev-login h2 {
+    margin: 0;
+}
+
+/* The pages of a player logged in: header, riveted content, footer */
+.site {
+    width: 990px;
+    max-width: 100%;
+    margin: 0 auto;
+}
+
+.site-header {
+    position: relative;
+    height: 239px;
+    background: url("/assets/head_bg.jpg") no-repeat;
+}
+
+.site-logo {
+    position: absolute;
+    left: 400px;
+    top: 0;
+    width: 190px;
+    height: 125px;
+}
+
+.site-menu {
+    position: absolute;
+    left: 135px;
+    top: 140px;
+    width: 470px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    gap: 1.1rem;
+    padding: 0 1rem;
+}
+
+.site-menu a,
+.site-menu button.link {
+    color: #e9d9b0;
+    font-weight: bold;
+    text-decoration: none;
+    padding-left: 28px;
+    line-height: 25px;
+    background: url("/assets/boutbleu_fleche.png") no-repeat left center;
+}
+
+.site-menu a.active,
+.site-menu a:hover,
+.site-menu button.link:hover {
+    color: #fff3cf;
+}
+
+.site-player {
+    position: absolute;
+    left: 190px;
+    top: 196px;
+    width: 610px;
+    text-align: center;
+    color: #e9d9b0;
+    font-weight: bold;
+}
+
+.site-content {
+    min-height: 300px;
+    padding: 0.5rem 115px 1rem 110px;
+    background: url("/assets/tile_bg.jpg") repeat-y;
+}
+
+.site-content > h1 {
+    color: var(--ink);
+    margin-left: 0.5rem;
+}
+
+.site-footer {
+    height: 105px;
+    padding-top: 50px;
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--metal);
+    background: url("/assets/foot_bg.jpg") no-repeat;
+}
+
+/* A panel of the content (the original's home boxes) */
+.box {
+    width: 641px;
+    max-width: 100%;
+    margin: 0 auto 1rem;
+}
+
+.box-title {
+    height: 54px;
+    margin: 0;
+    padding: 26px 48px 0;
+    font-size: 1.1rem;
+    background: url("/assets/perso_header.png") no-repeat;
+}
+
+.box-body {
+    padding: 0.25rem 48px;
+    background: url("/assets/jeu_tile.png") repeat-y;
+}
+
+.box-body > :first-child {
+    margin-top: 0;
+}
+
+.box-foot {
+    height: 54px;
+    background: url("/assets/jeu_footer.png") no-repeat;
+}
+
+.inline-form {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.5rem;
+}
+
+.inline-form label {
+    flex: 1;
+    margin: 0;
+}
+
+/* The lists of the settings: a line per identity or session, its action on the right */
+.rows {
+    list-style: none;
+    padding: 0;
+}
+
+.rows li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid rgb(0 0 0 / 15%);
+}
+
+.row-main {
+    overflow-wrap: anywhere;
+}
+
+.row-detail {
+    font-size: 0.85rem;
+    color: #5b4e3d;
+}
+
+.badge {
+    white-space: nowrap;
+    font-size: 0.85rem;
+    font-weight: bold;
+    padding: 0.15rem 0.5rem;
+    border-radius: 3px;
+    background: rgb(255 255 255 / 45%);
+}

@@ -134,7 +134,7 @@ export default tseslint.config(
         },
     },
     {
-        files: ["client/**/*.{ts,tsx}"],
+        files: ["client/**/*.{ts,tsx}", "web/**/*.{ts,tsx}"],
         languageOptions: { globals: globals.browser },
         plugins: { "react-hooks": reactHooks },
         rules: {
@@ -144,7 +144,7 @@ export default tseslint.config(
     },
     {
         // Every text a player reads goes through the translation layer (CONVENTIONS.md, "Client")
-        files: ["client/src/**/*.tsx"],
+        files: ["client/src/**/*.tsx", "web/src/**/*.tsx"],
         plugins: { i18next },
         rules: {
             "i18next/no-literal-string": [
@@ -160,13 +160,13 @@ export default tseslint.config(
     },
     {
         // Component files are named after their component
-        files: ["client/src/**/*.tsx"],
-        ignores: ["client/src/index.tsx"],
+        files: ["client/src/**/*.tsx", "web/src/**/*.tsx"],
+        ignores: ["client/src/index.tsx", "web/src/index.tsx", "web/src/routes.tsx"],
         rules: { "unicorn/filename-case": ["error", { case: "pascalCase", checkDirectories: false }] },
     },
     {
         // Tests are named after the module they test: IslandInfoPanel.test.tsx, usePolling.test.tsx
-        files: ["client/test/**/*.tsx"],
+        files: ["client/test/**/*.tsx", "web/test/**/*.tsx"],
         rules: {
             "unicorn/filename-case": [
                 "error",

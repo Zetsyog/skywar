@@ -2,7 +2,9 @@ import { defineConfig, devices } from "@playwright/test";
 
 /** Ports used only by the end-to-end tests, so they can run next to `npm run dev` */
 const SERVER_PORT = 3100;
-const CLIENT_PORT = 5174;
+/** The website, through which the tests open everything, the game at /play/ included, as players do */
+const WEB_PORT = 5180;
+const CLIENT_PORT = 5181;
 /** A PostgreSQL of their own, made anew at each run (tools/postgres/db.sh run) */
 const POSTGRES_PORT = 5434;
 
@@ -15,7 +17,7 @@ export default defineConfig({
     retries: 0,
     reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
     use: {
-        baseURL: `http://localhost:${CLIENT_PORT}`,
+        baseURL: `http://localhost:${WEB_PORT}`,
         trace: "retain-on-failure",
     },
     projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
@@ -33,7 +35,7 @@ export default defineConfig({
             env: {
                 PORT: String(SERVER_PORT),
                 DATABASE_URL: `postgres://skywar@localhost:${POSTGRES_PORT}/skywar`,
-                PUBLIC_URL: `http://localhost:${CLIENT_PORT}`,
+                PUBLIC_URL: `http://localhost:${WEB_PORT}`,
                 DEV_SEED: "1",
                 TICK_DURATION: "1",
                 GAME_SEED: "e2e",
@@ -43,10 +45,21 @@ export default defineConfig({
             reuseExistingServer: false,
         },
         {
-            command: `npx vite --port ${CLIENT_PORT} --strictPort`,
+            command: "npx vite",
             cwd: "client",
-            url: `http://localhost:${CLIENT_PORT}`,
-            env: { SKYWAR_API_TARGET: `http://localhost:${SERVER_PORT}` },
+            url: `http://localhost:${CLIENT_PORT}/play/`,
+            env: { SKYWAR_CLIENT_PORT: String(CLIENT_PORT), SKYWAR_API_TARGET: `http://localhost:${SERVER_PORT}` },
+            reuseExistingServer: false,
+        },
+        {
+            command: "npx vite",
+            cwd: "web",
+            url: `http://localhost:${WEB_PORT}`,
+            env: {
+                SKYWAR_WEB_PORT: String(WEB_PORT),
+                SKYWAR_API_TARGET: `http://localhost:${SERVER_PORT}`,
+                SKYWAR_PLAY_TARGET: `http://localhost:${CLIENT_PORT}`,
+            },
             reuseExistingServer: false,
         },
     ],

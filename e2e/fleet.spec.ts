@@ -111,7 +111,7 @@ function freeIslandInRange(game: GameInfo, home: IslandInfo): IslandInfo {
 }
 
 test("sends the Balloon to a free island, where it lands", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/play/");
     const box = await mapBox(page);
     const game = await getGame(page);
     const home = game.attributes.islands.find((i) => i.id === "0")!;
@@ -152,7 +152,7 @@ test("sends the Balloon to a free island, where it lands", async ({ page }) => {
 });
 
 test("scraps a unit from the home fleet", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/play/");
     const box = await mapBox(page);
     const game = await getGame(page);
     const home = game.attributes.islands.find((i) => i.id === "0")!;
@@ -181,7 +181,7 @@ test("scraps a unit from the home fleet", async ({ page }) => {
 });
 
 test("closes the fleet panel on a click outside it", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/play/");
     const box = await mapBox(page);
     const game = await getGame(page);
     const home = game.attributes.islands.find((i) => i.id === "0")!;

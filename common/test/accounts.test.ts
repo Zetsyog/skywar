@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ApiError, DisplayNameSchema, readApiDocument } from "../src/index.ts";
+import { ApiError, DisplayNameSchema, readApiDocument, safeReturnPath } from "../src/index.ts";
 
 describe("DisplayNameSchema", () => {
     it("takes letters of any script, digits, spaces, _ and -, trimmed", () => {
@@ -12,6 +12,15 @@ describe("DisplayNameSchema", () => {
     it("refuses names too short or too long, other signs, and double spaces", () => {
         for (const name of ["ab", "a".repeat(21), "<b>", "a@b.c", "Al  ice", "", "   "]) {
             expect(DisplayNameSchema.safeParse(name).success, name).toBe(false);
+        }
+    });
+});
+
+describe("safeReturnPath", () => {
+    it("keeps a path of the site, and sends anything else home", () => {
+        expect(safeReturnPath("/settings?x=1")).toBe("/settings?x=1");
+        for (const raw of ["//evil.test/", "/\\evil.test", "https://evil.test/", "settings", null, 3]) {
+            expect(safeReturnPath(raw), String(raw)).toBe("/");
         }
     });
 });

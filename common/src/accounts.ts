@@ -39,6 +39,15 @@ export const DevLoginRequestSchema = z.object({ name: DisplayNameSchema });
 
 export type DevLoginRequest = z.infer<typeof DevLoginRequestSchema>;
 
+/**
+ * @returns the path to go back to after a login, if it is one of the site's: a path, not `//host` (another site
+ * to the browser), else the home page
+ */
+export function safeReturnPath(raw: unknown): string {
+    if (typeof raw !== "string" || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) return "/";
+    return raw;
+}
+
 /** An OAuth provider an instance offers */
 export interface ProviderInfo {
     /** `discord`, `github`, `google` or `oidc` */

@@ -6,7 +6,7 @@ test.beforeEach(({ page }) => {
 });
 
 test("starts with the queue full, and reorders it by dragging", async ({ page }) => {
-    await page.goto("/?screen=research");
+    await page.goto("/play/?screen=research");
     const queued = page.locator("#research-screen .research-slot.queued");
     await expect(queued.first()).toHaveClass(/current/);
     expect(await queued.count()).toBeGreaterThan(2);
@@ -21,7 +21,7 @@ test("starts with the queue full, and reorders it by dragging", async ({ page })
 });
 
 test("saves the order as a preset, and loads it after the queue changed", async ({ page }) => {
-    await page.goto("/?screen=research");
+    await page.goto("/play/?screen=research");
     const queued = page.locator("#research-screen .research-slot.queued");
     await expect(queued.first()).toHaveClass(/current/);
     const saved = await queued.evaluateAll((slots) => slots.map((s) => s.getAttribute("aria-label")));

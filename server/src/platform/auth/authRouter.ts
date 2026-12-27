@@ -7,6 +7,7 @@ import {
     DevLoginRequestSchema,
     DisplayNameSchema,
     type LoginOptionsInfo,
+    safeReturnPath,
     SignupRequestSchema,
     type SignupInfo,
 } from "@skywar/common";
@@ -58,15 +59,6 @@ export interface AuthOptions {
     devLogin: boolean;
     /** Logins and signups an address may start in 5 minutes. 20 by default. */
     loginLimit?: number;
-}
-
-/**
- * @returns the path to go back to after the login, if it is one of this site's: a path, not `//host` (another
- * site to the browser), else the home page
- */
-export function safeReturnPath(raw: unknown): string {
-    if (typeof raw !== "string" || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) return "/";
-    return raw;
 }
 
 /**

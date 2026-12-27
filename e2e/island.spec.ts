@@ -14,7 +14,7 @@ test.beforeEach(({ page }) => {
 });
 
 test("places a building from the island screen", async ({ page }) => {
-    await page.goto("/?screen=isle&island=0");
+    await page.goto("/play/?screen=isle&island=0");
     await openBuildMenu(page, 12, 12);
     await page.getByRole("img", { name: WEAVER }).click();
 
@@ -36,7 +36,7 @@ test("shows why an order is refused", async ({ page }) => {
     expect(res.ok()).toBe(true);
 
     // A Field (2×2) anchored at (12, 13) also covers (13, 13) and (12, 12)
-    await page.goto("/?screen=isle&island=0");
+    await page.goto("/play/?screen=isle&island=0");
     await openBuildMenu(page, 12, 13);
     await page.getByRole("img", { name: FIELD }).click();
     await expect(page.locator("#notice")).toHaveText(/already/);
@@ -51,7 +51,7 @@ test("demolishes a finished building from its details", async ({ page }) => {
         })
         .toBe(true);
 
-    await page.goto("/?screen=isle&island=0");
+    await page.goto("/play/?screen=isle&island=0");
     await openBuildingPanel(page, 12, 12);
     await page.getByRole("button", { name: "Destroy" }).click();
     await page.getByRole("button", { name: "Yes, destroy" }).click();
@@ -84,7 +84,7 @@ test("cancels a queued construction from the yard", async ({ page }) => {
     if (!last) throw new Error("no tile left for a Weaver");
     const [lastX, lastY] = last;
 
-    await page.goto("/?screen=isle&island=0");
+    await page.goto("/play/?screen=isle&island=0");
     await page.getByRole("button", { name: "Cancel Weaver" }).last().click();
 
     await expect
@@ -98,7 +98,7 @@ test("cancels a queued construction from the yard", async ({ page }) => {
 });
 
 test("follows a quick link to an island nearby, once the setting is on", async ({ page }) => {
-    await page.goto("/?screen=isle&island=0");
+    await page.goto("/play/?screen=isle&island=0");
     const home = await getIsland(page, 0);
     await expect(page.getByRole("heading", { name: home.attributes.name })).toBeVisible();
     await expect(page.locator(".island-link")).toHaveCount(0);

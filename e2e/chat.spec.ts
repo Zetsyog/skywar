@@ -12,7 +12,7 @@ test("writes in the chat, and reads only the messages sent to the player", async
     expect((await write("Hello everyone", 0xff)).ok()).toBe(true);
     expect((await write("Psst, player 2", 0b100)).ok()).toBe(true);
 
-    await page.goto("/?screen=map");
+    await page.goto("/play/?screen=map");
     await expect(page.locator("#nav-main-chat")).toHaveClass(/unread/);
     await page.getByRole("button", { name: "chat" }).click();
 

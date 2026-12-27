@@ -1,4 +1,4 @@
-# Assets of the client and where they come from
+# Assets of the client and the website, and where they come from
 
 Every file in `client/public/assets` comes from the original game: the bitmaps of the website
 (`archive/web`, `archive/client/jeu/bmp`), or a symbol of the Flash client's SWFs (`archive/client/jeu/swf/gfx.swf`
@@ -132,6 +132,22 @@ the function each number comes from. Flash rules that matter when moving them to
 - Not in the original: the attack report (its cards had no details), the fight replay's controls, and the
   settings' last line (how to open the panel, and the button to leave the game). They use the original's styles:
   the war cards, `mcMsgBut`, the yellow panel button.
+
+## The website
+
+`web/public/assets` holds the images of the original website the new one is drawn with, copied byte for byte
+from `archive/web/www/gfx`. The layout in `web/src/site.css` sits the page in them as the original did.
+
+| File                  | Original                    | Used for                                                         |
+| --------------------- | --------------------------- | ---------------------------------------------------------------- |
+| `intro.jpg`           | `gfx/intro.jpg`             | The landing, login and welcome pages: the picture and its frame  |
+| `head_bg.jpg`         | `gfx/head_bg.jpg`           | The header of the pages of a player logged in, with the menu bar |
+| `tile_bg.jpg`         | `gfx/tile_bg.jpg`           | The riveted sides of the content, repeated down                  |
+| `foot_bg.jpg`         | `gfx/foot_bg.jpg`           | The footer                                                       |
+| `boutbleu_fleche.png` | `gfx/boutbleu_fleche.png`   | The arrow before each menu entry                                 |
+| `perso_header.png`    | `gfx/home/perso_header.png` | The top of a box, under its title                                |
+| `jeu_tile.png`        | `gfx/home/jeu_tile.png`     | The middle of a box, repeated down                               |
+| `jeu_footer.png`      | `gfx/home/jeu_footer.png`   | The bottom of a box                                              |
 
 ## Every file
 
