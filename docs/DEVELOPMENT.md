@@ -32,6 +32,11 @@ Set `VITE_DEBUG_ISLAND=1` (for example in `client/.env.local`) to draw the tile 
 `http://<this machine's address>:5173/` (`ip -4 addr` shows it), log in with the dev login, and go to `/play/`. If the
 page does not load, the firewall blocks ports 5173 and 5174 (NixOS: `networking.firewall.allowedTCPPorts`).
 
+The server refuses a login or an order that comes from another site ("This request must come from the site"). In
+development it accepts the pages of the local network as the site: a private address (`192.168.x.x`, `10.x.x.x`,
+`172.16–31.x.x`) or a local name (`box.local`, `box.lan`, `box`). `ALLOW_LOCAL_NETWORK=0` turns that off, and it is off in
+production. Any other name needs `PUBLIC_URL` set to it.
+
 ### The database
 
 The server migrates the database on start, restores the saved games and keeps the accounts there.

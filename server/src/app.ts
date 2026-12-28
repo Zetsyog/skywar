@@ -29,6 +29,8 @@ const logger = getLogger("http");
 export interface AppOptions {
     /** Allowed CORS origin. Undefined disables CORS headers (same-origin only). */
     clientOrigin?: string | undefined;
+    /** Also accept the pages of the local network as the site (a phone on the Wi-Fi): development only */
+    allowLocalNetwork?: boolean | undefined;
     /** The event streams the routes open; the caller closes them on shutdown. A new set by default. */
     events?: GameEvents;
     /**
@@ -72,7 +74,12 @@ export function createApp(host: GameHost, options: AppOptions = {}): Express {
         app.use(cors({ origin: options.clientOrigin }));
     }
     // CSRF: a browser page of another site cannot change anything
-    app.use(originCheck([options.accounts?.context.publicUrl, options.clientOrigin].filter((o) => o !== undefined)));
+    app.use(
+        originCheck(
+            [options.accounts?.context.publicUrl, options.clientOrigin].filter((o) => o !== undefined),
+            options.allowLocalNetwork,
+        ),
+    );
 
     // The API's routes; at /api when the server serves the apps too
     const api = express.Router();

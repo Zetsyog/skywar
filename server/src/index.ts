@@ -103,6 +103,7 @@ const purgeTimer = setInterval(() => void purgeExpired(), 60 * 60 * 1000);
 const events = new GameEvents();
 const app = createApp(host, {
     clientOrigin: serverConfig.clientOrigin,
+    allowLocalNetwork: serverConfig.allowLocalNetwork,
     events,
     accounts: {
         context: accounts,

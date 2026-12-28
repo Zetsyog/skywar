@@ -1,7 +1,7 @@
 import express from "express";
 import { describe, expect, it } from "vitest";
 import { HttpError } from "../src/network.ts";
-import { originCheck } from "../src/platform/auth/origin.ts";
+import { isLocalNetworkOrigin, originCheck } from "../src/platform/auth/origin.ts";
 
 /** @returns the status the check answers a request with */
 async function statusOf(method: string, headers: Record<string, string>): Promise<number> {
@@ -22,6 +22,34 @@ async function statusOf(method: string, headers: Record<string, string>): Promis
         server.close();
     }
 }
+
+describe("isLocalNetworkOrigin", () => {
+    it("takes private addresses and local names", () => {
+        for (const o of [
+            "http://192.168.1.50:5173",
+            "http://10.0.0.2",
+            "http://172.20.1.1:3000",
+            "http://box.local:5173",
+            "http://nas:5173",
+            "http://localhost:5173",
+        ]) {
+            expect(isLocalNetworkOrigin(o), o).toBe(true);
+        }
+    });
+
+    it("refuses the internet", () => {
+        for (const o of [
+            "https://evil.test",
+            "http://8.8.8.8",
+            "http://172.32.0.1",
+            "http://192.168.1.1.evil.test",
+            "null",
+            "http://box.local/path",
+        ]) {
+            expect(isLocalNetworkOrigin(o), o).toBe(false);
+        }
+    });
+});
 
 describe("originCheck", () => {
     it("lets the site's own pages change things", async () => {

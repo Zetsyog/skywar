@@ -99,6 +99,8 @@ export const serverConfig = {
     isProduction,
     port: envNumber("PORT", 3000),
     /** Allowed CORS origin. Unset means same-origin only (dev goes through the Vite proxy). */
+    /** The pages of the local network pass the CSRF check (a phone on the Wi-Fi): not in production */
+    allowLocalNetwork: envBool("ALLOW_LOCAL_NETWORK", !isProduction),
     clientOrigin: envUrl("CLIENT_ORIGIN", undefined),
     /** Seed a playable dev game: fake players, a starting fleet and lots of resources */
     devSeed: envBool("DEV_SEED", !isProduction),
