@@ -1,0 +1,15 @@
+# Only the sources go in: no original game archive, no builds, no local state
+archive/
+**/node_modules/
+**/dist/
+**/coverage/
+**/logs/
+.postgres/
+.postgres-e2e/
+.direnv/
+.git/
+test-results/
+playwright-report/
+docs/original-client/
+**/.env
+**/.env.local

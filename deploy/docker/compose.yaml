@@ -1,0 +1,66 @@
+# An OpenSkyWar instance: the server (which serves the website and the game too), PostgreSQL, and Caddy for HTTPS
+# and the page shown while the server is down. docs/HOSTING.md explains it.
+#
+#   cp .env.example .env    # then fill it in
+#   docker compose up -d --build
+
+name: openskywar
+
+services:
+    postgres:
+        image: postgres:17-alpine
+        restart: unless-stopped
+        environment:
+            POSTGRES_USER: skywar
+            POSTGRES_DB: skywar
+            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+        volumes:
+            - postgres:/var/lib/postgresql/data
+        healthcheck:
+            test: ["CMD", "pg_isready", "-U", "skywar", "-d", "skywar"]
+            interval: 5s
+            timeout: 5s
+            retries: 10
+
+    server:
+        build:
+            context: ../..
+        image: openskywar
+        restart: unless-stopped
+        # The OAuth providers, the admins and any other variable of server/.env.example
+        env_file: .env
+        environment:
+            DATABASE_URL: postgres://skywar:${POSTGRES_PASSWORD}@postgres:5432/skywar
+            PUBLIC_URL: ${PUBLIC_URL:-https://${DOMAIN:?set DOMAIN in .env}}
+        depends_on:
+            postgres:
+                condition: service_healthy
+        # The running games are saved on SIGTERM: give them the time
+        stop_grace_period: 30s
+
+    caddy:
+        image: caddy:2-alpine
+        restart: unless-stopped
+        ports:
+            - "${HTTP_PORT:-80}:80"
+            - "${HTTPS_PORT:-443}:443"
+            - "${HTTPS_PORT:-443}:443/udp"
+        environment:
+            DOMAIN: ${DOMAIN}
+        volumes:
+            - ./Caddyfile:/etc/caddy/Caddyfile:ro
+            # The page of web/public/error.html, with its images, for when the server does not answer
+            - ../../web/public/error.html:/srv/error/error.html:ro
+            - ../../web/public/favicon.ico:/srv/error/favicon.ico:ro
+            - ../../web/public/assets/error_top.png:/srv/error/assets/error_top.png:ro
+            - ../../web/public/assets/error_tile.png:/srv/error/assets/error_tile.png:ro
+            - ../../web/public/assets/error_bottom.png:/srv/error/assets/error_bottom.png:ro
+            - caddy-data:/data
+            - caddy-config:/config
+        depends_on:
+            - server
+
+volumes:
+    postgres:
+    caddy-data:
+    caddy-config:

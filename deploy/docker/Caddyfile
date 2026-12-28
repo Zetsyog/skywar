@@ -1,0 +1,20 @@
+# Caddy gets the certificate of DOMAIN and passes everything to the server, which serves the website, the game and
+# the API. The event streams of the games pass as they come: Caddy does not buffer text/event-stream.
+{$DOMAIN} {
+	reverse_proxy server:3000
+
+	# The server does not answer (stopped, restarting, updating): the site's error panel
+	handle_errors 502 503 504 {
+		root * /srv/error
+		@file file
+		handle @file {
+			file_server {
+				status 200
+			}
+		}
+		handle {
+			rewrite * /error.html
+			file_server
+		}
+	}
+}
