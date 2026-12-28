@@ -41,7 +41,10 @@ export function HintLayer({ children }: { children: ReactNode }) {
         const size = { width: element.offsetWidth, height: element.offsetHeight };
         // The stage is the frame's 800x500, or the whole window on a phone
         const room = { width: stage.width / scale, height: stage.height / scale };
-        const { x, y } = touching.current ? touchHintPosition(point, size, room) : hintPosition(point, size, room);
+        const phone = document.documentElement.classList.contains("phone");
+        const { x, y } = touching.current
+            ? touchHintPosition(point, size, room, phone)
+            : hintPosition(point, size, room);
         element.style.left = `${x.toString()}px`;
         element.style.top = `${y.toString()}px`;
     }, []);

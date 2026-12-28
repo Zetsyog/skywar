@@ -23,13 +23,23 @@ function set(next: SheetHeight): void {
 }
 
 /** What the bars take of an upright phone's window, and the board's own height: as in layout-phone.css */
-const SHEET_BARS = 28 + 56;
+const TOP_BAR_PX = 28;
+const TAB_BAR_PX = 52;
 const PEEK_PX = 88;
 const BOARD_PX = 498;
 
+/** @returns the tab bar's height, which holds the room for the gesture bar under the buttons on some phones */
+function tabBarHeight(): number {
+    return document.getElementById("phone-tabs")?.offsetHeight || TAB_BAR_PX;
+}
+
 /** @returns the height in pixels of each size of the sheet, in a window this high (layout-phone.css: --sheet-height) */
 export function sheetHeights(windowHeight: number): Record<SheetHeight, number> {
-    return { peek: PEEK_PX, half: Math.min(BOARD_PX, windowHeight / 2), full: windowHeight - SHEET_BARS };
+    return {
+        peek: PEEK_PX,
+        half: Math.min(BOARD_PX, windowHeight / 2),
+        full: windowHeight - TOP_BAR_PX - tabBarHeight(),
+    };
 }
 
 /** @returns the size whose height is the closest to `height`: where a dragged sheet comes to rest */

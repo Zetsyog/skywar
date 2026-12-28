@@ -78,12 +78,14 @@ export function hintPosition(mouse: Point, size: Size, stage: Size = STAGE): Poi
  * @returns where to put a hint of this size for a finger at `finger`, in stage pixels: above it, centred on it, as a
  * finger covers what is under it; below it when there is no room above
  */
-export function touchHintPosition(finger: Point, size: Size, stage: Size = STAGE): Point {
+export function touchHintPosition(finger: Point, size: Size, stage: Size = STAGE, centered = false): Point {
     const reach = 28;
     const above = finger.y - reach - size.height;
     const y = above >= 0 ? above : finger.y + reach;
+    // On a narrow window the box is as wide as the window nearly, so it sits in its middle, not pushed to an edge
+    const x = centered ? (stage.width - size.width) / 2 : finger.x - size.width / 2;
     return {
-        x: Math.max(0, Math.min(finger.x - size.width / 2, stage.width - size.width)),
+        x: Math.max(0, Math.min(x, stage.width - size.width)),
         y: Math.max(0, Math.min(y, stage.height - size.height)),
     };
 }

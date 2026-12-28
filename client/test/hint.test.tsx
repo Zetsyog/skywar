@@ -168,6 +168,7 @@ describe("touchHintPosition", () => {
 
     it("goes under the finger where there is no room above, and stays in the stage", () => {
         expect(touchHintPosition({ x: 5, y: 20 }, size)).toEqual({ x: 0, y: 48 });
+        expect(touchHintPosition({ x: 5, y: 300 }, size, { width: 375, height: 800 }, true).x).toBe(137.5);
         expect(touchHintPosition({ x: 795, y: 300 }, size, { width: 800, height: 500 }).x).toBe(700);
     });
 });
