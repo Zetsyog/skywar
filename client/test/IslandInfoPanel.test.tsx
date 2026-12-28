@@ -188,12 +188,12 @@ describe("IslandInfoPanel", () => {
         const game = gameInfo({ startTime: 1_000_000, tickDuration: 5 });
         const started = islandInfo({ yard: [construct(BuildingType.WEAVER, { started: true })] }); // 30 ticks of 5 s
         renderPanel({ islandInfo: started }, game);
-        expect(screen.getByText("0h 2m 30s")).toBeInTheDocument();
+        expect(screen.getByText("0h 2m 25s")).toBeInTheDocument();
 
         act(() => {
             vi.advanceTimersByTime(5000);
         });
-        expect(screen.getByText("0h 2m 25s")).toBeInTheDocument();
+        expect(screen.getByText("0h 2m 20s")).toBeInTheDocument();
     });
 
     it("shows the build menu icon, name and progress of each queued building and ship", () => {
@@ -215,9 +215,9 @@ describe("IslandInfoPanel", () => {
 
     it("moves the bar of the item being built every second, between ticks", () => {
         vi.useFakeTimers();
-        // 30 ticks of 5 s: the item ends 150 s after the start of the game
+        // 30 ticks of 5 s: tick 0 is reached as the game is read, and the item ends 150 s later
         const building = islandInfo({ yard: [construct(BuildingType.WEAVER, { started: true, progress: 0 })] });
-        renderPanel({ islandInfo: building }, gameInfo({ startTime: Date.now() }));
+        renderPanel({ islandInfo: building }, gameInfo({ startTime: Date.now() + 5000 }));
         const bar = screen.getByRole("progressbar");
         expect(bar).toHaveAttribute("aria-valuenow", "0");
         act(() => {

@@ -67,7 +67,7 @@ describe("ResearchScreen", () => {
     });
 
     it("shows the progress and the time left of the current research only", () => {
-        vi.spyOn(Date, "now").mockReturnValue(1_000_000 + 180 * 5 * 1000);
+        vi.spyOn(Date, "now").mockReturnValue(1_000_000 + 179 * 5 * 1000);
         renderWithGame(<ResearchScreen />, { gameInfo: withResources(QUEUE) });
         const [, current, next] = slots();
         expect(current!.querySelector(".research-time")).toHaveTextContent("0h 15m 0s");

@@ -2,11 +2,19 @@ import type { Counter, DataConstruct, GameInfo } from "@skywar/common";
 import { t } from "./i18n.ts";
 
 /**
+ * @returns when the server runs the tick that brings `currentTime` to `tick`, as a timestamp: `currentTime` is
+ * the number of ticks already run, and the n-th one runs at `startTime + (n - 1) * tickDuration`. A counter
+ * ending at tick `end` is done one tick before `startTime + end * tickDuration`.
+ */
+export function tickToMs(game: GameInfo, tick: number): number {
+    return game.attributes.startTime + ticksToMs(game, tick - 1);
+}
+
+/**
  * @returns milliseconds until a construction or a research ends (negative when overdue)
  */
 export function constructionTimeLeft(game: GameInfo, construction: { counter: Counter }, nowMs = Date.now()): number {
-    const endMs = game.attributes.startTime + construction.counter.end * game.attributes.tickDuration * 1000;
-    return endMs - nowMs;
+    return tickToMs(game, construction.counter.end) - nowMs;
 }
 
 /**
@@ -18,7 +26,7 @@ export function constructionProgress(game: GameInfo, construct: DataConstruct, n
     if (!construct.started || construct.paused) return construct.progress;
     const { start, end } = construct.counter;
     if (end <= start) return construct.progress;
-    const startMs = game.attributes.startTime + ticksToMs(game, start);
+    const startMs = tickToMs(game, start);
     const live = (nowMs - startMs) / ticksToMs(game, end - start);
     // never back behind what the server said, should the clocks disagree
     return Math.min(1, Math.max(construct.progress, live));

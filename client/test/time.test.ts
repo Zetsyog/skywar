@@ -13,10 +13,10 @@ import { construct as yardItem, gameInfo } from "./fixtures.ts";
 describe("construction time", () => {
     const game = gameInfo({ startTime: 1_000_000, tickDuration: 5 });
 
-    it("converts ticks to milliseconds", () => {
+    it("converts ticks to milliseconds, tick n being run at startTime + (n - 1) ticks", () => {
         const construct = yardItem(BuildingType.FARM, { started: true, counter: { start: 0, end: 10 } });
-        expect(constructionTimeLeft(game, construct, 1_000_000)).toBe(50_000);
-        expect(constructionTimeLeft(game, construct, 1_020_000)).toBe(30_000);
+        expect(constructionTimeLeft(game, construct, 1_000_000)).toBe(45_000);
+        expect(constructionTimeLeft(game, construct, 1_020_000)).toBe(25_000);
     });
 
     it("moves a started construction's progress on between ticks", () => {
@@ -25,7 +25,7 @@ describe("construction time", () => {
             progress: 0.2,
             counter: { start: 0, end: 10 },
         });
-        expect(constructionProgress(game, construct, 1_025_000)).toBeCloseTo(0.5);
+        expect(constructionProgress(game, construct, 1_020_000)).toBeCloseTo(0.5);
         // never behind the server's progress, never past the end
         expect(constructionProgress(game, construct, 1_000_000)).toBe(0.2);
         expect(constructionProgress(game, construct, 2_000_000)).toBe(1);
@@ -63,8 +63,8 @@ describe("yard total time", () => {
             yardItem(ShipType.APICOPTER, { counter: { start: -1, end: 5 } }),
             yardItem(ShipType.APICOPTER, { counter: { start: -1, end: 5 } }),
         ];
-        // 10 ticks left at the start time, then 6 + 6 ticks
-        expect(yardTotalTime(game, yard, 1_000_000)).toBe(110_000);
+        // 9 ticks left at the start time (a tick ends one tick before its number is reached), then 6 + 6 ticks
+        expect(yardTotalTime(game, yard, 1_000_000)).toBe(105_000);
     });
 
     it("counts a started item moved down the queue from now", () => {
