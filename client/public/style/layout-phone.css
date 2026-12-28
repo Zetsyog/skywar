@@ -92,7 +92,9 @@ html.phone #phone-top {
     justify-content: space-between;
     gap: 8px;
     padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
-    background: rgb(10 16 24 / 88%);
+    /* the original's metal, with its ragged edge below (tools/originalAssets/crop.ts) */
+    background: url("../assets/ui/race0/phone/bar_top.png") repeat-x left top / auto 100% #2c2a1c;
+    border-bottom: 1px solid #14130c;
     pointer-events: all;
 }
 
@@ -153,8 +155,7 @@ html.phone #phone-tabs {
     padding-bottom: env(safe-area-inset-bottom);
     box-sizing: content-box;
     display: flex;
-    background: #141c26;
-    border-top: 1px solid #2a3644;
+    background: url("../assets/ui/race0/phone/bar_bottom.png") repeat-x left bottom / auto var(--phone-tabs) #3a3524;
     pointer-events: all;
 }
 
@@ -169,8 +170,10 @@ html.phone .phone-tab {
     padding: 0;
     border: none;
     background: none;
-    color: #9aa4b0;
-    font-size: 10px;
+    color: #d9cfa6;
+    font-size: 11px;
+    font-weight: bold;
+    text-shadow: 0 1px 2px #000;
 }
 
 /* the original's art of the active button (main.css #nav-main-*.active) is not for the tab bar */
@@ -181,6 +184,7 @@ html.phone #phone-tabs .phone-tab.unread {
 }
 
 html.phone .phone-tab svg {
+    filter: drop-shadow(0 1px 1px #000);
     width: 24px;
     height: 24px;
     fill: none;
@@ -191,7 +195,12 @@ html.phone .phone-tab svg {
 }
 
 html.phone .phone-tab.active {
-    color: #ffd27a;
+    color: #fff3c0;
+    text-shadow: 0 1px 2px #000;
+}
+
+html.phone .phone-tab.active svg {
+    filter: drop-shadow(0 0 3px #ffb52e) drop-shadow(0 1px 1px #000);
 }
 
 /* a message not read yet */
@@ -261,7 +270,10 @@ html.phone .board-handle {
     padding: 0;
     border: none;
     border-radius: 8px 0 0 8px;
-    background: #d9c9a0;
+    /* the original's gold button, stretched on its rounded ends */
+    border: 11px solid transparent;
+    border-image: url("../assets/ui/race0/panel/yellow_button.png") 11 fill / 11px stretch;
+    background: none;
     color: #3d3827;
     font-size: 12px;
     font-weight: bold;

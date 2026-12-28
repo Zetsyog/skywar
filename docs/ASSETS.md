@@ -54,6 +54,19 @@ comes. `compare` lists them as not referenced.
 The ship icons and `mcMapShip` differ only by anti-aliasing. The fight replay draws them at 100%, 20 px, as the
 original did.
 
+## Phone chrome
+
+Derived from the originals, not byte for byte (the only files of `client/public/assets` that are): `ui/race0/phone/`
+holds the two repeating strips of the phone's bars, cut out and mirrored so that their ends meet by
+`tools/originalAssets/crop.ts`. They stay Motion Twin's and outside the AGPL ([LICENSE-ASSETS.md](../LICENSE-ASSETS.md)).
+
+| File             | Origin                                                          | Command                                                           |
+| ---------------- | --------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `bar_bottom.png` | `ui/race0/border/bot.png`, x 505–695, the plain metal, mirrored | `crop.ts border/bot.png phone/bar_bottom.png 505 0 190 55 mirror` |
+| `bar_top.png`    | `ui/race0/border/top.png`, x 140–290, the plain edge, mirrored  | `crop.ts border/top.png phone/bar_top.png 140 0 150 23 mirror`    |
+
+The board handles use `ui/race0/panel/yellow_button.png` itself, as a `border-image`.
+
 ## Fonts
 
 The original embedded subsets of its fonts in the SWFs. The client serves them as WOFF2 under a name of their own
