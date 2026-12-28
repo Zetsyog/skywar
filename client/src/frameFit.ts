@@ -35,7 +35,8 @@ const listeners = new Set<() => void>();
 
 function measure(): StageSize {
     const width = document.documentElement.clientWidth;
-    const height = window.innerHeight;
+    // As the width: the layout viewport. window.innerHeight is the zoomed-out one while the page is wider than the window
+    const height = document.documentElement.clientHeight;
     const touch = typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
     if (isPhoneWindow(width, height, touch)) {
         return { phone: true, portrait: height > width, width, height, scale: 1 };

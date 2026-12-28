@@ -50,12 +50,26 @@ const TAP_SLOP = 8;
  */
 const ORIGIN = { x: 249, y: -176 };
 
-/** Where the grid stands: as in the frame, or on a phone centered in the window, moved by the finger's drag */
+/** The island is never drawn smaller than this fraction of its own size */
+const MIN_ISLE_SCALE = 0.5;
+
+/** @returns by how much the island is drawn: its own size, less where the room between the bars is smaller than the original's stage */
+function isleScale(stage: StageSize): number {
+    if (!stage.phone) return 1;
+    const fit = Math.min(stage.width / FRAME_WIDTH, (stage.height - PHONE_BARS) / FRAME_HEIGHT);
+    return Math.min(1, Math.max(MIN_ISLE_SCALE, fit));
+}
+
+/**
+ * Where the grid stands: as in the frame, or on a phone the frame's middle at the window's middle (the island scaled
+ * around it), moved by the finger's drag
+ */
 function gridOrigin(stage: StageSize, pan: Tilepos): Tilepos {
     if (!stage.phone) return ORIGIN;
+    const scale = isleScale(stage);
     return {
-        x: ORIGIN.x + (stage.width - FRAME_WIDTH) / 2 + pan.x,
-        y: ORIGIN.y + (stage.height - FRAME_HEIGHT) / 2 + pan.y,
+        x: stage.width / 2 + (ORIGIN.x - FRAME_WIDTH / 2) * scale + pan.x,
+        y: stage.height / 2 + (ORIGIN.y - FRAME_HEIGHT / 2) * scale + pan.y,
     };
 }
 /** Show tile outlines and coordinates */
@@ -357,7 +371,8 @@ function IslandRenderer({
     const [pan, setPan] = useState<Tilepos>({ x: 0, y: 0 });
     const press = useRef<{ from: Tilepos; pan: Tilepos; tile: Tilepos | null; dragging: boolean } | null>(null);
     const origin = gridOrigin(stage, pan);
-    const hitArea = new Rectangle(-origin.x, -origin.y, stage.width, stage.height);
+    const scale = isleScale(stage);
+    const hitArea = new Rectangle(-origin.x / scale, -origin.y / scale, stage.width / scale, stage.height / scale);
 
     const background = useTexture(asset("background/island.jpg"));
 
@@ -441,10 +456,17 @@ function IslandRenderer({
     return (
         <Application width={stage.width} height={stage.height}>
             <StageResize width={stage.width} height={stage.height} />
-            <pixiSprite texture={background} />
+            <pixiSprite
+                texture={background}
+                anchor={0.5}
+                x={stage.width / 2}
+                y={stage.height / 2}
+                scale={Math.max(stage.width / FRAME_WIDTH, stage.height / FRAME_HEIGHT)}
+            />
             <pixiContainer
                 x={origin.x}
                 y={origin.y}
+                scale={scale}
                 eventMode="static"
                 hitArea={hitArea}
                 cursor={hovered ? "pointer" : "default"}
