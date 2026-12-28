@@ -1,0 +1,120 @@
+# Responsive website and game client
+
+The plan for the roadmap item "Responsive client, for phones and tablets" (see [ROADMAP.md](ROADMAP.md#nice-to-have)).
+
+## Context
+
+- `client/` (the game) is a fixed 990×650 frame. `client/public/style/main.css` (2300 lines) positions the panels with
+  absolute pixel values, `MapScreen` and `IsleScreen` create a Pixi `<Application>` at constant `STAGE_WIDTH` ×
+  `STAGE_HEIGHT` (800×500), and `client/index.html` has no viewport meta.
+- `web/` (the site) is partly fluid (`max-width: 100%` on frames in `web/src/site.css`) but built around the 990px
+  riveted frame and many fixed widths.
+- The input is mouse-only in spirit: the map pans by drag (`PixiViewport`, wheel disabled) and the hints show on hover
+  (`HintLayer`).
+
+Decisions:
+
+- **Scope**: both, in phases: the site first, then the game.
+- **Devices**: tablets, and phones in landscape and in portrait. The priority between them is decided later, so each
+  phase ships alone.
+- **Fidelity**: hybrid. The original frame is scaled uniformly on tablets, and phones get an adaptive layout.
+- **Touch**: drag pans, tap selects. No pinch-zoom, the original never zoomed.
+
+## Breakpoints
+
+Shared by both apps.
+
+| Class           | Width                                  | Strategy                                                 |
+| --------------- | -------------------------------------- | -------------------------------------------------------- |
+| desktop         | ≥ 1000px                               | unchanged, frame at 1:1                                  |
+| tablet          | 640–999px (and short landscape phones) | scale the 990×650 frame down uniformly                   |
+| phone-landscape | < 640px wide, landscape                | adaptive layout: map fills the viewport, panels as drawers |
+| phone-portrait  | < 640px wide, portrait                 | adaptive, stacked, panels as bottom sheets               |
+
+One module per app, `useViewportClass()`, with the breakpoints as constants in `common/` so that web and client agree.
+The site prefers CSS `@media`. The client needs the hook, since the Pixi sizes come from JS.
+
+## Phase 1: website (`web/`)
+
+A fluid frame with a stacking fallback.
+
+1. `site.css`: the 990px frame becomes `width: min(990px, 100%)`. Its side rivets and tiled paper background stay, and
+   the inner padding shrinks.
+2. Header (`SiteLayout`, `PlayerLayout`, `header.ts`): the icon buttons wrap into two rows, then collapse into a menu
+   button below 640px.
+3. Replace the remaining fixed `width: Npx` blocks (`site.css`, lines ~162–760 and ~1070–1210) with `max-width` plus
+   `width: 100%`. The tables (`PlayersPage`, `HistoryPage`, `ResultsPage`, admin) get a horizontal scroll wrapper
+   instead of reflowing.
+4. Small-screen variants (single column) of `Pager`, `Box` and `Panel`.
+
+Ships alone. Low risk, mostly CSS.
+
+## Phase 2: game client on tablets (scale the frame)
+
+A `<ScaledFrame>` wrapper in `client/src/App.tsx`.
+
+1. Add `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">` to
+   `client/index.html`.
+2. `ScaledFrame` measures the viewport (ResizeObserver) and applies `transform: scale(min(vw/990, vh/650))` with
+   `transform-origin: top left`, centered. The DOM overlay and the Pixi canvases scale together, so no per-panel work.
+3. Pixi: set `resolution = devicePixelRatio × scale` on the `<Application>`, so the canvas stays sharp instead of
+   being upscaled. Check the hit-testing under the CSS transform.
+4. Touch: `touch-action: none` on the canvases (`pixi-viewport` drag already handles pointer events). The hints
+   (`HintLayer`, `hint.ts`) show on tap and close on the next tap outside. Scale up the small icon buttons on
+   `pointer: coarse`, to a 32px minimum tap target.
+5. Lock the page scroll and overscroll (`overscroll-behavior: none`), and use `100dvh` for the iOS address bar.
+
+This also gives phone landscape a small but working fallback early.
+
+## Phase 3: game client on phones (adaptive layout)
+
+Map first, with drawers and sheets.
+
+1. `STAGE_WIDTH` and `STAGE_HEIGHT` become values of a `useStageSize()` hook. `PixiViewport` already takes `width` and
+   `height` and calls `viewport.resize`. The map and isle canvases fill the viewport and the HUD is overlaid.
+2. Phone landscape: full-screen map. The info panels (`IslandInfoPanel`, `FleetInfoPanel`, `WarPanel`,
+   `BuildingPanel`) become a right-hand drawer (~40% width) opened by tapping an island or a fleet. The top bar keeps
+   the resource ticker (`StatusTicker`), and the screen switch (map, isle, research, chat) moves to a bottom or side
+   tab bar.
+3. Phone portrait: the same components as bottom sheets (peek, half, full), with the tab bar at the bottom. Research
+   and chat are full-screen views of the existing `?screen=` parameter.
+4. The art stays (sprites, rivets) and the frame chrome is dropped on phones. The panels move from `position: absolute`
+   pixels to flex/grid in a new `layout-phone.css`, loaded under media queries so that the desktop CSS is not touched.
+5. `FightReplay` and the isle building grid (`IsleScreen`, iso tiles) keep their native size inside a pannable
+   viewport. The isle pans like the map.
+6. On `pointer: coarse`, the base font is at least 14px effective.
+
+## Assets
+
+Reuse the existing art unchanged. Generate only what can be derived from it or drawn as vectors. Redrawn sprites or new
+painted art need an artist.
+
+- **Derived from the originals, by script**: 9-slice and tileable pieces of the riveted frame and the panels, crops,
+  `@2x` variants, WebP conversion. The scripts live in `tools/` (with `sharp`, ImageMagick is not required), can be
+  re-run, and write to the existing asset folders.
+- **Original, from scratch**: the phone chrome (bottom sheets, drawer handles, tab bar, menu button) as SVG and CSS.
+  These files are ours and fall under the AGPL.
+- **Licensing**: the derived files remain Motion Twin's and stay outside the AGPL ([LICENSE-ASSETS.md](../LICENSE-ASSETS.md)).
+  Keep them under the covered paths (`client/public/assets/`, `web/public/assets/`) and the original SVG and CSS files
+  elsewhere, so that the two stay apart. Trace each derived file to its original in [ASSETS.md](ASSETS.md).
+- **Mockups**: draw the phone portrait and landscape layouts in Penpot at the start of phase 3, before coding.
+
+## Phase 4: polish
+
+Safe-area insets, reduced motion, and orientation changes (the state survives a rotation, with no remount of the Pixi
+app). A PWA manifest (`display: standalone`) as a cheap bridge before the native app item.
+
+## Verification
+
+- **Unit**: `useViewportClass` and `useStageSize` with vitest (happy-dom) in `client/test` and `web/test`.
+- **E2E**: Playwright (`e2e/`, `playwright.config.ts`) with device projects: iPad (portrait and landscape), iPhone
+  (landscape and portrait), Pixel. Assert no horizontal overflow (`scrollWidth <= innerWidth`), that a tap on an island
+  opens the panel, that a drag pans, and that a rotation keeps the state.
+- **Visual**: Playwright screenshots per breakpoint for the site pages and each game screen, reviewed by hand.
+- **Manual**: a real phone on the dev server over the LAN. Check the iOS address bar and the canvas sharpness.
+- `npm run typecheck && npm test` in `web` and `client`, and the lint.
+
+## Open questions
+
+- The priority between tablet, phone landscape and phone portrait. The plan allows stopping after phase 2 or 3.
+- Whether phone portrait (phase 3) is worth doing before the native app item.

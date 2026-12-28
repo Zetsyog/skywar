@@ -654,7 +654,8 @@ medals, credits, rankings, and their pages), plus AI players.
 
 ## Nice to have
 
-- **Responsive client**: the game screens on phones and tablets.
+- **Responsive client**: the game screens on phones and tablets. The plan, in phases, is in
+  [RESPONSIVE.md](RESPONSIVE.md).
 - **Mobile app** for iOS and Android.
 - **Clans and avatars** (`archive/client/avatar`, [`Skin.hx`](../archive/com/Skin.hx)), and the clan Duel that
   waits for clans.
