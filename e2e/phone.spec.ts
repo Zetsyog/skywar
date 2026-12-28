@@ -117,7 +117,18 @@ test.describe("the sheet's grip, dragged", () => {
         await page.goto("/play/?screen=isle&island=0");
         await page.locator(".board-handle").tap();
         const board = page.locator("#island-info-panel");
-        const grip = await page.locator("#island-info-panel .sheet-grip").boundingBox();
+        const gripBox = () => page.locator("#island-info-panel .sheet-grip").boundingBox();
+        // the board slides in: wait for it to stop before aiming at the grip
+        let last = -1;
+        await expect
+            .poll(async () => {
+                const y = (await gripBox())?.y ?? -2;
+                const still = y === last;
+                last = y;
+                return still;
+            })
+            .toBe(true);
+        const grip = await gripBox();
         if (!grip) throw new Error("the grip has no layout box");
         const half = (await board.boundingBox())?.height ?? 0;
         const x = grip.x + grip.width / 2;

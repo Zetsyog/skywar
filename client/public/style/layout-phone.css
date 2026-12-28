@@ -657,7 +657,7 @@ html.phone #settings-panel header {
     flex: none;
     width: auto;
     height: 36px;
-    margin: -1px -1px 0;
+    margin: -1px 0 0;
 }
 
 html.phone #settings-panel h2 {
