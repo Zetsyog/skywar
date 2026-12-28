@@ -87,3 +87,20 @@ test.describe("research and chat", () => {
         expect((field?.y ?? 0) + (field?.height ?? 0)).toBeLessThanOrEqual(tabs?.y ?? 0);
     });
 });
+
+test.describe("the settings", () => {
+    test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+
+    test("open between the bars, as wide as the window, and close with the cross", async ({ page }) => {
+        await page.goto("/play/");
+        await page.locator("#settings-btn").tap();
+        const panel = page.locator("#settings-panel");
+        await expect(panel).toBeVisible();
+        const box = await panel.boundingBox();
+        expect(box?.width).toBeLessThanOrEqual(375);
+        const extra = await panel.evaluate((el) => el.scrollWidth - el.clientWidth);
+        expect(extra).toBeLessThanOrEqual(0);
+        await page.locator("#settings-panel .close-settings").tap();
+        await expect(panel).toBeHidden();
+    });
+});

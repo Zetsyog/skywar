@@ -118,8 +118,12 @@ are 667px or more wide sideways.
    touch screen; the presets sit at the top right. Chat: the players in a strip along the top that scrolls sideways,
    the messages filling the room, the field (16px, so that iOS does not zoom) at the bottom above the tab bar, the
    report buttons always shown. The strip is a new `.chat-players` wrapper, with no box on the desktop.
-7. To do: `FightReplay` and the message boxes, the settings panel and the join box have not been looked at on a phone.
-   The hints are hidden (they are hover).
+7. Done: the fight replay, the message boxes, the join box and the settings. The replay keeps its 800×500 picture (its
+   layout is computed in it) and the canvas is drawn at the size that fits between the bars, with the controls under it
+   as 40px buttons: a change from the plan, which said to pan it at its own size, since a fight is seen as a whole. The
+   question and join boxes are up to 320px wide with 44px buttons. The settings are one column of the original's
+   sections, scrolling, with a 36px cross. Hints stay hidden on phones (they are hover). The replay has no e2e case
+   (it needs a fight to exist).
 8. To do: the base font of 14px on a coarse pointer. The boards are laid out in pixels, so the text keeps its size.
 9. Done, not run: `e2e/phone.spec.ts` (the map fills the window, the tabs, the drawer), and unit tests of the window
    classes. Nothing of the phone layout has been seen in a browser yet: this machine has no PostgreSQL nor Playwright
