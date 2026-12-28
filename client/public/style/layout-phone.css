@@ -244,6 +244,12 @@ html.phone.portrait .infoPanel {
     border-radius: 10px 10px 0 0;
 }
 
+/* the fleet board's art (main.css sets it with the shorthand, which resets the attachment) scrolls with its content,
+   or its frame stays at the top while the ships, buttons and targets scroll away from it */
+html.phone #fleet-info-panel {
+    background-attachment: local, local, local;
+}
+
 /* the island's board waits out of the way until its handle, a tile or a building opens it */
 html.phone #island-info-panel {
     transform: translateX(100%);
