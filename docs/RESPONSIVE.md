@@ -162,7 +162,7 @@ so the map canvas was 1479px tall (a black band, and no way to pan to the bottom
 on a window-sized stage; the closed board slid over the tab bar.
 
 1. Done: the stage's size is the layout viewport's (`frameFit.ts`), and `minimum-scale=1` in the viewport meta.
-2. Done: the isle's sky covers the stage, and the island is drawn at the scale that fits between the bars (at least half
+2. Done: the isle's sky covers the stage, and the island is drawn at the scale that fits between the bars (at least 85% of
    its size), centered on its own middle (`IsleScreen.tsx`: `isleScale`, `ISLE_CENTER`).
 3. Done: the bars are above the boards (`z-index` of `#overlay.phone-overlay`).
 4. Done: the art. The two bars use strips cut from the original's frame (`ui/race0/phone/`, made by

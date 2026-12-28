@@ -57,7 +57,7 @@ const ISLE_CENTER = { x: 296, y: 250 };
 const PHONE_TOP = 28;
 
 /** The island is never drawn smaller than this fraction of its own size */
-const MIN_ISLE_SCALE = 0.5;
+const MIN_ISLE_SCALE = 0.85;
 
 /** @returns by how much the island is drawn: its own size, less where the room between the bars is smaller than the original's stage */
 function isleScale(stage: StageSize): number {
