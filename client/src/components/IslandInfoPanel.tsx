@@ -27,7 +27,6 @@ import { ConstructionHint } from "./ConstructionHint.tsx";
 import { ConstructionOrderBtn } from "./ConstructionOrderBtn.tsx";
 import { ConstructionPic } from "./ConstructionPic.tsx";
 import { HintTitle } from "./HintTitle.tsx";
-import { SheetGrip } from "./SheetGrip.tsx";
 import { WarPanel } from "./WarPanel.tsx";
 
 type Panel = "activity" | "ship" | "queue";
@@ -439,7 +438,6 @@ export function IslandInfoPanel({
             }
             id="island-info-panel"
         >
-            <SheetGrip />
             <h1 className="isle-title">{islandInfo.attributes.name}</h1>
             <ul className="resources">
                 <PopulationCounter islandInfo={islandInfo} />

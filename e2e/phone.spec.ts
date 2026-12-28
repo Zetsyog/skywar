@@ -50,21 +50,6 @@ for (const [name, viewport] of [
     });
 }
 
-test.describe("the bottom sheet", () => {
-    test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
-
-    test("its grip takes it from half the window to all of it, to a peek", async ({ page }) => {
-        await page.goto("/play/?screen=isle&island=0");
-        await page.locator(".board-handle").tap();
-        const board = page.locator("#island-info-panel");
-        const half = (await board.boundingBox())?.height ?? 0;
-        await page.locator("#island-info-panel .sheet-grip").tap();
-        await expect.poll(async () => (await board.boundingBox())?.height ?? 0).toBeGreaterThan(half);
-        await page.locator("#island-info-panel .sheet-grip").tap();
-        await expect.poll(async () => (await board.boundingBox())?.height ?? 0).toBeLessThan(120);
-    });
-});
-
 test.describe("research and chat", () => {
     test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
 
@@ -107,38 +92,6 @@ test.describe("the settings", () => {
         expect(extra).toBeLessThanOrEqual(0);
         await page.locator("#settings-panel .close-settings").tap();
         await expect(panel).toBeHidden();
-    });
-});
-
-test.describe("the sheet's grip, dragged", () => {
-    test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
-
-    test("follows the mouse up and comes to rest at the closest size", async ({ page }) => {
-        await page.goto("/play/?screen=isle&island=0");
-        await page.locator(".board-handle").tap();
-        const board = page.locator("#island-info-panel");
-        const gripBox = () => page.locator("#island-info-panel .sheet-grip").boundingBox();
-        // the board slides in: wait for it to stop before aiming at the grip
-        let last = -1;
-        await expect
-            .poll(async () => {
-                const y = (await gripBox())?.y ?? -2;
-                const still = y === last;
-                last = y;
-                return still;
-            })
-            .toBe(true);
-        const grip = await gripBox();
-        if (!grip) throw new Error("the grip has no layout box");
-        const half = (await board.boundingBox())?.height ?? 0;
-        const x = grip.x + grip.width / 2;
-        const y = grip.y + grip.height / 2;
-        await page.mouse.move(x, y);
-        await page.mouse.down();
-        await page.mouse.move(x, y - 300, { steps: 6 });
-        await page.mouse.up();
-        await expect(page.locator("html")).toHaveAttribute("data-sheet", "full");
-        await expect.poll(async () => (await board.boundingBox())?.height ?? 0).toBeGreaterThan(half);
     });
 });
 

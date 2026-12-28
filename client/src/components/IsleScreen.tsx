@@ -59,6 +59,22 @@ const PHONE_TOP = 28;
 /** The island is never drawn smaller than this fraction of its own size */
 const MIN_ISLE_SCALE = 0.85;
 
+/** How far two fingers can zoom the island on a phone, as a multiple of the size that fits */
+export const MIN_ZOOM = 0.6;
+export const MAX_ZOOM = 2.5;
+
+/**
+ * @returns the pan that keeps the point of the island under `focus` (window pixels) where it is when the island is drawn
+ * at `zoom` instead of `from`: the zoom of a pinch is around the fingers, not around the island's middle
+ */
+export function panForZoom(stage: StageSize, pan: Tilepos, from: number, zoom: number, focus: Tilepos): Tilepos {
+    const before = gridOrigin(stage, pan, from);
+    const ratio = zoom / from;
+    const wanted = { x: focus.x - (focus.x - before.x) * ratio, y: focus.y - (focus.y - before.y) * ratio };
+    const base = gridOrigin(stage, { x: 0, y: 0 }, zoom);
+    return { x: wanted.x - base.x, y: wanted.y - base.y };
+}
+
 /** @returns by how much the island is drawn: its own size, less where the room between the bars is smaller than the original's stage */
 function isleScale(stage: StageSize): number {
     if (!stage.phone) return 1;
@@ -70,9 +86,9 @@ function isleScale(stage: StageSize): number {
  * Where the grid stands: as in the frame, or on a phone the frame's middle at the window's middle (the island scaled
  * around it), moved by the finger's drag
  */
-function gridOrigin(stage: StageSize, pan: Tilepos): Tilepos {
+function gridOrigin(stage: StageSize, pan: Tilepos, zoom = 1): Tilepos {
     if (!stage.phone) return ORIGIN;
-    const scale = isleScale(stage);
+    const scale = isleScale(stage) * zoom;
     // the island's middle, which is not the frame's: the original leaves room for the board on the right
     return {
         x: stage.width / 2 + (ORIGIN.x - ISLE_CENTER.x) * scale + pan.x,
@@ -377,8 +393,12 @@ function IslandRenderer({
     // On a phone: how far the finger has moved the island, and the press that may become a tap or a drag
     const [pan, setPan] = useState<Tilepos>({ x: 0, y: 0 });
     const press = useRef<{ from: Tilepos; pan: Tilepos; tile: Tilepos | null; dragging: boolean } | null>(null);
-    const origin = gridOrigin(stage, pan);
-    const scale = isleScale(stage);
+    // On a phone, two fingers zoom it, around the middle of the fingers
+    const [zoom, setZoom] = useState(1);
+    const fingers = useRef(new Map<number, Tilepos>());
+    const pinch = useRef<{ distance: number; zoom: number; pan: Tilepos } | null>(null);
+    const origin = gridOrigin(stage, pan, zoom);
+    const scale = isleScale(stage) * zoom;
     const hitArea = new Rectangle(-origin.x / scale, -origin.y / scale, stage.width / scale, stage.height / scale);
 
     const background = useTexture(asset("background/island.jpg"));
@@ -478,6 +498,25 @@ function IslandRenderer({
                 hitArea={hitArea}
                 cursor={hovered ? "pointer" : "default"}
                 onPointerMove={(e: FederatedPointerEvent) => {
+                    if (fingers.current.has(e.pointerId)) {
+                        fingers.current.set(e.pointerId, { x: e.global.x, y: e.global.y });
+                        const [a, b] = [...fingers.current.values()];
+                        if (pinch.current && a && b) {
+                            const start = pinch.current;
+                            const next = Math.min(
+                                MAX_ZOOM,
+                                Math.max(MIN_ZOOM, (start.zoom * Math.hypot(a.x - b.x, a.y - b.y)) / start.distance),
+                            );
+                            setZoom(next);
+                            setPan(
+                                panForZoom(stage, start.pan, start.zoom, next, {
+                                    x: (a.x + b.x) / 2,
+                                    y: (a.y + b.y) / 2,
+                                }),
+                            );
+                            return;
+                        }
+                    }
                     if (press.current) {
                         const { from, pan: start } = press.current;
                         const dx = e.global.x - from.x;
@@ -500,15 +539,37 @@ function IslandRenderer({
                         if (t) onTileClick(t.x, t.y);
                         return;
                     }
+                    if (e.pointerType === "touch") {
+                        fingers.current.set(e.pointerId, { x: e.global.x, y: e.global.y });
+                        if (fingers.current.size === 2) {
+                            // A second finger: a pinch, neither a tap nor a drag
+                            const [a, b] = [...fingers.current.values()];
+                            press.current = null;
+                            if (a && b) {
+                                pinch.current = { distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), zoom, pan };
+                            }
+                            return;
+                        }
+                        if (fingers.current.size > 2) return;
+                    }
                     // A finger either taps a tile or drags the island: told apart when it lifts
                     press.current = { from: { x: e.global.x, y: e.global.y }, pan, tile: t, dragging: false };
                 }}
-                onPointerUp={() => {
+                onPointerUp={(e: FederatedPointerEvent) => {
+                    fingers.current.delete(e.pointerId);
+                    pinch.current = null;
                     const done = press.current;
                     press.current = null;
                     if (done && !done.dragging && done.tile) onTileClick(done.tile.x, done.tile.y);
                 }}
-                onPointerUpOutside={() => {
+                onPointerUpOutside={(e: FederatedPointerEvent) => {
+                    fingers.current.delete(e.pointerId);
+                    pinch.current = null;
+                    press.current = null;
+                }}
+                onPointerCancel={(e: FederatedPointerEvent) => {
+                    fingers.current.delete(e.pointerId);
+                    pinch.current = null;
                     press.current = null;
                 }}
             >
