@@ -217,6 +217,8 @@ export const client = {
         tabChat: "Chat",
         /** The handle of the island's board on a phone */
         board: "Board",
+        /** The grip that resizes a bottom sheet */
+        sheetSize: "Resize the panel",
     },
 
     /** The research screen */

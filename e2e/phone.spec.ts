@@ -44,3 +44,18 @@ for (const [name, viewport] of [
         });
     });
 }
+
+test.describe("the bottom sheet", () => {
+    test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+
+    test("its grip takes it from half the window to all of it, to a peek", async ({ page }) => {
+        await page.goto("/play/?screen=isle&island=0");
+        await page.locator(".board-handle").tap();
+        const board = page.locator("#island-info-panel");
+        const half = (await board.boundingBox())?.height ?? 0;
+        await page.locator("#island-info-panel .sheet-grip").tap();
+        await expect.poll(async () => (await board.boundingBox())?.height ?? 0).toBeGreaterThan(half);
+        await page.locator("#island-info-panel .sheet-grip").tap();
+        await expect.poll(async () => (await board.boundingBox())?.height ?? 0).toBeLessThan(120);
+    });
+});

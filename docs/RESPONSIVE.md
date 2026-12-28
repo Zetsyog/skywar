@@ -111,7 +111,7 @@ are 667px or more wide sideways.
    with its selection. The island's board is closed behind a handle, and a tile, a building or the handle opens it.
 4. Done: the isle is centered in the window, and a finger drags it (a move over 8px) or taps a tile (lifted
    without moving). The island links follow the window.
-5. To do: peek, half and full heights of the sheets, instead of one height.
+5. Done: the bottom sheet has three heights (`sheet.ts`, `SheetGrip`): half of the window, all the room between the bars, and a peek of 88px that shows the title and the counters. The grip at its top cycles them (`html[data-sheet]` sets `--sheet-height`); the island's handle follows. Dragging the grip is not done, only the tap.
 6. To do: research and chat are the 800×500 screens between the bars, scrolling. Their own phone layout is not done.
 7. To do: `FightReplay` and the message boxes, the settings panel and the join box have not been looked at on a phone.
    The hints are hidden (they are hover).

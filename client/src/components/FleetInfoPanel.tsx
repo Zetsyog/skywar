@@ -14,6 +14,7 @@ import { formatShortDuration } from "../time.ts";
 import { ConstructionHint } from "./ConstructionHint.tsx";
 import { HintTitle } from "./HintTitle.tsx";
 import type { AskConfirm } from "./MessageBox.tsx";
+import { SheetGrip } from "./SheetGrip.tsx";
 
 /** What the panel shows the fleet for, with the orders that apply */
 export type FleetPanelMode =
@@ -331,6 +332,7 @@ export function FleetInfoPanel({
     const foreign = mode.kind === "foreign";
     return (
         <div className={"infoPanel" + (foreign ? " foreign" : "")} id="fleet-info-panel">
+            <SheetGrip />
             <h1 className="isle-title">
                 {onCycle && !foreign && (
                     <button
