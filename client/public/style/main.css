@@ -2360,3 +2360,15 @@ body {
         padding-top: 10px;
     }
 }
+
+/* Motion the player asked the system to reduce: panels and sheets move at once, nothing pulses */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

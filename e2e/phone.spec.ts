@@ -125,3 +125,28 @@ test.describe("the sheet's grip, dragged", () => {
         await expect.poll(async () => (await board.boundingBox())?.height ?? 0).toBeGreaterThan(half);
     });
 });
+
+test.describe("the window turns", () => {
+    test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+
+    test("the map canvas is as tall as the window, so the whole map can be reached", async ({ page }) => {
+        await page.goto("/play/");
+        const canvas = page.locator("#map-screen canvas");
+        await expect(canvas).toBeVisible();
+        const height = await canvas.evaluate((el) => el.getBoundingClientRect().height);
+        expect(height).toBeCloseTo(812, 0);
+    });
+
+    test("a rotation keeps the island's canvas and its open board", async ({ page }) => {
+        await page.goto("/play/?screen=isle&island=0");
+        await page.locator(".board-handle").tap();
+        const canvas = page.locator("#isle-screen canvas");
+        await canvas.evaluate((el) => {
+            el.dataset.mark = "kept";
+        });
+        await page.setViewportSize({ width: 812, height: 375 });
+        await expect(page.locator("html")).not.toHaveClass(/portrait/);
+        await expect(canvas).toHaveAttribute("data-mark", "kept");
+        await expect(page.locator("#island-info-panel")).toHaveClass(/open/);
+    });
+});

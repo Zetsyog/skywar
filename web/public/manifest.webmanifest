@@ -1,0 +1,12 @@
+{
+    "name": "OpenSkyWar",
+    "short_name": "SkyWar",
+    "description": "A game of islands and airships, played in the browser",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "any",
+    "background_color": "#0b1118",
+    "theme_color": "#2c2a1c",
+    "icons": [{ "src": "/favicon.ico", "sizes": "any", "type": "image/x-icon" }]
+}

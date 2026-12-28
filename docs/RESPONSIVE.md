@@ -135,10 +135,9 @@ are 667px or more wide sideways.
    finger lifts, or until the next touch; the long press does not click. The research card of item 6 stays, as it also
    has actions. The map's islands have no hint of their own, as they never went through `HintLayer`. Still to check on a
    real device, as item 7 of phase 2 says.
-10. Done, not run: `e2e/phone.spec.ts` (the map fills the window, the tabs, the drawer, the sheet grip, research, chat and
-    the settings), and unit tests of the window classes, the board zoom, the research columns and the touch hints.
-    Nothing of the phone layout has been seen in a browser yet: this machine has no PostgreSQL nor Playwright browser.
-    Look at it before building on it.
+10. Done: `e2e/phone.spec.ts` (the map fills the window, the tabs, the drawer, the sheet grip, research, chat and
+    the settings), and unit tests of the window classes, the board zoom, the research columns and the touch hints. It was
+    seen in a browser at the start of phase 4, see there.
 
 ## Assets
 
@@ -157,8 +156,24 @@ painted art need an artist.
 
 ## Phase 4: polish
 
-Safe-area insets, reduced motion, and orientation changes (the state survives a rotation, with no remount of the Pixi
-app). A PWA manifest (`display: standalone`) as a cheap bridge before the native app item.
+First seen in a browser (Chromium, 375×812 and 812×375, with a touch screen), which found and fixed what phase 3 had not shown:
+the window's height was read from `innerHeight`, which is the zoomed-out viewport while the page is wider than the window,
+so the map canvas was 1479px tall (a black band, and no way to pan to the bottom); the island's sky was an 800×500 picture
+on a window-sized stage; the closed board slid over the tab bar.
+
+1. Done: the stage's size is the layout viewport's (`frameFit.ts`), and `minimum-scale=1` in the viewport meta.
+2. Done: the isle's sky covers the stage, and the island is drawn at the scale that fits between the bars (at least half
+   its size), centered on its own middle (`IsleScreen.tsx`: `isleScale`, `ISLE_CENTER`).
+3. Done: the bars are above the boards (`z-index` of `#overlay.phone-overlay`).
+4. Done: the art. The two bars use strips cut from the original's frame (`ui/race0/phone/`, made by
+   `tools/originalAssets/crop.ts`, see [ASSETS.md](ASSETS.md#phone-chrome)); the board handles, the question box's buttons and
+   the research card's buttons use `panel/yellow_button.png` as a `border-image`. The chat's players are one row.
+5. Done: safe-area insets (top bar, tab bar, ticker, `viewport-fit=cover`), `prefers-reduced-motion` (`main.css`), a rotation
+   keeps the canvas, the open board and the state (`e2e/phone.spec.ts`).
+6. Done: `web/public/manifest.webmanifest` (`display: standalone`), linked from the site and the game, with the status bar
+   and theme color. It lists only `favicon.ico`, the one icon there is: Chrome wants a 192 and a 512 PNG to offer the install,
+   which need drawing (an artist), so the install prompt may not show yet. iOS adds it to the home screen anyway.
+7. To do: check on a real phone (`npm run dev:lan`, see [DEVELOPMENT.md](DEVELOPMENT.md#on-a-real-phone)).
 
 ## Verification
 

@@ -50,6 +50,12 @@ const TAP_SLOP = 8;
  */
 const ORIGIN = { x: 249, y: -176 };
 
+/** Where the island's middle is, in the original's stage (measured on the drawn island) */
+const ISLE_CENTER = { x: 296, y: 250 };
+
+/** The height of the top bar of a phone, as layout-phone.css */
+const PHONE_TOP = 28;
+
 /** The island is never drawn smaller than this fraction of its own size */
 const MIN_ISLE_SCALE = 0.5;
 
@@ -67,9 +73,10 @@ function isleScale(stage: StageSize): number {
 function gridOrigin(stage: StageSize, pan: Tilepos): Tilepos {
     if (!stage.phone) return ORIGIN;
     const scale = isleScale(stage);
+    // the island's middle, which is not the frame's: the original leaves room for the board on the right
     return {
-        x: stage.width / 2 + (ORIGIN.x - FRAME_WIDTH / 2) * scale + pan.x,
-        y: stage.height / 2 + (ORIGIN.y - FRAME_HEIGHT / 2) * scale + pan.y,
+        x: stage.width / 2 + (ORIGIN.x - ISLE_CENTER.x) * scale + pan.x,
+        y: (stage.height - PHONE_BARS) / 2 + PHONE_TOP + (ORIGIN.y - ISLE_CENTER.y) * scale + pan.y,
     };
 }
 /** Show tile outlines and coordinates */
@@ -579,7 +586,7 @@ function buildingOnTile(island: IslandInfo, x: number, y: number): IslandBuildin
 /** The part of the screen left of the info panel and above the bottom bar, where the links go */
 const LINK_AREA = { width: 557, height: 445, margin: 24 };
 /** On a phone: what the bars take of the window, at the top and the bottom */
-const PHONE_BARS = 28 + 52;
+const PHONE_BARS = PHONE_TOP + 52;
 
 /** An arrow to an island nearby, named in its hint */
 function IslandLink({

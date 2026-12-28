@@ -435,10 +435,11 @@ html.phone .research-card-actions {
 html.phone .research-card-actions button {
     min-height: 40px;
     padding: 0 14px;
-    border: 1px solid #ffd27a;
-    border-radius: 6px;
-    background: #3a2f12;
-    color: #ffd27a;
+    border: 11px solid transparent;
+    border-image: url("../assets/ui/race0/panel/yellow_button.png") 11 fill / 11px stretch;
+    background: none;
+    color: #3d3827;
+    font-weight: bold;
     font-size: 14px;
 }
 
@@ -463,7 +464,7 @@ html.phone #chat-screen::before {
 html.phone #chat-screen .chat-players {
     display: flex;
     flex: none;
-    height: 108px;
+    height: 112px;
     margin-top: 4px;
     overflow-x: auto;
     scrollbar-width: none;
@@ -472,6 +473,8 @@ html.phone #chat-screen .chat-players {
 html.phone #chat-screen .chat-player {
     position: relative;
     flex: none;
+    /* the frame sets a row (a top) for each player: one row here */
+    top: 0 !important;
 }
 
 html.phone #chat-screen .chat-player.left,
@@ -598,6 +601,22 @@ html.phone .msg-box-buttons button {
     height: 44px;
     padding: 0 8px;
     font-size: 14px;
+    /* the original's gold button, as the board handles */
+    border: 11px solid transparent;
+    border-image: url("../assets/ui/race0/panel/yellow_button.png") 11 fill / 11px stretch;
+    background: none;
+    color: #3d3827;
+    line-height: 20px;
+}
+
+html.phone .msg-box-buttons button:hover {
+    border-color: transparent;
+    background: none;
+    color: #3d3827;
+}
+
+html.phone .msg-box-buttons button:active {
+    border-image-source: url("../assets/ui/race0/panel/yellow_button_over.png");
 }
 
 html.phone .join-box input,
