@@ -7,6 +7,8 @@ const WEB_PORT = 5180;
 const CLIENT_PORT = 5181;
 /** A PostgreSQL of their own, made anew at each run (tools/postgres/db.sh run) */
 const POSTGRES_PORT = 5434;
+/** The specs that need technologies still in the research queue */
+const RESEARCH_QUEUE_SPECS = ["research.spec.ts", "preferences.spec.ts"];
 
 export default defineConfig({
     testDir: "e2e",
@@ -20,7 +22,12 @@ export default defineConfig({
         baseURL: `http://localhost:${WEB_PORT}`,
         trace: "retain-on-failure",
     },
-    projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+    projects: [
+        // First, in the order of this list: the game's ticks go on during the run, and on a slow machine every
+        // technology is researched before the last specs
+        { name: "research queue", testMatch: RESEARCH_QUEUE_SPECS, use: { ...devices["Desktop Chrome"] } },
+        { name: "chromium", testIgnore: RESEARCH_QUEUE_SPECS, use: { ...devices["Desktop Chrome"] } },
+    ],
     webServer: [
         {
             command: "rm -rf .postgres-e2e && bash tools/postgres/db.sh run",
