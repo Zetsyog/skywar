@@ -58,3 +58,42 @@ jobs:
                   --from ${{ github.event.pull_request.base.sha }}
                   --to ${{ github.event.pull_request.head.sha }}
                   --verbose
+
+    docker:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - name: Build the image and start the compose setup
+              working-directory: deploy/docker
+              run: |
+                  printf 'DOMAIN=:80\nPUBLIC_URL=http://localhost:8080\nPOSTGRES_PASSWORD=ci\nHTTP_PORT=8080\nHTTPS_PORT=8443\n' > .env
+                  docker compose up -d --build --wait
+            - name: The website, the game, the API and the admin command
+              working-directory: deploy/docker
+              run: |
+                  curl -sf http://localhost:8080/ | grep -q 'src="/assets/index-'
+                  curl -sf http://localhost:8080/players | grep -q 'src="/assets/index-'
+                  curl -sf http://localhost:8080/play/1 | grep -q 'src="/play/assets/index-'
+                  curl -sf http://localhost:8080/api/health | grep -q ok
+                  docker compose exec -T server skywar-admin list
+            - name: The error page while the server is down
+              working-directory: deploy/docker
+              run: |
+                  docker compose stop server
+                  curl -s http://localhost:8080/ | grep -q 'No answer'
+                  curl -sf http://localhost:8080/assets/error_top.png -o /dev/null
+            - name: The logs
+              if: failure()
+              working-directory: deploy/docker
+              run: docker compose logs
+
+    nix:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: DeterminateSystems/nix-installer-action@main
+            - uses: DeterminateSystems/magic-nix-cache-action@main
+            - name: Build the package
+              run: nix build -L .#openskywar
+            - name: The NixOS module in a VM
+              run: nix flake check -L
