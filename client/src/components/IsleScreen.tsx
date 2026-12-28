@@ -61,7 +61,7 @@ const MIN_ISLE_SCALE = 0.85;
 
 /** How far two fingers can zoom the island on a phone, as a multiple of the size that fits */
 export const MIN_ZOOM = 0.6;
-export const MAX_ZOOM = 2.5;
+export const MAX_ZOOM = 2;
 
 /**
  * @returns the pan that keeps the point of the island under `focus` (window pixels) where it is when the island is drawn

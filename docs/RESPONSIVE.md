@@ -111,7 +111,9 @@ are 667px or more wide sideways.
    with its selection. The island's board is closed behind a handle, and a tile, a building or the handle opens it.
 4. Done: the isle is centered in the window, and a finger drags it (a move over 8px) or taps a tile (lifted
    without moving). The island links follow the window.
-5. Done: the bottom sheet has three heights (`sheet.ts`, `SheetGrip`): half of the window, all the room between the bars, and a peek of 88px that shows the title and the counters. The grip at its top cycles them (`html[data-sheet]` sets `--sheet-height`); the island's handle follows. Dragging the grip moves the sheet with the finger and it comes to rest at the closest of the three (`SheetGrip`, `snapSheetHeight`); a tap still goes to the next size. The heights are in `sheet.ts` as well as in `layout-phone.css`: keep them the same.
+5. Done, then changed: the bottom sheet had three heights and a grip to resize it. It is now one size, all the room between the
+   bars less a 40px strip of the screen behind it (the island's handle sits there, and a tap on it closes a fleet's panel),
+   as a resizable sheet was harder to use than a full one (`--sheet-height` in `layout-phone.css`).
 6. Done: research and chat. Research: the grid takes as many columns as fit the window (`phoneColumns`: 4 on a 375px
    phone, 7 on a 667px one), the line turns with them, and the screen scrolls. A tap opens a card under the grid (the
    technology's text, "Earlier" and "Later" in the queue, the switch of ESCORT), as HTML5 drag and hover do not work on a
@@ -178,7 +180,10 @@ on a window-sized stage; the closed board slid over the tab bar.
    hint of a mouse that a screen with no hover never has (a stuck "Settings" label and glow); the chat's player strip took
    230px of a landscape phone, now drawn at 72%. Not seen: the fleet panel and the fight replay, which need a game with a
    fleet and a fight.
-8. To do: check on a real phone (`npm run dev:lan`, see [DEVELOPMENT.md](DEVELOPMENT.md#on-a-real-phone)).
+8. Done: two fingers zoom the island (`IsleScreen.tsx`: `panForZoom`, from 0.6 to 2 times the fitting size, around the
+   fingers); the boards with a yard have one scroll bar, the list's; the touch hint is centered; the tab bar is 52px plus at most
+   16px for a gesture bar (it was 56px plus the whole inset, which made it too tall on a Pixel).
+9. To do: check on a real phone (`npm run dev:lan`, see [DEVELOPMENT.md](DEVELOPMENT.md#on-a-real-phone)).
 
 ## Verification
 

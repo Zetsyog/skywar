@@ -119,3 +119,43 @@ test.describe("the window turns", () => {
         await expect(page.locator("#island-info-panel")).toHaveClass(/open/);
     });
 });
+
+test.describe("the island", () => {
+    test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+
+    test("two fingers zoom it, apart to zoom in and together to zoom out, and open no panel", async ({ page }) => {
+        await page.goto("/play/?screen=isle&island=0");
+        const canvas = page.locator("#isle-screen canvas");
+        await expect(canvas).toBeVisible();
+        await page.waitForTimeout(1500);
+        const cdp = await page.context().newCDPSession(page);
+        const touch = (type: string, points: [number, number][]) =>
+            cdp.send("Input.dispatchTouchEvent", {
+                type,
+                touchPoints: points.map(([x, y], id) => ({ x, y, id })),
+            });
+        const spread = async (from: number, to: number) => {
+            const steps = 8;
+            await touch("touchStart", [
+                [187 - from, 400],
+                [187 + from, 400],
+            ]);
+            for (let i = 1; i <= steps; i++) {
+                const half = from + ((to - from) * i) / steps;
+                await touch("touchMove", [
+                    [187 - half, 400],
+                    [187 + half, 400],
+                ]);
+            }
+            await touch("touchEnd", []);
+        };
+        const picture = () => canvas.screenshot();
+        const before = await picture();
+        await spread(40, 120);
+        await expect.poll(async () => !(await picture()).equals(before)).toBe(true);
+        const zoomedIn = await picture();
+        await spread(120, 40);
+        await expect.poll(async () => !(await picture()).equals(zoomedIn)).toBe(true);
+        await expect(page.locator("#island-info-panel")).not.toHaveClass(/open/);
+    });
+});
