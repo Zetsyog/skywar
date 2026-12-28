@@ -1660,8 +1660,9 @@ span.pager-arrow {
     margin: 1.5rem 0 0;
 }
 
-/* The tables of the pages scroll sideways rather than push the page wider */
+/* The tables of the pages scroll sideways rather than push the page wider. Positioned, so that they also hold their .visually-hidden labels */
 .compact .games {
+    position: relative;
     display: block;
     max-width: 100%;
     overflow-x: auto;
