@@ -103,6 +103,14 @@ export function forgetTouch(): void {
 }
 
 function emulated(): boolean {
+    // A screen with no hover has no mouse: what it sends is made up by a touch, or by a layout that moved under a finger
+    if (
+        typeof window !== "undefined" &&
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(hover: none)").matches
+    ) {
+        return true;
+    }
     return Date.now() - lastTouchAt < EMULATED_MOUSE_MS;
 }
 

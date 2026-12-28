@@ -2372,3 +2372,10 @@ body {
         scroll-behavior: auto !important;
     }
 }
+
+/* a finger does not hover: no glow stuck on the button that was last touched */
+@media (hover: none) {
+    #settings-btn:hover {
+        box-shadow: none;
+    }
+}
