@@ -340,6 +340,21 @@ describe("Mail", () => {
         expect(link).toHaveAttribute("href", "/mail/5");
     });
 
+    it("marks all the mail read, and deletes all of it", async () => {
+        const { sent } = site("/mail", {
+            "GET /mail?page=1": () => ({ data: [mail], meta: PAGE }),
+            "PATCH /mail": () => ({}),
+            "DELETE /mail": () => ({}),
+        });
+        await userEvent.click(await screen.findByRole("button", { name: "Mark all read" }));
+        vi.stubGlobal("confirm", () => true);
+        await userEvent.click(await screen.findByRole("button", { name: "Delete all" }));
+        await vi.waitFor(() => {
+            expect(sent.map((r) => r.route)).toContain("DELETE /mail");
+        });
+        expect(sent.map((r) => r.route)).toContain("PATCH /mail");
+    });
+
     it("marks a mail read as it opens, and deletes it", async () => {
         const read = { ...mail, attributes: { ...mail.attributes, readAt: "2026-12-27T10:00:00Z" } };
         const { sent } = site("/mail/5", { "PATCH /mail/5": () => ({ data: read }), "DELETE /mail/5": () => ({}) });

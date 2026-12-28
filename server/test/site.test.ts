@@ -211,6 +211,24 @@ describe("mail", () => {
         expect((await bob.browser.get(path)).status).toBe(404);
     });
 
+    it("is marked all read, and all deleted, for its account only", async () => {
+        const bob = await player("Bob");
+        const eve = await player("Eve");
+        for (const account of [bob, eve]) {
+            await server.context.mail.send(account.id, { kind: "identityLinked", params: { provider: "discord" } });
+        }
+        type Row = { attributes: { readAt: string | null } };
+        expect((await bob.browser.request("PATCH", "/mail", {})).status).toBe(200);
+        expect(((await bob.browser.get("/mail")).body?.data as Row[]).map((m) => m.attributes.readAt)).not.toContain(
+            null,
+        );
+        expect(((await eve.browser.get("/mail")).body?.data as Row[])[0]?.attributes.readAt).toBeNull();
+
+        expect((await bob.browser.request("DELETE", "/mail")).status).toBe(200);
+        expect((await bob.browser.get("/mail")).body?.data).toEqual([]);
+        expect((await eve.browser.get("/mail")).body?.data).toHaveLength(1);
+    });
+
     it("tells a login from a new browser, not from one already logged in", async () => {
         const bob = await player("Bob");
         await new Browser(server.base).post("/auth/dev", { name: "Bob" });

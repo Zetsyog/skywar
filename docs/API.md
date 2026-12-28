@@ -629,6 +629,10 @@ The messages of the instance to the account, the newest first: `MailInfo[]`, eac
 | `identityLinked`   | `provider`                         | A provider's account was linked                           |
 | `identityUnlinked` | `provider`                         | One was unlinked                                          |
 
+### `PATCH /mail`, `DELETE /mail`
+
+`PATCH` marks all the account's mail read (the body is ignored); `DELETE` deletes all of it. Both answer an empty `200`.
+
 ### `GET /mail/:id`, `PATCH /mail/:id`, `DELETE /mail/:id`
 
 One mail; `PATCH` marks it read (it keeps the time it was first read, the body is ignored) and returns it;

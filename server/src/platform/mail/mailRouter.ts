@@ -27,6 +27,16 @@ export function createMailRouter(ctx: AuthContext): Router {
         sendPage(res, page.rows.map(mailResource), page.meta);
     });
 
+    router.patch("/", async (_req, res) => {
+        await ctx.mail.markAllRead(requireSession(res).account.id);
+        sendEmptyOk(res);
+    });
+
+    router.delete("/", async (_req, res) => {
+        await ctx.mail.deleteAll(requireSession(res).account.id);
+        sendEmptyOk(res);
+    });
+
     router.get("/:id", async (req, res) => {
         const mail = await ctx.mail.get(requireSession(res).account.id, pathId(req.params.id, "Mail"));
         if (!mail) throw notFound();

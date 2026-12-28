@@ -80,6 +80,16 @@ export class MailStore {
         return row && toMail(row);
     }
 
+    /** Mark all the account's unread mail read */
+    async markAllRead(accountId: number): Promise<void> {
+        await this.db.query("UPDATE mail SET read_at = now() WHERE account_id = $1 AND read_at IS NULL", [accountId]);
+    }
+
+    /** Delete all the account's mail */
+    async deleteAll(accountId: number): Promise<void> {
+        await this.db.query("DELETE FROM mail WHERE account_id = $1", [accountId]);
+    }
+
     /** @returns whether the account had the mail */
     async delete(accountId: number, id: number): Promise<boolean> {
         const rows = await this.db.query("DELETE FROM mail WHERE account_id = $1 AND id = $2 RETURNING id", [

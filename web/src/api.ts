@@ -97,6 +97,8 @@ export const api = {
     history: (page: number) => requestPage<HistoryGameInfo>(`/me/games?page=${page.toString()}`),
     results: (gameId: string) => request<ResultsInfo>(`/results/${q(gameId)}`),
     mail: (page: number) => requestPage<MailInfo>(`/mail?page=${page.toString()}`),
+    readAllMail: () => request<unknown>("/mail", "PATCH", {}),
+    deleteAllMail: () => request<unknown>("/mail", "DELETE"),
     readMail: (id: string) => request<MailInfo>(`/mail/${q(id)}`, "PATCH", {}),
     deleteMail: (id: string) => request<unknown>(`/mail/${q(id)}`, "DELETE"),
     openGames: requestOpenGames,
