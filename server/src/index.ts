@@ -37,6 +37,26 @@ const gameConfig = createConfig({
 });
 
 const db = connectPostgres(serverConfig.databaseUrl);
+try {
+    await db.query("SELECT 1");
+} catch (e) {
+    // Never log the URL itself: it may hold the password
+    let target = "DATABASE_URL";
+    try {
+        const u = new URL(serverConfig.databaseUrl);
+        target = `${u.hostname}:${u.port || 5432}/${u.pathname.slice(1)}`;
+    } catch {
+        // not a URL: keep the generic name
+    }
+    const reason =
+        e instanceof AggregateError ? (e.errors[0]?.message ?? e.message) : e instanceof Error ? e.message : e;
+    logger.error(
+        "cannot reach the database at %s (%s). Is PostgreSQL running? In dev, start it with `npm run db:start`; otherwise check DATABASE_URL.",
+        target,
+        reason,
+    );
+    process.exit(1);
+}
 await migrate(db);
 const store = new GameStore(db);
 const history = new PersistentHistory(store, (gameId, e) => {
