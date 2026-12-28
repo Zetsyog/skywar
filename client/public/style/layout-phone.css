@@ -318,6 +318,7 @@ html.phone .sheet-grip {
     height: 22px;
     margin-bottom: -22px;
     padding: 0;
+    touch-action: none;
     border: none;
     background: none;
 }
@@ -684,4 +685,10 @@ html.phone .island-memory {
     padding: 4px 8px;
     font-size: 14px;
     line-height: 1.35;
+}
+
+/* while the grip is dragged, the sheet follows the finger without easing */
+html[data-sheet-drag] .infoPanel,
+html[data-sheet-drag] .board-handle {
+    transition: none !important;
 }

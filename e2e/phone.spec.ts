@@ -104,3 +104,24 @@ test.describe("the settings", () => {
         await expect(panel).toBeHidden();
     });
 });
+
+test.describe("the sheet's grip, dragged", () => {
+    test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+
+    test("follows the mouse up and comes to rest at the closest size", async ({ page }) => {
+        await page.goto("/play/?screen=isle&island=0");
+        await page.locator(".board-handle").tap();
+        const board = page.locator("#island-info-panel");
+        const grip = await page.locator("#island-info-panel .sheet-grip").boundingBox();
+        if (!grip) throw new Error("the grip has no layout box");
+        const half = (await board.boundingBox())?.height ?? 0;
+        const x = grip.x + grip.width / 2;
+        const y = grip.y + grip.height / 2;
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x, y - 300, { steps: 6 });
+        await page.mouse.up();
+        await expect(page.locator("html")).toHaveAttribute("data-sheet", "full");
+        await expect.poll(async () => (await board.boundingBox())?.height ?? 0).toBeGreaterThan(half);
+    });
+});
