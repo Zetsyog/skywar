@@ -44,11 +44,13 @@ hybrid decision instead: a tablet zooms the whole frame, a phone gets a compact 
 2. Done: the `compact` rules at the end of `site.css`: flat paper and bars instead of the pictures, a wrapping menu,
    the header's round buttons as small named buttons (their pictures are in `head_bg.jpg`), the fixed widths of the
    screenshots grid and of the facts list.
-3. To do: check the player's pages on a phone (header, home, players, history, results, mail, settings, profile,
-   admin) and the landing and error pages (`IntroFrame`). Fixed widths left to review: `.panel`, `.note`, `.podium`,
-   `.ranking`, `.game-browser`, `.race-slot`, `.form-grid`. The tables get a horizontal scroll wrapper instead of
-   reflowing.
-4. To do: Playwright device projects and a no-horizontal-overflow check on every page.
+3. Done: the player's pages on a phone (home, players, profile, history, results, mail, settings), checked at 375px
+   with the API mocked: the beige boxes and the game browser lose their drawn bars and sides, the race portraits and
+   the podium are zoomed to fit (`--slots-zoom`, `--podium-zoom`, set by `frameProps`), the ranking scrolls
+   sideways. No page overflows the width.
+4. To do: the landing and error pages (`IntroFrame`), the admin page with data, the lightbox of the presentation, and
+   a phone narrower than 360px.
+5. To do: Playwright device projects and a no-horizontal-overflow check on every page, so that this stays true.
 
 Ships alone. Low risk, mostly CSS.
 

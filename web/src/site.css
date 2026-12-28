@@ -1538,3 +1538,88 @@ span.pager-arrow {
 .compact.visitor .site-content > ul {
     max-width: 100%;
 }
+
+/* The boxes and the game browser: the beige plate without the drawn bars and sides, which are 641 px wide */
+.compact .box,
+.compact .game-browser {
+    width: 100%;
+    padding-bottom: 0.25rem;
+    border: 2px solid #8b7d63;
+    border-radius: 6px;
+    background: #b9aa89;
+}
+
+.compact .box-head,
+.compact .box-profile .box-head {
+    height: auto;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid #8b7d63;
+    border-radius: 4px 4px 0 0;
+    background: #8f8266;
+}
+
+.compact .box-title {
+    color: #fff;
+}
+
+.compact .box-body {
+    padding: 0.5rem 0.75rem;
+    background: none;
+}
+
+.compact .box-foot,
+.compact .profile-action {
+    display: none;
+}
+
+.compact .game-browser-title {
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    border-radius: 4px 4px 0 0;
+    background: #8f8266;
+}
+
+/* The two race portraits, at their own size and zoomed to fit */
+.compact .race-slots {
+    width: 370px;
+    height: 336px;
+    margin: 0 auto;
+    background-position: -46px 0;
+    zoom: var(--slots-zoom, 1);
+}
+
+.compact .race-slot-0 {
+    left: 0;
+}
+
+.compact .race-slot-1 {
+    left: 184px;
+}
+
+.compact .race-slot-0.chosen {
+    background-position: 0 0;
+}
+
+.compact .race-slot-1.chosen {
+    background-position: -184px 0;
+}
+
+/* The podium is a picture with the names on it: zoomed, the names keep their size */
+.compact .podium {
+    margin: 0 0 1rem;
+    zoom: var(--podium-zoom, 1);
+}
+
+.compact .podium li {
+    font-size: calc(1.05rem / var(--podium-zoom, 1));
+}
+
+/* The ranking is a picture too: it scrolls sideways */
+.compact .ranking {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.compact .ranking tr {
+    min-width: 661px;
+}
