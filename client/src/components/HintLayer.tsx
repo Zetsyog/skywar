@@ -1,6 +1,13 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { getFrameScale } from "../frameFit.ts";
-import { HintContext, hintPosition, type HintControl, type HintRequest } from "../hint.ts";
+import {
+    HintContext,
+    hintPosition,
+    touchHintPosition,
+    type ClientPoint,
+    type HintControl,
+    type HintRequest,
+} from "../hint.ts";
 import { useClock } from "../hooks/useClock.ts";
 
 /** A Flash text field wraps its text 2 px inside its width, on each side */
@@ -14,6 +21,7 @@ export function HintLayer({ children }: { children: ReactNode }) {
     const [request, setRequest] = useState<HintRequest | null>(null);
     const box = useRef<HTMLDivElement>(null);
     const mouse = useRef({ clientX: 0, clientY: 0 });
+    const touching = useRef(false);
     // Ask for the content again every second, so that live times stay current. The children are the same
     // elements each time, so they do not render again.
     useClock();
@@ -26,21 +34,26 @@ export function HintLayer({ children }: { children: ReactNode }) {
         if (!element || !stage) return;
         // The window's pixels, while the stage is scaled down to fit it: the hint is placed in the stage's own
         const scale = getFrameScale();
-        const { x, y } = hintPosition(
-            { x: (mouse.current.clientX - stage.left) / scale, y: (mouse.current.clientY - stage.top) / scale },
-            { width: element.offsetWidth, height: element.offsetHeight },
-        );
+        const point = {
+            x: (mouse.current.clientX - stage.left) / scale,
+            y: (mouse.current.clientY - stage.top) / scale,
+        };
+        const size = { width: element.offsetWidth, height: element.offsetHeight };
+        // The stage is the frame's 800x500, or the whole window on a phone
+        const room = { width: stage.width / scale, height: stage.height / scale };
+        const { x, y } = touching.current ? touchHintPosition(point, size, room) : hintPosition(point, size, room);
         element.style.left = `${x.toString()}px`;
         element.style.top = `${y.toString()}px`;
     }, []);
 
     const control = useMemo<HintControl>(() => {
-        const track = (event: MouseEvent) => {
+        const track = (event: ClientPoint) => {
             mouse.current = { clientX: event.clientX, clientY: event.clientY };
         };
         return {
             show: (next, event) => {
                 track(event);
+                touching.current = next.touch === true;
                 setRequest(next);
             },
             move: (next, event) => {
@@ -54,6 +67,17 @@ export function HintLayer({ children }: { children: ReactNode }) {
             },
         };
     }, [place]);
+
+    // A touch elsewhere puts away a hint that a finger asked for
+    useEffect(() => {
+        const away = () => {
+            setRequest((current) => (current?.touch ? null : current));
+        };
+        document.addEventListener("touchstart", away, { passive: true });
+        return () => {
+            document.removeEventListener("touchstart", away);
+        };
+    }, []);
 
     // Measure after each render: the size depends on the content
     useLayoutEffect(place);

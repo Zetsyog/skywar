@@ -1,8 +1,8 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
-import { hintPosition, useHint } from "../src/hint.ts";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { forgetTouch, hintPosition, LONG_PRESS_MS, TOUCH_HINT_MS, touchHintPosition, useHint } from "../src/hint.ts";
 import { DEFAULT_SETTINGS } from "../src/settings.ts";
 import { renderWithGame } from "./renderWithGame.tsx";
 
@@ -98,5 +98,76 @@ describe("useHint, when elements move under the mouse", () => {
         expect(screen.getByRole("tooltip")).toHaveTextContent("First");
         fireEvent.mouseMove(screen.getByRole("button", { name: "two" }));
         expect(screen.getByRole("tooltip")).toHaveTextContent("Second");
+    });
+});
+
+describe("useHint on a touch screen", () => {
+    afterEach(() => {
+        forgetTouch();
+        vi.useRealTimers();
+    });
+
+    const target = () => screen.getByRole("button", { name: "target" });
+    const finger = (x: number, y: number) => ({ touches: [{ clientX: x, clientY: y }] });
+
+    it("shows the hint when a finger is held, and puts it away after a while", () => {
+        vi.useFakeTimers();
+        renderWithGame(<Hinted />);
+        fireEvent.touchStart(target(), finger(100, 200));
+        expect(screen.queryByRole("tooltip")).toBeNull();
+        act(() => {
+            vi.advanceTimersByTime(LONG_PRESS_MS + 10);
+        });
+        expect(screen.getByRole("tooltip")).toHaveTextContent("Some help");
+        fireEvent.touchEnd(target());
+        act(() => {
+            vi.advanceTimersByTime(TOUCH_HINT_MS + 10);
+        });
+        expect(screen.queryByRole("tooltip")).toBeNull();
+    });
+
+    it("does not show it for a tap, nor for a finger that moves, and ignores the mouse events a tap makes up", () => {
+        vi.useFakeTimers();
+        renderWithGame(<Hinted />);
+        fireEvent.touchStart(target(), finger(100, 200));
+        fireEvent.touchEnd(target());
+        fireEvent.mouseEnter(target());
+        fireEvent.mouseMove(target());
+        act(() => {
+            vi.advanceTimersByTime(LONG_PRESS_MS + 10);
+        });
+        expect(screen.queryByRole("tooltip")).toBeNull();
+
+        fireEvent.touchStart(target(), finger(100, 200));
+        fireEvent.touchMove(target(), finger(100, 240));
+        act(() => {
+            vi.advanceTimersByTime(LONG_PRESS_MS + 10);
+        });
+        expect(screen.queryByRole("tooltip")).toBeNull();
+    });
+
+    it("goes away when another touch starts", () => {
+        vi.useFakeTimers();
+        renderWithGame(<Hinted />);
+        fireEvent.touchStart(target(), finger(100, 200));
+        act(() => {
+            vi.advanceTimersByTime(LONG_PRESS_MS + 10);
+        });
+        fireEvent.touchEnd(target());
+        fireEvent.touchStart(document.body, finger(10, 10));
+        expect(screen.queryByRole("tooltip")).toBeNull();
+    });
+});
+
+describe("touchHintPosition", () => {
+    const size = { width: 100, height: 40 };
+
+    it("centres the hint above the finger", () => {
+        expect(touchHintPosition({ x: 200, y: 300 }, size)).toEqual({ x: 150, y: 232 });
+    });
+
+    it("goes under the finger where there is no room above, and stays in the stage", () => {
+        expect(touchHintPosition({ x: 5, y: 20 }, size)).toEqual({ x: 0, y: 48 });
+        expect(touchHintPosition({ x: 795, y: 300 }, size, { width: 800, height: 500 }).x).toBe(700);
     });
 });

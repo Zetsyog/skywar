@@ -295,8 +295,17 @@ html.phone #settings-panel {
     overflow: auto;
 }
 
+/* the hint of an element held under a finger (hint.ts), above the finger and at a size to read */
 html.phone #hint {
-    display: none;
+    max-width: min(320px, calc(100vw - 16px)) !important;
+    padding: 6px 10px 5px;
+    font-size: 14px;
+    line-height: 1.35;
+}
+
+/* a long press must not select text, open the system's menu or magnify */
+html.phone #App * {
+    -webkit-touch-callout: none;
 }
 
 /* the grip of a bottom sheet: stays at the top of the board while it scrolls, over its art, and takes a finger */

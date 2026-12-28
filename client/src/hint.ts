@@ -7,6 +7,7 @@ import {
     useRef,
     type MouseEvent,
     type ReactNode,
+    type TouchEvent,
 } from "react";
 import { GameContext } from "./gameContext.ts";
 
@@ -21,13 +22,21 @@ export interface HintRequest {
     render: () => ReactNode;
     /** Wrap the text at this width, in pixels, instead of the default */
     widthPx?: number;
+    /** Asked for by a finger held on the element: it shows above the finger and stays a while after it lifts */
+    touch?: boolean;
+}
+
+/** Where a pointer is, in the window's pixels: a mouse event or a touch */
+export interface ClientPoint {
+    clientX: number;
+    clientY: number;
 }
 
 /** The hint layer, as the elements with a hint see it */
 export interface HintControl {
-    show: (request: HintRequest, event: MouseEvent) => void;
+    show: (request: HintRequest, event: ClientPoint) => void;
     /** The mouse moved over the element of `request`: it takes the hint if another element had it */
-    move: (request: HintRequest, event: MouseEvent) => void;
+    move: (request: HintRequest, event: ClientPoint) => void;
     hide: (owner: string) => void;
 }
 
@@ -65,6 +74,38 @@ export function hintPosition(mouse: Point, size: Size, stage: Size = STAGE): Poi
     };
 }
 
+/**
+ * @returns where to put a hint of this size for a finger at `finger`, in stage pixels: above it, centred on it, as a
+ * finger covers what is under it; below it when there is no room above
+ */
+export function touchHintPosition(finger: Point, size: Size, stage: Size = STAGE): Point {
+    const reach = 28;
+    const above = finger.y - reach - size.height;
+    const y = above >= 0 ? above : finger.y + reach;
+    return {
+        x: Math.max(0, Math.min(finger.x - size.width / 2, stage.width - size.width)),
+        y: Math.max(0, Math.min(y, stage.height - size.height)),
+    };
+}
+
+/** How long a finger holds an element before its hint shows, how far it may move meanwhile, how long the hint stays */
+export const LONG_PRESS_MS = 450;
+export const LONG_PRESS_SLOP = 10;
+export const TOUCH_HINT_MS = 4000;
+/** The mouse events a touch makes up (enter, move, press) come this soon after it: they are not a mouse */
+const EMULATED_MOUSE_MS = 1000;
+
+let lastTouchAt = Number.NEGATIVE_INFINITY;
+
+/** Forget the last touch, for the tests */
+export function forgetTouch(): void {
+    lastTouchAt = Number.NEGATIVE_INFINITY;
+}
+
+function emulated(): boolean {
+    return Date.now() - lastTouchAt < EMULATED_MOUSE_MS;
+}
+
 export interface HintOptions {
     /**
      * Show it even with the in-game help switched off: for what the player cannot learn otherwise, such as a
@@ -79,6 +120,13 @@ export interface HintHandlers {
     onMouseEnter: (event: MouseEvent) => void;
     onMouseMove: (event: MouseEvent) => void;
     onMouseLeave: () => void;
+    /** A finger held on the element shows the hint: a touch screen has no hover */
+    onTouchStart: (event: TouchEvent) => void;
+    onTouchMove: (event: TouchEvent) => void;
+    onTouchEnd: (event: TouchEvent) => void;
+    onTouchCancel: () => void;
+    /** The menu of a long press would hide the hint */
+    onContextMenu: (event: MouseEvent) => void;
 }
 
 /**
@@ -107,15 +155,72 @@ export function useHint(content: HintContent, { force = false, widthPx }: HintOp
         if (!enabled) return null;
         return typeof current === "function" ? current() : current;
     };
+    const press = useRef<{ timer: number; x: number; y: number } | null>(null);
+    const shownByTouch = useRef(false);
+    const hideTimer = useRef<number>(0);
+    const cancelPress = () => {
+        if (press.current) window.clearTimeout(press.current.timer);
+        press.current = null;
+    };
+    useEffect(
+        () => () => {
+            cancelPress();
+            window.clearTimeout(hideTimer.current);
+        },
+        [],
+    );
     return {
         onMouseEnter: (event) => {
-            control?.show({ owner, render, widthPx }, event);
+            if (!emulated()) control?.show({ owner, render, widthPx }, event);
         },
         onMouseMove: (event) => {
-            control?.move({ owner, render, widthPx }, event);
+            if (!emulated()) control?.move({ owner, render, widthPx }, event);
         },
         onMouseLeave: () => {
-            control?.hide(owner);
+            if (!emulated()) control?.hide(owner);
+        },
+        onTouchStart: (event) => {
+            lastTouchAt = Date.now();
+            cancelPress();
+            window.clearTimeout(hideTimer.current);
+            shownByTouch.current = false;
+            const touch = event.touches[0];
+            if (!touch || event.touches.length > 1) return;
+            const point = { clientX: touch.clientX, clientY: touch.clientY };
+            press.current = {
+                x: point.clientX,
+                y: point.clientY,
+                timer: window.setTimeout(() => {
+                    press.current = null;
+                    shownByTouch.current = true;
+                    control?.show({ owner, render, widthPx, touch: true }, point);
+                }, LONG_PRESS_MS),
+            };
+        },
+        onTouchMove: (event) => {
+            const touch = event.touches[0];
+            if (press.current && touch) {
+                if (Math.hypot(touch.clientX - press.current.x, touch.clientY - press.current.y) > LONG_PRESS_SLOP) {
+                    cancelPress();
+                }
+            }
+        },
+        onTouchEnd: (event) => {
+            lastTouchAt = Date.now();
+            cancelPress();
+            if (!shownByTouch.current) return;
+            // The press was a long one: it is not a tap, and the hint stays a while
+            if (event.cancelable) event.preventDefault();
+            hideTimer.current = window.setTimeout(() => {
+                control?.hide(owner);
+            }, TOUCH_HINT_MS);
+        },
+        onTouchCancel: () => {
+            cancelPress();
+            if (shownByTouch.current) control?.hide(owner);
+        },
+        onContextMenu: (event) => {
+            if (emulated()) event.preventDefault();
         },
     };
 }

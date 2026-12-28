@@ -122,7 +122,7 @@ are 667px or more wide sideways.
    layout is computed in it) and the canvas is drawn at the size that fits between the bars, with the controls under it
    as 40px buttons: a change from the plan, which said to pan it at its own size, since a fight is seen as a whole. The
    question and join boxes are up to 320px wide with 44px buttons. The settings are one column of the original's
-   sections, scrolling, with a 36px cross. Hints stay hidden on phones (they are hover). The replay has no e2e case
+   sections, scrolling, with a 36px cross. The replay has no e2e case
    (it needs a fight to exist).
 8. Done: the base font. The boards are laid out in pixels, so their art and their text are zoomed together (CSS `zoom`
    on `.infoPanel` and on the settings' sections): 1.4, so that their 10px text is 14px (`boardZoom` in `frameFit.ts`,
