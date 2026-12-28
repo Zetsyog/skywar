@@ -13,6 +13,20 @@ export interface StageSize {
     scale: number;
 }
 
+/** The text of the boards is 10px in the original: zoomed to this on a phone, so that it reads */
+const PHONE_FONT_PX = 14;
+const BOARD_FONT_PX = 10;
+const BOARD_WIDTH = 243;
+
+/**
+ * @returns by how much a phone zooms its boards (the island's, a fleet's, the settings): 1.4 for a text of 14px, less
+ * where the board would not fit the width of the window (upright: all of it but 8px; sideways: half of it)
+ */
+export function boardZoom(width: number, portrait: boolean): number {
+    const room = portrait ? width - 8 : width / 2;
+    return Math.min(PHONE_FONT_PX / BOARD_FONT_PX, room / BOARD_WIDTH);
+}
+
 /** The size of the original's screen, in the frame */
 export const FRAME_STAGE: StageSize = { phone: false, portrait: false, width: 800, height: 500, scale: 1 };
 
@@ -46,6 +60,7 @@ export function fitFrame(): void {
     root.style.setProperty("--frame-scale", next.scale.toString());
     root.classList.toggle("phone", next.phone);
     root.classList.toggle("portrait", next.phone && next.portrait);
+    root.style.setProperty("--board-zoom", boardZoom(next.width, next.portrait).toString());
     root.style.setProperty("--stage-width", `${next.width.toString()}px`);
     root.style.setProperty("--stage-height", `${next.height.toString()}px`);
     const same =

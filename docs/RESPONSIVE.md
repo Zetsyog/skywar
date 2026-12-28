@@ -124,8 +124,11 @@ are 667px or more wide sideways.
    question and join boxes are up to 320px wide with 44px buttons. The settings are one column of the original's
    sections, scrolling, with a 36px cross. Hints stay hidden on phones (they are hover). The replay has no e2e case
    (it needs a fight to exist).
-8. To do: the base font of 14px on a coarse pointer. The boards are laid out in pixels, so the text keeps its size.
-9. Done, not run: `e2e/phone.spec.ts` (the map fills the window, the tabs, the drawer), and unit tests of the window
+8. Done: the base font. The boards are laid out in pixels, so their art and their text are zoomed together (CSS `zoom`
+   on `.infoPanel` and on the settings' sections): 1.4, so that their 10px text is 14px (`boardZoom` in `frameFit.ts`,
+   `--board-zoom`), less where the board would not fit (a 320px phone, a narrow landscape). The lengths of a zoomed box
+   (its top, bottom and height) are divided by the zoom in `layout-phone.css`. The drawer is then 340px wide, 42% of
+   an 812px window. The text outside the boards is 14px already, or 11–12px for the tab labels and the research times.
    classes. Nothing of the phone layout has been seen in a browser yet: this machine has no PostgreSQL nor Playwright
    browser. Look at it before building on it.
 

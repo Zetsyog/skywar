@@ -10,7 +10,9 @@
 html.phone {
     --phone-top: 28px;
     --phone-tabs: 52px;
-    --phone-board: 243px;
+    /* the boards are zoomed (frameFit.ts: boardZoom) so that their 10px text reads at 14px: their width on the screen */
+    --board-zoom: 1.4;
+    --phone-board: calc(243px * var(--board-zoom));
     --sheet-height: min(498px, 50dvh);
 }
 
@@ -196,13 +198,15 @@ html.phone .phone-tab.unread::after {
 }
 
 /* the boards: a drawer on the right, a sheet at the bottom */
+/* zoomed: the lengths of the box itself (top, bottom, height) are in zoomed pixels, so they are divided by it */
 html.phone .infoPanel {
+    zoom: var(--board-zoom);
     z-index: 20;
-    top: var(--phone-top);
+    top: calc(var(--phone-top) / var(--board-zoom));
     right: 0;
     left: auto;
-    width: var(--phone-board);
-    height: calc(100% - var(--phone-top) - var(--phone-tabs));
+    width: 243px;
+    height: calc((100dvh - var(--phone-top) - var(--phone-tabs)) / var(--board-zoom));
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -215,9 +219,9 @@ html.phone.portrait .infoPanel {
     top: auto;
     right: auto;
     left: 50%;
-    bottom: var(--phone-tabs);
-    margin-left: calc(var(--phone-board) / -2);
-    height: var(--sheet-height);
+    bottom: calc(var(--phone-tabs) / var(--board-zoom));
+    margin-left: -121.5px;
+    height: calc(var(--sheet-height) / var(--board-zoom));
     transition:
         transform 0.2s ease-out,
         height 0.2s ease-out;
@@ -616,10 +620,12 @@ html.phone #settings-panel .close-settings {
 }
 
 html.phone #settings-panel .settings-sections {
+    zoom: var(--board-zoom);
     position: static;
     flex: none;
     width: 216px;
     margin: 10px auto;
+    /* the zoom is in the sections, the box's own length is not divided */
     column-count: 1;
 }
 
@@ -647,4 +653,26 @@ html.phone #settings-panel #give-up-btn,
 html.phone #settings-panel .pre-start-btn {
     padding: 10px 12px;
     font-size: 14px;
+}
+
+/* the small texts that are not in a board: 14px or near it on a touch screen */
+html.phone .phone-tab {
+    font-size: 11px;
+}
+
+html.phone #phone-top #units-indicator {
+    font-size: 14px;
+}
+
+html.phone #research-screen .research-time {
+    font-size: 12px;
+}
+
+/* the age of an island out of sight, at the top of the screen under the bars */
+html.phone .island-memory {
+    top: calc(var(--phone-top) + 8px);
+    left: 50%;
+    padding: 4px 8px;
+    font-size: 14px;
+    line-height: 1.35;
 }

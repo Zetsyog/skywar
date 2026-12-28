@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fitFrame, getFrameScale, getStageSize } from "../src/frameFit.ts";
+import { boardZoom, fitFrame, getFrameScale, getStageSize } from "../src/frameFit.ts";
 
 function windowOf(width: number, height: number) {
     vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(width);
@@ -56,5 +56,14 @@ describe("fitFrame on a phone", () => {
         fitFrame();
         expect(getStageSize().phone).toBe(false);
         expect(getStageSize().width).toBe(800);
+    });
+});
+
+describe("boardZoom", () => {
+    it("zooms the boards' 10px text to 14px, less where the board would not fit", () => {
+        expect(boardZoom(375, true)).toBeCloseTo(1.4);
+        expect(boardZoom(320, true)).toBeCloseTo(312 / 243);
+        expect(boardZoom(812, false)).toBeCloseTo(1.4);
+        expect(boardZoom(400, false)).toBeCloseTo(200 / 243);
     });
 });
