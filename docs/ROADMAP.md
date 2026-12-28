@@ -50,7 +50,8 @@ To do, in this order:
 
 [Nice to have](#nice-to-have):
 
-- [ ] Responsive client, for phones and tablets
+- [x] Responsive website and client, for phones and tablets ([RESPONSIVE.md](RESPONSIVE.md)); left: a check on real
+      phones, and the icons to install it
 - [ ] Mobile app for iOS and Android
 - [ ] Clans and avatars
 - [ ] Deployment templates for managed platforms: Fly.io, Railway, Render
@@ -654,8 +655,8 @@ medals, credits, rankings, and their pages), plus AI players.
 
 ## Nice to have
 
-- **Responsive client**: the game screens on phones and tablets. The plan, in phases, is in
-  [RESPONSIVE.md](RESPONSIVE.md).
+- **Responsive client** (done): the website and the game screens on phones and tablets. The phases, and the checks left
+  to do, are in [RESPONSIVE.md](RESPONSIVE.md).
 - **Mobile app** for iOS and Android.
 - **Clans and avatars** (`archive/client/avatar`, [`Skin.hx`](../archive/com/Skin.hx)), and the clan Duel that
   waits for clans.

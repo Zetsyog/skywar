@@ -1,19 +1,13 @@
-# Skywar React UI
+# @skywar/client
 
-All credit to Motion Twin
+The game itself: the map, the islands, the research, the chat and the fight replay, in React and PixiJS. The website
+around it is in [`web/`](../web).
 
-## Start dev server
+Run `npm run dev` from the root of the repository, then open <http://localhost:5173/play/>.
 
-```
-npm run dev
-```
+- [Development guide](../docs/DEVELOPMENT.md): setup, commands, configuration
+- [Architecture](../docs/ARCHITECTURE.md): how the client talks to the server
+- [Assets](../docs/ASSETS.md): where the pictures and the fonts come from
 
-## Font used
-
-- Lithograph
-- Sinking ship
-- Arcade classic
-- Verdana
-- Arial Black
-- Trebuchet MS
-- Georgia
+The pictures and the fonts belong to Motion Twin and to the fonts' makers, not to this project's license:
+[LICENSE-ASSETS.md](../LICENSE-ASSETS.md).

@@ -25,6 +25,10 @@ client, so the session cookie it sets reaches both, as in production.
 
 Set `VITE_DEBUG_ISLAND=1` (for example in `client/.env.local`) to draw the tile outlines on the island view.
 
+In dev, the server starts one game with fake players. At `/play/` you are player 0: you own the first island and have
+plenty of resources. A dev account also gets a made-up past at its first login: 12 ended games against dev accounts
+(Aldebaran, Calypso, …), credits and mail.
+
 ### On a real phone
 
 `npm run dev:lan` is `npm run dev` with the website and the game client also listening on the local network
@@ -57,6 +61,40 @@ OAuth app with it, with the redirect URI `http://localhost:5173/api/auth/callbac
 `github`, `google` or `oidc`), and put its id and secret in `server/.env` (`GITHUB_CLIENT_ID` and
 `GITHUB_CLIENT_SECRET`, ...; see `server/.env.example`). GitHub's is the quickest: Settings → Developer settings →
 OAuth Apps. Its login button shows after a restart of the server.
+
+## Commands
+
+| Command                   | What it does                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------------ |
+| `npm run dev`             | Start the server (watch mode), the website and the game client                             |
+| `npm test`                | Unit, component and API tests with coverage (Vitest)                                       |
+| `npm run test:e2e`        | Browser tests of the whole game (Playwright, Chromium)                                     |
+| `npm run screenshots`     | Take the pictures of `docs/screenshots` again ([below](#screenshots))                      |
+| `npm run load-test`       | Run N games of fake players against a server and report its load ([docs](#load-test))      |
+| `npm run db:start`        | Start the local PostgreSQL the server needs ([docs](#the-database))                        |
+| `npm run check`           | Typecheck, lint and test (what CI runs)                                                    |
+| `npm run format`          | Format with Prettier                                                                       |
+| `npm run original-client` | Build and open the archived Flash client in Ruffle ([docs](ORIGINAL_CLIENT.md))            |
+| `npm run original-assets` | Export the original SWFs' art and fonts, and trace the client's assets ([docs](ASSETS.md)) |
+| `npm run build`           | Build common, server (`server/dist`), client (`client/dist`) and website (`web/dist`)      |
+| `npm start`               | Run the built server in production mode                                                    |
+
+## Project layout
+
+```
+common/   @skywar/common: types, enums, building/ship tables and request schemas shared by client and server
+engine/   @skywar/engine: game state and rules, views, world generation; no HTTP, no I/O
+server/   @skywar/server: REST API, event streams, the tick loop, accounts and sessions, over the engine
+client/   @skywar/client: the game, React UI and Pixi rendering; static assets in client/public
+web/      @skywar/web: the website (landing, login, home, settings), in the original site's look
+archive/  original Motion Twin sources (reference only)
+deploy/   docker: the compose setup (server, PostgreSQL, Caddy) of the Dockerfile at the root
+nix/      the Nix package, the NixOS module and its VM test (nix build, nix flake check)
+tools/    originalClient: builds and runs the archived Flash client (npm run original-client)
+          originalAssets: exports the original art and fonts, traces the client's assets (npm run original-assets)
+          screenshots: takes the pictures of docs/screenshots (npm run screenshots)
+docs/     how to play, architecture, HTTP API, development and hosting guides, conventions, audit, roadmap
+```
 
 ## Before you push
 
@@ -146,6 +184,16 @@ npm run test:e2e              # a PostgreSQL of its own on :5434, the server on 
                               # and the client on :5181, then Playwright, through the website
 npx playwright test --ui      # interactive E2E runner
 ```
+
+### Screenshots
+
+`npm run screenshots` takes the pictures of the README again, into `docs/screenshots`: run it when a screen changes, and
+look at them before you commit. It is a Playwright run of its own (`playwright.screenshots.config.ts`,
+`tools/screenshots`), on the servers and the ports of the end-to-end tests, which do not include it.
+
+It builds a small town in the dev game first. The fight of the replay is staged: no fight happens there on its own, so
+the script gives the client one in place of the server's answer. Without WebGL (a headless Chromium with no graphics
+card), Pixi draws in 2D and leaves out the glow of the selected things.
 
 ### Load test
 

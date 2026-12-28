@@ -25,6 +25,7 @@
         "test": "npm run test --workspaces --if-present",
         "check": "npm run typecheck && npm run lint && npm test",
         "test:e2e": "playwright test",
+        "screenshots": "playwright test -c playwright.screenshots.config.ts",
         "load-test": "npm run load-test -w server --",
         "db:start": "bash tools/postgres/db.sh start",
         "db:stop": "bash tools/postgres/db.sh stop",

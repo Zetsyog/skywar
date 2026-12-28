@@ -1,8 +1,9 @@
 # Platform
 
-The target organization of the project once it has accounts: a website around the game, as the original had.
-Nothing here is built yet. This is the design that the next steps follow. [ARCHITECTURE.md](ARCHITECTURE.md)
-describes what exists today.
+The target organization of the project: a website around the game, as the original had. The accounts, the game browser,
+the website, the administration and self-hosting are built; the mode catalogue, matchmaking, rankings, medals and
+password accounts are not ([Implementation order](#implementation-order)). [ARCHITECTURE.md](ARCHITECTURE.md) describes
+what exists today.
 
 Decisions taken:
 

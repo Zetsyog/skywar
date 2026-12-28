@@ -12,6 +12,7 @@ no license, so these files are not open source, and the AGPL gives no right to t
 | `client/public/assets/font/original/`          | The fonts embedded in the original SWFs (below)                             |
 | `web/public/assets/`, `web/public/favicon.ico` | The original website's pictures and icon                                    |
 | `docs/original-client/screenshots/`            | Screenshots of the original client                                          |
+| `docs/screenshots/`                            | Screenshots of OpenSkyWar, which show the original's pictures               |
 
 [docs/ASSETS.md](docs/ASSETS.md) traces each picture of `client/public/assets` and `web/public/assets` to its
 original.

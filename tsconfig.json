@@ -5,5 +5,11 @@
         "types": ["node"],
         "noEmit": true
     },
-    "include": ["playwright.config.ts", "e2e", "tools/originalAssets"]
+    "include": [
+        "playwright.config.ts",
+        "playwright.screenshots.config.ts",
+        "e2e",
+        "tools/originalAssets",
+        "tools/screenshots"
+    ]
 }
