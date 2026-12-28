@@ -11,6 +11,8 @@ export default defineConfig({
     server: {
         port: Number(process.env.SKYWAR_WEB_PORT ?? 5173),
         strictPort: true,
+        // SKYWAR_LAN=1 (npm run dev:lan): listen on the local network too, to open the site from a phone
+        host: process.env.SKYWAR_LAN ? true : undefined,
         proxy: {
             // The session cookie is the site's: the API and the game must come from the same origin
             "/api": {

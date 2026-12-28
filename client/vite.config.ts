@@ -16,6 +16,8 @@ export default defineConfig({
     server: {
         port,
         strictPort: true,
+        // SKYWAR_LAN=1 (npm run dev:lan): listen on the local network too, to open the site from a phone
+        host: process.env.SKYWAR_LAN ? true : undefined,
         // The page comes through the website's server; its hot reload talks to this one directly
         ws: { clientPort: port },
         proxy: {

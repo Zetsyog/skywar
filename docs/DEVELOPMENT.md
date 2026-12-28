@@ -25,6 +25,13 @@ client, so the session cookie it sets reaches both, as in production.
 
 Set `VITE_DEBUG_ISLAND=1` (for example in `client/.env.local`) to draw the tile outlines on the island view.
 
+### On a real phone
+
+`npm run dev:lan` is `npm run dev` with the website and the game client also listening on the local network
+(`SKYWAR_LAN=1`; the server stays on localhost, as the website forwards to it). With the phone on the same Wi-Fi, open
+`http://<this machine's address>:5173/` (`ip -4 addr` shows it), log in with the dev login, and go to `/play/`. If the
+page does not load, the firewall blocks ports 5173 and 5174 (NixOS: `networking.firewall.allowedTCPPorts`).
+
 ### The database
 
 The server migrates the database on start, restores the saved games and keeps the accounts there.
