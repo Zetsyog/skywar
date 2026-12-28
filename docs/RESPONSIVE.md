@@ -94,21 +94,31 @@ This also gives phone landscape a small but working fallback early.
 
 ## Phase 3: game client on phones (adaptive layout)
 
-Map first, with drawers and sheets.
+Map first, with drawers and sheets. Mockups (Penpot, file "Skywar", page 1): portrait map with a fleet sheet, portrait
+isle closed and with its board sheet, landscape map with a fleet drawer, landscape isle.
 
-1. `STAGE_WIDTH` and `STAGE_HEIGHT` become values of a `useStageSize()` hook. `PixiViewport` already takes `width` and
-   `height` and calls `viewport.resize`. The map and isle canvases fill the viewport and the HUD is overlaid.
-2. Phone landscape: full-screen map. The info panels (`IslandInfoPanel`, `FleetInfoPanel`, `WarPanel`,
-   `BuildingPanel`) become a right-hand drawer (~40% width) opened by tapping an island or a fleet. The top bar keeps
-   the resource ticker (`StatusTicker`), and the screen switch (map, isle, research, chat) moves to a bottom or side
-   tab bar.
-3. Phone portrait: the same components as bottom sheets (peek, half, full), with the tab bar at the bottom. Research
-   and chat are full-screen views of the existing `?screen=` parameter.
-4. The art stays (sprites, rivets) and the frame chrome is dropped on phones. The panels move from `position: absolute`
-   pixels to flex/grid in a new `layout-phone.css`, loaded under media queries so that the desktop CSS is not touched.
-5. `FightReplay` and the isle building grid (`IsleScreen`, iso tiles) keep their native size inside a pannable
-   viewport. The isle pans like the map.
-6. On `pointer: coarse`, the base font is at least 14px effective.
+A phone is a window up to 639px wide, or a short one (up to 499px) on a touch screen, which is a phone held sideways
+(`isPhoneWindow` in `common/src/viewport.ts`). The plan's "phone-landscape < 640px wide" never happens, since phones
+are 667px or more wide sideways.
+
+1. Done: `client/src/frameFit.ts` measures the window and gives `useStageSize()`: the original 800×500 in the frame, the
+   whole window on a phone. It sets `html.phone` and `html.portrait`. The map and the isle canvases follow it
+   (`StageResize` in `PixiViewport.tsx`, since an `<Application>` reads its size once).
+2. Done: the overlay on a phone (`PhoneOverlay`): a top bar with the units, the two counters and the settings, and a
+   bottom tab bar with the four screens (SVG icons, the unread dot of the chat). No frame art.
+3. Done: the info panels keep their art at its own size, as a right-hand drawer (landscape) or a bottom sheet (portrait),
+   which scrolls when it is taller than the room (`layout-phone.css`, all under `html.phone`). A fleet's panel opens
+   with its selection. The island's board is closed behind a handle, and a tile, a building or the handle opens it.
+4. Done: the isle is centered in the window, and a finger drags it (a move over 8px) or taps a tile (lifted
+   without moving). The island links follow the window.
+5. To do: peek, half and full heights of the sheets, instead of one height.
+6. To do: research and chat are the 800×500 screens between the bars, scrolling. Their own phone layout is not done.
+7. To do: `FightReplay` and the message boxes, the settings panel and the join box have not been looked at on a phone.
+   The hints are hidden (they are hover).
+8. To do: the base font of 14px on a coarse pointer. The boards are laid out in pixels, so the text keeps its size.
+9. Done, not run: `e2e/phone.spec.ts` (the map fills the window, the tabs, the drawer), and unit tests of the window
+   classes. Nothing of the phone layout has been seen in a browser yet: this machine has no PostgreSQL nor Playwright
+   browser. Look at it before building on it.
 
 ## Assets
 
@@ -123,7 +133,7 @@ painted art need an artist.
 - **Licensing**: the derived files remain Motion Twin's and stay outside the AGPL ([LICENSE-ASSETS.md](../LICENSE-ASSETS.md)).
   Keep them under the covered paths (`client/public/assets/`, `web/public/assets/`) and the original SVG and CSS files
   elsewhere, so that the two stay apart. Trace each derived file to its original in [ASSETS.md](ASSETS.md).
-- **Mockups**: draw the phone portrait and landscape layouts in Penpot at the start of phase 3, before coding.
+- **Mockups**: drawn in Penpot at the start of phase 3 (see above).
 
 ## Phase 4: polish
 

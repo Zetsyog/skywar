@@ -338,6 +338,7 @@ export function IslandInfoPanel({
     showBuildingSelector,
     selectedTile,
     buildingDetail = null,
+    open = false,
     onBuildingSelected,
     onShipSelected,
     onCancel,
@@ -351,6 +352,8 @@ export function IslandInfoPanel({
     selectedTile?: Tile;
     /** Shown in place of the tabs and their content: the details of the building clicked (the original skin 2) */
     buildingDetail?: ReactElement | null;
+    /** On a phone the board is a drawer: whether it is out (it is always on the screen in the frame) */
+    open?: boolean;
     onBuildingSelected: (type: BuildingType | null) => void;
     onShipSelected: (type: ShipType, count: number) => void;
     /** Cancel the item with this id, or with `group` its stack */
@@ -427,11 +430,11 @@ export function IslandInfoPanel({
         // The original's skins (Board.setSkin): 2 for a building's details, 1 for the build menu, which has no tabs
         <div
             className={
-                buildingDetail
+                (buildingDetail
                     ? "infoPanel building-detail"
                     : showBuildingSelector
                       ? "infoPanel build-menu"
-                      : "infoPanel"
+                      : "infoPanel") + (open ? " open" : "")
             }
             id="island-info-panel"
         >

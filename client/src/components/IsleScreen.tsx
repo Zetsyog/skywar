@@ -21,6 +21,7 @@ import {
 import { asset, useTexture } from "../assets.ts";
 import { cssColor, playerColor } from "../colors.ts";
 import { UI_FONT } from "../fonts.ts";
+import { useStageSize, type StageSize } from "../frameFit.ts";
 import { useGame } from "../gameContext.ts";
 import { useHint } from "../hint.ts";
 import { useClock } from "../hooks/useClock.ts";
@@ -36,16 +37,27 @@ import { IslandInfoPanel } from "./IslandInfoPanel.tsx";
 import { IslandMemory } from "./IslandMemory.tsx";
 import { TerrainRun, useTerrainLooks } from "./IsleTerrain.tsx";
 import { TILE_H, TILE_W, pixelToTileCoord, tileToPixelCoord } from "./iso.ts";
+import { StageResize } from "./PixiViewport.tsx";
 
-const STAGE_WIDTH = 800;
-const STAGE_HEIGHT = 500;
+/** The original's stage, in the frame */
+const FRAME_WIDTH = 800;
+const FRAME_HEIGHT = 500;
+/** On a phone: how far a finger moves before it drags the island instead of tapping a tile */
+const TAP_SLOP = 8;
 /**
  * Offset of the island grid inside the stage: the top-left corner of tile (0, 0)'s diamond. Isle.hx getX and
  * getY put the tile's centre at ((800 - 243) / 2, -160); the diamond's corner is 30 px left and 16 px up.
  */
 const ORIGIN = { x: 249, y: -176 };
-/** The whole stage, in grid container coordinates */
-const HIT_AREA = new Rectangle(-ORIGIN.x, -ORIGIN.y, STAGE_WIDTH, STAGE_HEIGHT);
+
+/** Where the grid stands: as in the frame, or on a phone centered in the window, moved by the finger's drag */
+function gridOrigin(stage: StageSize, pan: Tilepos): Tilepos {
+    if (!stage.phone) return ORIGIN;
+    return {
+        x: ORIGIN.x + (stage.width - FRAME_WIDTH) / 2 + pan.x,
+        y: ORIGIN.y + (stage.height - FRAME_HEIGHT) / 2 + pan.y,
+    };
+}
 /** Show tile outlines and coordinates */
 const DEBUG = import.meta.env.VITE_DEBUG_ISLAND === "1";
 
@@ -340,6 +352,12 @@ function IslandRenderer({
     onTileClick: (x: number, y: number) => void;
 }) {
     const [hovered, setHovered] = useState<Tilepos | null>(null);
+    const stage = useStageSize();
+    // On a phone: how far the finger has moved the island, and the press that may become a tap or a drag
+    const [pan, setPan] = useState<Tilepos>({ x: 0, y: 0 });
+    const press = useRef<{ from: Tilepos; pan: Tilepos; tile: Tilepos | null; dragging: boolean } | null>(null);
+    const origin = gridOrigin(stage, pan);
+    const hitArea = new Rectangle(-origin.x, -origin.y, stage.width, stage.height);
 
     const background = useTexture(asset("background/island.jpg"));
 
@@ -421,15 +439,26 @@ function IslandRenderer({
     );
 
     return (
-        <Application width={STAGE_WIDTH} height={STAGE_HEIGHT}>
+        <Application width={stage.width} height={stage.height}>
+            <StageResize width={stage.width} height={stage.height} />
             <pixiSprite texture={background} />
             <pixiContainer
-                x={ORIGIN.x}
-                y={ORIGIN.y}
+                x={origin.x}
+                y={origin.y}
                 eventMode="static"
-                hitArea={HIT_AREA}
+                hitArea={hitArea}
                 cursor={hovered ? "pointer" : "default"}
                 onPointerMove={(e: FederatedPointerEvent) => {
+                    if (press.current) {
+                        const { from, pan: start } = press.current;
+                        const dx = e.global.x - from.x;
+                        const dy = e.global.y - from.y;
+                        if (press.current.dragging || Math.hypot(dx, dy) > TAP_SLOP) {
+                            press.current.dragging = true;
+                            setPan({ x: start.x + dx, y: start.y + dy });
+                        }
+                        return;
+                    }
                     const t = tileUnder(e);
                     if (t?.x !== hovered?.x || t?.y !== hovered?.y) setHovered(t);
                 }}
@@ -438,7 +467,20 @@ function IslandRenderer({
                 }}
                 onPointerDown={(e: FederatedPointerEvent) => {
                     const t = tileUnder(e);
-                    if (t) onTileClick(t.x, t.y);
+                    if (!stage.phone) {
+                        if (t) onTileClick(t.x, t.y);
+                        return;
+                    }
+                    // A finger either taps a tile or drags the island: told apart when it lifts
+                    press.current = { from: { x: e.global.x, y: e.global.y }, pan, tile: t, dragging: false };
+                }}
+                onPointerUp={() => {
+                    const done = press.current;
+                    press.current = null;
+                    if (done && !done.dragging && done.tile) onTileClick(done.tile.x, done.tile.y);
+                }}
+                onPointerUpOutside={() => {
+                    press.current = null;
                 }}
             >
                 {items.map((item) => {
@@ -514,6 +556,8 @@ function buildingOnTile(island: IslandInfo, x: number, y: number): IslandBuildin
 
 /** The part of the screen left of the info panel and above the bottom bar, where the links go */
 const LINK_AREA = { width: 557, height: 445, margin: 24 };
+/** On a phone: what the bars take of the window, at the top and the bottom */
+const PHONE_BARS = 28 + 52;
 
 /** An arrow to an island nearby, named in its hint */
 function IslandLink({
@@ -549,8 +593,9 @@ function IslandLink({
 function IslandLinks({ islandId }: { islandId: number }) {
     const { gameInfo, settings, setIslandId } = useGame();
     const { t } = useTranslation("client");
-    const halfWidth = LINK_AREA.width / 2;
-    const halfHeight = LINK_AREA.height / 2;
+    const stage = useStageSize();
+    const halfWidth = (stage.phone ? stage.width : LINK_AREA.width) / 2;
+    const halfHeight = (stage.phone ? stage.height - PHONE_BARS : LINK_AREA.height) / 2;
     return (
         <nav className="island-links" aria-label={t("island.nearby")}>
             {islandLinks(gameInfo, islandId, settings).map(({ island, distance, angle }) => {
@@ -584,6 +629,9 @@ export function IsleScreen({ islandId }: { islandId: number }) {
     const { t } = useTranslation("client");
     const [islandInfo, setIslandInfo] = useState<IslandInfo | null>(null);
     const [selection, setSelection] = useState<Selection | null>(null);
+    // On a phone, the board is a drawer that the handle opens; a tile or a building opens it too
+    const stage = useStageSize();
+    const [boardOpen, setBoardOpen] = useState(false);
 
     const refreshIsland = usePolling(
         async (signal) => {
@@ -658,7 +706,20 @@ export function IsleScreen({ islandId }: { islandId: number }) {
                 click: a tap that opened it is followed by the browser's own mouse events, whose click would land on it
             */}
             {selection && <div className="back-button" onPointerDown={closeSelection} />}
+            {stage.phone && (
+                <button
+                    className="board-handle"
+                    aria-expanded={boardOpen || selection !== null}
+                    onClick={() => {
+                        setSelection(null);
+                        setBoardOpen((was) => !was);
+                    }}
+                >
+                    {t("overlay.board")}
+                </button>
+            )}
             <IslandInfoPanel
+                open={boardOpen || selection !== null}
                 islandInfo={islandInfo}
                 settling={settling}
                 showBuildingSelector={selection?.kind === "tile"}

@@ -1,0 +1,283 @@
+/*
+ * The game on a phone (docs/RESPONSIVE.md, phase 3): the frame is dropped and the screens fill the window. Every rule
+ * is under html.phone, which frameFit.ts sets (a narrow window, or a short one on a touch screen), so the desktop and
+ * tablet layout in main.css is untouched. html.portrait is a phone held upright.
+ *
+ * Map and island fill the window under a top bar (counters) and a bottom bar (the four screens). The boards of the
+ * island and of a fleet keep their art at its own size, as a drawer on the right (landscape) or a sheet at the bottom
+ * (portrait), and scroll when they are taller than the room.
+ */
+html.phone {
+    --phone-top: 28px;
+    --phone-tabs: 52px;
+    --phone-board: 243px;
+}
+
+html.phone.portrait {
+    --phone-tabs: 56px;
+}
+
+html.phone body {
+    display: block;
+    overflow: hidden;
+}
+
+html.phone #app-container {
+    width: 100%;
+    height: 100dvh;
+    min-height: 0;
+    margin: 0;
+    transform: none;
+    background: #0b1118;
+}
+
+html.phone #logo-link {
+    display: none;
+}
+
+html.phone #App {
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+}
+
+html.phone .screen {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* what is laid out in pixels on the frame's 800x500 stays so, and scrolls between the bars */
+html.phone #research-screen,
+html.phone #chat-screen {
+    inset: var(--phone-top) 0 var(--phone-tabs);
+    height: auto;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+/* the bars */
+html.phone #overlay.phone-overlay {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+html.phone #phone-top {
+    position: absolute;
+    z-index: 12;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--phone-top);
+    padding-top: env(safe-area-inset-top);
+    box-sizing: content-box;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+    background: rgb(10 16 24 / 88%);
+    pointer-events: all;
+}
+
+html.phone #phone-top .resource-indicator,
+html.phone #phone-top #units-indicator {
+    position: static;
+    width: auto;
+    top: auto;
+    left: auto;
+    margin: 0;
+    color: #e8dcb0;
+    line-height: 28px;
+}
+
+html.phone #phone-top #units-indicator {
+    font-size: 12px;
+    color: #d0d091;
+}
+
+html.phone #phone-top #units-indicator.full {
+    color: #ff7b5c;
+}
+
+html.phone #phone-top .resource-indicator .resource-col {
+    width: 11px;
+    margin: 0;
+}
+
+html.phone #phone-top .resource-indicator {
+    margin-left: auto;
+}
+
+html.phone #phone-top .resource-indicator + .resource-indicator {
+    margin-left: 0;
+}
+
+html.phone #settings-btn {
+    position: static;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    margin-left: auto;
+    background: radial-gradient(circle at 50% 50%, #ffd27a 0 6px, transparent 7px);
+}
+
+html.phone #status-ticker {
+    top: calc(var(--phone-top) + env(safe-area-inset-top));
+    width: 100%;
+}
+
+html.phone #phone-tabs {
+    position: absolute;
+    z-index: 12;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--phone-tabs);
+    padding-bottom: env(safe-area-inset-bottom);
+    box-sizing: content-box;
+    display: flex;
+    background: #141c26;
+    border-top: 1px solid #2a3644;
+    pointer-events: all;
+}
+
+html.phone .phone-tab {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: #9aa4b0;
+    font-size: 10px;
+}
+
+html.phone .phone-tab svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+html.phone .phone-tab.active {
+    color: #ffd27a;
+}
+
+/* a message not read yet */
+html.phone .phone-tab.unread::after {
+    content: "";
+    position: absolute;
+    top: 6px;
+    left: calc(50% + 8px);
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #ff7b5c;
+}
+
+/* the boards: a drawer on the right, a sheet at the bottom */
+html.phone .infoPanel {
+    z-index: 20;
+    top: var(--phone-top);
+    right: 0;
+    left: auto;
+    width: var(--phone-board);
+    height: calc(100% - var(--phone-top) - var(--phone-tabs));
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background-position: center top;
+    background-attachment: local;
+    transition: transform 0.2s ease-out;
+}
+
+html.phone.portrait .infoPanel {
+    top: auto;
+    right: auto;
+    left: 50%;
+    bottom: var(--phone-tabs);
+    margin-left: calc(var(--phone-board) / -2);
+    height: min(498px, 62dvh);
+    border-radius: 10px 10px 0 0;
+}
+
+/* the island's board waits out of the way until its handle, a tile or a building opens it */
+html.phone #island-info-panel {
+    transform: translateX(100%);
+}
+
+html.phone.portrait #island-info-panel {
+    transform: translateY(100%);
+}
+
+html.phone #island-info-panel.open {
+    transform: none;
+}
+
+html.phone .board-handle {
+    position: absolute;
+    z-index: 21;
+    right: 0;
+    top: 50%;
+    width: 32px;
+    height: 88px;
+    margin-top: -44px;
+    padding: 0;
+    border: none;
+    border-radius: 8px 0 0 8px;
+    background: #d9c9a0;
+    color: #3d3827;
+    font-size: 12px;
+    font-weight: bold;
+    writing-mode: vertical-rl;
+    transition: right 0.2s ease-out;
+}
+
+html.phone #island-info-panel.open ~ .board-handle,
+html.phone .board-handle[aria-expanded="true"] {
+    right: var(--phone-board);
+}
+
+html.phone.portrait .board-handle {
+    right: auto;
+    left: 50%;
+    top: auto;
+    bottom: var(--phone-tabs);
+    width: 88px;
+    height: 32px;
+    margin: 0 0 0 -44px;
+    border-radius: 8px 8px 0 0;
+    writing-mode: horizontal-tb;
+    transition: bottom 0.2s ease-out;
+}
+
+html.phone.portrait .board-handle[aria-expanded="true"] {
+    right: auto;
+    bottom: calc(var(--phone-tabs) + min(498px, 62dvh));
+}
+
+html.phone .island-links {
+    top: var(--phone-top);
+}
+
+html.phone #settings-panel {
+    left: 0;
+    top: var(--phone-top);
+    max-width: 100%;
+    height: calc(100% - var(--phone-top) - var(--phone-tabs));
+    overflow: auto;
+}
+
+html.phone #hint {
+    display: none;
+}

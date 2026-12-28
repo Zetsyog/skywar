@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fitFrame, getFrameScale } from "../src/frameFit.ts";
+import { fitFrame, getFrameScale, getStageSize } from "../src/frameFit.ts";
 
 function windowOf(width: number, height: number) {
     vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(width);
@@ -28,5 +28,33 @@ describe("fitFrame", () => {
         windowOf(1280, 325);
         fitFrame();
         expect(getFrameScale()).toBeCloseTo(0.5);
+    });
+});
+
+describe("fitFrame on a phone", () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+        vi.unstubAllGlobals();
+        document.documentElement.classList.remove("phone", "portrait");
+    });
+
+    it("drops the frame on a narrow window and tells the stylesheet", () => {
+        windowOf(375, 812);
+        fitFrame();
+        expect(getStageSize()).toMatchObject({ phone: true, portrait: true, width: 375, height: 812, scale: 1 });
+        expect(document.documentElement.classList.contains("phone")).toBe(true);
+        expect(document.documentElement.classList.contains("portrait")).toBe(true);
+    });
+
+    it("treats a short touch window as a phone held sideways, but not a short desktop window", () => {
+        windowOf(844, 390);
+        vi.stubGlobal("matchMedia", () => ({ matches: true }));
+        fitFrame();
+        expect(getStageSize()).toMatchObject({ phone: true, portrait: false, width: 844, height: 390 });
+
+        vi.stubGlobal("matchMedia", () => ({ matches: false }));
+        fitFrame();
+        expect(getStageSize().phone).toBe(false);
+        expect(getStageSize().width).toBe(800);
     });
 });

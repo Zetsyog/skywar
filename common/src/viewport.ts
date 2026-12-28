@@ -24,3 +24,14 @@ export function frameScale(width: number): number {
 export function fitScale(width: number, height: number): number {
     return Math.min(1, width / FRAME_WIDTH, height / FRAME_HEIGHT);
 }
+
+/** A phone held sideways is shorter than this: the frame would be scaled to a third of its size */
+export const PHONE_MAX_HEIGHT = 499;
+
+/**
+ * @returns whether the game gets the phone layout instead of the scaled frame: a narrow window, or a short one on a
+ * touch screen (a phone in landscape; a short desktop window keeps the frame)
+ */
+export function isPhoneWindow(width: number, height: number, touch: boolean): boolean {
+    return width <= PHONE_MAX_WIDTH || (touch && height <= PHONE_MAX_HEIGHT);
+}

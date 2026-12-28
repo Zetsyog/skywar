@@ -210,6 +210,13 @@ export const client = {
         leaveForResults: "Leave the game and see the results?",
         results: "Results",
         stay: "Stay",
+        /** The tabs of the phone's bottom bar */
+        tabMap: "Map",
+        tabIsle: "Isle",
+        tabResearch: "Research",
+        tabChat: "Chat",
+        /** The handle of the island's board on a phone */
+        board: "Board",
     },
 
     /** The research screen */

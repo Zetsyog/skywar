@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { asset } from "../assets.ts";
 import { hasUnreadChat } from "../chat.ts";
+import { useStageSize } from "../frameFit.ts";
 import { useGame, type Screen } from "../gameContext.ts";
 import { barHelp, screenHelp } from "../help.ts";
 import { useHint } from "../hint.ts";
@@ -170,7 +171,108 @@ function useSettingsPanel(): [boolean, (open: boolean | ((wasOpen: boolean) => b
     return [open, setOpen];
 }
 
+const TAB_ICONS: Record<Screen, ReactNode> = {
+    // a compass rose
+    map: <path d="M12 3l3 9-3 9-3-9zM3 12h18" />,
+    // an island: a hill on the waves
+    isle: <path d="M3 17c3 2 6-2 9 0s6-2 9 0M6 14c1-5 5-8 6-8s5 3 6 8z" />,
+    // a flask
+    research: <path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3" />,
+    // a speech bubble
+    chat: <path d="M4 5h16v11H10l-5 4v-4H4z" />,
+};
+
+const TAB_LABELS = {
+    map: "overlay.tabMap",
+    isle: "overlay.tabIsle",
+    research: "overlay.tabResearch",
+    chat: "overlay.tabChat",
+} as const;
+
+/** The bottom bar of a phone: the four screens, each a button with its icon (the frame's buttons are pictures) */
+function PhoneTabs() {
+    const { t } = useTranslation("client");
+    const { currentScreen, setCurrentScreen, gameInfo } = useGame();
+    return (
+        <nav id="phone-tabs">
+            {SCREENS.map((name) => {
+                const classNames = ["phone-tab"];
+                if (currentScreen === name) classNames.push("active");
+                else if (name === "chat" && hasUnreadChat(gameInfo.id, gameInfo.attributes.lastChatId)) {
+                    classNames.push("unread");
+                }
+                return (
+                    <button
+                        key={name}
+                        id={`nav-main-${name}`}
+                        className={classNames.join(" ")}
+                        aria-current={currentScreen === name}
+                        onClick={() => {
+                            setCurrentScreen(name);
+                        }}
+                    >
+                        <svg viewBox="0 0 24 24" aria-hidden>
+                            {TAB_ICONS[name]}
+                        </svg>
+                        {t(TAB_LABELS[name])}
+                    </button>
+                );
+            })}
+        </nav>
+    );
+}
+
+const SCREENS: readonly Screen[] = ["map", "isle", "research", "chat"];
+
+/** What a phone shows over the screen: the counters along the top, the screens along the bottom */
+function PhoneOverlay() {
+    const { gameInfo } = useGame();
+    const resources = gameInfo.attributes.playerResources;
+    const [settingsOpen, setSettingsOpen] = useSettingsPanel();
+    return (
+        <>
+            <div id="overlay" className="phone-overlay">
+                <div id="phone-top">
+                    <UnitsIndicator />
+                    <ResourceIndicator
+                        amount={resources.material}
+                        income={resources.income.material}
+                        name={barHelp("material")}
+                        id="materials-indicator"
+                    />
+                    <ResourceIndicator
+                        amount={resources.ether}
+                        income={resources.income.ether}
+                        name={barHelp("ether")}
+                        id="ether-indicator"
+                    />
+                    <SettingsButton
+                        onClick={() => {
+                            setSettingsOpen((wasOpen) => !wasOpen);
+                        }}
+                    />
+                </div>
+                <PhoneTabs />
+            </div>
+            <StatusTicker />
+            <EndPopup />
+            {settingsOpen && (
+                <SettingsPanel
+                    onClose={() => {
+                        setSettingsOpen(false);
+                    }}
+                />
+            )}
+        </>
+    );
+}
+
 export function Overlay() {
+    const { phone } = useStageSize();
+    return phone ? <PhoneOverlay /> : <FrameOverlay />;
+}
+
+function FrameOverlay() {
     const { gameInfo } = useGame();
     const resources = gameInfo.attributes.playerResources;
     const [settingsOpen, setSettingsOpen] = useSettingsPanel();

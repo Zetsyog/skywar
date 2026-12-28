@@ -35,6 +35,7 @@ import { asset, useTexture } from "../assets.ts";
 import { playerColor } from "../colors.ts";
 import { cycleFleet, playerFleets, travelProgress, type FleetSelection } from "../fleets.ts";
 import { UI_FONT } from "../fonts.ts";
+import { useStageSize } from "../frameFit.ts";
 import { useGame } from "../gameContext.ts";
 import { firstOwnIslandId } from "../links.ts";
 import { gamePhase, isFreeIsland } from "../phase.ts";
@@ -43,11 +44,9 @@ import type { Settings } from "../settings.ts";
 import { formatShortDuration, ticksToMs } from "../time.ts";
 import { FleetInfoPanel, type FleetPanelMode } from "./FleetInfoPanel.tsx";
 import { useConfirm } from "./MessageBox.tsx";
-import { PixiViewport } from "./PixiViewport.tsx";
+import { PixiViewport, StageResize } from "./PixiViewport.tsx";
 
 const MARGIN = 60;
-const STAGE_WIDTH = 800;
-const STAGE_HEIGHT = 500;
 const TILE_SIZE = 4;
 const GOLD = 0xcc8601;
 /** The pale gold of the map's lines (Cs.hx COLOR_LINE) */
@@ -797,12 +796,14 @@ function WorldRenderer({
     const worldHeight = gameInfo.attributes.mapHeight + 2 * MARGIN;
     const reachable = useMemo(() => (send ? reachableIds(gameInfo, send) : null), [gameInfo, send]);
     const rangeIsland = range ? findIsland(gameInfo, range.islandId) : undefined;
+    const { width: stageWidth, height: stageHeight } = useStageSize();
 
     return (
-        <Application width={STAGE_WIDTH} height={STAGE_HEIGHT} useBackBuffer>
+        <Application width={stageWidth} height={stageHeight} useBackBuffer>
+            <StageResize width={stageWidth} height={stageHeight} />
             <PixiViewport
-                width={STAGE_WIDTH}
-                height={STAGE_HEIGHT}
+                width={stageWidth}
+                height={stageHeight}
                 worldWidth={worldWidth}
                 worldHeight={worldHeight}
                 initialCenter={homeCenter(gameInfo)}

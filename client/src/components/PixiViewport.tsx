@@ -20,6 +20,20 @@ export interface ViewportProps {
  * Container dragged to pan (pixi-viewport), sharing the app ticker and events. The wheel neither zooms nor scrolls:
  * the original's map moved only by dragging (archive/client/jeu/src/inter/Map.hx, DragnDrop).
  */
+/**
+ * Keeps the canvas at the size of the stage, which follows the window on a phone (an <Application> reads its size
+ * once, when it starts). Rendered inside the <Application>.
+ */
+export function StageResize({ width, height }: { width: number; height: number }) {
+    const { app, isInitialised } = useApplication();
+    useEffect(() => {
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- typed as always set, but undefined during init
+        if (!isInitialised || !app.renderer) return;
+        app.renderer.resize(width, height);
+    }, [app, isInitialised, width, height]);
+    return null;
+}
+
 export function PixiViewport(props: ViewportProps) {
     const { app, isInitialised } = useApplication();
     // <Application> initialises asynchronously, and it can render its children
