@@ -69,9 +69,12 @@ async function openSettings(page: Page) {
     await page.getByRole("button", { name: "Settings" }).click();
 }
 
-test("two players meet in the game browser, take their islands and play", async ({ browser }) => {
+// One test for the whole life of a game: the server allows 20 logins in 5 minutes, all the specs together
+test("three players meet in the game browser and play, and one who gives up creates another game", async ({
+    browser,
+}) => {
     const nova = await player(browser, "Nova");
-    const gameId = await createGame(nova, 2);
+    const gameId = await createGame(nova, 3);
     await settle(nova, gameId);
     await expect(nova.getByRole("status", { name: "Waiting for new players: game paused." })).toBeAttached();
 
@@ -79,8 +82,12 @@ test("two players meet in the game browser, take their islands and play", async 
     await joinGame(orion, "Nova", gameId);
     await settle(orion, gameId);
 
-    // Full, and every player on an island: the game starts for both, and the waiting text goes away
-    for (const page of [nova, orion]) {
+    const altair = await player(browser, "Altair");
+    await joinGame(altair, "Nova", gameId);
+    await settle(altair, gameId);
+
+    // Full, and every player on an island: the game starts for all, and the waiting text goes away
+    for (const page of [nova, orion, altair]) {
         await expect(page.getByRole("status")).toHaveCount(0);
     }
 
@@ -90,6 +97,16 @@ test("two players meet in the game browser, take their islands and play", async 
     await nova.goto("/");
     await expect(nova.getByText(`Your game ${gameId} is running.`)).toBeVisible();
     await expect(nova.getByRole("link", { name: "Back to my game" })).toHaveAttribute("href", `/play/${gameId}`);
+
+    // Out of the game, which goes on without them: free to create another at once
+    await openSettings(orion);
+    orion.once("dialog", (dialog) => void dialog.accept());
+    const gaveUp = orion.waitForResponse((res) => res.url().endsWith("/giveup"));
+    await orion.getByRole("button", { name: "Give up" }).click();
+    expect((await gaveUp).ok()).toBe(true);
+    expect(await createGame(orion, 2)).not.toBe(gameId);
+    await nova.reload();
+    await expect(nova.getByText(`Your game ${gameId} is running.`)).toBeVisible();
 });
 
 test("a player leaves a game before it starts, and its creator cancels it", async ({ browser }) => {

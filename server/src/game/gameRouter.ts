@@ -41,6 +41,8 @@ export interface GameSeats {
     accountOf(res: Response): number | undefined;
     /** @returns the account's player in the game, or null when it is not in it */
     playerOf(gameId: number, accountId: number): Promise<number | null>;
+    /** @returns once what the game brought its accounts so far is written */
+    written?(gameId: number): Promise<void>;
     /** Keep a chat message a player reports, for the admins; none: chat reports are refused */
     report?(report: ChatReport): Promise<void>;
 }
@@ -271,9 +273,12 @@ export function createGameRouter(host: GameHost, events: GameEvents, options: Ga
         sendEmptyOk(res);
     });
 
-    // leave the game
-    router.post("/:gid/giveup", (_req, res) => {
-        sendOrder(res, () => ({ kind: "giveUp" }));
+    // leave the game: answers once the account is free to join another
+    router.post("/:gid/giveup", async (_req, res) => {
+        const { gameId, playerId } = playerLocals(res);
+        host.applyOrder(gameId, playerId, { kind: "giveUp" });
+        await seats?.written?.(gameId);
+        sendEmptyOk(res);
     });
 
     // island info

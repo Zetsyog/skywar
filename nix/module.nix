@@ -101,6 +101,7 @@ in
       example = {
         ADMIN_ACCOUNTS = "github:123456";
         GAME_POOL = "50";
+        SETTLE_TIMEOUT = "60";
       };
       description = ''
         Environment variables of the server (server/.env.example lists them). Not for secrets: they end up in the

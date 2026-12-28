@@ -49,7 +49,9 @@ The server's log says which logins are on (`login with: github, discord`). Open 
 - `caddy`: HTTPS for `DOMAIN` (Let's Encrypt), in front of the server. While the server is down (an update, a
   restart), Caddy shows the site's error panel (`web/public/error.html`) instead of a bare 502.
 
-Any other variable of `server/.env.example` (`GAME_POOL`, `LOG_LEVEL`, ...) goes in `.env` too. To use another proxy
+Any other variable of `server/.env.example` (`GAME_POOL`, `LOG_LEVEL`, ...) goes in `.env` too. For
+example, `SETTLE_TIMEOUT` is how many minutes a player has to choose an island before they lose their seat (30, or 0
+for no limit). To use another proxy
 instead of Caddy, see [Your own proxy](#your-own-proxy).
 
 ## NixOS

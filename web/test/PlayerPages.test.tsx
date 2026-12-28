@@ -22,7 +22,7 @@ function me(meta: Partial<AccountMeta> = {}): { data: AccountInfo } {
 const PAGE = { page: 1, pages: 1, total: 1 };
 
 /** The meta of GET /games: the speeds of a server in production */
-const SPEEDS = { speeds: ["normal", "fast"] };
+const SPEEDS = { speeds: ["normal", "fast"], settleMinutes: 30 };
 
 function site(path: string, routes: FakeRoutes, meta: Partial<AccountMeta> = {}) {
     const sent = fakeApi({ "GET /me": () => me(meta), ...routes });
@@ -171,8 +171,15 @@ describe("the game browser of the home page", () => {
         expect(await screen.findByRole("row", { name: /Bob/ })).toBeInTheDocument();
     });
 
+    it("says how long a player has to choose an island, when the server has a limit", async () => {
+        site("/", { "GET /games": () => ({ data: [], meta: SPEEDS }) });
+        expect(await screen.findByText(/choose your island within 30 minutes/)).toBeInTheDocument();
+    });
+
     it("offers ultra fast only when the server does", async () => {
-        site("/", { "GET /games": () => ({ data: [], meta: { speeds: ["normal", "fast", "ultrafast"] } }) });
+        site("/", {
+            "GET /games": () => ({ data: [], meta: { speeds: ["normal", "fast", "ultrafast"], settleMinutes: 0 } }),
+        });
         expect(await screen.findByRole("radio", { name: "Ultra fast" })).toBeInTheDocument();
     });
 

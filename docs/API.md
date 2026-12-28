@@ -212,7 +212,8 @@ message and the 10 before it and 5 after it that you read. `404` for a message y
 
 ### `POST /game/:gid/giveup`
 
-Leave the game. Your islands stay as they are, but nothing grows or is built there any more. No body.
+Leave the game. Your islands stay as they are, but nothing grows or is built there any more. No body. Your account
+is then free to join another game; your result in this one comes at its end.
 
 ### `PUT /game/:gid/research`
 
@@ -569,7 +570,8 @@ it, so game ids say nothing. The end-of-game hook (`platform/results/results.ts`
 ### The game browser
 
 The games waiting for their players, and joining, creating, starting, cancelling and leaving one. An account plays
-one game at a time: joining or creating a second one is `409 Already in a game`. A dev game is not the browser's
+one game at a time, until it ends or they are out of it (defeated, gave up): joining or creating a second one is
+`409 Already in a game`. A dev game is not the browser's
 (`404 Game not found`, as for an unknown id). The rules' refusals are `400 Order refused`.
 
 #### `GET /games`
@@ -577,7 +579,10 @@ one game at a time: joining or creating a second one is `409 Already in a game`.
 The games waiting for their players, by id: `OpenGameInfo[]`, each with its players (name, race, `settled` once
 on a start island; the creator first), `playersMax`, `islands`, `tickSeconds` and `createdAt` (ISO 8601). The
 document's `meta` (`OpenGamesMeta`) lists the speeds a game may be created with on this server:
-`{ "speeds": ["normal", "fast", "ultrafast"] }`, without `ultrafast` in production.
+`{ "speeds": ["normal", "fast", "ultrafast"], "settleMinutes": 30 }`, without `ultrafast` in production.
+`settleMinutes` (`SETTLE_TIMEOUT`, 0 for no limit) is how long a player has to choose a start island after joining:
+past it, they are out of the game, as if they had left it, with a `settleTimeout` mail. When it is the creator, the
+game is cancelled.
 
 #### `POST /games`
 
@@ -622,7 +627,8 @@ The messages of the instance to the account, the newest first: `MailInfo[]`, eac
 | ------------------ | ---------------------------------- | --------------------------------------------------------- |
 | `gameJoined`       | `gameId`, `name`, `players`, `max` | Someone joined a game the account is in, before it starts |
 | `gameStarted`      | `gameId`                           | A game of the account started                             |
-| `gameCancelled`    | `gameId`                           | Its creator cancelled it                                  |
+| `gameCancelled`    | `gameId`                           | It was cancelled before its start                         |
+| `settleTimeout`    | `gameId`, `minutes`                | The account chose no start island in time                 |
 | `gameDefeated`     | `gameId`                           | The account lost its last island and unit before the end  |
 | `gameEnded`        | `gameId`, `rank`, `players`        | A game of the account ended                               |
 | `newBrowser`       | `userAgent`                        | A login from a browser the account has no session in      |

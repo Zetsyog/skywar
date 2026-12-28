@@ -260,6 +260,7 @@ Server variables (put them in `server/.env`; see `server/.env.example`):
 | `GAME_SEED`      | `skywardabest`                     | World generation seed of the dev game                                                |
 | `PLAYERS_MAX`    | 5                                  | Players of the dev game                                                              |
 | `GAME_POOL`      | 100                                | Most games hosted at once: past it, creating one is refused                          |
+| `SETTLE_TIMEOUT` | 30                                 | Minutes to choose a start island before losing the seat; 0 for no limit              |
 | `LOG_LEVEL`      | debug / info                       | Winston log level: error, warn, info, http, verbose, debug, silly                    |
 | `LOG_DIR`        | `logs`                             | Directory of `skywar.log`, relative to the working directory                         |
 | `LOG_FILE`       | 1                                  | Write `skywar.log` as well as stdout; 0 where stdout is kept (Docker, systemd)       |

@@ -53,6 +53,9 @@ function GameBrowser() {
     // Kept through a refresh, so the form does not change while the list loads again
     const [speeds, setSpeeds] = useState<readonly GameSpeed[]>(SPEEDS_UNTIL_KNOWN);
     if (open.state === "done" && open.data.meta.speeds.join() !== speeds.join()) setSpeeds(open.data.meta.speeds);
+    const [settleMinutes, setSettleMinutes] = useState(0);
+    if (open.state === "done" && open.data.meta.settleMinutes !== settleMinutes)
+        setSettleMinutes(open.data.meta.settleMinutes);
 
     /** Join or create, then play: the header learns the game too */
     async function enter(action: () => Promise<{ id: string }>) {
@@ -75,6 +78,7 @@ function GameBrowser() {
             <h2 className="game-browser-title">{t("home.chooseRace")}</h2>
             <RaceSlots race={race} onRace={setRace} />
             <div className="box-body">
+                {settleMinutes > 0 && <p>{t("games.settleLimit", { count: settleMinutes })}</p>}
                 <div className="game-browser-head">
                     <h3>{t("games.title")}</h3>
                     <button

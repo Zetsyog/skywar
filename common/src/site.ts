@@ -133,6 +133,8 @@ export type MailContent =
     | { kind: "gameJoined"; params: { gameId: number; name: string; players: number; max: number } }
     | { kind: "gameStarted"; params: { gameId: number } }
     | { kind: "gameCancelled"; params: { gameId: number } }
+    /** The account chose no start island in time: it lost its seat (its game is cancelled if it created it) */
+    | { kind: "settleTimeout"; params: { gameId: number; minutes: number } }
     | { kind: "gameDefeated"; params: { gameId: number } }
     | { kind: "gameEnded"; params: { gameId: number; rank: number; players: number } }
     | { kind: "newBrowser"; params: { userAgent: string | null } }
@@ -194,9 +196,12 @@ export interface OpenGamePlayer {
     settled: boolean;
 }
 
-/** `GET /games`: the document's meta, the speeds a game may be created with on this server */
+/** `GET /games`: the document's meta */
 export interface OpenGamesMeta {
+    /** The speeds a game may be created with on this server */
     speeds: GameSpeed[];
+    /** Minutes a player has to choose a start island before they lose their seat; 0 for no limit */
+    settleMinutes: number;
 }
 
 /** `GET /games`: a game waiting for its players */

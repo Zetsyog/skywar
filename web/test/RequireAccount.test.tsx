@@ -33,7 +33,7 @@ describe("IndexPage", () => {
     it("shows the home page to a player logged in", async () => {
         fakeApi({
             "GET /me": () => ({ data: account("Alice") }),
-            "GET /games": () => ({ data: [], meta: { speeds: ["normal"] } }),
+            "GET /games": () => ({ data: [], meta: { speeds: ["normal"], settleMinutes: 0 } }),
         });
         renderSite("/");
         expect(await screen.findByText("Welcome back, Alice!")).toBeInTheDocument();

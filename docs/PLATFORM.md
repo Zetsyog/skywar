@@ -298,7 +298,8 @@ Terms of use (`/terms`) will be public too. Logged out, any other page sends to 
 
 ### Home: the current game or a new one
 
-An account plays **one game at a time**: joining or creating a second one is refused (`409`).
+An account plays **one game at a time**: joining or creating a second one is refused (`409`), until the first ends
+or the account is out of it (defeated, gave up: `game_players.left_at`). Its result in the first still comes at its end.
 
 - In a game: "Back to my game" leads to `/play/:gid`, with the game's state (waiting for its players, or running).
   While it waits, its creator may cancel it, and another player leave it.
@@ -377,14 +378,14 @@ Messages from the instance to an account; players never write mail, they use the
 kind and its parameters, translated when shown: the `mail` table (id, account, kind, parameters, created at, read
 at), kept 90 days.
 
-| Kinds    | Mail                                                                                                                                                                                                              |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Games    | A player joined your game; it is full; it started (pick your island); you were defeated; it ended (your rank, the link to the results); its creator cancelled it; you were removed from it (inactivity, an admin) |
-| Rewards  | A medal earned or lost (Solo and Bisou expire), credits received, the weekly ranking                                                                                                                              |
-| Account  | A login from a new browser (link to the sessions), an identity linked or unlinked; an admin action (new display name, warning, ban lifted)                                                                        |
-| Social   | A friend request accepted; the requests themselves are on the social page                                                                                                                                         |
-| Instance | An admin's announcement to every account (maintenance, a new release); a news item                                                                                                                                |
-| Clans    | Later, with clans: invitation, accepted, kicked, clan duel result, the leaders' decisions                                                                                                                         |
+| Kinds    | Mail                                                                                                                                                                                                                            |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Games    | A player joined your game; it is full; it started (pick your island); you were defeated; it ended (your rank, the link to the results); its creator cancelled it; you were removed from it (no island chosen in time, an admin) |
+| Rewards  | A medal earned or lost (Solo and Bisou expire), credits received, the weekly ranking                                                                                                                                            |
+| Account  | A login from a new browser (link to the sessions), an identity linked or unlinked; an admin action (new display name, warning, ban lifted)                                                                                      |
+| Social   | A friend request accepted; the requests themselves are on the social page                                                                                                                                                       |
+| Instance | An admin's announcement to every account (maintenance, a new release); a news item                                                                                                                                              |
+| Clans    | Later, with clans: invitation, accepted, kicked, clan duel result, the leaders' decisions                                                                                                                                       |
 
 The `platform/mail/` module writes the mail; `game/` does not know it. The game events reach it through the
 `GameHost` listeners: `onGameEnded`, and new `onGameStarted` and `onPlayerDefeated`.

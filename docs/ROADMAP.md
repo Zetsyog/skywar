@@ -523,7 +523,11 @@ the Nix flake (`npm run db:start`); the tests run on PGlite. Since the accounts,
     - **Two headers**: the visitor's (`bg_menu_visitor.jpg` and one of `banner1.jpg` to `banner4.jpg` at random) and
       the player's (`head_bg.jpg`: the menu bar, the credit counter, the settings, social, mail and logout buttons).
     - **Home**: back to the current game, or the game browser: choose the race, then join an open game or create
-      one with its settings. One game at a time per account.
+      one with its settings. One game at a time per account, until it ends or they are out of it.
+    - **Time to choose an island** (`server/src/platform/games/settleTimeout.ts`): a player without a start island
+      30 minutes after joining (`SETTLE_TIMEOUT`) loses their seat, so they do not keep the game from starting; a
+      creator's game is cancelled. A player with an island is never taken out: a game lasts about a week, and
+      being away is normal.
     - **Players**: search by name, and the profiles with the games played, won, lost and given up.
     - **History and results**: the player's own games, and `/results/:gid` (the podium and every player's
       statistics), also linked from the end-of-game box. Only the game's players open it.

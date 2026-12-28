@@ -7,14 +7,14 @@ wants the same islands as you.
 
 ## The goal
 
-Be the last one standing. A player with no island and no ship left is out, and so is one who gives up. The game ends
+Be the last one standing. A player with no island and no ship left is out, and so is one who gives up; both can join another game at once. The game ends
 when a single player remains.
 
 The others are ranked by the Townhalls they destroyed, then by power, which grows with what they build.
 
 ## Time
 
-The game runs on its own, even when you are not there. Resources arrive at each **cycle**, and the slider at the bottom
+A game lasts about a week. It runs on its own, even when you are not there: come back a few times a day. Resources arrive at each **cycle**, and the slider at the bottom
 of the screen shows when the next one comes.
 
 | Speed  | A cycle lasts    |
@@ -25,6 +25,9 @@ of the screen shows when the next one comes.
 Whoever creates the game chooses its speed, its map size and its number of players.
 
 ## Your first island
+
+You have 30 minutes after joining to choose your island, or you lose your seat (a server may set another limit).
+Once you have it, you can close the page.
 
 1. On the map, click a free island.
 2. On the island, click where your **Townhall** will stand. It needs a square of 2 × 2 tiles.

@@ -52,6 +52,11 @@ describe("server config", () => {
         expect(config).toMatchObject({ port: 8080, devSeed: true, timeFactor: 0.5, seed: "abc" });
     });
 
+    it("gives players 30 minutes to choose an island, unless told otherwise", async () => {
+        expect((await loadConfig({ SETTLE_TIMEOUT: "" })).settleTimeout).toBe(30);
+        expect((await loadConfig({ SETTLE_TIMEOUT: "0" })).settleTimeout).toBe(0);
+    });
+
     it("treats anything but 1 and true as false", async () => {
         expect((await loadConfig({ DEV_SEED: "yes" })).devSeed).toBe(false);
         expect((await loadConfig({ DEV_SEED: "TRUE" })).devSeed).toBe(true);

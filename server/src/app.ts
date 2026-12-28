@@ -51,6 +51,8 @@ export interface AppOptions {
         lives?: GameLives;
         /** The speeds a game may be created with; all of them by default */
         speeds?: readonly GameSpeed[];
+        /** Minutes a player has to choose a start island, for the game browser to say; 0, the default, for no limit */
+        settleMinutes?: number;
     };
     /**
      * The built apps (`web/` and `client/`, see serveApps): served at / and /play/, and the API under /api. Without
@@ -112,6 +114,7 @@ export function createApp(host: GameHost, options: AppOptions = {}): Express {
                 host,
                 seats,
                 ...(accounts.speeds && { speeds: accounts.speeds }),
+                settleMinutes: accounts.settleMinutes ?? 0,
                 ...(accounts.lives && { lives: accounts.lives }),
             }),
         );
@@ -125,6 +128,7 @@ export function createApp(host: GameHost, options: AppOptions = {}): Express {
                         session: sessionMiddleware(accounts.context),
                         accountOf: (res) => sessionOf(res)?.account.id,
                         playerOf: (gameId, accountId) => seats.playerOf(gameId, accountId),
+                        written: (gameId) => accounts.lives?.written(gameId) ?? Promise.resolve(),
                         report: (report) => reportChat(accounts.context, report),
                     },
                 }),

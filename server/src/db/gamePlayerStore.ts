@@ -43,7 +43,7 @@ export interface PlayerEnd {
     stats: PlayerStats;
 }
 
-/** The account is already in a game that has not ended for it */
+/** The account is already in a game it still plays */
 export class AlreadyInGameError extends Error {
     constructor(accountId: number) {
         super(`Account ${accountId.toString()} is already in a game`);
@@ -68,7 +68,7 @@ export class GamePlayerStore {
 
     /**
      * The account plays the game as that player
-     * @throws AlreadyInGameError when it is in a game that has not ended for it: one game at a time
+     * @throws AlreadyInGameError when it is in a game it still plays: one game at a time
      */
     async join(gameId: number, accountId: number, playerId: number, race: Race, tx?: Queryable): Promise<void> {
         try {
@@ -82,11 +82,11 @@ export class GamePlayerStore {
         }
     }
 
-    /** @returns the game the account is in, until it ends for it */
+    /** @returns the game the account plays, until it ends or the account is out of it (defeated, gave up) */
     async current(accountId: number): Promise<CurrentGame | null> {
         const [row] = await this.db.query<{ game_id: number; player_id: number; status: number | null }>(
             `SELECT gp.game_id, gp.player_id, g.status FROM game_players gp LEFT JOIN games g ON g.id = gp.game_id
-             WHERE gp.account_id = $1 AND gp.result IS NULL`,
+             WHERE gp.account_id = $1 AND gp.result IS NULL AND gp.left_at IS NULL`,
             [accountId],
         );
         if (!row) return null;
@@ -122,6 +122,14 @@ export class GamePlayerStore {
             [gameId, accountId],
         );
         return rows.length > 0;
+    }
+
+    /** The player is out of a game that goes on: free to join another, its result still comes at the end */
+    async markOut(gameId: number, playerId: number): Promise<void> {
+        await this.db.query(
+            "UPDATE game_players SET left_at = now() WHERE game_id = $1 AND player_id = $2 AND left_at IS NULL",
+            [gameId, playerId],
+        );
     }
 
     /**

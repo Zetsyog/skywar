@@ -94,6 +94,15 @@ function MailBody({ mail }: { mail: MailInfo }) {
                     <Link to="/">{t("mail.gameCancelled.link")}</Link>
                 </>
             );
+        case "settleTimeout": {
+            const { gameId, minutes } = content.params;
+            return (
+                <>
+                    <p>{t("mail.settleTimeout.body", { gameId, count: minutes })}</p>
+                    <Link to="/">{t("mail.gameCancelled.link")}</Link>
+                </>
+            );
+        }
         case "gameDefeated":
             return (
                 <>

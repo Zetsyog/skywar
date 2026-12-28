@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { GameStatus, type OpenGameInfo, Race, Tile } from "@skywar/common";
+import { removeUnsettled } from "../src/platform/games/settleTimeout.ts";
 import { type AccountsServer, Browser, startAccountsServer } from "./accounts.ts";
 
 let server: AccountsServer;
@@ -87,7 +88,10 @@ describe("the game browser", () => {
 
     it("offers every speed by default, ultra fast with its 3 s tick", async () => {
         const { browser } = await player("Ada");
-        expect((await browser.get("/games")).body?.meta).toEqual({ speeds: ["normal", "fast", "ultrafast"] });
+        expect((await browser.get("/games")).body?.meta).toEqual({
+            speeds: ["normal", "fast", "ultrafast"],
+            settleMinutes: 0,
+        });
         const gameId = await create(browser, { ...SETTINGS, speed: "ultrafast" });
         expect(server.host.getGame(gameId)?.config.TICK_DURATION).toBe(3);
     });
@@ -162,6 +166,145 @@ describe("the game browser", () => {
     });
 });
 
+/** Take a start island, on an island `flatten` made land only */
+async function settle(browser: Browser, gameId: number, islandId: number) {
+    const answer = await browser.post(`/game/${gameId.toString()}/settle`, { islandId, x: 12, y: 12 });
+    expect(answer.status).toBe(200);
+}
+
+async function join(browser: Browser, gameId: number) {
+    expect((await browser.post(`/games/${gameId.toString()}/join`, { race: Race.RACE0 })).status).toBe(200);
+}
+
+/** A game of these players, the first its creator, started when the last one took their island */
+async function startedGame(players: { browser: Browser }[]): Promise<number> {
+    const [creator, ...others] = players;
+    if (!creator) throw new Error("a game needs a creator");
+    const gameId = await create(creator.browser, { ...SETTINGS, players: players.length });
+    flatten(gameId);
+    for (const { browser } of others) await join(browser, gameId);
+    for (const [i, { browser }] of players.entries()) await settle(browser, gameId, i);
+    expect(server.host.status(gameId)).toBe(GameStatus.PLAY);
+    await server.lives.written(gameId);
+    return gameId;
+}
+
+describe("a game that starts", () => {
+    it("tells every player once, when the last one took their island", async () => {
+        const ada = await player("Ada");
+        const bob = await player("Bob");
+        await startedGame([ada, bob]);
+        expect(await mailKinds(ada.id)).toEqual(["gameStarted", "gameJoined"]);
+        expect(await mailKinds(bob.id)).toEqual(["gameStarted"]);
+    });
+});
+
+describe("the time to choose a start island", () => {
+    const MINUTE = 60_000;
+
+    /** Sweep as if that many minutes went by, on a server started long ago unless told */
+    async function after(minutes: number, options: { minutes?: number; serverStart?: number } = {}) {
+        const now = Date.now() + minutes * MINUTE;
+        await removeUnsettled(server.context, server.host, server.seats, {
+            minutes: 30,
+            serverStart: 0,
+            now,
+            ...options,
+        });
+        for (const id of server.host.gameIds()) await server.lives.written(id);
+    }
+
+    it("frees the seat of a player who chose none, and tells them", async () => {
+        const ada = await player("Ada");
+        const bob = await player("Bob");
+        const gameId = await create(ada.browser);
+        flatten(gameId);
+        await settle(ada.browser, gameId, 0);
+        await join(bob.browser, gameId);
+        await after(29);
+        expect(await server.context.gamePlayers.current(bob.id)).not.toBeNull();
+        await after(31);
+        expect(await server.context.gamePlayers.current(bob.id)).toBeNull();
+        expect(await mailKinds(bob.id)).toEqual(["settleTimeout"]);
+        expect((await openGames(ada.browser))[0]?.attributes.players.map((p) => p.name)).toEqual(["Ada"]);
+        await join((await player("Cid")).browser, gameId);
+        await create(bob.browser);
+    });
+
+    it("never takes out a player with an island", async () => {
+        const ada = await player("Ada");
+        const gameId = await create(ada.browser);
+        flatten(gameId);
+        await settle(ada.browser, gameId, 0);
+        await after(7 * 24 * 60);
+        expect(await server.context.gamePlayers.current(ada.id)).toMatchObject({ id: gameId });
+        expect(await mailKinds(ada.id)).toEqual([]);
+    });
+
+    it("cancels the game of a creator who chose none", async () => {
+        const ada = await player("Ada");
+        const bob = await player("Bob");
+        const gameId = await create(ada.browser);
+        flatten(gameId);
+        await join(bob.browser, gameId);
+        await settle(bob.browser, gameId, 0);
+        await after(31);
+        expect(server.host.status(gameId)).toBe(GameStatus.END);
+        expect(await server.context.gamePlayers.current(ada.id)).toBeNull();
+        expect(await server.context.gamePlayers.current(bob.id)).toBeNull();
+        expect((await mailKinds(ada.id)).sort()).toEqual(["gameCancelled", "gameJoined", "settleTimeout"]);
+        expect(await mailKinds(bob.id)).toEqual(["gameCancelled"]);
+    });
+
+    it("starts again with the server, and has no end at 0", async () => {
+        const ada = await player("Ada");
+        await create(ada.browser);
+        await after(60, { serverStart: Date.now() + 40 * MINUTE });
+        await after(60, { minutes: 0 });
+        expect(await server.context.gamePlayers.current(ada.id)).not.toBeNull();
+    });
+});
+
+describe("a player out of a game that goes on", () => {
+    it("joins another game once they gave up, and still gets the result of the first", async () => {
+        const ada = await player("Ada");
+        const bob = await player("Bob");
+        const cid = await player("Cid");
+        const gameId = await startedGame([ada, bob, cid]);
+        expect((await bob.browser.post("/games", SETTINGS)).status).toBe(409);
+        expect((await bob.browser.post(`/game/${gameId.toString()}/giveup`)).status).toBe(200);
+        const second = await create(bob.browser);
+        expect(await server.context.gamePlayers.current(bob.id)).toMatchObject({ id: second });
+
+        expect((await cid.browser.post(`/game/${gameId.toString()}/giveup`)).status).toBe(200);
+        const results = await server.context.gamePlayers.players(gameId);
+        expect(results.map((p) => [p.displayName, p.result])).toEqual(
+            expect.arrayContaining([
+                ["Ada", "won"],
+                ["Bob", "gaveUp"],
+                ["Cid", "gaveUp"],
+            ]),
+        );
+        expect(await mailKinds(bob.id)).toContain("gameEnded");
+        // The end of the first game does not take them out of the second
+        expect(await server.context.gamePlayers.current(bob.id)).toMatchObject({ id: second });
+    });
+
+    it("joins another game once they are defeated", async () => {
+        const bob = await player("Bob");
+        const gameId = await startedGame([await player("Ada"), bob, await player("Cid")]);
+        const game = server.host.getGame(gameId);
+        const home = game?.islands.find((i) => i.ownerId === 1);
+        if (!game || !home) throw new Error("Bob has no island");
+        home.ownerId = null;
+        server.host.update();
+        await server.lives.written(gameId);
+        expect(server.host.status(gameId)).toBe(GameStatus.PLAY);
+        expect(await mailKinds(bob.id)).toContain("gameDefeated");
+        await create(bob.browser);
+    });
+});
+
 describe("the game routes with accounts", () => {
     it("take the player from the session, and ignore X-Player-Id", async () => {
         const ada = await player("Ada");
@@ -195,7 +338,7 @@ describe("a server that does not offer ultra fast, as in production", () => {
         await server.close();
         server = await startAccountsServer({}, { poolSize: 5, speeds: ["normal", "fast"] });
         const { browser } = await player("Ada");
-        expect((await browser.get("/games")).body?.meta).toEqual({ speeds: ["normal", "fast"] });
+        expect((await browser.get("/games")).body?.meta).toEqual({ speeds: ["normal", "fast"], settleMinutes: 0 });
         const answer = await browser.post("/games", { ...SETTINGS, speed: "ultrafast" });
         expect(answer.status).toBe(400);
         expect(server.host.gameIds()).toEqual([]);

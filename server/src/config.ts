@@ -111,6 +111,8 @@ export const serverConfig = {
     playersMax: envNumber("PLAYERS_MAX", 5),
     /** Most games hosted at once: past it, creating one is refused */
     gamePool: envNumber("GAME_POOL", 100),
+    /** Minutes a player has to choose a start island before they lose their seat; 0 for no limit */
+    settleTimeout: envNumber("SETTLE_TIMEOUT", 30),
     /** How the server logs: the logger reads it on its own, it is checked here with the rest */
     log: logEnv(),
     /**

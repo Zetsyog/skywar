@@ -28,6 +28,8 @@ export interface GamesRouterOptions {
     seats: Seats;
     /** The speeds a game may be created with; all of them by default (ultra fast is left out in production) */
     speeds?: readonly GameSpeed[];
+    /** Minutes a player has to choose a start island; 0, the default, for no limit */
+    settleMinutes?: number;
     /** What writes the games' lives: a start or a cancel answers once it is written, for the next page to show it */
     lives?: { written(gameId: number): Promise<void> };
 }
@@ -54,7 +56,7 @@ const alreadyInGame = () =>
  * cancelling and leaving one. Every route needs a session. The dev games are not the browser's.
  */
 export function createGamesRouter(ctx: AuthContext, options: GamesRouterOptions): Router {
-    const { host, seats, speeds = GAME_SPEEDS } = options;
+    const { host, seats, speeds = GAME_SPEEDS, settleMinutes = 0 } = options;
     const router = Router();
     router.use(sessionMiddleware(ctx), requireAccount);
 
@@ -108,7 +110,7 @@ export function createGamesRouter(ctx: AuthContext, options: GamesRouterOptions)
 
     // the games waiting for their players
     router.get("/", (_req, res) => {
-        const meta: OpenGamesMeta = { speeds: [...speeds] };
+        const meta: OpenGamesMeta = { speeds: [...speeds], settleMinutes };
         sendPage(res, host.openGames().map(openGameResource), meta);
     });
 

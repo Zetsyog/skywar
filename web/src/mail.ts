@@ -11,6 +11,8 @@ export function mailSubject(mail: MailInfo): string {
             return i18next.t("web:mail.gameStarted.subject", content.params);
         case "gameCancelled":
             return i18next.t("web:mail.gameCancelled.subject", content.params);
+        case "settleTimeout":
+            return i18next.t("web:mail.settleTimeout.subject", { gameId: content.params.gameId });
         case "gameDefeated":
             return i18next.t("web:mail.gameDefeated.subject", content.params);
         case "gameEnded":

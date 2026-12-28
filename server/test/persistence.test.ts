@@ -47,9 +47,25 @@ describe("migrations", () => {
             "0004_credits",
             "0005_preferences",
             "0006_admin",
+            "0007_left_games",
         ]);
         expect(await migrate(fresh)).toEqual([]);
         await fresh.close();
+    });
+
+    it("keep the players of the games when they learn who is out", async () => {
+        const old = await testDb();
+        // Back to the schema before 0007_left_games; dropping the column drops its index
+        await old.query("ALTER TABLE game_players DROP COLUMN left_at");
+        await old.query("CREATE UNIQUE INDEX game_players_current ON game_players (account_id) WHERE result IS NULL");
+        await old.query("DELETE FROM schema_migrations WHERE name = '0007_left_games'");
+        await old.query("INSERT INTO accounts (display_name) VALUES ('Ada')");
+        await old.query(
+            "INSERT INTO game_players (game_id, account_id, player_id, race) SELECT 4, id, 0, 'race0' FROM accounts",
+        );
+        expect(await migrate(old)).toEqual(["0007_left_games"]);
+        expect(await old.query("SELECT game_id, left_at FROM game_players")).toEqual([{ game_id: 4, left_at: null }]);
+        await old.close();
     });
 
     it("roll back a migration that fails", async () => {

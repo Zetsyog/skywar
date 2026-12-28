@@ -22,6 +22,7 @@ import { configuredProviders } from "./platform/auth/providers.ts";
 import type { AuthContext } from "./platform/auth/sessions.ts";
 import { seedDevAccount } from "./platform/dev/devAccounts.ts";
 import { Seats } from "./platform/games/seats.ts";
+import { removeUnsettled } from "./platform/games/settleTimeout.ts";
 import { GameLives } from "./platform/results/results.ts";
 
 // The engine's modules log through winston, as the server's own
@@ -120,6 +121,11 @@ async function purgeExpired() {
 await purgeExpired();
 const purgeTimer = setInterval(() => void purgeExpired(), 60 * 60 * 1000);
 
+const serverStart = Date.now();
+const settleTimer = setInterval(() => {
+    void removeUnsettled(accounts, host, seats, { minutes: serverConfig.settleTimeout, serverStart });
+}, 60 * 1000);
+
 const events = new GameEvents();
 const app = createApp(host, {
     clientOrigin: serverConfig.clientOrigin,
@@ -138,6 +144,7 @@ const app = createApp(host, {
         lives,
         // Ultra fast is for debugging: not in production
         speeds: GAME_SPEEDS.filter((speed) => !serverConfig.isProduction || speed !== "ultrafast"),
+        settleMinutes: serverConfig.settleTimeout,
         auth: {
             providers,
             devLogin: auth.devLogin,
@@ -163,6 +170,7 @@ async function shutdown(signal: string) {
     logger.info("received %s, shutting down", signal);
     host.stop();
     clearInterval(purgeTimer);
+    clearInterval(settleTimer);
     events.close();
     server.close();
     try {

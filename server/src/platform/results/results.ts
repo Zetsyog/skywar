@@ -44,8 +44,8 @@ export async function recordGameEnd(
 }
 
 /**
- * The other steps of a game's life, told to its accounts by mail: it started, a player was defeated, its creator
- * cancelled it. A cancelled game leaves no trace in its players' history: they are out of it, free to join another.
+ * The other steps of a game's life, told to its accounts by mail: it started, a player was defeated or gave up,
+ * which frees their account to join another game, its creator cancelled it. A cancelled game leaves no trace in its players' history: they are out of it, free to join another.
  * Its end is recordGameEnd's.
  * @param forgetGame told of each game cancelled, once its players are out of it
  */
@@ -62,7 +62,11 @@ export async function recordLifeEvent(
                 await stores.mail.send(accountId, { kind: "gameStarted", params: { gameId } });
             }
             break;
+        case "gaveUp":
+            await stores.gamePlayers.markOut(gameId, event.playerId);
+            break;
         case "defeated": {
+            await stores.gamePlayers.markOut(gameId, event.playerId);
             const accountId = (await stores.gamePlayers.accountsOf(gameId)).get(event.playerId);
             if (accountId !== undefined)
                 await stores.mail.send(accountId, { kind: "gameDefeated", params: { gameId } });

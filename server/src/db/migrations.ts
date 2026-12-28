@@ -217,6 +217,16 @@ export const MIGRATIONS: readonly { name: string; sql: string }[] = [
             CREATE INDEX chat_reports_reported ON chat_reports (reported_id);
         `,
     },
+    {
+        name: "0007_left_games",
+        sql: `
+            -- When the player was out of a game that went on (defeated, gave up): free to join another
+            ALTER TABLE game_players ADD COLUMN left_at timestamptz;
+            DROP INDEX game_players_current;
+            CREATE UNIQUE INDEX game_players_current ON game_players (account_id)
+                WHERE result IS NULL AND left_at IS NULL;
+        `,
+    },
 ];
 
 /**

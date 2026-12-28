@@ -121,12 +121,19 @@ export const web = {
         },
         gameCancelled: {
             subject: "Game {{gameId}} is cancelled",
-            body: "The creator of game {{gameId}} cancelled it before it started. You are free to join another.",
+            body: "Game {{gameId}} is cancelled before its start: its creator cancelled it, or did not choose an island in time. You are free to join another.",
             link: "Find another game",
+        },
+        settleTimeout: {
+            subject: "You lost your seat in game {{gameId}}",
+            body_one:
+                "You did not choose an island in game {{gameId}} within {{count}} minute, so you are out of it. You are free to join another game.",
+            body_other:
+                "You did not choose an island in game {{gameId}} within {{count}} minutes, so you are out of it. You are free to join another game.",
         },
         gameDefeated: {
             subject: "Defeated in game {{gameId}}",
-            body: "You have lost your last island and your last ship in game {{gameId}}. The game goes on without you.",
+            body: "You have lost your last island and your last ship in game {{gameId}}. The game goes on without you: you are free to join another.",
         },
         gameEnded: {
             subject: "Game {{gameId}} is over",
@@ -171,6 +178,7 @@ export const web = {
         },
     },
     footer: {
+        howToPlay: "How to play",
         bonus: "Bonus",
         source: "Source code",
         credits: "OpenSkyWar, an open-source revival of SkyWar by Motion Twin",
@@ -269,6 +277,8 @@ export const web = {
         speed: "Tick",
         age: "Created",
         refresh: "Refresh",
+        settleLimit_one: "Once in a game, choose your island within {{count}} minute, or you lose your seat.",
+        settleLimit_other: "Once in a game, choose your island within {{count}} minutes, or you lose your seat.",
         playersCount: "{{count}} / {{max}}",
         islands: "{{count}} islands",
         tick: "{{count}} s",

@@ -314,6 +314,15 @@ describe("life events", () => {
         expect(events).toEqual([{ kind: "defeated", gameId: game.id, playerId: loser.id }]);
     });
 
+    it("tell a player who gave up before the end, once", () => {
+        const host = newHost();
+        const events = told(host);
+        const game = startGame(host, "life", { devSeed: true });
+        host.applyOrder(game.id, 1, { kind: "giveUp" });
+        host.update();
+        expect(events).toEqual([{ kind: "gaveUp", gameId: game.id, playerId: 1 }]);
+    });
+
     it("tell a game cancelled, and not as an end", () => {
         const host = newHost();
         const events = told(host);

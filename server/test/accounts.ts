@@ -57,6 +57,8 @@ export interface AccountsServer {
     host: InProcessGameHost;
     /** Saves the host's games: the tests call saveDue themselves */
     persister: GamePersister;
+    seats: Seats;
+    lives: GameLives;
     close(): Promise<void>;
 }
 
@@ -112,6 +114,8 @@ export async function startAccountsServer(
         context,
         host,
         persister,
+        seats,
+        lives,
         async close() {
             lives.close();
             await new Promise((resolve) => server.close(resolve));

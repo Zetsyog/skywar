@@ -81,6 +81,8 @@ export type LifeEvent =
     | { kind: "started"; gameId: number }
     /** A player lost everything before the end */
     | { kind: "defeated"; gameId: number; playerId: number }
+    /** A player gave up before the end */
+    | { kind: "gaveUp"; gameId: number; playerId: number }
     /** Its creator cancelled it before it started */
     | { kind: "cancelled"; gameId: number }
     /** It was played to its end */
@@ -203,7 +205,7 @@ export class InProcessGameHost implements GameHost {
     private readonly listeners = new Map<number, Set<(update: GameUpdate) => void>>();
     private readonly lifeListeners = new Set<(event: LifeEvent) => void>();
     /** What was told of each game's life: its status, and its players defeated */
-    private readonly told = new Map<number, { status: GameStatus; defeated: Set<number> }>();
+    private readonly told = new Map<number, ReturnType<typeof lifeOf>>();
     /** The revision of each game: a number counted across the games of the host */
     private readonly revisions = new Map<number, number>();
     private lastRevision = 0;
@@ -551,6 +553,9 @@ export class InProcessGameHost implements GameHost {
             for (const playerId of now.defeated) {
                 if (!before.defeated.has(playerId)) events.push({ kind: "defeated", gameId, playerId });
             }
+            for (const playerId of now.gaveUp) {
+                if (!before.gaveUp.has(playerId)) events.push({ kind: "gaveUp", gameId, playerId });
+            }
         }
         if (now.status === GameStatus.END && before.status !== GameStatus.END) {
             // A game ends from WAIT only when it is cancelled; the losers of the last tick are told by the end
@@ -564,11 +569,14 @@ export class InProcessGameHost implements GameHost {
     }
 }
 
-/** Where the game is in its life: its status and its players defeated */
-function lifeOf(game: Game): { status: GameStatus; defeated: Set<number> } {
+/** Where the game is in its life: its status, and its players defeated and those who gave up */
+function lifeOf(game: Game): { status: GameStatus; defeated: Set<number>; gaveUp: Set<number> } {
+    const playersThat = (status: PlayerStatus) =>
+        new Set(game.players.filter((p) => p.status === status).map((p) => p.id));
     return {
         status: game.status,
-        defeated: new Set(game.players.filter((p) => p.status === PlayerStatus.DEAD).map((p) => p.id)),
+        defeated: playersThat(PlayerStatus.DEAD),
+        gaveUp: playersThat(PlayerStatus.ABANDON),
     };
 }
 
