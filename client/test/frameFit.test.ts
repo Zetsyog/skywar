@@ -3,7 +3,7 @@ import { boardZoom, fitFrame, getFrameScale, getStageSize } from "../src/frameFi
 
 function windowOf(width: number, height: number) {
     vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(width);
-    vi.stubGlobal("innerHeight", height);
+    vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(height);
 }
 
 describe("fitFrame", () => {
