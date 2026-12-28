@@ -104,6 +104,38 @@ html.phone #phone-top #units-indicator {
     line-height: 28px;
 }
 
+/*
+ * The counters sit on the original's brass plates (the frame's bottom bar, cut out by tools/originalAssets/crop.ts,
+ * 140 x 34: the icon, then four digit wheels from x 40 to 110), drawn at 70% to fit the bar, digits at the same scale.
+ */
+html.phone #phone-top .resource-indicator {
+    --counter-scale: 0.7;
+    flex: none;
+    box-sizing: border-box;
+    width: calc(140px * var(--counter-scale));
+    height: calc(34px * var(--counter-scale));
+    padding-left: calc(40px * var(--counter-scale));
+    background: no-repeat left top / 100% 100%;
+    color: #3d3827;
+    font-size: calc(14px * var(--counter-scale));
+    line-height: calc(36px * var(--counter-scale));
+    white-space: nowrap;
+    /* the cut is a rectangle of the frame's metal: its edges fade into the bar */
+    mask-image:
+        linear-gradient(to right, transparent, #000 7%, #000 93%, transparent),
+        linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
+    mask-composite: intersect;
+    -webkit-mask-composite: source-in;
+}
+
+html.phone #phone-top #materials-indicator {
+    background-image: url("../assets/ui/race0/phone/counter_material.png");
+}
+
+html.phone #phone-top #ether-indicator {
+    background-image: url("../assets/ui/race0/phone/counter_ether.png");
+}
+
 html.phone #phone-top #units-indicator {
     font-size: 12px;
     color: #d0d091;
@@ -114,7 +146,7 @@ html.phone #phone-top #units-indicator.full {
 }
 
 html.phone #phone-top .resource-indicator .resource-col {
-    width: 11px;
+    width: calc(17.5px * var(--counter-scale));
     margin: 0;
 }
 

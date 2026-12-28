@@ -60,10 +60,12 @@ Derived from the originals, not byte for byte (the only files of `client/public/
 holds the two repeating strips of the phone's bars, cut out and mirrored so that their ends meet by
 `tools/originalAssets/crop.ts`. They stay Motion Twin's and outside the AGPL ([LICENSE-ASSETS.md](../LICENSE-ASSETS.md)).
 
-| File             | Origin                                                          | Command                                                           |
-| ---------------- | --------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `bar_bottom.png` | `ui/race0/border/bot.png`, x 505–695, the plain metal, mirrored | `crop.ts border/bot.png phone/bar_bottom.png 505 0 190 55 mirror` |
-| `bar_top.png`    | `ui/race0/border/top.png`, x 140–290, the plain edge, mirrored  | `crop.ts border/top.png phone/bar_top.png 140 0 150 23 mirror`    |
+| File                   | Origin                                                                      | Command                                                           |
+| ---------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `bar_bottom.png`       | `ui/race0/border/bot.png`, x 505–695, the plain metal, mirrored             | `crop.ts border/bot.png phone/bar_bottom.png 505 0 190 55 mirror` |
+| `bar_top.png`          | `ui/race0/border/top.png`, x 140–290, the plain edge, mirrored              | `crop.ts border/top.png phone/bar_top.png 140 0 150 23 mirror`    |
+| `counter_material.png` | `ui/race0/border/bot.png`, x 190–330, y 19–53: the material counter's plate | `crop.ts border/bot.png phone/counter_material.png 190 19 140 34` |
+| `counter_ether.png`    | `ui/race0/border/bot.png`, x 340–480, y 19–53: the ether counter's plate    | `crop.ts border/bot.png phone/counter_ether.png 340 19 140 34`    |
 
 The board handles use `ui/race0/panel/yellow_button.png` itself, as a `border-image`.
 

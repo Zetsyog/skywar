@@ -169,7 +169,7 @@ on a window-sized stage; the closed board slid over the tab bar.
 3. Done: the bars are above the boards (`z-index` of `#overlay.phone-overlay`).
 4. Done: the art. The two bars use strips cut from the original's frame (`ui/race0/phone/`, made by
    `tools/originalAssets/crop.ts`, see [ASSETS.md](ASSETS.md#phone-chrome)); the board handles, the question box's buttons and
-   the research card's buttons use `panel/yellow_button.png` as a `border-image`. The chat's players are one row.
+   the research card's buttons use `panel/yellow_button.png` as a `border-image`. The chat's players are one row. The two resource counters sit on the plates of the original's bottom bar (`phone/counter_*.png`), drawn at 70%.
 5. Done: safe-area insets (top bar, tab bar, ticker, `viewport-fit=cover`), `prefers-reduced-motion` (`main.css`), a rotation
    keeps the canvas, the open board and the state (`e2e/phone.spec.ts`).
 6. Done: `web/public/manifest.webmanifest` (`display: standalone`), linked from the site and the game, with the status bar
