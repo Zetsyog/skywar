@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { useAccount, useLogout } from "../account.ts";
 import { playUrl } from "../api.ts";
 import { counterDigits } from "../header.ts";
+import { frameProps, useViewport } from "../useViewport.ts";
 import { SiteFooter } from "./SiteFooter.tsx";
 
 /** How often the header asks the server again for the unread mail and the credits, while a page stays open */
@@ -19,6 +20,7 @@ export function PlayerLayout() {
     const logout = useLogout();
     const location = useLocation();
     const { t } = useTranslation("web");
+    const frame = useViewport();
 
     // Asked again on each page change (not the first: the provider just asked) and every minute
     const firstPage = useRef(true);
@@ -43,7 +45,7 @@ export function PlayerLayout() {
     const mailText = unreadMail > 0 ? t("header.unreadMail", { count: unreadMail }) : t("menu.mail");
 
     return (
-        <div className="site player">
+        <div {...frameProps("site player", frame)}>
             <header className="player-header">
                 <Link to="/" className="player-logo" aria-label={t("menu.home")} />
                 <nav className="player-menu" aria-label={t("menu.main")}>

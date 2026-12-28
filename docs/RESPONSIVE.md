@@ -24,28 +24,31 @@ Decisions:
 
 Shared by both apps.
 
-| Class           | Width                                  | Strategy                                                 |
-| --------------- | -------------------------------------- | -------------------------------------------------------- |
-| desktop         | ≥ 1000px                               | unchanged, frame at 1:1                                  |
-| tablet          | 640–999px (and short landscape phones) | scale the 990×650 frame down uniformly                   |
+| Class           | Width                                  | Strategy                                                   |
+| --------------- | -------------------------------------- | ---------------------------------------------------------- |
+| desktop         | ≥ 1000px                               | unchanged, frame at 1:1                                    |
+| tablet          | 640–999px (and short landscape phones) | scale the 990×650 frame down uniformly                     |
 | phone-landscape | < 640px wide, landscape                | adaptive layout: map fills the viewport, panels as drawers |
-| phone-portrait  | < 640px wide, portrait                 | adaptive, stacked, panels as bottom sheets               |
+| phone-portrait  | < 640px wide, portrait                 | adaptive, stacked, panels as bottom sheets                 |
 
 One module per app, `useViewportClass()`, with the breakpoints as constants in `common/` so that web and client agree.
 The site prefers CSS `@media`. The client needs the hook, since the Pixi sizes come from JS.
 
 ## Phase 1: website (`web/`)
 
-A fluid frame with a stacking fallback.
+The frame is made of 990px pictures (riveted sides, drawn header and footer), so it cannot be fluid. It follows the
+hybrid decision instead: a tablet zooms the whole frame, a phone gets a compact layout without the pictures.
 
-1. `site.css`: the 990px frame becomes `width: min(990px, 100%)`. Its side rivets and tiled paper background stay, and
-   the inner padding shrinks.
-2. Header (`SiteLayout`, `PlayerLayout`, `header.ts`): the icon buttons wrap into two rows, then collapse into a menu
-   button below 640px.
-3. Replace the remaining fixed `width: Npx` blocks (`site.css`, lines ~162–760 and ~1070–1210) with `max-width` plus
-   `width: 100%`. The tables (`PlayersPage`, `HistoryPage`, `ResultsPage`, admin) get a horizontal scroll wrapper
-   instead of reflowing.
-4. Small-screen variants (single column) of `Pager`, `Box` and `Panel`.
+1. Done: `viewportClass` and `frameScale` in `common/src/viewport.ts`, and `useViewport` in `web/src/useViewport.ts`.
+   `PlayerLayout` and `VisitorLayout` zoom the frame on a tablet (CSS `zoom`) and add the `compact` class on a phone.
+2. Done: the `compact` rules at the end of `site.css`: flat paper and bars instead of the pictures, a wrapping menu,
+   the header's round buttons as small named buttons (their pictures are in `head_bg.jpg`), the fixed widths of the
+   screenshots grid and of the facts list.
+3. To do: check the player's pages on a phone (header, home, players, history, results, mail, settings, profile,
+   admin) and the landing and error pages (`IntroFrame`). Fixed widths left to review: `.panel`, `.note`, `.podium`,
+   `.ranking`, `.game-browser`, `.race-slot`, `.form-grid`. The tables get a horizontal scroll wrapper instead of
+   reflowing.
+4. To do: Playwright device projects and a no-horizontal-overflow check on every page.
 
 Ships alone. Low risk, mostly CSS.
 

@@ -2,6 +2,7 @@ import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, Outlet } from "react-router";
 import { visitBanner } from "../header.ts";
+import { frameProps, useViewport } from "../useViewport.ts";
 import { SiteFooter } from "./SiteFooter.tsx";
 
 /**
@@ -11,11 +12,12 @@ import { SiteFooter } from "./SiteFooter.tsx";
  */
 export function VisitorLayout({ children }: { children?: ReactNode }) {
     const { t } = useTranslation("web");
+    const frame = useViewport();
     // Picked once per visit, and never changed while the page is open
     const [banner] = useState(() => visitBanner(sessionStorage));
 
     return (
-        <div className="site visitor">
+        <div {...frameProps("site visitor", frame)}>
             <header className="visitor-header">
                 <div
                     className="visitor-banner"

@@ -1386,3 +1386,155 @@ span.pager-arrow {
     background: rgb(255 255 255 / 35%);
     white-space: pre-wrap;
 }
+
+/*
+ * Small screens. A tablet zooms the whole frame (useViewport.ts), so the pictures of the frame stay as drawn. On a
+ * phone the frame would be too small to read: the `compact` layout drops its pictures (the riveted sides, the drawn
+ * header and footer) and lets the page use the whole width.
+ */
+.site[style*="zoom"] {
+    max-width: none;
+}
+
+.site.compact {
+    width: 100%;
+}
+
+.compact .site-content {
+    min-height: 0;
+    padding: 0.75rem;
+    background: var(--paper);
+}
+
+.compact.visitor .site-content {
+    padding-top: 0.75rem;
+    background: var(--paper);
+}
+
+.compact .page-title {
+    height: auto;
+    margin: 0 0 1rem;
+    padding: 0.4rem 0;
+    background: var(--field);
+}
+
+.compact .site-footer {
+    height: auto;
+    padding: 0.75rem;
+    background: var(--field);
+}
+
+.compact .visitor-banner {
+    height: 80px;
+    background-size: cover;
+    background-position: center;
+}
+
+.compact .visitor-logo {
+    left: 50%;
+    width: 130px;
+    height: 80px;
+    transform: translateX(-50%);
+}
+
+.compact .visitor-menu {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 0.4rem 1rem;
+    padding: 0.6rem 0.75rem;
+    background: var(--field);
+}
+
+.compact .player-header {
+    height: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.6rem 0.75rem;
+    background: var(--field);
+}
+
+.compact .player-logo {
+    display: none;
+}
+
+.compact .player-menu,
+.compact .credit-counter,
+.compact .round-button,
+.compact .player-name {
+    position: static;
+}
+
+.compact .player-menu {
+    order: 1;
+    flex: 1 0 100%;
+    width: auto;
+    height: auto;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    padding: 0;
+}
+
+.compact .player-name {
+    order: 0;
+    flex: 1;
+    width: auto;
+    text-align: left;
+}
+
+.compact .credit-counter {
+    order: 2;
+    padding: 0 0.4rem;
+    border-radius: 2px;
+    background: var(--title);
+}
+
+/* The round buttons were drawn on the header's picture: here they are the small plates of any button, with a name */
+.compact .round-button {
+    order: 3;
+    display: inline-block;
+    width: auto;
+    height: auto;
+    padding: 0.15rem 0.5rem;
+    border: 1px solid var(--orange);
+    border-radius: 2px;
+    background: var(--field);
+    color: var(--orange-light);
+    font: inherit;
+    text-decoration: none;
+}
+
+.compact .round-button::after {
+    content: attr(title);
+}
+
+.compact .round-mail.unread {
+    background: var(--field);
+    color: #fff;
+}
+
+/* The pages' own fixed widths */
+.compact .panel,
+.compact .note,
+.compact .screens,
+.compact .podium,
+.compact .ranking,
+.compact .game-browser,
+.compact .call {
+    width: 100%;
+}
+
+.compact .screens {
+    grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+}
+
+.compact .screens img {
+    width: 100%;
+    height: auto;
+}
+
+.compact.visitor .site-content > p,
+.compact.visitor .site-content > ul {
+    max-width: 100%;
+}
