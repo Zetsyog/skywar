@@ -89,7 +89,7 @@ export function touchHintPosition(finger: Point, size: Size, stage: Size = STAGE
 }
 
 /** How long a finger holds an element before its hint shows, how far it may move meanwhile, how long the hint stays */
-export const LONG_PRESS_MS = 450;
+export const LONG_PRESS_MS = 600;
 export const LONG_PRESS_SLOP = 10;
 export const TOUCH_HINT_MS = 4000;
 /** The mouse events a touch makes up (enter, move, press) come this soon after it: they are not a mouse */

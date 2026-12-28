@@ -732,3 +732,10 @@ html[data-sheet-drag] .infoPanel,
 html[data-sheet-drag] .board-handle {
     transition: none !important;
 }
+
+/* a quick second tap (on the ships of a fleet, say) is a tap, not the browser's double-tap zoom */
+html.phone,
+html.phone body,
+html.phone #App *:not(canvas) {
+    touch-action: manipulation;
+}

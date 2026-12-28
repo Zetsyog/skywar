@@ -131,7 +131,7 @@ are 667px or more wide sideways.
    an 812px window. The text outside the boards is 14px already, or 11–12px for the tab labels and the research times.
 9. Done: the hints on phones. A hover does not exist on a touch screen, and the mouse events a tap makes up (enter,
    move, press) made the hints flash. `useHint` now ignores the mouse for a second after a touch, and a finger held
-   450ms on an element shows its hint, above the finger and at 14px (`touchHintPosition`). It stays 4 seconds after the
+   600ms on an element shows its hint, above the finger and at 14px (`touchHintPosition`). It stays 4 seconds after the
    finger lifts, or until the next touch; the long press does not click. The research card of item 6 stays, as it also
    has actions. The map's islands have no hint of their own, as they never went through `HintLayer`. Still to check on a
    real device, as item 7 of phase 2 says.
