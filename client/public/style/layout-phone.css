@@ -29,9 +29,13 @@ html.phone.portrait {
     --phone-tabs: 56px;
 }
 
+html.phone,
+html.phone body {
+    overflow: hidden;
+}
+
 html.phone body {
     display: block;
-    overflow: hidden;
 }
 
 html.phone #app-container {
@@ -41,6 +45,8 @@ html.phone #app-container {
     margin: 0;
     transform: none;
     background: #0b1118;
+    /* the closed drawer waits off the right edge: it must not widen the page */
+    overflow: clip;
 }
 
 html.phone #logo-link {
