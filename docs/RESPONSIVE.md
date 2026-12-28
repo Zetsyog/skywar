@@ -173,7 +173,12 @@ on a window-sized stage; the closed board slid over the tab bar.
 6. Done: `web/public/manifest.webmanifest` (`display: standalone`), linked from the site and the game, with the status bar
    and theme color. It lists only `favicon.ico`, the one icon there is: Chrome wants a 192 and a 512 PNG to offer the install,
    which need drawing (an artist), so the install prompt may not show yet. iOS adds it to the home screen anyway.
-7. To do: check on a real phone (`npm run dev:lan`, see [DEVELOPMENT.md](DEVELOPMENT.md#on-a-real-phone)).
+7. Done: a pass over every view at 375×812 and 812×375 (site and game, against the dev stack). Fixed: the closed drawer
+   and an 8px stray widened the page, so it could be dragged sideways (`overflow` on `html.phone` and `#app-container`); the
+   hint of a mouse that a screen with no hover never has (a stuck "Settings" label and glow); the chat's player strip took
+   230px of a landscape phone, now drawn at 72%. Not seen: the fleet panel and the fight replay, which need a game with a
+   fleet and a fight.
+8. To do: check on a real phone (`npm run dev:lan`, see [DEVELOPMENT.md](DEVELOPMENT.md#on-a-real-phone)).
 
 ## Verification
 

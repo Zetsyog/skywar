@@ -37,6 +37,11 @@ for (const [name, viewport] of [
             await page.goto("/play/?screen=isle&island=0");
             const board = page.locator("#island-info-panel");
             await expect(board).not.toHaveClass(/open/);
+            // the closed drawer waits off the edge and must not widen the page
+            const extra = await page.evaluate(
+                () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            );
+            expect(extra).toBeLessThanOrEqual(0);
             await page.locator(".board-handle").tap();
             await expect(board).toHaveClass(/open/);
             await page.locator(".board-handle").tap();
