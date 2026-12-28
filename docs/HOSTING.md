@@ -219,3 +219,12 @@ Without `STATIC_DIR`, as the NixOS module runs it, the server answers only the A
 - pass `/api/` to the server with the `/api` prefix removed.
 
 [`nix/module.nix`](../nix/module.nix) has the nginx version of this, error page included.
+
+## Modified versions
+
+The code is under the [GNU AGPL](../LICENSE). If you run an instance of an unmodified release, you have nothing
+more to do. If you change the code and players use your instance, the AGPL (section 13) requires you to offer them
+the source of your version: publish it, for example as a public fork, and link to it from the site.
+
+The original game's pictures, fonts and texts are not under the AGPL, and OpenSkyWar gives you no license to them
+([LICENSE-ASSETS.md](../LICENSE-ASSETS.md)).

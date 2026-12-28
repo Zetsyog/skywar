@@ -44,6 +44,7 @@ RUN rm -rf client web
 COPY --from=build /src/common/dist common/dist
 COPY --from=build /src/engine/dist engine/dist
 COPY --from=build /src/server/dist server/dist
+COPY LICENSE LICENSE-ASSETS.md ./
 COPY --from=build /src/web/dist static/web
 COPY --from=build /src/client/dist static/client
 # The commands next to the server: docker compose exec server skywar-admin list
@@ -55,6 +56,9 @@ ENV NODE_ENV=production \
     STATIC_DIR=/app/static \
     TRUST_PROXY=1 \
     LOG_FILE=0
+LABEL org.opencontainers.image.title="OpenSkyWar" \
+    org.opencontainers.image.licenses="AGPL-3.0-or-later" \
+    org.opencontainers.image.source="https://github.com/Zetsyog/skywar"
 USER node
 WORKDIR /app/server
 EXPOSE 3000

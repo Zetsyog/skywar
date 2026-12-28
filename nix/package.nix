@@ -21,6 +21,8 @@ buildNpmPackage {
   src = lib.fileset.toSource {
     root = ../.;
     fileset = lib.fileset.unions [
+      ../LICENSE
+      ../LICENSE-ASSETS.md
       ../package.json
       ../package-lock.json
       ../tsconfig.base.json
@@ -34,7 +36,7 @@ buildNpmPackage {
   };
 
   nodejs = nodejs_24;
-  npmDepsHash = "sha256-QowjS+EUvUYtV0qMoNpw6puQ0hUKtlyPY1dD6BChJlU=";
+  npmDepsHash = "sha256-OBq2TsJmUPXOXVO5wSub+mYP0/JACFaJyYCS25FT6Ac=";
 
   env.PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = "1";
   nativeBuildInputs = [ makeWrapper ];
@@ -47,6 +49,7 @@ buildNpmPackage {
     mkdir -p $lib $out/share/openskywar $out/bin
     cp -r web/dist $out/share/openskywar/web
     cp -r client/dist $out/share/openskywar/client
+    install -Dm644 -t $out/share/doc/openskywar LICENSE LICENSE-ASSETS.md
 
     # The server's production dependencies only, from the npm cache the build used
     rm -rf node_modules */node_modules
@@ -71,8 +74,8 @@ buildNpmPackage {
   meta = {
     description = "OpenSkyWar: the server of the strategy game, with its website and game client";
     homepage = "https://github.com/Zetsyog/skywar";
-    # CC BY-NC-SA 4.0 (LICENSE.md): not set here, since nixpkgs counts it unfree and would refuse to build it
-    # without allowUnfree
+    # The code; the original game's pictures and fonts in share/ are not under it (LICENSE-ASSETS.md)
+    license = lib.licenses.agpl3Plus;
     mainProgram = "openskywar-server";
     platforms = lib.platforms.linux ++ lib.platforms.darwin;
   };

@@ -94,4 +94,13 @@ The todo list, with what is done, what comes next and the nice-to-have features,
 
 ## License
 
-Open SkyWar ©2023 by Zetsyog is licensed under Attribution-NonCommercial-ShareAlike 4.0 International. To view a copy of this license, visit http://creativecommons.org/licenses/by-nc-sa/4.0/
+The code of OpenSkyWar, © 2023-2026 Zetsyog, is free software: you can redistribute it and modify it under the
+terms of the [GNU Affero General Public License](LICENSE), version 3 or (at your option) any later version. It comes
+with no warranty.
+
+The AGPL also covers the network: if you run a modified version as a public instance, you must offer its players
+the source of your version ([docs/HOSTING.md](docs/HOSTING.md#modified-versions)).
+
+The original game's files are **not** under the AGPL: `archive/`, the pictures and fonts in `client/public/assets`
+and `web/public/assets`, and the texts translated from the original belong to Motion Twin. OpenSkyWar does not
+license them. [LICENSE-ASSETS.md](LICENSE-ASSETS.md) lists them.

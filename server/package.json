@@ -2,6 +2,7 @@
     "name": "@skywar/server",
     "version": "0.1.0",
     "private": true,
+    "license": "AGPL-3.0-or-later",
     "type": "module",
     "scripts": {
         "dev": "tsx watch --conditions=source --env-file-if-exists=.env src/index.ts",
