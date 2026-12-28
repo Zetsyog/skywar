@@ -745,3 +745,12 @@ html.phone body,
 html.phone #App *:not(canvas) {
     touch-action: manipulation;
 }
+
+/* A phone held sideways has little height: the strip of players is drawn smaller, so that the messages keep the room */
+html.phone:not(.portrait) #chat-screen .chat-players {
+    height: 80px;
+}
+
+html.phone:not(.portrait) #chat-screen .chat-player {
+    zoom: 0.72;
+}
