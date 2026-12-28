@@ -226,6 +226,25 @@ npm run build    # common/dist, server/dist, client/dist, web/dist
 npm start        # NODE_ENV=production node server/dist/index.js
 ```
 
-The server serves neither app. Host them on one origin with any static server or reverse proxy: `web/dist` at
-`/` (every unknown path answered with its `index.html`), `client/dist` at `/play/`, and `/api` proxied to the
-server, with `/api` stripped. Set `PUBLIC_URL` to that origin.
+The server serves the API at `/`, and the apps only when `STATIC_DIR` names a folder holding them as `web/` and
+`client/`: it then serves the website at `/`, the game at `/play/` and the API at `/api/`. Otherwise host the apps
+on one origin with any static server or reverse proxy: `web/dist` at `/` (every unknown path answered with its
+`index.html`), `client/dist` at `/play/`, and `/api` proxied to the server, with `/api` stripped. Set `PUBLIC_URL`
+to that origin. The setups that do it (Docker, NixOS) are in [HOSTING.md](HOSTING.md).
+
+The commands `npm run admin` and `npm run db:migrate` are built too: `node server/dist/bin/admin.js` and
+`node server/dist/bin/migrate.js`, `skywar-admin` in the Docker image and `openskywar-admin` in the Nix package.
+
+### The Docker image and the Nix package
+
+- `docker build .` builds the [`Dockerfile`](../Dockerfile); [`deploy/docker/`](../deploy/docker) runs it with
+  PostgreSQL and Caddy.
+- `nix build .#openskywar` builds [`nix/package.nix`](../nix/package.nix). Its `npmDepsHash` follows
+  `package-lock.json`: after a change of the lock, the build fails with a hash mismatch. Set the hash to
+  `lib.fakeHash` (or run `nix run --inputs-from . nixpkgs#prefetch-npm-deps -- package-lock.json`) and put the
+  hash it gives in its place.
+- `nix flake check -L` runs [`nix/test.nix`](../nix/test.nix): a VM with the NixOS module
+  ([`nix/module.nix`](../nix/module.nix)) that requests the website, the game, the API and the error page. It needs
+  KVM.
+
+CI builds both and runs both checks (`docker` and `nix` jobs).

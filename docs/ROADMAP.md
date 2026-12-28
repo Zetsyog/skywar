@@ -41,7 +41,7 @@ To do, in this order:
           presentation, signup, bonus, home, players, history and results, mail, error pages), the settings and
           research profiles in the account
     - [x] [Administration](#5-administration-done): admin role, accounts, games, chat reports, the admin log
-    - [ ] [Self-hosting](#6-self-hosting): configuration, Docker, Nix, hosting guide
+    - [x] [Self-hosting](#6-self-hosting-done): configuration, Docker, Nix, hosting guide
 - [ ] [Website after the first release](#website-after-the-first-release): password accounts with email, news,
       friends and private messages, account deletion and export, spectating and replays, sharding when needed
 - [ ] [Bots, game modes, rankings and medals](#bots-game-modes-rankings-and-medals): mode catalogue and
@@ -572,16 +572,28 @@ and `web/src/pages/AdminPage.tsx`.
   its details, when), in the same transaction as the change where the change is in the database. The Log tab lists
   it.
 
-### 6. Self-hosting
+### 6. Self-hosting (done)
 
-- **Configuration**: every setting is an environment variable (database, public URL, OAuth providers, admins,
-  snapshot interval), checked on start with a clear message, and listed with its default in an `.env.example`.
-- **Docker**: a production image (server with `web/dist` and `client/dist`), and a `docker compose` file with
-  Postgres and Caddy.
-- **Nix**: a flake package and a NixOS module (service, Postgres, reverse proxy).
-- **Error page for the proxy**: a static `error.html`, with the images of the error pages, for when the server is
-  down (`502`, `503`).
-- **Hosting guide** (`docs/HOSTING.md`): both setups, registering each OAuth app, the first admin, backups, updates.
+- **Configuration**: every setting is an environment variable, checked on start with a message that names it, and
+  listed with its default in `server/.env.example`. `STATIC_DIR` (a folder with `web/` and `client/`) makes the
+  server serve the website at `/`, the game at `/play/` (each page answered with its app's `index.html`, a missing
+  file with a 404) and the API under `/api/`; without it the API stays at `/`, behind a proxy that strips `/api`.
+  `LOG_LEVEL` is checked, `LOG_FILE=0` leaves out `skywar.log` where stdout is kept, and the colours are only for a
+  terminal. `npm run admin` and `npm run db:migrate` are built into `server/dist/bin/`, so they run without `tsx`.
+- **Docker**: the [`Dockerfile`](../Dockerfile) builds one image, the server with the production dependencies and
+  both apps (`STATIC_DIR`), as a non-root user, with a healthcheck on `/api/health` and the `skywar-admin` command.
+  [`deploy/docker/`](../deploy/docker) runs it with PostgreSQL 17 and Caddy (HTTPS for `DOMAIN`).
+- **Nix**: the flake's `packages.openskywar` ([`nix/package.nix`](../nix/package.nix): the server,
+  `openskywar-admin`, the apps in `share/`) and `nixosModules.default` ([`nix/module.nix`](../nix/module.nix),
+  `services.openskywar`: the systemd service, a local PostgreSQL over its socket, an nginx virtual host with ACME
+  that serves both apps itself, secrets in an `environmentFile`). `nix flake check` boots it in a VM
+  ([`nix/test.nix`](../nix/test.nix)).
+- **Error page for the proxy**: `web/public/error.html` and its images, shown by Caddy and nginx when the server
+  does not answer (`502`, `503`, `504`).
+- **Hosting guide** ([HOSTING.md](HOSTING.md)): both setups, registering each OAuth app, the first admin, backups,
+  updates (and what a new `STATE_VERSION` does to running games), logs, and what another proxy must do.
+- **CI** builds the image and starts the compose setup, builds the Nix package and runs the VM test. Nothing is
+  published: an instance builds its own image.
 - Managed platforms are a [nice to have](#nice-to-have).
 
 ## Website after the first release
@@ -647,7 +659,7 @@ medals, credits, rankings, and their pages), plus AI players.
 - **Clans and avatars** (`archive/client/avatar`, [`Skin.hx`](../archive/com/Skin.hx)), and the clan Duel that
   waits for clans.
 - **Managed platforms**: a deployment template each for Fly.io (`fly.toml`), Railway and Render (`render.yaml`),
-  with their managed Postgres, on top of the Docker image of [Self-hosting](#6-self-hosting). They can be cheap ways
+  with their managed Postgres, on top of the Docker image of [Self-hosting](#6-self-hosting-done). They can be cheap ways
   to host an instance.
 - Not planned: the help pages of the original site.
 

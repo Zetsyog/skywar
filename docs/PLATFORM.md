@@ -115,8 +115,10 @@ Everything is served from one origin, so the session cookie reaches the API and 
   server proxies `/api` to the server and `/play` to the client's Vite server (built with `base: "/play/"`), so
   everything is opened at `http://localhost:5173`. Until [step 4](ROADMAP.md#4-playing-done) the game is at `/play/`,
   without a game id.
-- **Prod**: a reverse proxy (Caddy or nginx) serves `web/dist` at `/`, `client/dist` at `/play/` and forwards
-  `/api` to the server. Serving both folders from Express is a fallback for a single-container deployment.
+- **Prod** (done, [HOSTING.md](HOSTING.md)): two setups. With `STATIC_DIR`, the server serves `web/dist` at `/`,
+  `client/dist` at `/play/` and the API at `/api/`; the Docker image runs it so, with Caddy in front for HTTPS. Without
+  it, a reverse proxy serves both folders and forwards `/api` to the server, stripped; the NixOS module sets up
+  nginx so.
 
 ## Authentication
 
@@ -500,7 +502,7 @@ Each step ships on its own:
    [website pages](#website-pages) around it: the two headers, presentation, signup, bonus, home, players, profiles,
    history and results, mail, error pages (done).
 4. Administration (done).
-5. Self-hosting: configuration, Docker, Nix, the hosting guide. **First public release.**
+5. Self-hosting: configuration, Docker, Nix, the hosting guide (done). **First public release.**
 6. Password accounts with SMTP, news, the social page, account deletion and export, spectating and replays;
    sharding when one process is not enough.
 7. The mode catalogue, matchmaking, and the redirect to the game.

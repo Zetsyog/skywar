@@ -48,16 +48,22 @@ Tip: `http://localhost:5173/play/?screen=isle&island=0` opens an island directly
 ### Configuration
 
 The server reads its variables from `server/.env` (see `server/.env.example`): `DATABASE_URL` (required), `PORT`,
-`PUBLIC_URL`, `CLIENT_ORIGIN`, `DEV_SEED`, `DEV_LOGIN`, `TICK_DURATION`, `TIME_FACTOR`, `GAME_SEED`, `LOG_LEVEL`,
-`LOG_DIR`, and the OAuth providers' ids and secrets ([docs](docs/DEVELOPMENT.md#configuration)).
+`PUBLIC_URL`, `CLIENT_ORIGIN`, `DEV_SEED`, `DEV_LOGIN`, `TICK_DURATION`, `TIME_FACTOR`, `GAME_SEED`, `STATIC_DIR`,
+`LOG_LEVEL`, `LOG_FILE`, `LOG_DIR`, and the OAuth providers' ids and secrets ([docs](docs/DEVELOPMENT.md#configuration)).
 
 The client reads `VITE_API_URL` (default `/api/game/0`) and `VITE_DEBUG_ISLAND=1` (draws the tile grid).
+
+## Hosting
+
+To run an instance of your own, with Docker (`docker compose` in `deploy/docker`) or NixOS (the flake's module), see
+[docs/HOSTING.md](docs/HOSTING.md).
 
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md): how client, server and common fit together; ticks; the production queue
 - [HTTP API](docs/API.md): endpoints, payloads, errors
 - [Development guide](docs/DEVELOPMENT.md): setup, adding buildings/ships/endpoints, tests, configuration
+- [Hosting](docs/HOSTING.md): run an instance with Docker or NixOS, the login providers, the first admin, backups and updates
 - [Code conventions](docs/CONVENTIONS.md): the rules every change follows, and how they are enforced
 - [Audit](docs/AUDIT.md): code review and infrastructure roadmap
 - [Roadmap](docs/ROADMAP.md): the todo list, and the gameplay features compared with the original sources
@@ -74,9 +80,11 @@ server/   @skywar/server: REST API, event streams, the tick loop, accounts and s
 client/   @skywar/client: the game, React UI and Pixi rendering; static assets in client/public
 web/      @skywar/web: the website (landing, login, home, settings), in the original site's look
 archive/  original Motion Twin sources (reference only)
+deploy/   docker: the compose setup (server, PostgreSQL, Caddy) of the Dockerfile at the root
+nix/      the Nix package, the NixOS module and its VM test (nix build, nix flake check)
 tools/    originalClient: builds and runs the archived Flash client (npm run original-client)
           originalAssets: exports the original art and fonts, traces the client's assets (npm run original-assets)
-docs/     architecture, HTTP API, development guide, conventions, audit, roadmap
+docs/     architecture, HTTP API, development and hosting guides, conventions, audit, roadmap
 ```
 
 ## Todo
