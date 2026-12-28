@@ -34,6 +34,9 @@ export function useViewport(): FrameViewport {
     return state;
 }
 
+/** The width of the landing's picture */
+export const INTRO_WIDTH = 743;
+
 /** The width of the pictures that cannot reflow (the podium), and of the race portraits, at their own size */
 const PODIUM_WIDTH = 720;
 const SLOTS_WIDTH = 370;

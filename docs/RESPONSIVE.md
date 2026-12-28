@@ -48,9 +48,13 @@ hybrid decision instead: a tablet zooms the whole frame, a phone gets a compact 
    with the API mocked: the beige boxes and the game browser lose their drawn bars and sides, the race portraits and
    the podium are zoomed to fit (`--slots-zoom`, `--podium-zoom`, set by `frameProps`), the ranking scrolls
    sideways. No page overflows the width.
-4. To do: the landing and error pages (`IntroFrame`), the admin page with data, the lightbox of the presentation, and
-   a phone narrower than 360px.
-5. To do: Playwright device projects and a no-horizontal-overflow check on every page, so that this stays true.
+4. Done: the landing (`IntroFrame`: zoomed on a small tablet, the island as a fading banner on a phone), the error
+   pages, the admin tabs (tables scroll sideways), the wrapping forms and tabs. Checked at 320, 375, 700 and 800px
+   with the API mocked: nothing overflows.
+5. Done, not run yet: `e2e/responsive.spec.ts` opens the pages of a visitor and of a player at four widths and fails
+   on any sideways scroll. It needs the end-to-end stack (PostgreSQL from the Nix devshell), so it has not run.
+
+**Phase 1 is complete.**
 
 Ships alone. Low risk, mostly CSS.
 

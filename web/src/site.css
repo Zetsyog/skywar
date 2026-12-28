@@ -1623,3 +1623,77 @@ span.pager-arrow {
 .compact .ranking tr {
     min-width: 661px;
 }
+
+/* The landing on a phone: the island as a banner that fades out, the frame's content under it on the sky */
+.intro.compact {
+    width: 100%;
+    height: auto;
+    margin: 0 auto 1rem;
+    background: none;
+}
+
+.intro.compact::before {
+    content: "";
+    display: block;
+    aspect-ratio: 743 / 330;
+    background: url("/assets/intro.jpg") no-repeat top / 100% auto;
+    mask-image: linear-gradient(#000 70%, transparent);
+}
+
+.intro.compact .intro-frame {
+    position: static;
+    width: auto;
+    height: auto;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.2rem;
+    padding: 0 1rem;
+}
+
+.intro.compact .intro-side {
+    width: 100%;
+    max-width: 260px;
+}
+
+.intro.compact .intro-copyright {
+    position: static;
+    margin: 1.5rem 0 0;
+}
+
+/* The tables of the pages scroll sideways rather than push the page wider */
+.compact .games {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.compact .notes {
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.compact .note {
+    width: 100%;
+}
+
+.compact .box-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+}
+
+.compact .box-action {
+    position: static;
+}
+
+.compact .admin-tabs,
+.compact .admin-subtabs {
+    flex-wrap: wrap;
+    gap: 0.4rem 1.2rem;
+}
+
+.compact .inline-form {
+    flex-wrap: wrap;
+}
