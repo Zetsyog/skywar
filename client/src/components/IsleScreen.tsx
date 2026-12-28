@@ -26,6 +26,7 @@ import { useGame } from "../gameContext.ts";
 import { useHint } from "../hint.ts";
 import { useClock } from "../hooks/useClock.ts";
 import { usePolling } from "../hooks/usePolling.ts";
+import { PHONE_BARS, PHONE_TOP, clampPan } from "../isleCamera.ts";
 import { islandDrawOrder } from "../isleDepth.ts";
 import { clearUnderBuildings, terrainSprites, tileKey } from "../isleTerrain.ts";
 import { edgePoint, islandLinks, LINK_NEAR_DISTANCE } from "../links.ts";
@@ -52,9 +53,6 @@ const ORIGIN = { x: 249, y: -176 };
 
 /** Where the island's middle is, in the original's stage (measured on the drawn island) */
 const ISLE_CENTER = { x: 296, y: 250 };
-
-/** The height of the top bar of a phone, as layout-phone.css */
-const PHONE_TOP = 28;
 
 /** The island is never drawn smaller than this fraction of its own size */
 const MIN_ISLE_SCALE = 0.85;
@@ -509,10 +507,13 @@ function IslandRenderer({
                             );
                             setZoom(next);
                             setPan(
-                                panForZoom(stage, start.pan, start.zoom, next, {
-                                    x: (a.x + b.x) / 2,
-                                    y: (a.y + b.y) / 2,
-                                }),
+                                clampPan(
+                                    stage,
+                                    panForZoom(stage, start.pan, start.zoom, next, {
+                                        x: (a.x + b.x) / 2,
+                                        y: (a.y + b.y) / 2,
+                                    }),
+                                ),
                             );
                             return;
                         }
@@ -523,7 +524,7 @@ function IslandRenderer({
                         const dy = e.global.y - from.y;
                         if (press.current.dragging || Math.hypot(dx, dy) > TAP_SLOP) {
                             press.current.dragging = true;
-                            setPan({ x: start.x + dx, y: start.y + dy });
+                            setPan(clampPan(stage, { x: start.x + dx, y: start.y + dy }));
                         }
                         return;
                     }
@@ -646,9 +647,6 @@ function buildingOnTile(island: IslandInfo, x: number, y: number): IslandBuildin
 
 /** The part of the screen left of the info panel and above the bottom bar, where the links go */
 const LINK_AREA = { width: 557, height: 445, margin: 24 };
-/** On a phone: what the bars take of the window, at the top and the bottom */
-const PHONE_BARS = PHONE_TOP + 52;
-
 /** An arrow to an island nearby, named in its hint */
 function IslandLink({
     name,
