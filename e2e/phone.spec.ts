@@ -59,3 +59,31 @@ test.describe("the bottom sheet", () => {
         await expect.poll(async () => (await board.boundingBox())?.height ?? 0).toBeLessThan(120);
     });
 });
+
+test.describe("research and chat", () => {
+    test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+
+    test("the research grid fits the width and a tap opens the card of a technology", async ({ page }) => {
+        await page.goto("/play/?screen=research");
+        const slot = page.locator("#research-screen .research-slot").first();
+        await expect(slot).toBeVisible();
+        const extra = await page.evaluate(
+            () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect(extra).toBeLessThanOrEqual(0);
+        const grid = await page.locator(".research-grid").boundingBox();
+        expect(grid?.x).toBeGreaterThanOrEqual(0);
+        expect((grid?.x ?? 0) + (grid?.width ?? 0)).toBeLessThanOrEqual(375);
+        await slot.tap();
+        await expect(page.locator(".research-card")).toBeVisible();
+    });
+
+    test("the chat has its field above the tab bar and the messages scroll", async ({ page }) => {
+        await page.goto("/play/?screen=chat");
+        const input = page.locator("#chat-screen .chat-input input");
+        await expect(input).toBeVisible();
+        const field = await input.boundingBox();
+        const tabs = await page.locator("#phone-tabs").boundingBox();
+        expect((field?.y ?? 0) + (field?.height ?? 0)).toBeLessThanOrEqual(tabs?.y ?? 0);
+    });
+});

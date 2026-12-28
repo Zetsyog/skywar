@@ -3,7 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Technology, type GameInfo } from "@skywar/common";
 import { ApiError } from "@skywar/common";
-import { ResearchScreen, slotCell } from "../src/components/ResearchScreen.tsx";
+import { phoneColumns, ResearchScreen, slotCell } from "../src/components/ResearchScreen.tsx";
+import { fitFrame } from "../src/frameFit.ts";
 import { remote } from "../src/remote.ts";
 import { gameInfo } from "./fixtures.ts";
 import { renderWithGame } from "./renderWithGame.tsx";
@@ -165,5 +166,38 @@ describe("ResearchScreen", () => {
         await vi.waitFor(() => {
             expect(ctx.notify).toHaveBeenCalledWith("No");
         });
+    });
+});
+
+describe("ResearchScreen on a phone", () => {
+    function phone(width: number) {
+        vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(width);
+        vi.stubGlobal("innerHeight", 812);
+        fitFrame();
+    }
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        fitFrame();
+    });
+
+    it("fits as many columns as the window holds", () => {
+        expect(phoneColumns(375)).toBe(4);
+        expect(phoneColumns(667)).toBe(7);
+        expect(phoneColumns(1200)).toBe(8);
+        expect(phoneColumns(200)).toBe(3);
+        expect(slotCell(4, 4)).toEqual({ row: 1, column: 3 });
+    });
+
+    it("opens the card of a tapped technology, with buttons to move it in the queue", async () => {
+        phone(375);
+        const order = vi.spyOn(remote, "setResearchOrder").mockResolvedValue();
+        renderWithGame(<ResearchScreen />, { gameInfo: withResources(QUEUE) });
+        expect(slots().every((slot) => slot.getAttribute("draggable") !== "true")).toBe(true);
+        await userEvent.click(slots()[2]!);
+        expect(screen.getByRole("region", { name: "Drill" })).toBeVisible();
+        expect(screen.getByRole("button", { name: "Later" })).toBeDisabled();
+        await userEvent.click(screen.getByRole("button", { name: "Earlier" }));
+        expect(order).toHaveBeenCalledWith([Technology.VRILLE, Technology.SHIELDS]);
     });
 });

@@ -224,6 +224,9 @@ export const client = {
     /** The research screen */
     research: {
         close: "Close",
+        /** The card of a technology on a phone: move it in the queue */
+        earlier: "Earlier",
+        later: "Later",
         loadPreset: "Load preset",
         savePreset: "Save preset",
         loadHint: "Load the order of the technologies",

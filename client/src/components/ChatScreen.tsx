@@ -290,17 +290,19 @@ export function ChatScreen() {
 
     return (
         <div className="screen" id="chat-screen">
-            {players.map((player) => (
-                <PlayerFrame
-                    key={player.id}
-                    player={player}
-                    isSelf={player.id === selfId}
-                    talking={player.id === selfId || inChannel(channel, player.id)}
-                    onToggle={(solo) => {
-                        changeChannel(toggleChannel(channel, player.id, others, selfId, solo));
-                    }}
-                />
-            ))}
+            <div className="chat-players">
+                {players.map((player) => (
+                    <PlayerFrame
+                        key={player.id}
+                        player={player}
+                        isSelf={player.id === selfId}
+                        talking={player.id === selfId || inChannel(channel, player.id)}
+                        onToggle={(solo) => {
+                            changeChannel(toggleChannel(channel, player.id, others, selfId, solo));
+                        }}
+                    />
+                ))}
+            </div>
             <ol
                 className="chat-log"
                 ref={log}

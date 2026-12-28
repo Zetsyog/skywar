@@ -112,7 +112,12 @@ are 667px or more wide sideways.
 4. Done: the isle is centered in the window, and a finger drags it (a move over 8px) or taps a tile (lifted
    without moving). The island links follow the window.
 5. Done: the bottom sheet has three heights (`sheet.ts`, `SheetGrip`): half of the window, all the room between the bars, and a peek of 88px that shows the title and the counters. The grip at its top cycles them (`html[data-sheet]` sets `--sheet-height`); the island's handle follows. Dragging the grip is not done, only the tap.
-6. To do: research and chat are the 800×500 screens between the bars, scrolling. Their own phone layout is not done.
+6. Done: research and chat. Research: the grid takes as many columns as fit the window (`phoneColumns`: 4 on a 375px
+   phone, 7 on a 667px one), the line turns with them, and the screen scrolls. A tap opens a card under the grid (the
+   technology's text, "Earlier" and "Later" in the queue, the switch of ESCORT), as HTML5 drag and hover do not work on a
+   touch screen; the presets sit at the top right. Chat: the players in a strip along the top that scrolls sideways,
+   the messages filling the room, the field (16px, so that iOS does not zoom) at the bottom above the tab bar, the
+   report buttons always shown. The strip is a new `.chat-players` wrapper, with no box on the desktop.
 7. To do: `FightReplay` and the message boxes, the settings panel and the join box have not been looked at on a phone.
    The hints are hidden (they are hover).
 8. To do: the base font of 14px on a coarse pointer. The boards are laid out in pixels, so the text keeps its size.

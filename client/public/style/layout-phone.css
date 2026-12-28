@@ -317,3 +317,162 @@ html.phone .sheet-grip span {
     border-radius: 2px;
     background: #8a7a55;
 }
+
+/*
+ * Research: the grid has as many columns as fit the window (ResearchScreen: phoneColumns), the line turns with them,
+ * and the screen scrolls. Hints and drag are for a pointer: a tap opens the card of the technology instead, which
+ * moves it in the queue and switches it. The presets sit at the top right.
+ */
+html.phone #research-screen {
+    padding-bottom: 200px;
+}
+
+html.phone #research-screen .research-grid {
+    position: relative;
+    top: auto;
+    left: auto;
+    width: max-content;
+    margin: 12px auto 0;
+}
+
+html.phone #research-screen .research-slot.picked {
+    box-shadow: 0 0 0 3px #fff;
+}
+
+html.phone #research-screen .research-presets {
+    position: fixed;
+    z-index: 11;
+    top: calc(var(--phone-top) + 8px);
+    left: auto;
+    right: 8px;
+    flex-direction: row-reverse;
+}
+
+html.phone .research-card {
+    position: fixed;
+    z-index: 11;
+    left: 0;
+    right: 0;
+    bottom: var(--phone-tabs);
+    max-height: 45dvh;
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: 12px 40px 12px 14px;
+    background: rgb(10 16 24 / 94%);
+    border-top: 1px solid #2a3644;
+    color: #e8dcb0;
+    font-size: 14px;
+    line-height: 1.35;
+}
+
+html.phone .research-card .hint-technology {
+    display: block;
+    margin-bottom: 4px;
+    color: #ffd27a;
+    font-size: 16px;
+}
+
+html.phone .research-card .hint-desc {
+    display: block;
+    margin-bottom: 4px;
+}
+
+html.phone .research-card-close {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: #e8dcb0;
+    font-size: 24px;
+}
+
+html.phone .research-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+html.phone .research-card-actions button {
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid #ffd27a;
+    border-radius: 6px;
+    background: #3a2f12;
+    color: #ffd27a;
+    font-size: 14px;
+}
+
+html.phone .research-card-actions button:disabled {
+    opacity: 0.4;
+}
+
+/*
+ * Chat: the players in a strip along the top, the messages filling the room, the field at the bottom. The frames are
+ * drawn at their own size, so the strip scrolls sideways when the players do not fit.
+ */
+html.phone #chat-screen {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+html.phone #chat-screen::before {
+    display: none;
+}
+
+html.phone #chat-screen .chat-players {
+    display: flex;
+    flex: none;
+    height: 108px;
+    margin-top: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+html.phone #chat-screen .chat-player {
+    position: relative;
+    flex: none;
+}
+
+html.phone #chat-screen .chat-player.left,
+html.phone #chat-screen .chat-player.right {
+    left: auto;
+}
+
+html.phone #chat-screen .chat-log {
+    position: static;
+    flex: 1;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    padding: 6px 10px;
+    border-block: 2px solid rgb(170 170 170 / 60%);
+    font-size: 14px;
+    line-height: 1.35;
+}
+
+html.phone #chat-screen .chat-report {
+    visibility: visible;
+    width: 22px;
+    height: 22px;
+    font-size: 12px;
+    line-height: 12px;
+}
+
+html.phone #chat-screen .chat-input {
+    position: static;
+    flex: none;
+    width: auto;
+    height: 48px;
+    background: #660000;
+}
+
+html.phone #chat-screen .chat-input input {
+    padding: 0 12px;
+    font-size: 16px;
+}

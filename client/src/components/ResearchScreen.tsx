@@ -12,6 +12,7 @@ import {
     type Technology,
 } from "@skywar/common";
 import { asset } from "../assets.ts";
+import { useStageSize } from "../frameFit.ts";
 import { useGame } from "../gameContext.ts";
 import { useHint } from "../hint.ts";
 import { useClock } from "../hooks/useClock.ts";
@@ -40,10 +41,15 @@ const TURN = SLOT / 2 + 20;
 /**
  * @returns the cell of the slot at a place: rows alternate left to right and right to left (Tec.hx getPos)
  */
-export function slotCell(index: number): { row: number; column: number } {
-    const row = Math.floor(index / COLUMNS);
-    const offset = index % COLUMNS;
-    return { row, column: row % 2 === 0 ? offset : COLUMNS - 1 - offset };
+export function slotCell(index: number, columns = COLUMNS): { row: number; column: number } {
+    const row = Math.floor(index / columns);
+    const offset = index % columns;
+    return { row, column: row % 2 === 0 ? offset : columns - 1 - offset };
+}
+
+/** On a phone, the columns that fit the window (with 8 px on each side), down to 3 */
+export function phoneColumns(width: number): number {
+    return Math.min(COLUMNS, Math.max(3, Math.floor((width - 16 + GAP) / (SLOT + GAP))));
 }
 
 /** @returns a function that sends an order, reports a refusal and refreshes the game */
@@ -292,20 +298,20 @@ function icon(technology: Technology): string {
 }
 
 /** The line joining the slots in order, behind them, with its turns past the ends of the rows */
-function SlotLine({ count }: { count: number }) {
+function SlotLine({ count, columns }: { count: number; columns: number }) {
     if (count < 2) return null;
     const points: string[] = [];
     for (let index = 0; index < count; index++) {
-        const { row, column } = slotCell(index);
+        const { row, column } = slotCell(index, columns);
         const x = column * (SLOT + GAP) + SLOT / 2;
         const y = row * (SLOT + GAP) + SLOT / 2;
         const point = (px: number) => points.push(`${px.toString()},${y.toString()}`);
         // turn past the ends of the rows: before the first slot of a row, after the last one
         const outside = column === 0 ? x - TURN : x + TURN;
-        const offset = index % COLUMNS;
+        const offset = index % columns;
         if (index > 0 && offset === 0) point(outside);
         point(x);
-        if (index < count - 1 && offset === COLUMNS - 1) point(outside);
+        if (index < count - 1 && offset === columns - 1) point(outside);
     }
     return (
         <svg className="research-line" aria-hidden="true">
@@ -334,6 +340,66 @@ function CurrentResearch({ item }: { item: ResearchInfo }) {
     );
 }
 
+/**
+ * On a phone, the hint and the drag of the slots are replaced by a card under the grid: the technology tapped, what it
+ * does, and the buttons for what the pointer does in the frame (move it in the queue, switch it on or off)
+ */
+function ResearchCard({
+    technology,
+    timeMs,
+    queueIndex,
+    queueLength,
+    switchLabel,
+    onSwitch,
+    onMove,
+    onClose,
+}: {
+    technology: Technology;
+    timeMs?: number;
+    /** Its place in the queue, when it is queued */
+    queueIndex: number;
+    queueLength: number;
+    /** What the switch does, when the technology can be switched */
+    switchLabel?: string;
+    onSwitch: () => void;
+    onMove: (step: number) => void;
+    onClose: () => void;
+}) {
+    const { t } = useTranslation("client");
+    const queued = queueIndex >= 0;
+    return (
+        <section className="research-card" aria-label={technologyText(technology).name}>
+            <button className="research-card-close" aria-label={t("research.close")} onClick={onClose}>
+                ×
+            </button>
+            <TechnologyHint technology={technology} timeMs={timeMs} />
+            <div className="research-card-actions">
+                {queued && (
+                    <>
+                        <button
+                            disabled={queueIndex === 0}
+                            onClick={() => {
+                                onMove(-1);
+                            }}
+                        >
+                            {t("research.earlier")}
+                        </button>
+                        <button
+                            disabled={queueIndex === queueLength - 1}
+                            onClick={() => {
+                                onMove(1);
+                            }}
+                        >
+                            {t("research.later")}
+                        </button>
+                    </>
+                )}
+                {switchLabel && <button onClick={onSwitch}>{switchLabel}</button>}
+            </div>
+        </section>
+    );
+}
+
 /** A floppy disk with an arrow, for the preset buttons */
 function PresetIcon({ load }: { load: boolean }) {
     return (
@@ -355,6 +421,10 @@ export function ResearchScreen() {
     const researchTime = useResearchTime();
     const [dragged, setDragged] = useState<number | null>(null);
     const [target, setTarget] = useState<number | null>(null);
+    // On a phone: the technology whose card is open
+    const [picked, setPicked] = useState<Technology | null>(null);
+    const stage = useStageSize();
+    const columns = stage.phone ? phoneColumns(stage.width) : COLUMNS;
     const { technologies, disabledTechnologies, research } = gameInfo.attributes.playerResources;
     const { playerId, players } = gameInfo.attributes;
     const race = players.find((p) => p.id === playerId)?.race;
@@ -390,9 +460,42 @@ export function ResearchScreen() {
     });
 
     const place = (slot: number): CSSProperties => {
-        const { row, column } = slotCell(slot);
+        const { row, column } = slotCell(slot, columns);
         return { gridRow: row + 1, gridColumn: column + 1 };
     };
+
+    /** The card of the technology tapped, on a phone */
+    function pickedCard() {
+        if (picked === null) return null;
+        const queueIndex = queue.indexOf(picked);
+        const disabled = disabledTechnologies.includes(picked);
+        const name = technologyName(picked);
+        const item = research[queueIndex];
+        return (
+            <ResearchCard
+                technology={picked}
+                timeMs={
+                    item ? (queueIndex === 0 ? constructionTimeLeft(gameInfo, item) : researchTime(picked)) : undefined
+                }
+                queueIndex={queueIndex}
+                queueLength={queue.length}
+                switchLabel={
+                    canBeDisabled(picked) && queueIndex < 0
+                        ? t(disabled ? "research.switchOn" : "research.switchOff", { name })
+                        : undefined
+                }
+                onSwitch={() => {
+                    order(() => remote.enableTechnology(picked, disabled));
+                }}
+                onMove={(step) => {
+                    moveTo(queueIndex, known + queueIndex + step);
+                }}
+                onClose={() => {
+                    setPicked(null);
+                }}
+            />
+        );
+    }
 
     const className = (...names: (string | false)[]) => names.filter(Boolean).join(" ");
 
@@ -400,9 +503,15 @@ export function ResearchScreen() {
         <div id="research-screen" className={`screen ${race}`}>
             <div
                 className="research-grid"
-                style={{ "--slot": `${SLOT.toString()}px`, "--gap": `${GAP.toString()}px` } as CSSProperties}
+                style={
+                    {
+                        "--slot": `${SLOT.toString()}px`,
+                        "--gap": `${GAP.toString()}px`,
+                        "--columns": columns,
+                    } as CSSProperties
+                }
             >
-                <SlotLine count={known + research.length} />
+                <SlotLine count={known + research.length} columns={columns} />
                 {technologies.map((technology, slot) => {
                     const name = technologyName(technology);
                     const disabled = disabledTechnologies.includes(technology);
@@ -411,17 +520,26 @@ export function ResearchScreen() {
                         <Slot
                             key={technology}
                             technology={technology}
-                            className={className("research-slot", "known", target === slot && "target")}
+                            className={className(
+                                "research-slot",
+                                "known",
+                                target === slot && "target",
+                                picked === technology && "picked",
+                            )}
                             style={place(slot)}
                             aria-label={
                                 switchable ? t(disabled ? "research.switchOn" : "research.switchOff", { name }) : name
                             }
                             onClick={
-                                switchable
+                                stage.phone
                                     ? () => {
-                                          order(() => remote.enableTechnology(technology, disabled));
+                                          setPicked(technology);
                                       }
-                                    : undefined
+                                    : switchable
+                                      ? () => {
+                                            order(() => remote.enableTechnology(technology, disabled));
+                                        }
+                                      : undefined
                             }
                             {...dropProps(slot)}
                         >
@@ -442,12 +560,20 @@ export function ResearchScreen() {
                             technology={item.technology}
                             timeMs={timeMs}
                             aria-label={technologyName(item.technology)}
-                            draggable
+                            onClick={
+                                stage.phone
+                                    ? () => {
+                                          setPicked(item.technology);
+                                      }
+                                    : undefined
+                            }
+                            draggable={!stage.phone}
                             className={className(
                                 "research-slot",
                                 "queued",
                                 first && "current",
                                 dragged === index && "dragged",
+                                picked === item.technology && "picked",
                                 target === slot && "target",
                             )}
                             style={place(slot)}
@@ -466,6 +592,7 @@ export function ResearchScreen() {
                     );
                 })}
             </div>
+            {stage.phone && pickedCard()}
             {race && (
                 <ResearchPresets
                     race={race}

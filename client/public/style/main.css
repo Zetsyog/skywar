@@ -1485,7 +1485,7 @@ body {
     top: 32px;
     left: 68px;
     display: grid;
-    grid-template-columns: repeat(8, var(--slot));
+    grid-template-columns: repeat(var(--columns, 8), var(--slot));
     grid-auto-rows: var(--slot);
     gap: var(--gap);
 }
@@ -2129,6 +2129,11 @@ body {
     filter: drop-shadow(0 0 3px #aaaaaa);
     mix-blend-mode: overlay;
     pointer-events: none;
+}
+
+/* the players' frames lie on the screen: their wrapper takes no box (a phone lines them up, layout-phone.css) */
+.chat-players {
+    display: contents;
 }
 
 /* a player: mcAvatarInterface (frame, frags and speech bubble, in overlay) and the name of mcAvatarCadre */
