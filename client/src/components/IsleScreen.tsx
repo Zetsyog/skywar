@@ -654,9 +654,10 @@ export function IsleScreen({ islandId }: { islandId: number }) {
             <IslandMemory seenAt={islandInfo.attributes.seenAt} />
             {/*
                 closes the building details or the build menu on a click outside them, as the original mcBackBut
-                (Inter.attachBackBut, from pan/Building.hx and pan/ConstructBuilding.hx)
+                (Inter.attachBackBut, from pan/Building.hx and pan/ConstructBuilding.hx). It closes on the press, not the
+                click: a tap that opened it is followed by the browser's own mouse events, whose click would land on it
             */}
-            {selection && <div className="back-button" onClick={closeSelection} />}
+            {selection && <div className="back-button" onPointerDown={closeSelection} />}
             <IslandInfoPanel
                 islandInfo={islandInfo}
                 settling={settling}

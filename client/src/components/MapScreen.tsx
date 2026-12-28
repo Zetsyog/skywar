@@ -1079,9 +1079,10 @@ export function MapScreen() {
             />
             {/*
                 closes the fleet panel on a click outside it, as the original mcBackBut (Inter.attachBackBut, from
-                pan/Fleet.hx); it also keeps the map from being dragged while the view follows the fleet
+                pan/Fleet.hx); it also keeps the map from being dragged while the view follows the fleet. It closes on the
+                press, not the click: a tap that opened it is followed by mouse events whose click would land on it
             */}
-            {panel && <div className="back-button" onClick={closePanel} />}
+            {panel && <div className="back-button" onPointerDown={closePanel} />}
             {panel}
             {box}
         </div>

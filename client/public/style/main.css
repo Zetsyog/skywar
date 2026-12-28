@@ -85,6 +85,8 @@ html {
 /* same color as the backdrop's edges, so the image blends into the page */
 body {
     min-height: 100%;
+    /* The visible height, which the address bar of a phone or a tablet changes: frameFit.ts fits the frame to it */
+    min-height: 100dvh;
     margin: 0;
     display: flex;
     justify-content: center;
@@ -2315,5 +2317,41 @@ body {
 
     to {
         opacity: 1;
+    }
+}
+
+/*
+ * A finger is wider than a pointer: where the original's small buttons are under 32 px once the frame is scaled
+ * (frameFit.ts), their pressable area grows by an invisible margin, and nothing else changes. Only for a touch screen.
+ */
+@media (pointer: coarse) {
+    .nav-main-btn,
+    #research-screen .research-presets button {
+        position: relative;
+    }
+
+    #settings-btn::after,
+    #chat-screen .chat-talk::after,
+    #research-screen .research-presets button::after {
+        content: "";
+        position: absolute;
+        inset: calc(-8px / var(--frame-scale, 1));
+    }
+
+    /* The four tabs are 11 px apart: the margin stops half way between them */
+    .nav-main-btn::after {
+        content: "";
+        position: absolute;
+        inset: calc(-8px / var(--frame-scale, 1)) -5px;
+    }
+
+    /* The glyphs of the field are drawn at the same place: it grows upwards, with the text kept down */
+    #chat-screen .chat-input {
+        top: 398px;
+        height: 30px;
+    }
+
+    #chat-screen .chat-input input {
+        padding-top: 10px;
     }
 }

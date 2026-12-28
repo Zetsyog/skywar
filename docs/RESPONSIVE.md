@@ -76,10 +76,19 @@ The frame is scaled down as a whole when the window is smaller than 990×650 (a 
    its bitmap. (It is still 1, as on the desktop: a high-density screen shows the same softness as before.)
 4. Done: `touch-action: none` on the canvases and `overscroll-behavior: none`, so that a finger on the map drags it
    and does not scroll or pull the page; no tap highlight.
-5. To do: the hints show on hover. Check on a real device that a tap shows them and a tap elsewhere hides them (the
-   DOM ones follow the emulated mouse events; the Pixi ones, on the map, use pointer events). Scale up the small
-   buttons to a 32px tap target on `pointer: coarse`. Use `100dvh` for the address bar of iOS.
-6. To do: an end-to-end check at tablet sizes (the frame is centered, nothing scrolls, a tap on an island opens it).
+5. Done: a tap on a tile or an island opens its panel, and it stays open. A tap is followed by the browser's own mouse
+   events, whose click landed on the `back-button` overlay that the tap had just opened, and closed it at once: the
+   build menu and the tile's selection vanished. The overlay now closes on the press (`IsleScreen`, `MapScreen`).
+   Reproduced with touch emulation before the change, and fixed after it, at 820 and 1180 px wide.
+6. Done: on a coarse pointer (`@media (pointer: coarse)` in `main.css`), the small buttons (the four tabs, the
+   settings heart, the research presets, the chat's talk icons) grow an invisible margin, so that they take a finger
+   (about 30 px or more once scaled; the chat field is taller). `min-height: 100dvh` follows the address bar of a
+   phone. The buttons of the island's panels were not measured: they need a game with a yard.
+7. To do: check hovers on a real device. The hints (`HintLayer`) show on hover: a tap shows the DOM ones through the
+   emulated mouse events, but the Pixi ones (the map's islands) use pointer events and may flash. Not seen on a
+   device yet.
+8. Done, not run: `e2e/tablet.spec.ts` (the frame fits an iPad, a tap on a tile opens the build menu and it stays).
+   It needs the end-to-end stack, like `e2e/responsive.spec.ts`.
 
 This also gives phone landscape a small but working fallback early.
 
