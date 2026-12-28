@@ -1,5 +1,5 @@
 {
-  description = "OpenSkyWar development environment";
+  description = "OpenSkyWar: the server, its NixOS module and the development environment";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -8,6 +8,7 @@
 
   outputs =
     {
+      self,
       nixpkgs,
       flake-utils,
       ...
@@ -19,6 +20,17 @@
         nodejs = pkgs.nodejs_24;
       in
       {
+        # nix build: the server with the website and the game client (nix/package.nix)
+        packages = rec {
+          openskywar = pkgs.callPackage ./nix/package.nix { };
+          default = openskywar;
+        };
+
+        # nix flake check: the NixOS module in a VM (nix/test.nix)
+        checks = pkgs.lib.optionalAttrs pkgs.stdenv.isLinux {
+          nixos = import ./nix/test.nix { inherit pkgs self; };
+        };
+
         devShells.default = pkgs.mkShell {
           packages = [
             nodejs
@@ -49,5 +61,12 @@
 
         formatter = pkgs.nixfmt-rfc-style;
       }
-    );
+    )
+    // {
+      # services.openskywar (nix/module.nix; docs/HOSTING.md)
+      nixosModules = rec {
+        openskywar = import ./nix/module.nix self;
+        default = openskywar;
+      };
+    };
 }

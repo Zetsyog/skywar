@@ -14,3 +14,6 @@ coverage/
 # The local PostgreSQL of tools/postgres/db.sh
 .postgres/
 .postgres-e2e/
+# nix build
+result
+result-*
