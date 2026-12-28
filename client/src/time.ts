@@ -18,6 +18,14 @@ export function constructionTimeLeft(game: GameInfo, construction: { counter: Co
 }
 
 /**
+ * @returns milliseconds until the island gains (or loses) an inhabitant. Unlike a yard counter, its `end` is the
+ * tick whose run finds the time elapsed, with `currentTime` not yet moved on: the run is at `startTime + end * tickDuration`.
+ */
+export function growthTimeLeft(game: GameInfo, growth: Counter, nowMs = Date.now()): number {
+    return game.attributes.startTime + ticksToMs(game, growth.end) - nowMs;
+}
+
+/**
  * @returns how far a construction is, from 0 to 1, at this moment: between two ticks it moves on from the
  * progress the server sent, as the original's yard bar does every frame (archive/client/jeu/src/inter/pan/Yard.hx
  * update, `Game.getCounterInfo`). Waiting or paused, it stays where it is.
@@ -26,10 +34,9 @@ export function constructionProgress(game: GameInfo, construct: DataConstruct, n
     if (!construct.started || construct.paused) return construct.progress;
     const { start, end } = construct.counter;
     if (end <= start) return construct.progress;
-    const startMs = tickToMs(game, start);
-    const live = (nowMs - startMs) / ticksToMs(game, end - start);
-    // never back behind what the server said, should the clocks disagree
-    return Math.min(1, Math.max(construct.progress, live));
+    // from the seconds left, as the time shown: it moves every second, not by the tick
+    const left = constructionTimeLeft(game, construct, nowMs);
+    return Math.min(1, Math.max(0, 1 - left / ticksToMs(game, end - start)));
 }
 
 /**

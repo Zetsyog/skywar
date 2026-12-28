@@ -200,7 +200,7 @@ describe("IslandInfoPanel", () => {
         const queued = islandInfo({
             yard: [construct(BuildingType.WEAVER, { started: true, progress: 0.4 }), construct(ShipType.APICOPTER)],
         });
-        renderPanel({ islandInfo: queued }, gameInfo({ startTime: Date.now() }));
+        renderPanel({ islandInfo: queued }, gameInfo({ startTime: Date.now() - 55_000 })); // 60 s of 150 s
         expect(screen.getByRole("img", { name: BuildingType.WEAVER })).toHaveAttribute(
             "src",
             expect.stringMatching(/assets\/island\/buildings\/weaver\.png$/),

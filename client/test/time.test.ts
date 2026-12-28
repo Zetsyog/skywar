@@ -6,6 +6,7 @@ import {
     cycleProgress,
     formatDuration,
     formatShortDuration,
+    growthTimeLeft,
     yardTotalTime,
 } from "../src/time.ts";
 import { construct as yardItem, gameInfo } from "./fixtures.ts";
@@ -26,8 +27,8 @@ describe("construction time", () => {
             counter: { start: 0, end: 10 },
         });
         expect(constructionProgress(game, construct, 1_020_000)).toBeCloseTo(0.5);
-        // never behind the server's progress, never past the end
-        expect(constructionProgress(game, construct, 1_000_000)).toBe(0.2);
+        // never before the start nor past the end
+        expect(constructionProgress(game, construct, 1_000_000)).toBeCloseTo(0.1);
         expect(constructionProgress(game, construct, 2_000_000)).toBe(1);
     });
 
@@ -94,5 +95,12 @@ describe("cycleProgress", () => {
 
     it("stays at the start before the game starts", () => {
         expect(cycleProgress(game, 900_000)).toEqual({ fraction: 0, msLeft: 20_000 });
+    });
+});
+
+describe("population growth time", () => {
+    it("ends on the tick whose run finds the time elapsed, with no tick shift", () => {
+        const game = gameInfo({ startTime: 1_000_000, tickDuration: 5 });
+        expect(growthTimeLeft(game, { start: 0, end: 10 }, 1_000_000)).toBe(50_000);
     });
 });

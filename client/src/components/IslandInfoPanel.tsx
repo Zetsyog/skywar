@@ -22,7 +22,7 @@ import { useHint } from "../hint.ts";
 import { useClock } from "../hooks/useClock.ts";
 import { geyserLacks } from "../lacks.ts";
 import type { Settings } from "../settings.ts";
-import { constructionProgress, constructionTimeLeft, formatDuration, yardTotalTime } from "../time.ts";
+import { constructionProgress, constructionTimeLeft, formatDuration, growthTimeLeft, yardTotalTime } from "../time.ts";
 import { ConstructionHint } from "./ConstructionHint.tsx";
 import { ConstructionOrderBtn } from "./ConstructionOrderBtn.tsx";
 import { ConstructionPic } from "./ConstructionPic.tsx";
@@ -318,7 +318,7 @@ function PopulationCounter({ islandInfo }: { islandInfo: IslandInfo }) {
                         <span className="hint-center">
                             <b>{t("island.nextInhabitant")}</b>
                             <br />
-                            {formatDuration(constructionTimeLeft(gameInfo, { counter: growth }))}
+                            {formatDuration(growthTimeLeft(gameInfo, growth))}
                         </span>
                     )}
                 </>
