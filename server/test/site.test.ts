@@ -217,7 +217,9 @@ describe("mail", () => {
         for (const account of [bob, eve]) {
             await server.context.mail.send(account.id, { kind: "identityLinked", params: { provider: "discord" } });
         }
-        type Row = { attributes: { readAt: string | null } };
+        interface Row {
+            attributes: { readAt: string | null };
+        }
         expect((await bob.browser.request("PATCH", "/mail", {})).status).toBe(200);
         expect(((await bob.browser.get("/mail")).body?.data as Row[]).map((m) => m.attributes.readAt)).not.toContain(
             null,

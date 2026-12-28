@@ -1,6 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
-import { ISLAND_GRID_MAX, Tile, type GameInfo, type IslandInfo } from "@skywar/common";
+import type { GameInfo, IslandInfo } from "@skywar/common";
 import { clickTile, createGame, initialMapScroll, joinGame, MAP_MARGIN, openBrowser, player } from "./helpers.ts";
+
+// Playwright loads @skywar/common without the "source" condition: import only types from it, not enums
+/** Tile.DIRT */
+const DIRT = 1;
+const ISLAND_GRID_MAX = 40;
 
 /** The game of the page, as its player sees it */
 async function gameOf(page: Page, gameId: string): Promise<GameInfo> {
@@ -11,7 +16,7 @@ async function gameOf(page: Page, gameId: string): Promise<GameInfo> {
 
 /** @returns the anchor of the first townhall that fits on the land of the island (a 2×2 covers x..x+1, y-1..y) */
 function townhallTile(island: IslandInfo): { x: number; y: number } {
-    const dirt = (x: number, y: number) => island.attributes.grid[x]?.[y] === Tile.DIRT;
+    const dirt = (x: number, y: number) => Number(island.attributes.grid[x]?.[y]) === DIRT;
     for (let x = 0; x < ISLAND_GRID_MAX; x++) {
         for (let y = 1; y < ISLAND_GRID_MAX; y++) {
             if (dirt(x, y) && dirt(x + 1, y) && dirt(x, y - 1) && dirt(x + 1, y - 1)) return { x, y };

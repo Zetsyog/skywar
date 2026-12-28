@@ -48,8 +48,8 @@ try {
     } catch {
         // not a URL: keep the generic name
     }
-    const reason =
-        e instanceof AggregateError ? (e.errors[0]?.message ?? e.message) : e instanceof Error ? e.message : e;
+    const first: unknown = e instanceof AggregateError ? e.errors[0] : undefined;
+    const reason = first instanceof Error ? first.message : e instanceof Error ? e.message : e;
     logger.error(
         "cannot reach the database at %s (%s). Is PostgreSQL running? In dev, start it with `npm run db:start`; otherwise check DATABASE_URL.",
         target,

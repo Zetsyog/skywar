@@ -129,7 +129,7 @@ test.describe("the island", () => {
         await expect(canvas).toBeVisible();
         await page.waitForTimeout(1500);
         const cdp = await page.context().newCDPSession(page);
-        const touch = (type: string, points: [number, number][]) =>
+        const touch = (type: "touchStart" | "touchMove" | "touchEnd", points: [number, number][]) =>
             cdp.send("Input.dispatchTouchEvent", {
                 type,
                 touchPoints: points.map(([x, y], id) => ({ x, y, id })),
