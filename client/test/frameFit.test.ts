@@ -1,0 +1,32 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fitFrame, getFrameScale } from "../src/frameFit.ts";
+
+function windowOf(width: number, height: number) {
+    vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(width);
+    vi.stubGlobal("innerHeight", height);
+}
+
+describe("fitFrame", () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+        vi.unstubAllGlobals();
+    });
+
+    it("leaves the frame alone in a window that holds it", () => {
+        windowOf(1280, 800);
+        fitFrame();
+        expect(getFrameScale()).toBe(1);
+        expect(document.documentElement.style.getPropertyValue("--frame-scale")).toBe("1");
+    });
+
+    it("scales it down to the width of a tablet, or to the height of a short window", () => {
+        windowOf(792, 900);
+        fitFrame();
+        expect(getFrameScale()).toBeCloseTo(0.8);
+        expect(Number(document.documentElement.style.getPropertyValue("--frame-scale"))).toBeCloseTo(0.8);
+
+        windowOf(1280, 325);
+        fitFrame();
+        expect(getFrameScale()).toBeCloseTo(0.5);
+    });
+});

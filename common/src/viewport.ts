@@ -19,3 +19,8 @@ export function viewportClass(width: number): ViewportClass {
 export function frameScale(width: number): number {
     return viewportClass(width) === "tablet" ? width / FRAME_WIDTH : 1;
 }
+
+/** @returns by how much a window of this size scales the game's frame down to fit it: 1 when the frame fits */
+export function fitScale(width: number, height: number): number {
+    return Math.min(1, width / FRAME_WIDTH, height / FRAME_HEIGHT);
+}

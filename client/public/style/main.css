@@ -78,6 +78,8 @@
 
 html {
     height: 100%;
+    /* A drag on the map is the game's, not the browser's: no pull to refresh, no bounce */
+    overscroll-behavior: none;
 }
 
 /* same color as the backdrop's edges, so the image blends into the page */
@@ -85,18 +87,31 @@ body {
     min-height: 100%;
     margin: 0;
     display: flex;
+    justify-content: center;
+    align-items: center;
     background: #1c242c;
+    -webkit-tap-highlight-color: transparent;
 }
 
-/* the framed backdrop, centered (scrolls rather than clips on small windows), with the game over its sky */
+/*
+ * The framed backdrop, centered, with the game over its sky. --frame-scale (frameFit.ts) is below 1 in a window
+ * smaller than the frame: the frame is scaled down as a whole around its middle, and the negative margins give back
+ * the room the scaling frees, so that it is centered and the page does not scroll.
+ */
 #app-container {
     position: relative;
     flex: none;
     width: 990px;
     height: 650px;
     padding: 0;
-    margin: auto;
+    margin: calc(-325px * (1 - var(--frame-scale, 1))) calc(-495px * (1 - var(--frame-scale, 1)));
+    transform: scale(var(--frame-scale, 1));
     background: url("../assets/0_play_bg.jpg") no-repeat;
+}
+
+/* A finger on the map or the island drags it: the browser must not scroll or zoom the page meanwhile */
+#app-container canvas {
+    touch-action: none;
 }
 
 /*

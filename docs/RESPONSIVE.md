@@ -60,18 +60,26 @@ Ships alone. Low risk, mostly CSS.
 
 ## Phase 2: game client on tablets (scale the frame)
 
-A `<ScaledFrame>` wrapper in `client/src/App.tsx`.
+The frame is scaled down as a whole when the window is smaller than 990×650 (a tablet, a small window).
 
-1. Add `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">` to
+1. Done: `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">` in
    `client/index.html`.
-2. `ScaledFrame` measures the viewport (ResizeObserver) and applies `transform: scale(min(vw/990, vh/650))` with
-   `transform-origin: top left`, centered. The DOM overlay and the Pixi canvases scale together, so no per-panel work.
-3. Pixi: set `resolution = devicePixelRatio × scale` on the `<Application>`, so the canvas stays sharp instead of
-   being upscaled. Check the hit-testing under the CSS transform.
-4. Touch: `touch-action: none` on the canvases (`pixi-viewport` drag already handles pointer events). The hints
-   (`HintLayer`, `hint.ts`) show on tap and close on the next tap outside. Scale up the small icon buttons on
-   `pointer: coarse`, to a 32px minimum tap target.
-5. Lock the page scroll and overscroll (`overscroll-behavior: none`), and use `100dvh` for the iOS address bar.
+2. Done: `fitScale(width, height)` in `common/src/viewport.ts`, and `client/src/frameFit.ts`, which measures the window
+   (resize, orientation change) and sets `--frame-scale` on the page. In `main.css`, `#app-container` has
+   `transform: scale(var(--frame-scale))` around its middle, and negative margins that give back the room the scaling
+   frees, so that it stays centered and the page does not scroll. The DOM overlay and the Pixi canvases scale
+   together, so no panel changed. A CSS `transform` rather than `zoom`: pointer positions then come out the same in
+   every browser.
+3. Done: Pixi's pointer mapping holds under the transform (it divides by the canvas's drawn size). Checked with a
+   touch tap at 700×500 and an iPad size: a tap on an island opens it. The hint of `HintLayer` divides the mouse
+   position by the scale. No change of the Pixi `resolution` was needed: scaling down draws the canvas smaller than
+   its bitmap. (It is still 1, as on the desktop: a high-density screen shows the same softness as before.)
+4. Done: `touch-action: none` on the canvases and `overscroll-behavior: none`, so that a finger on the map drags it
+   and does not scroll or pull the page; no tap highlight.
+5. To do: the hints show on hover. Check on a real device that a tap shows them and a tap elsewhere hides them (the
+   DOM ones follow the emulated mouse events; the Pixi ones, on the map, use pointer events). Scale up the small
+   buttons to a 32px tap target on `pointer: coarse`. Use `100dvh` for the address bar of iOS.
+6. To do: an end-to-end check at tablet sizes (the frame is centered, nothing scrolls, a tap on an island opens it).
 
 This also gives phone landscape a small but working fallback early.
 

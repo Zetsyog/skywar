@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { getFrameScale } from "../frameFit.ts";
 import { HintContext, hintPosition, type HintControl, type HintRequest } from "../hint.ts";
 import { useClock } from "../hooks/useClock.ts";
 
@@ -23,8 +24,10 @@ export function HintLayer({ children }: { children: ReactNode }) {
         const element = box.current;
         const stage = element?.parentElement?.getBoundingClientRect();
         if (!element || !stage) return;
+        // The window's pixels, while the stage is scaled down to fit it: the hint is placed in the stage's own
+        const scale = getFrameScale();
         const { x, y } = hintPosition(
-            { x: mouse.current.clientX - stage.left, y: mouse.current.clientY - stage.top },
+            { x: (mouse.current.clientX - stage.left) / scale, y: (mouse.current.clientY - stage.top) / scale },
             { width: element.offsetWidth, height: element.offsetHeight },
         );
         element.style.left = `${x.toString()}px`;

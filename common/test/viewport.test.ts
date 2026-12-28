@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { frameScale, viewportClass } from "../src/viewport.ts";
+import { fitScale, frameScale, viewportClass } from "../src/viewport.ts";
 
 describe("viewportClass", () => {
     it("tells the desktop, the tablet and the phone by the width", () => {
@@ -17,5 +17,15 @@ describe("frameScale", () => {
         expect(frameScale(1280)).toBe(1);
         expect(frameScale(495)).toBe(1);
         expect(frameScale(792)).toBeCloseTo(0.8);
+    });
+});
+
+describe("fitScale", () => {
+    it("is 1 when the frame fits, else the smaller of the two ratios", () => {
+        expect(fitScale(1920, 1080)).toBe(1);
+        expect(fitScale(990, 650)).toBe(1);
+        expect(fitScale(792, 900)).toBeCloseTo(0.8);
+        expect(fitScale(1280, 325)).toBeCloseTo(0.5);
+        expect(fitScale(396, 325)).toBeCloseTo(0.4);
     });
 });
