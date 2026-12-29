@@ -34,8 +34,8 @@ function slots() {
 }
 
 /** Fire a drag event on the grid at a point; its rectangle is at 0, 0 and not scaled */
-function dragAt(type: "dragover" | "drop", x: number, y = 38) {
-    fireEvent(
+function dragAt(type: "dragenter" | "dragover" | "drop", x: number, y = 38) {
+    return fireEvent(
         document.querySelector(".research-grid")!,
         new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y }),
     );
@@ -145,6 +145,15 @@ describe("ResearchScreen", () => {
         dragAt("dragover", 84 + 10);
         fireEvent.dragEnd(slots()[2]!);
         expect(bar()).toBeNull();
+    });
+
+    it("accepts the drop as soon as the technology enters a slot", () => {
+        renderWithGame(<ResearchScreen />, { gameInfo: withResources(QUEUE) });
+        // fireEvent gives false once the default is prevented
+        expect(dragAt("dragenter", 84 + 10)).toBe(true);
+        fireEvent.dragStart(slots()[2]!);
+        expect(dragAt("dragenter", 84 + 10)).toBe(false);
+        expect(bar()).not.toBeNull();
     });
 
     it("shows no bar and sends no order where the drop changes nothing", () => {

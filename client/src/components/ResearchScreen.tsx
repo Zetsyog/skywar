@@ -515,15 +515,19 @@ export function ResearchScreen() {
         return { insertion, to: gap > from ? gap - 1 : gap };
     };
 
+    /** For dragenter too: Chrome refuses a drop that comes between it and the next dragover, as a slot moves away */
+    const dragOver = (event: DragEvent<HTMLElement>) => {
+        if (from < 0) return;
+        event.preventDefault();
+        const { insertion, to } = dropPlace(event);
+        // no bar where the drop changes nothing
+        const next = to === from ? null : insertion;
+        setTarget((current) => (current?.slot === next?.slot && current?.after === next?.after ? current : next));
+    };
+
     const dropProps = {
-        onDragOver: (event: DragEvent<HTMLElement>) => {
-            if (from < 0) return;
-            event.preventDefault();
-            const { insertion, to } = dropPlace(event);
-            // no bar where the drop changes nothing
-            const next = to === from ? null : insertion;
-            setTarget((current) => (current?.slot === next?.slot && current?.after === next?.after ? current : next));
-        },
+        onDragEnter: dragOver,
+        onDragOver: dragOver,
         onDragLeave: (event: DragEvent<HTMLElement>) => {
             if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
             setTarget(null);
