@@ -82,6 +82,16 @@ describe("applyOrder", () => {
         expect(player.status).toBe(PlayerStatus.ABANDON);
     });
 
+    it("refuses the orders of a dead player, but for the chat", () => {
+        const { game, island, player } = setupGame();
+        placeFinished(island, BuildingType.WEAVER, 12, 12);
+        player.status = PlayerStatus.DEAD;
+        expect(() => applyOrder(game, 0, { kind: "demolish", islandId: 0, x: 12, y: 12 })).toThrow(/no longer/);
+        expect(island.placedBuildings).toHaveLength(1);
+        applyOrder(game, 0, { kind: "writeChat", text: "well played", channel: 1, time: 1 });
+        expect(game.outbox.chat).toHaveLength(1);
+    });
+
     it("queues a building, then a ship", () => {
         const { game, island } = setupGame();
         placeFinished(island, BuildingType.TOWNHALL, 12, 12);

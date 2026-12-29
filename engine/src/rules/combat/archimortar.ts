@@ -9,6 +9,7 @@ import { getLogger } from "../../log.ts";
 import { randInt } from "../../random.ts";
 import type { Game, Island, Player } from "../../state.ts";
 import { addRuin } from "../buildings.ts";
+import { killPlayer } from "../death.ts";
 import { buildingArmor } from "./fighter.ts";
 import { isNeutralized, isTownhall, razeIsland } from "./raze.ts";
 
@@ -38,7 +39,7 @@ function nearestTarget(game: Game, owner: Player, from: Island): Island | null {
 
 /**
  * One shot of an Archimortar standing on `island`: a random finished building of the
- * nearest enemy island takes `30 − armor`. Losing the townhall razes the island.
+ * nearest enemy island takes `30 − armor`. Losing the townhall razes the island and kills its owner.
  */
 export function fireArchimortar(game: Game, owner: Player, island: Island) {
     const target = nearestTarget(game, owner, island);
@@ -79,6 +80,7 @@ export function fireArchimortar(game: Game, owner: Player, island: Island) {
             });
             owner.frags++;
             razeIsland(game, target, owner.id);
+            killPlayer(game, victim);
         } else if (isNeutralized(target)) {
             addGameEvent(game, {
                 tick: game.currentTime,

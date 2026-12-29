@@ -4,6 +4,7 @@ import {
     BuildingCategory,
     BuildingType,
     GameEventKind,
+    GameStatus,
     getBuildingDef,
     getShipDef,
     IslandNewsKind,
@@ -29,6 +30,7 @@ import {
     tick,
     updatePlayerStatuses,
     updateSieges,
+    updateTravels,
     updateUnitStatuses,
     type FightOrders,
 } from "../src/rules/index.ts";
@@ -400,6 +402,114 @@ describe("players", () => {
         home.ownerId = null;
         updatePlayerStatuses(game);
         expect(attacker.status).toBe(PlayerStatus.ALIVE);
+    });
+});
+
+describe("the death of a player", () => {
+    const TO_TOWNHALL = { ...ORDERS, priorities: [BuildingCategory.MAIN] };
+
+    /** The defender's townhall on island 1, and a colony on island 2 with a Canon, a Flower, a Sprayer and inhabitants */
+    function empire() {
+        const s = setup(0);
+        placeFinished(s.target, BuildingType.TOWNHALL, 12, 12);
+        const colony = s.game.islands[2]!;
+        attachIslandToPlayer(s.game, s.defender.id, colony.id);
+        colony.population = 3;
+        placeFinished(colony, BuildingType.CANON, 12, 12);
+        placeFinished(colony, BuildingType.FLOWERS, 14, 14);
+        placeFinished(colony, BuildingType.SPRAYER, 16, 16);
+        s.defender.technologies.push(Technology.STAKES);
+        return { ...s, colony };
+    }
+
+    function destroyTownhall(game: Game, target: Island) {
+        resolveFight(game, 0, target, units(game, ShipType.DRAKKAR, 3), TO_TOWNHALL);
+    }
+
+    it("comes with the townhall, and ends a game of two while a colony still stands", () => {
+        const { game, defender, target, colony } = empire();
+        destroyTownhall(game, target);
+        expect(defender.status).toBe(PlayerStatus.DEAD);
+        tick(game);
+        expect(game.status).toBe(GameStatus.END);
+        expect(colony.ownerId).toBe(defender.id);
+        expect(colony.placedBuildings).toHaveLength(3);
+    });
+
+    it("lets the game go on while two others are alive", () => {
+        const { game, defender, target } = empire();
+        const third = addPlayer(game, "Third", Race.RACE0);
+        attachIslandToPlayer(game, third.id, 3);
+        destroyTownhall(game, target);
+        tick(game);
+        expect(defender.status).toBe(PlayerStatus.DEAD);
+        expect(game.status).toBe(GameStatus.PLAY);
+    });
+
+    it("comes from the Archimortar too", () => {
+        const { game, attacker, defender, home, target, colony } = empire();
+        colony.x = 5000;
+        fireArchimortar(game, attacker, home);
+        expect(target.ownerId).toBeNull();
+        expect(defender.status).toBe(PlayerStatus.DEAD);
+        expect(colony.ownerId).toBe(defender.id);
+    });
+
+    it("takes away the player's units, even a fleet that arrives in the same tick, and no one else's", () => {
+        const { game, attacker, home, target, colony } = empire();
+        const third = addPlayer(game, "Third", Race.RACE0);
+        colony.x = 0;
+        colony.y = 100;
+        station(colony, third.id, units(game, ShipType.APICOPTER, 1));
+        const mine = station(home, attacker.id, units(game, ShipType.DRAKKAR, 3));
+        const theirs = station(colony, 1, units(game, ShipType.DRAKKAR, 2));
+        const options = { oneShot: true, autoColonize: false, priorities: [BuildingCategory.MAIN] };
+        const first = startTravel(
+            game,
+            0,
+            home.id,
+            mine.map((u) => u.id),
+            target.id,
+            options,
+        );
+        const second = startTravel(game, 1, colony.id, [theirs[0]!.id], home.id, options);
+        first.endTick = second.endTick = game.currentTime;
+        updateTravels(game);
+        expect(target.ownerId).toBeNull();
+        expect(game.travels).toEqual([]);
+        expect(colony.fleets.map((f) => f.ownerId)).toEqual([third.id]);
+        expect(home.news).toEqual([]);
+    });
+
+    it("leaves phantom islands, which do not defend themselves and can be razed then taken", () => {
+        const { game, target, colony } = empire();
+        destroyTownhall(game, target);
+        const fleet = units(game, ShipType.DRAKKAR, 3);
+        const before = fleet.map((u) => u.life);
+        for (let i = 0; i < 50 && colony.ownerId === 1; i++) resolveFight(game, 0, colony, fleet, ORDERS);
+        expect(colony.ownerId).toBeNull();
+        expect(fleet.map((u) => u.life)).toEqual(before);
+        expect(fleet.every((u) => u.status.length === 0)).toBe(true);
+
+        resolveFight(game, 0, colony, units(game, ShipType.BALLOON, 1), {
+            ...ORDERS,
+            autoColonize: true,
+        });
+        expect(colony.ownerId).toBe(0);
+    });
+
+    it("spares the islands of a player who gave up, which fight on until their townhall falls", () => {
+        const { game, defender, target, colony } = empire();
+        defender.status = PlayerStatus.ABANDON;
+        const [first] = units(game, ShipType.DRAKKAR, 1);
+        resolveFight(game, 0, colony, [first!], ORDERS);
+        expect(first!.life).toBeLessThan(60);
+
+        destroyTownhall(game, target);
+        expect(defender.status).toBe(PlayerStatus.ABANDON);
+        const [second] = units(game, ShipType.DRAKKAR, 1);
+        resolveFight(game, 0, colony, [second!], ORDERS);
+        expect(second!.life).toBe(60);
     });
 });
 

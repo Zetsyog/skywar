@@ -133,7 +133,7 @@ export const web = {
         },
         gameDefeated: {
             subject: "Defeated in game {{gameId}}",
-            body: "You have lost your last island and your last ship in game {{gameId}}. The game goes on without you: you are free to join another.",
+            body: "You are out of game {{gameId}}: your Townhall was destroyed, or you had no island and no ship left. The game goes on without you: you are free to join another.",
         },
         gameEnded: {
             subject: "Game {{gameId}} is over",

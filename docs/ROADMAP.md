@@ -164,7 +164,8 @@ state and seed give the same fight.
   weighted by the player's percents) follow the original.
 - **Inhabitants**: each shoots for the island's attack; `floor(damage / (10 × defense))` of them die. An island with
   no building has attack 1 and defence 1 **(inferred)**; MILITARY_SERVICE adds +1/+1 and STAKES +2 attack.
-- **Outcomes**: townhall (or Temple) destroyed → the island is razed and the attacker gets a frag. **Inferred**: an
+- **Outcomes**: townhall (or Temple) destroyed → the island is razed, its owner dies (see Game lifecycle) and the
+  attacker gets a frag. **Inferred**: an
   island with no inhabitant and no townhall left is razed too. Razing turns every building into a ruin and clears the
   owner, yard and population. Then INVASION, auto-colonise, PILLAGE and GRAVEYARD.
 - **Target percents (inferred)**: none by default, one at 60% with BOMBING_TACTIC.
@@ -192,7 +193,13 @@ The animated fight replay came with the client screens.
 - **Start**: `START_MATERIAL` 100, `START_ETHER` 30. No free technologies are granted (see Technologies).
 - **Giving up** (`POST /:gid/giveup`): status ABANDON and a `GIVE_UP` event. **Inferred**: the islands stay, but
   nothing grows or is built there any more.
-- **Death (inferred)**: a living player with no island and no unit is DEAD.
+- **Death** (`rules/death.ts`): a player whose townhall is destroyed is DEAD at once (`Resolver.hx` `Frag(killer, dead)`;
+  `Lang.hx`: losing it loses the game), and may give no order but chat messages. **Inferred**: so is a living player
+  with no island and no unit.
+- **What the dead leave (our choice, not in the archive)**: their units disappear, stationed or in flight. Their other
+  islands become phantoms: they keep their owner, buildings and inhabitants, but towers, inhabitants, Stakes, Flowers
+  and Sprayers no longer act. They must be razed before anyone colonises them. The islands of a player who gave up
+  defend themselves until their townhall falls.
 - **End (inferred)**: a game of two or more players ends when at most one of them is alive. The ranking puts the living
   first, then frags, then power.
 - **Lobby view**: `GET /:gid` without a player gives the map and the players, with `playerId: null`.

@@ -23,6 +23,7 @@ import { getLogger } from "../../log.ts";
 import { randInt } from "../../random.ts";
 import type { BuildingProduction, Game, Island, Player, Unit } from "../../state.ts";
 import { addRuin } from "../buildings.ts";
+import { isPhantom, killPlayer } from "../death.ts";
 import { islandCombatStats } from "../economy.ts";
 import { colonize } from "../fleet.ts";
 import { unitDef } from "../units.ts";
@@ -100,6 +101,8 @@ interface Fight {
     attacker: Player;
     /** The island's owner, or the first player defending a free island */
     defender: Player | undefined;
+    /** The island of a dead player: it no longer defends itself */
+    isPhantom: boolean;
     attackers: Fighter[];
     defenders: Fighter[];
     /** Finished buildings and buildings under construction */
@@ -192,6 +195,7 @@ function startFight(
         rng,
         attacker,
         defender,
+        isPhantom: isPhantom(game, island),
         attackers,
         defenders,
         buildings,
@@ -222,7 +226,8 @@ function beforeFight(fight: Fight) {
     if (attackersScout) for (const f of defenders) f.hasInitiative = false;
     if (defendersScout) for (const f of attackers) f.hasInitiative = false;
     // sprayersCancelsStealth, sprayersAlterPriorities
-    if (fight.buildings.some((b) => b.life > 0 && b.progress >= 1 && b.type === BuildingType.SPRAYER)) {
+    const hasSprayer = fight.buildings.some((b) => b.life > 0 && b.progress >= 1 && b.type === BuildingType.SPRAYER);
+    if (hasSprayer && !fight.isPhantom) {
         for (const f of attackers) f.hasStealth = false;
         halvePriorities(fight.targets);
     }
@@ -446,7 +451,7 @@ function towerPower(fight: Fight, tower: PlacedBuilding): number {
 /** The island shoots back: towers, Fields with MISSILE_STRAWMAN, then each inhabitant */
 function islandAttack(fight: Fight) {
     const { island } = fight;
-    if (island.ownerId === null) return;
+    if (island.ownerId === null || fight.isPhantom) return;
     for (const tower of fight.towers) shoot(fight, buildingActor(tower), towerPower(fight, tower));
     if (fight.defender?.technologies.includes(Technology.MISSILE_STRAWMAN)) {
         const fields = fight.buildings.filter((b) => b.life > 0 && b.type === BuildingType.FIELD && b.progress >= 1);
@@ -469,7 +474,8 @@ function islandAttack(fight: Fight) {
 
 /** Resolver.stakesInflictDamages */
 function stakes(fight: Fight) {
-    if (fight.island.ownerId === null || !fight.defender?.technologies.includes(Technology.STAKES)) return;
+    if (fight.island.ownerId === null || fight.isPhantom) return;
+    if (!fight.defender?.technologies.includes(Technology.STAKES)) return;
     for (const fighter of [...fight.attackers]) {
         if (fighter.unit.life <= 0) continue;
         const damage = Math.max(0, STAKES_DAMAGE - fighter.stats.armor);
@@ -483,7 +489,7 @@ function stakes(fight: Fight) {
 
 /** Resolver.flowersGivesParasite: each Flower gives Parasite to an attacker, not with VARNISH */
 function flowers(fight: Fight) {
-    if (fight.attacker.technologies.includes(Technology.VARNISH)) return;
+    if (fight.isPhantom || fight.attacker.technologies.includes(Technology.VARNISH)) return;
     const flowerBuildings = fight.buildings.filter(
         (b) => b.life > 0 && b.progress >= 1 && b.type === BuildingType.FLOWERS,
     );
@@ -640,6 +646,7 @@ export function resolveFight(
         if (fight.townhall && victimId !== null) {
             addGameEvent(game, { tick: game.currentTime, kind: GameEventKind.FRAG, playerId: attacker.id, victimId });
             razeIsland(game, island, attacker.id);
+            killPlayer(game, requirePlayer(game, victimId));
             attacker.frags++;
         }
         if (island.ownerId !== null && isNeutralized(island)) {

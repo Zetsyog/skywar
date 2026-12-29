@@ -13,6 +13,7 @@ import { updateMemories } from "./vision.ts";
 export * from "./buildings.ts";
 export * from "./chat.ts";
 export * from "./combat/index.ts";
+export * from "./death.ts";
 export * from "./economy.ts";
 export * from "./effects.ts";
 export * from "./errors.ts";
@@ -29,7 +30,8 @@ export * from "./vision.ts";
  * Advance a game by one tick. Fleets arrive (and fight) first; once per cycle the
  * besieging fleets attack again and unit statuses act. Then each system runs in turn on
  * every island whose owner is still alive: income and building effects come once per
- * cycle. Then every living player researches, and players left with nothing die. Last,
+ * cycle. Then every living player researches, players left with nothing die, and the game
+ * ends when at most one is alive. Last,
  * every player remembers the islands they see.
  */
 export function tick(game: Game) {

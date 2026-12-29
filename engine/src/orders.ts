@@ -1,4 +1,5 @@
-import type { Order } from "@skywar/common";
+import { PlayerStatus, type Order } from "@skywar/common";
+import { getPlayer } from "./game.ts";
 import {
     cancelProduction,
     cancelTravel,
@@ -40,6 +41,10 @@ export function applyOrder(game: Game, playerId: number | null, order: Order): O
 export function applyOrder(game: Game, playerId: number | null, order: Order): OrderResult {
     if (order.kind === "join") return { playerId: joinGame(game, order.name, order.race).id };
     if (playerId === null) throw new GameRuleError("Join the game first");
+    // Lang.hx, the townhall: once it is destroyed, no order can be given any more. The dead still write in the chat
+    if (order.kind !== "writeChat" && getPlayer(game, playerId)?.status === PlayerStatus.DEAD) {
+        throw new GameRuleError("You are no longer in the game");
+    }
     switch (order.kind) {
         case "settle":
             settle(game, playerId, order.islandId, order.x, order.y);

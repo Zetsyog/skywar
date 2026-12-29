@@ -7,8 +7,8 @@ wants the same islands as you.
 
 ## The goal
 
-Be the last one standing. A player with no island and no ship left is out, and so is one who gives up; both can join another game at once. The game ends
-when a single player remains.
+Be the last one standing. A player whose **Townhall** is destroyed is out, whatever else they own, and so is one who
+gives up; both can join another game at once. The game ends when a single player remains.
 
 The others are ranked by the Townhalls they destroyed, then by power, which grows with what they build.
 
@@ -85,8 +85,12 @@ flies at the speed of its slowest ship, and you can call it back on the way.
 ## Attacking
 
 When a fleet reaches an occupied island, it fights the ships, the towers and the inhabitants. If the Townhall is
-destroyed, the whole island is razed: its owner loses it, and it is free to colonise. An island without a Townhall
-falls when its last inhabitant does.
+destroyed, the whole island is razed and free to colonise, and its owner is out of the game. An island without a
+Townhall falls when its last inhabitant does.
+
+When a Townhall falls, all the ships of its owner disappear. Their other islands become **phantom islands**: they keep
+their buildings and inhabitants but no longer shoot back. Attack one until it falls, then colonise it. The islands of a
+player who gave up still defend themselves, as long as their Townhall stands.
 
 In the fleet's panel, **Targets** sets the kinds of building to aim at first.
 

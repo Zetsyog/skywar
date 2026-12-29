@@ -229,10 +229,10 @@ function arrive(game: Game, travel: Travel) {
 }
 
 /**
- * One tick of travels: every fleet whose leg ends now arrives
+ * One tick of travels: every fleet whose leg ends now arrives, unless its owner died in a fight just before
  */
 export function updateTravels(game: Game) {
     for (const travel of game.travels.filter((t) => t.endTick <= game.currentTime)) {
-        arrive(game, travel);
+        if (game.travels.includes(travel)) arrive(game, travel);
     }
 }

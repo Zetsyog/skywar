@@ -19,6 +19,7 @@ import { fleetOf } from "../island.ts";
 import { getLogger } from "../log.ts";
 import type { Game, Player } from "../state.ts";
 import { placeFinishedBuilding } from "./buildings.ts";
+import { killPlayer } from "./death.ts";
 import { GameRuleError } from "./errors.ts";
 import { requireIsland, requirePlayer } from "./fleet.ts";
 import { checkBuildingPlacement } from "./placement.ts";
@@ -184,13 +185,13 @@ export function endGame(game: Game) {
 }
 
 /**
- * A living player with no island and no unit is dead (inferred)
+ * A living player with no island and no unit is dead (inferred), as is one whose townhall fell (`killPlayer`, called by
+ * the fight). End the game if that leaves at most one player.
  */
 export function updatePlayerStatuses(game: Game) {
     for (const player of game.players) {
         if (player.status !== PlayerStatus.ALIVE || hasPresence(game, player)) continue;
-        player.status = PlayerStatus.DEAD;
-        logger.info("game %d: player %d is dead", game.id, player.id);
+        killPlayer(game, player);
     }
     checkGameEnd(game);
 }

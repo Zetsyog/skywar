@@ -629,17 +629,17 @@ again.
 The messages of the instance to the account, the newest first: `MailInfo[]`, each a `kind` and its `params`
 (translated by the site), `createdAt` and `readAt` (`null` while unread). A paged list. Kept 90 days.
 
-| `kind`             | `params`                           | Written when                                              |
-| ------------------ | ---------------------------------- | --------------------------------------------------------- |
-| `gameJoined`       | `gameId`, `name`, `players`, `max` | Someone joined a game the account is in, before it starts |
-| `gameStarted`      | `gameId`                           | A game of the account started                             |
-| `gameCancelled`    | `gameId`                           | It was cancelled before its start                         |
-| `settleTimeout`    | `gameId`, `minutes`                | The account chose no start island in time                 |
-| `gameDefeated`     | `gameId`                           | The account lost its last island and unit before the end  |
-| `gameEnded`        | `gameId`, `rank`, `players`        | A game of the account ended                               |
-| `newBrowser`       | `userAgent`                        | A login from a browser the account has no session in      |
-| `identityLinked`   | `provider`                         | A provider's account was linked                           |
-| `identityUnlinked` | `provider`                         | One was unlinked                                          |
+| `kind`             | `params`                           | Written when                                                 |
+| ------------------ | ---------------------------------- | ------------------------------------------------------------ |
+| `gameJoined`       | `gameId`, `name`, `players`, `max` | Someone joined a game the account is in, before it starts    |
+| `gameStarted`      | `gameId`                           | A game of the account started                                |
+| `gameCancelled`    | `gameId`                           | It was cancelled before its start                            |
+| `settleTimeout`    | `gameId`, `minutes`                | The account chose no start island in time                    |
+| `gameDefeated`     | `gameId`                           | The account lost its Townhall, or all it had, before the end |
+| `gameEnded`        | `gameId`, `rank`, `players`        | A game of the account ended                                  |
+| `newBrowser`       | `userAgent`                        | A login from a browser the account has no session in         |
+| `identityLinked`   | `provider`                         | A provider's account was linked                              |
+| `identityUnlinked` | `provider`                         | One was unlinked                                             |
 
 ### `PATCH /mail`, `DELETE /mail`
 

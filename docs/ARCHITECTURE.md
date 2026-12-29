@@ -171,7 +171,8 @@ and unit statuses act (`updateUnitStatuses`). Then, for every island with a livi
 3. grows the population when its grow time has passed, or removes one person when its starve time has passed, with
    a `STARVATION` island news item (`updatePopulation`).
 
-Then every living player researches (`updateResearch`), players left with no island and no unit die, the game ends
+Then every living player researches (`updateResearch`), players left with no island and no unit die (one whose
+townhall falls dies in the fight itself, `killPlayer`), the game ends
 when at most one player is alive (`updatePlayerStatuses`), every player remembers the islands they see
 (`updateMemories`), and `currentTime` is incremented.
 
