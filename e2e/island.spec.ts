@@ -121,10 +121,15 @@ test("waits in the yard for a required building, and goes on once it is there", 
     };
     for (const { id } of (await yard()).reverse()) await cancel(id);
 
-    // The Workshop is only in the yard when the Factory is ordered, then it is cancelled
+    // The Workshop is only in the yard when the Factory is ordered, then it is cancelled. It takes one tick to
+    // build: the Weavers before it, one tick each at least, keep it from being finished before that.
+    const weavers: number[] = [];
+    for (let i = 0; i < 3; i++) weavers.push(await orderAnywhere(WEAVER));
     const workshop = await orderAnywhere(WORKSHOP);
     await orderAnywhere(FACTORY);
     expect((await cancel(workshop)).ok()).toBe(true);
+    // One that is finished by now is no longer in the yard, and its cancel is refused
+    for (const id of weavers.reverse()) await cancel(id);
 
     await page.goto("/play/?screen=isle&island=0");
     await page.getByRole("img", { name: "Yard" }).click();

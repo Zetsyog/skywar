@@ -17,6 +17,8 @@ export default defineConfig({
     workers: 1,
     forbidOnly: !!process.env.CI,
     retries: 0,
+    // A CI machine has no GPU: with the game open in three browsers, one takes over 5 s, the default, to draw
+    expect: { timeout: 15_000 },
     reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
     use: {
         baseURL: `http://localhost:${WEB_PORT}`,

@@ -54,10 +54,12 @@ async function settle(page: Page, gameId: string) {
     const target = free[inSight];
     if (!target) throw new Error("no free island in sight");
     const { island } = target;
-    // Pixi handles pointer events only once it has initialised: retry the click
+    // Pixi handles pointer events only once it has initialised: retry the click, but not on an island screen that
+    // was slow to open, where it would place the townhall
+    const isle = page.locator("#isle-screen");
     await expect(async () => {
-        await page.mouse.click(target.x, target.y);
-        await expect(page.locator("#isle-screen")).toBeVisible({ timeout: 1000 });
+        if (!(await isle.isVisible())) await page.mouse.click(target.x, target.y);
+        await expect(isle).toBeVisible({ timeout: 1000 });
     }).toPass();
     await expect(page.locator(".settle-hint")).toHaveText("Click where your townhall will stand.");
     const tile = townhallTile(island);
