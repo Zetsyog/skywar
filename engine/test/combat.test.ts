@@ -29,7 +29,6 @@ import {
     startTravel,
     tick,
     updatePlayerStatuses,
-    updateSieges,
     updateTravels,
     updateUnitStatuses,
     type FightOrders,
@@ -333,19 +332,6 @@ describe("the target table", () => {
 });
 
 describe("every cycle", () => {
-    it("besieging fleets attack again until the island is free", () => {
-        const { game, target } = setup(0);
-        placeFinished(target, BuildingType.TOWNHALL, 12, 12);
-        target.placedBuildings[0]!.life = 100;
-        const fleet = { ownerId: 0, units: units(game, ShipType.DRAKKAR, 2) };
-        target.fleets.push({ ...fleet, siege: { oneShot: false, autoColonize: false, priorities: [] } });
-        updateSieges(game);
-        expect(target.placedBuildings[0]!.life).toBe(70);
-        for (let i = 0; i < 3; i++) updateSieges(game);
-        expect(target.ownerId).toBeNull();
-        expect(fleetOf(target, 0)?.siege).toBeUndefined();
-    });
-
     it("poison takes a life point, never the last", () => {
         const { game, home } = setup();
         const [a, b] = station(home, 0, units(game, ShipType.APICOPTER, 2));
@@ -557,16 +543,7 @@ describe("armour of buildings", () => {
     });
 });
 
-describe("sieges and the Archimortar, more", () => {
-    it("lifts a siege when nobody else holds the island", () => {
-        const { game, target } = setup();
-        target.ownerId = null;
-        const siege = { oneShot: false, autoColonize: false, priorities: [] };
-        target.fleets.push({ ownerId: 0, units: units(game, ShipType.DRAKKAR, 1), siege });
-        updateSieges(game);
-        expect(fleetOf(target, 0)?.siege).toBeUndefined();
-    });
-
+describe("razing and the Archimortar, more", () => {
     it("razes an island left with no townhall and nobody", () => {
         const { game, attacker, home, target } = setup(0);
         placeFinished(target, BuildingType.WEAVER, 12, 12);

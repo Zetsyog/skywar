@@ -326,10 +326,10 @@ far as its shortest range.
 ```
 
 - `units`: 1 to 99 unit ids, each yours and standing on `islandId`.
-- `options.oneShot`: one way: the fleet fights once, then comes back if the island is still held (it stays if it won
-  or if you lost the island it left from). `false` is a continuous attack: the fleet stays and fights again every
-  cycle while someone else holds the island.
-- `options.autoColonize`: on a free island that nobody holds, the first colonist lands.
+- `options.oneShot`: one way: the fleet fights once, then comes back if the island is still held (it stays if it won),
+  even to an island you do not own. `false` is a continuous attack: the fleet comes back the same way, then
+  leaves again for the island at once, as the same travel, while someone else holds it and you own the origin.
+- `options.autoColonize`: on a free island that nobody holds, the first colonist lands. Not on the way back.
 - `options.priorities`: `BuildingCategory` numbers to hit first, each once, with the chances of
   `targetPercents`.
 
@@ -342,7 +342,8 @@ Replace the `options` of one of your travels. The body is the options object.
 
 ### `DELETE /game/:gid/travel/:id`
 
-Call a fleet back: it turns around where it is and flies back to `originId`. Refused on the way back or when you no
+Call a fleet back: it turns around where it is and flies back to `originId`, where it lands: its `oneShot` becomes
+`true`. Refused on the way back or when you no
 longer own the origin.
 
 ### `POST /game/:gid/drop`

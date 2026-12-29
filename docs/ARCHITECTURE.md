@@ -121,7 +121,7 @@ Each system has its own module; new systems go in new modules and get called fro
 | `buildings.ts`  | Demolition and ruins.                                                                               |
 | `travel.ts`     | Fleets in flight: send, range and speed, call back, change orders, arrival.                         |
 | `fleet.ts`      | Orders to stationed units: land colonists (and auto-colonise), scrap.                               |
-| `combat/`       | Fights (`resolver.ts`), target tables, razing, sieges, unit statuses, the Archimortar, fight logs.  |
+| `combat/`       | Fights (`resolver.ts`), target tables, razing, unit statuses, the Archimortar, fight logs.          |
 | `lifecycle.ts`  | Join, settle, give up, player death, end of game and ranking.                                       |
 | `research.ts`   | Research rate, queue, once-only technology effects, switches and saved orders.                      |
 | `chat.ts`       | Chat messages: the channel bitmask of the readers; who reads what is decided in `views.ts`.         |
@@ -138,9 +138,10 @@ An island holds one fleet per player with units there (`Island.fleets`); a fleet
   the slowest unit (×1.3 towards the player's own island with a Watch tower).
 - `cancelTravel` turns the fleet around where it is: the new leg is set so that the drawn position does not jump.
 - On arrival, a fleet joins the fleet on its owner's island or stays on a free one, where auto-colonise lands its
-  first colonist. An island someone else owns or holds is a fight (`resolveFight`). Then a one-way fleet goes back
-  if the island is still held and its origin is still the player's, otherwise it stays; a continuous attack stays
-  and fights again every cycle (`updateSieges`).
+  first colonist. An island someone else owns or holds is a fight (`resolveFight`). Then the fleet goes
+  back to its origin if the island is still held, even if the origin is not the player's, otherwise it stays. Back on
+  an origin the player owns, a continuous attack leaves again (same `Travel`) while its target is occupied; calling it
+  back makes it one way.
 
 ### Time
 
@@ -162,8 +163,8 @@ The client turns ticks into real time with `startTime + tick * tickDuration * 10
 ### One tick
 
 `tick(game)` (in `rules/index.ts`) first lands every fleet whose travel leg ends this tick, fighting where the
-island is held (`updateTravels`). On the first tick of a cycle, the besieging fleets fight again (`updateSieges`)
-and unit statuses act (`updateUnitStatuses`). Then, for every island with a living owner:
+island is held (`updateTravels`). On the first tick of a cycle, unit statuses act (`updateUnitStatuses`).
+Then, for every island with a living owner:
 
 1. advances the production queue (`updateProductionQueue`);
 2. on the first tick of a cycle, adds the island's resource income to its owner (`produceIncome`), then runs the

@@ -202,7 +202,7 @@ export const client = {
         cancelMoveTitle: "Cancel the move",
         cancelMoveText: "Are you sure?",
         sendTitle: "Send the fleet",
-        sendNoReturn: "This fleet will not be able to come back: you do not own the island it leaves from.",
+        sendNoReturn: "You will not be able to call this fleet back: you do not own the island it leaves from.",
     },
 
     /** The bottom bar and the end of the game */

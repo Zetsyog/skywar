@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
     BuildingCategory,
     BuildingType,
+    PlayerStatus,
     Race,
     ShipStatus,
     ShipType,
@@ -251,25 +252,34 @@ describe("arriving", () => {
         expect(travel.isReturning).toBe(true);
     });
 
-    it("stays and besieges the island on a continuous attack", () => {
-        const { game, home, near, apicopter } = setup();
-        const rival = addPlayer(game, "Rival", Race.RACE0);
-        near.fleets.push({ ownerId: rival.id, units: [{ id: 500, type: ShipType.BALLOON, life: 25, status: [] }] });
-        startTravel(game, 0, home.id, [apicopter], near.id, { ...ONE_WAY, oneShot: false });
-        playUntil(game, 30);
-        expect(game.travels).toEqual([]);
-        expect(fleetOf(near, 0)?.siege).toMatchObject({ oneShot: false });
-    });
-
-    it("stays on the occupied island when the way home is lost", () => {
-        const { game, home, near, apicopter } = setup();
+    it("goes back to an origin the player does not own", () => {
+        const { game, home, near, apicopter, drakkar } = setup();
         const rival = addPlayer(game, "Rival", Race.RACE0);
         attachIslandToPlayer(game, rival.id, near.id);
-        startTravel(game, 0, home.id, [apicopter], near.id, ONE_WAY);
+        const travel = startTravel(game, 0, home.id, [apicopter], near.id, ONE_WAY);
         home.ownerId = null;
         playUntil(game, 30);
+        expect(travel).toMatchObject({ startId: near.id, destId: home.id, endTick: 60, isReturning: true });
+        expect(fleetOf(near, 0)).toBeUndefined();
+        playUntil(game, 60);
         expect(game.travels).toEqual([]);
-        expect(unitIds(near)).toEqual([apicopter]);
+        expect(unitIds(home)).toEqual([drakkar, apicopter]);
+    });
+
+    it("does not colonise its free origin on the way back", () => {
+        const { game, home, near } = setup();
+        const rival = addPlayer(game, "Rival", Race.RACE0);
+        attachIslandToPlayer(game, rival.id, near.id);
+        addShipToIsland(game, home, ShipType.BALLOON);
+        const balloon = unitIds(home).at(-1)!;
+        const travel = startTravel(game, 0, home.id, [balloon], near.id, { ...ONE_WAY, autoColonize: true });
+        home.ownerId = null;
+        playUntil(game, travel.endTick);
+        expect(travel.isReturning).toBe(true);
+        playUntil(game, travel.endTick);
+        expect(game.travels).toEqual([]);
+        expect(home.ownerId).toBeNull();
+        expect(unitIds(home)).toContain(balloon);
     });
 
     it("stays where it lands when its origin was lost on the way back", () => {
@@ -279,6 +289,98 @@ describe("arriving", () => {
         startTravel(game, 0, home.id, [apicopter], near.id, ONE_WAY);
         playUntil(game, 30);
         home.ownerId = rival.id;
+        playUntil(game, 60);
+        expect(game.travels).toEqual([]);
+        expect(unitIds(home)).toEqual([drakkar, apicopter]);
+    });
+});
+
+describe("a continuous attack", () => {
+    /** An Apicopter sent to `near`, held by a Balloon that does not shoot: 30 ticks each way */
+    function attack(balloonLife = 25) {
+        const s = setup();
+        const rival = addPlayer(s.game, "Rival", Race.RACE0);
+        const balloon = { id: 500, type: ShipType.BALLOON, life: balloonLife, status: [] };
+        s.near.fleets.push({ ownerId: rival.id, units: [balloon] });
+        const options = { ...ONE_WAY, oneShot: false, priorities: [BuildingCategory.DEFENSE] };
+        const travel = startTravel(s.game, 0, s.home.id, [s.apicopter], s.near.id, options);
+        return { ...s, rival, balloon, options, travel };
+    }
+
+    it("goes home after the fight, then leaves again and fights once more", () => {
+        const { game, home, near, drakkar, balloon, options, travel } = attack();
+        playUntil(game, 30);
+        expect(travel).toMatchObject({ startId: near.id, destId: home.id, endTick: 60, isReturning: true });
+        expect(fleetOf(near, 0)).toBeUndefined();
+        const lifeLeft = balloon.life;
+        expect(lifeLeft).toBeLessThan(25);
+
+        playUntil(game, 59);
+        expect(balloon.life).toBe(lifeLeft);
+        playUntil(game, 60);
+        expect(game.travels).toEqual([travel]);
+        expect(unitIds(home)).toEqual([drakkar]);
+        expect(travel).toMatchObject({
+            originId: home.id,
+            startId: home.id,
+            destId: near.id,
+            startTick: 60,
+            endTick: 90,
+            isReturning: false,
+            options,
+        });
+
+        playUntil(game, 90);
+        expect(balloon.life).toBeLessThan(lifeLeft);
+    });
+
+    it("stays on the island once it is free", () => {
+        const { game, near, apicopter } = attack(1);
+        playUntil(game, 30);
+        expect(game.travels).toEqual([]);
+        expect(unitIds(near)).toEqual([apicopter]);
+    });
+
+    it.each<[string, (s: ReturnType<typeof attack>) => void]>([
+        ["its target is free", (s) => (s.near.fleets = [])],
+        [
+            "its target is now the player's",
+            (s) => {
+                s.near.fleets = [];
+                attachIslandToPlayer(s.game, 0, s.near.id);
+            },
+        ],
+        [
+            "it was switched to one way",
+            (s) => {
+                modifyTravel(s.game, 0, s.travel.id, ONE_WAY);
+            },
+        ],
+        ["its owner gave up", (s) => (s.game.players[0]!.status = PlayerStatus.ABANDON)],
+    ])("lands back home when %s", (_what, change) => {
+        const s = attack();
+        playUntil(s.game, 30);
+        change(s);
+        playUntil(s.game, 60);
+        expect(s.game.travels).toEqual([]);
+        expect(unitIds(s.home)).toEqual([s.drakkar, s.apicopter]);
+    });
+
+    it("lands back home when it is called back", () => {
+        const { game, home, apicopter, drakkar, travel } = attack();
+        playUntil(game, 9);
+        cancelTravel(game, 0, travel.id);
+        expect(travel.options.oneShot).toBe(true);
+        playUntil(game, 20);
+        expect(game.travels).toEqual([]);
+        expect(unitIds(home)).toEqual([drakkar, apicopter]);
+    });
+
+    it("goes back to an origin the player does not own, and lands there", () => {
+        const { game, home, near, apicopter, drakkar } = attack();
+        home.ownerId = null;
+        playUntil(game, 30);
+        expect(fleetOf(near, 0)).toBeUndefined();
         playUntil(game, 60);
         expect(game.travels).toEqual([]);
         expect(unitIds(home)).toEqual([drakkar, apicopter]);

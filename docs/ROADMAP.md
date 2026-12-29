@@ -11,7 +11,7 @@ Done, for Race0 (Skatch):
 - [x] [Economy and yard](#economy-and-yard-done): ether geysers, building placement, building effects, unit limit,
       cancel and reorder, demolish
 - [x] [Fleets and travel](#fleets-and-travel-done): send, call back, colonise, scrap
-- [x] [Combat](#combat-done): fights, sieges, reports
+- [x] [Combat](#combat-done): fights, continuous attacks, reports
 - [x] [Game lifecycle and players](#game-lifecycle-and-players-done): joining, start island, give up, end of game
 - [x] [Technologies](#technologies-done): research queue and effects
 - [x] [Fog of war](#fog-of-war-done): the islands' view range
@@ -169,9 +169,11 @@ state and seed give the same fight.
   island with no inhabitant and no townhall left is razed too. Razing turns every building into a ruin and clears the
   owner, yard and population. Then INVASION, auto-colonise, PILLAGE and GRAVEYARD.
 - **Target percents (inferred)**: none by default, one at 60% with BOMBING_TACTIC.
-- **After the fight**: a one-way fleet flies home if the island is still held and its home is still the player's;
-  otherwise it stays. **Inferred**: a continuous attack stays on the island it did not take (`Fleet.siege`) and fights
-  again every cycle (`combat/siege.ts`).
+- **After the fight**: the fleet flies back to its origin if the island is still held; otherwise it stays. **Our
+  choice, not in the archive**: it does so even if the origin is not the player's. It fights there if someone else
+  holds it, and stays there whatever the outcome. A continuous attack ("Aller retour": « se déplace sans cesse vers l'île indiquée tant que celle-ci est
+  occupée », `Lang.hx` `FLEET_ROUND_DESC`) then leaves again. **Inferred**: it leaves at once, only from an origin
+  the player owns, and calling it back makes it one way.
 - **Unit statuses every cycle (inferred)**: Regeneration +1 life; Poison −1 life, never below 1.
 - **Archimortar**: every cycle, hits a random building of the nearest enemy island within 300 for `30 − armor`.
 - **Reports**: `ATTACK`, `ARCHIMORTAR` and `DEFEAT` island news with an `AttackSummary`, for both players; the

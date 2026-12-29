@@ -29,7 +29,7 @@ the code here is new.
 **Fleets and combat**
 
 - 10 ships, from the cheap Apicopter to the giant Gaia
-- Free islands to colonise, enemy ones to raid or besiege, with the kind of building to hit first
+- Free islands to colonise, enemy ones to raid once or again and again, with the kind of building to hit first
 - A report for every attack, and an animated replay of the fight
 
 **Research**

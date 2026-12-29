@@ -74,11 +74,11 @@ counts for as many units as the people it takes.
 To send some, select a fleet on the map, choose its ships, then **send**, then a destination within range. A fleet
 flies at the speed of its slowest ship, and you can call it back on the way.
 
-| Order             | What the fleet does                                           |
-| ----------------- | ------------------------------------------------------------- |
-| One way           | Attacks once, and comes home if the island is still occupied  |
-| Continuous attack | Stays, and attacks again at each cycle until the island falls |
-| Automatic landing | Colonises the destination if nobody holds it                  |
+| Order             | What the fleet does                                            |
+| ----------------- | -------------------------------------------------------------- |
+| One way           | Attacks once, and comes home if the island is still occupied   |
+| Continuous attack | Attacks, comes home and leaves again, until the island is free |
+| Automatic landing | Colonises the destination if nobody holds it                   |
 
 **To take a free island**, send a **Balloon**. It costs 30 material, 20 ether and 5 people, who become the first inhabitants.
 

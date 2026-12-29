@@ -1,7 +1,7 @@
 import { PlayerStatus } from "@skywar/common";
 import { ownerOf } from "../game.ts";
 import type { Game } from "../state.ts";
-import { updateSieges, updateUnitStatuses } from "./combat/index.ts";
+import { updateUnitStatuses } from "./combat/index.ts";
 import { isCycleTick, produceIncome, updatePopulation } from "./economy.ts";
 import { runCycleEffects } from "./effects.ts";
 import { updatePlayerStatuses } from "./lifecycle.ts";
@@ -27,8 +27,8 @@ export * from "./units.ts";
 export * from "./vision.ts";
 
 /**
- * Advance a game by one tick. Fleets arrive (and fight) first; once per cycle the
- * besieging fleets attack again and unit statuses act. Then each system runs in turn on
+ * Advance a game by one tick. Fleets arrive (and fight) first; once per cycle
+ * unit statuses act. Then each system runs in turn on
  * every island whose owner is still alive: income and building effects come once per
  * cycle. Then every living player researches, players left with nothing die, and the game
  * ends when at most one is alive. Last,
@@ -37,10 +37,7 @@ export * from "./vision.ts";
 export function tick(game: Game) {
     updateTravels(game);
     const cycle = isCycleTick(game);
-    if (cycle) {
-        updateSieges(game);
-        updateUnitStatuses(game);
-    }
+    if (cycle) updateUnitStatuses(game);
     for (const island of game.islands) {
         const owner = ownerOf(game, island);
         if (owner?.status !== PlayerStatus.ALIVE) continue;

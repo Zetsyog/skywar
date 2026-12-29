@@ -689,7 +689,7 @@ export interface TravelInfo {
 export interface TravelOptions {
     /**
      * One way ("aller simple"): the fleet comes back if the island is occupied. Otherwise
-     * ("aller retour") it attacks again every cycle while the island is occupied.
+     * ("aller retour") it comes back too, then leaves again, while the island is occupied.
      */
     oneShot: boolean;
     /** A colonist lands on the destination if nobody holds it */

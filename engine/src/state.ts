@@ -139,11 +139,6 @@ export interface Unit {
 export interface Fleet {
     ownerId: number;
     units: Unit[];
-    /**
-     * Set when a continuous attack stays on an island it did not take: the fleet fights
-     * again every cycle while someone else holds the island
-     */
-    siege?: TravelOptions;
 }
 
 /**
