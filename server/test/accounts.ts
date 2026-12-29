@@ -65,7 +65,7 @@ export interface AccountsServer {
 /** The app with accounts behind a real HTTP server, on a database in memory */
 export async function startAccountsServer(
     auth: Partial<AuthOptions> = {},
-    options: { poolSize?: number; speeds?: readonly GameSpeed[]; adminAccounts?: string } = {},
+    options: { poolSize?: number; speeds?: readonly GameSpeed[]; adminAccounts?: string; trustProxy?: number } = {},
 ): Promise<AccountsServer> {
     const db = await testDb();
     const context: AuthContext = {
@@ -91,6 +91,7 @@ export async function startAccountsServer(
     const seats = new Seats(context.gamePlayers);
     const lives = new GameLives(host, db, context, seats);
     const app = createApp(host, {
+        trustProxy: options.trustProxy ?? 0,
         accounts: {
             context,
             db,

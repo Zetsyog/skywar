@@ -41,6 +41,20 @@ function envUrl(name: string, fallback: string | undefined): string | undefined 
     return url.origin;
 }
 
+/**
+ * @returns how many reverse proxies TRUST_PROXY says are in front: a number, or true for 1 and false for 0. Never
+ * "trust them all": the client could then choose its address, and get around the login rate limit
+ */
+function trustedProxies(): number {
+    const raw = env("TRUST_PROXY")?.toLowerCase();
+    if (raw === undefined || raw === "false") return 0;
+    if (raw === "true") return 1;
+    if (!/^\d+$/.test(raw)) {
+        throw new Error(`Environment variable TRUST_PROXY must be the number of reverse proxies, got "${raw}"`);
+    }
+    return Number(raw);
+}
+
 /** The OAuth app an instance registered at a provider */
 export interface OAuthAppConfig {
     clientId: string;
@@ -126,8 +140,8 @@ export const serverConfig = {
     saveInterval: envNumber("SAVE_INTERVAL", 60),
     /** The accounts that are admins without the role (`npm run admin` gives it) */
     adminAccounts: parseAdminAccounts(env("ADMIN_ACCOUNTS")),
-    /** Behind a reverse proxy: take the client's address from X-Forwarded-For, for the login rate limit */
-    trustProxy: envBool("TRUST_PROXY", false),
+    /** Reverse proxies in front: the client's address is that far back in X-Forwarded-For, for the login rate limit */
+    trustProxy: trustedProxies(),
     auth: {
         /** The origin players open the site at: the OAuth redirects, the cookies' Secure flag, the CSRF check */
         publicUrl,

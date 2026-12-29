@@ -253,7 +253,7 @@ Server variables (put them in `server/.env`; see `server/.env.example`):
 | `PUBLIC_URL`     | `http://localhost:5173` / required | The address of the site: OAuth redirects, cookies, `Origin` check                    |
 | `DEV_LOGIN`      | 1 / refused                        | The dev login: a name logs in, no password                                           |
 | `SESSION_DAYS`   | 30                                 | Days a session lasts after its last use                                              |
-| `TRUST_PROXY`    | 0                                  | Read the address from `X-Forwarded-For`, behind a reverse proxy                      |
+| `TRUST_PROXY`    | 0                                  | Reverse proxies in front: the address is that far back in `X-Forwarded-For`          |
 | `DEV_SEED`       | 1 / 0                              | A dev game: fake players, a Balloon, 9999 resources, no accounts                     |
 | `TICK_DURATION`  | 5 / 60                             | Seconds per tick of the dev games; the game browser's speeds are fixed               |
 | `TIME_FACTOR`    | 0.01 / 1                           | Multiplier on every build and growth duration                                        |

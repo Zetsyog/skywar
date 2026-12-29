@@ -209,8 +209,10 @@ pass every path as it is, and make sure that:
 
 - the proxy does not buffer responses, so that the `text/event-stream` answers under `/api/game/<id>/events` reach
   the players as they come. Allow those connections to stay open for a long time;
-- the proxy sends `X-Forwarded-For`, and `TRUST_PROXY=1` is set (the image sets it). The login rate limit counts by
-  that address;
+- the proxy sends `X-Forwarded-For`, and `TRUST_PROXY` is the number of proxies the requests pass through (the image
+  sets 1). The login rate limit counts by that address. A Cloudflare tunnel that points straight at port 3000 is one
+  proxy. With a tunnel in front of Caddy or nginx, set 2, and have that proxy add to the `X-Forwarded-For` it receives
+  instead of replacing it (Caddy: `trusted_proxies`);
 - `PUBLIC_URL` is the `https://` address players open. The OAuth redirects, the `Secure` cookie flag and the CSRF
   check depend on it.
 

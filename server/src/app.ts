@@ -59,8 +59,8 @@ export interface AppOptions {
      * it, the API is at /.
      */
     staticDir?: string | undefined;
-    /** Take the client's address from X-Forwarded-For: the server is behind a reverse proxy */
-    trustProxy?: boolean;
+    /** Reverse proxies in front: the client's address is that far back in X-Forwarded-For. 0 by default. */
+    trustProxy?: number;
 }
 
 export function createApp(host: GameHost, options: AppOptions = {}): Express {
@@ -70,7 +70,7 @@ export function createApp(host: GameHost, options: AppOptions = {}): Express {
     app.set("etag", false);
     // gzip the answers, the event streams too (they flush after each message)
     app.use(compression());
-    app.set("trust proxy", options.trustProxy ?? false);
+    app.set("trust proxy", options.trustProxy ?? 0);
     app.use(express.json());
     if (options.clientOrigin) {
         app.use(cors({ origin: options.clientOrigin }));

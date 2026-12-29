@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { type AccountsServer, Browser, fakeProvider, startAccountsServer } from "./accounts.ts";
+import { type AccountsServer, Browser, fakeProvider, PUBLIC_URL, startAccountsServer } from "./accounts.ts";
 
 const ALICE = { subject: "a-1", name: "Alice", email: "alice@example.org" };
 const BOB = { subject: "b-1", name: "x", email: null };
@@ -191,5 +191,21 @@ describe("auth: rate limit", () => {
         expect((await browser.post("/auth/dev", { name: "Carol" })).status).toBe(200);
         expect((await browser.post("/auth/dev", { name: "Carol" })).status).toBe(200);
         expect((await browser.post("/auth/dev", { name: "Carol" })).status).toBe(429);
+    });
+
+    it("counts by the address the proxy saw, not by one the client made up", async () => {
+        await server.close();
+        server = await startAccountsServer({ loginLimit: 1 }, { trustProxy: 1 });
+        const login = async (forwardedFor: string) => {
+            const res = await fetch(`${server.base}/auth/dev`, {
+                method: "POST",
+                headers: { "content-type": "application/json", origin: PUBLIC_URL, "x-forwarded-for": forwardedFor },
+                body: JSON.stringify({ name: "Carol" }),
+            });
+            return res.status;
+        };
+        expect(await login("203.0.113.1")).toBe(200);
+        expect(await login("198.51.100.9, 203.0.113.1")).toBe(429);
+        expect(await login("203.0.113.2")).toBe(200);
     });
 });

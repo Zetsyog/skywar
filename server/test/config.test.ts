@@ -62,6 +62,15 @@ describe("server config", () => {
         expect((await loadConfig({ DEV_SEED: "TRUE" })).devSeed).toBe(true);
     });
 
+    it("counts the reverse proxies to trust, and never trusts them all", async () => {
+        expect((await loadConfig({ TRUST_PROXY: "" })).trustProxy).toBe(0);
+        expect((await loadConfig({ TRUST_PROXY: "false" })).trustProxy).toBe(0);
+        expect((await loadConfig({ TRUST_PROXY: "1" })).trustProxy).toBe(1);
+        expect((await loadConfig({ TRUST_PROXY: "true" })).trustProxy).toBe(1);
+        expect((await loadConfig({ TRUST_PROXY: "2" })).trustProxy).toBe(2);
+        await expect(loadConfig({ TRUST_PROXY: "-1" })).rejects.toThrow("TRUST_PROXY must be the number");
+    });
+
     it("refuses a number variable that is not a number", async () => {
         await expect(loadConfig({ PORT: "eighty" })).rejects.toThrow('PORT must be a number, got "eighty"');
     });
