@@ -62,15 +62,22 @@ function ShipIcon({
     unit,
     selected,
     onClick,
+    onDoubleClick,
 }: {
     unit: UnitInfo;
     selected: boolean;
     onClick: (event: MouseEvent) => void;
+    onDoubleClick: (event: MouseEvent) => void;
 }) {
     const lifeProgress = unit.maxLife > 0 ? Math.min(1, unit.life / unit.maxLife) : 0;
     const hint = useHint(<ConstructionHint type={unit.type} technologies={[]} unit={unit} />, { force: true });
     return (
-        <div className={"ship-icon" + (selected ? " selected" : "")} onClick={onClick} {...hint}>
+        <div
+            className={"ship-icon" + (selected ? " selected" : "")}
+            onClick={onClick}
+            onDoubleClick={onDoubleClick}
+            {...hint}
+        >
             <img className="icon" alt={unit.type} src={asset(`ship/square/${unit.type}.png`)} />
             <div className="life-bar">
                 <div className="progress" style={{ width: `${lifeProgress * 100}%` }}></div>
@@ -312,11 +319,16 @@ export function FleetInfoPanel({
         };
     }, [scrap, selectionKey, onConfirm, t]);
 
+    function selectOnly(unit: UnitInfo) {
+        if (!canSelect) return;
+        setUnselected(new Set(units.filter((u) => u.id !== unit.id).map((u) => u.id)));
+    }
+
     /** Fleet.hx toggleSelection: Ctrl keeps only this ship, Shift every ship of its type */
     function select(unit: UnitInfo, event: MouseEvent) {
         if (!canSelect) return;
         if (event.ctrlKey || event.metaKey) {
-            setUnselected(new Set(units.filter((u) => u.id !== unit.id).map((u) => u.id)));
+            selectOnly(unit);
         } else if (event.shiftKey) {
             setUnselected(new Set(units.filter((u) => u.type !== unit.type).map((u) => u.id)));
         } else {
@@ -360,6 +372,11 @@ export function FleetInfoPanel({
                             selected={!canSelect || !unselected.has(unit.id)}
                             onClick={(event) => {
                                 select(unit, event);
+                            }}
+                            // A change from the original: a double click keeps only this ship, as Ctrl does. It comes
+                            // after its two clicks, and Shift still means every ship of the type
+                            onDoubleClick={(event) => {
+                                if (!event.shiftKey) selectOnly(unit);
                             }}
                         />
                     </li>

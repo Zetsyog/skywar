@@ -122,6 +122,26 @@ describe("FleetInfoPanel on an island", () => {
         expect(shipIcon("drakkar")).not.toHaveClass("selected");
     });
 
+    it("keeps only the double-clicked ship, whether it was selected or not", async () => {
+        const onSelectionChange = vi.fn();
+        renderPanel({ units: [apicopter, drakkar, apicopter2], onSelectionChange });
+        await userEvent.dblClick(screen.getByRole("img", { name: "drakkar" }));
+        expect(onSelectionChange).toHaveBeenLastCalledWith([2]);
+
+        await userEvent.dblClick(screen.getAllByRole("img", { name: "apicopter" })[0]!);
+        expect(onSelectionChange).toHaveBeenLastCalledWith([1]);
+    });
+
+    it("keeps every ship of the type when double-clicked with Shift", async () => {
+        const user = userEvent.setup();
+        const onSelectionChange = vi.fn();
+        renderPanel({ units: [apicopter, drakkar, apicopter2], onSelectionChange });
+        await user.keyboard("{Shift>}");
+        await user.dblClick(screen.getAllByRole("img", { name: "apicopter" })[0]!);
+        await user.keyboard("{/Shift}");
+        expect(onSelectionChange).toHaveBeenLastCalledWith([1, 4]);
+    });
+
     it("shows no range or speed: the map draws the range", () => {
         renderPanel();
         expect(screen.queryByText(/Range/)).not.toBeInTheDocument();
