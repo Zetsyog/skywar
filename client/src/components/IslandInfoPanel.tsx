@@ -441,7 +441,7 @@ export function IslandInfoPanel({
     onSwap: (id: number, destId: number) => void;
 }) {
     const { gameInfo } = useGame();
-    const [currentPanel, setCurrentPanel] = useState<Panel>("queue");
+    const [currentPanel, setCurrentPanel] = useState<Panel>("activity");
     const [shipCount, setShipCount] = useState(1);
     const { t } = useTranslation("client");
     const context = effectContext(gameInfo, islandInfo);

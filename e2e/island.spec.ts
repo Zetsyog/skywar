@@ -87,6 +87,7 @@ test("cancels a queued construction from the yard", async ({ page }) => {
     const [lastX, lastY] = last;
 
     await page.goto("/play/?screen=isle&island=0");
+    await page.getByRole("img", { name: "Yard" }).click();
     await page.getByRole("button", { name: "Cancel Weaver" }).last().click();
 
     await expect
@@ -126,6 +127,7 @@ test("waits in the yard for a required building, and goes on once it is there", 
     expect((await cancel(workshop)).ok()).toBe(true);
 
     await page.goto("/play/?screen=isle&island=0");
+    await page.getByRole("img", { name: "Yard" }).click();
     const waiting = page.locator(".construct.blocked");
     await expect(waiting.locator(".time-left")).toHaveText("Waiting");
     await waiting.locator(".icon").hover();

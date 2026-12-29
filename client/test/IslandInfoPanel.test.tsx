@@ -48,6 +48,18 @@ function renderPanel(
     return { ...view, ...callbacks };
 }
 
+/** Open the yard's tab */
+function openYard() {
+    fireEvent.click(screen.getByRole("img", { name: "Yard" }));
+}
+
+/** Render the panel with its yard open */
+function renderYard(...args: Parameters<typeof renderPanel>) {
+    const view = renderPanel(...args);
+    openYard();
+    return view;
+}
+
 describe("IslandInfoPanel", () => {
     afterEach(() => {
         vi.useRealTimers();
@@ -60,6 +72,13 @@ describe("IslandInfoPanel", () => {
         expect(document.getElementById("food")).toHaveTextContent("9");
         expect(document.getElementById("attack")).toHaveTextContent("2");
         expect(document.getElementById("defense")).toHaveTextContent("3");
+    });
+
+    it("opens on the events of the island", () => {
+        renderPanel();
+        expect(document.getElementById("activity")).toHaveClass("active");
+        expect(screen.getByText("Nothing happened yet")).toBeInTheDocument();
+        expect(document.querySelector(".yard")).toBeNull();
     });
 
     it("offers only ships in the ship tab, and orders the one clicked", async () => {
@@ -188,7 +207,7 @@ describe("IslandInfoPanel", () => {
         vi.useFakeTimers({ now: 1_000_000 });
         const game = gameInfo({ startTime: 1_000_000, tickDuration: 5 });
         const started = islandInfo({ yard: [construct(BuildingType.WEAVER, { started: true })] }); // 30 ticks of 5 s
-        renderPanel({ islandInfo: started }, game);
+        renderYard({ islandInfo: started }, game);
         expect(screen.getByText("0h 2m 25s")).toBeInTheDocument();
 
         act(() => {
@@ -201,7 +220,7 @@ describe("IslandInfoPanel", () => {
         const queued = islandInfo({
             yard: [construct(BuildingType.WEAVER, { started: true, progress: 0.4 }), construct(ShipType.APICOPTER)],
         });
-        renderPanel({ islandInfo: queued }, gameInfo({ startTime: Date.now() - 55_000 })); // 60 s of 150 s
+        renderYard({ islandInfo: queued }, gameInfo({ startTime: Date.now() - 55_000 })); // 60 s of 150 s
         expect(screen.getByRole("img", { name: BuildingType.WEAVER })).toHaveAttribute(
             "src",
             expect.stringMatching(/assets\/island\/buildings\/weaver\.png$/),
@@ -218,7 +237,7 @@ describe("IslandInfoPanel", () => {
         vi.useFakeTimers();
         // 30 ticks of 5 s: tick 0 is reached as the game is read, and the item ends 150 s later
         const building = islandInfo({ yard: [construct(BuildingType.WEAVER, { started: true, progress: 0 })] });
-        renderPanel({ islandInfo: building }, gameInfo({ startTime: Date.now() + 5000 }));
+        renderYard({ islandInfo: building }, gameInfo({ startTime: Date.now() + 5000 }));
         const bar = screen.getByRole("progressbar");
         expect(bar).toHaveAttribute("aria-valuenow", "0");
         act(() => {
@@ -229,7 +248,7 @@ describe("IslandInfoPanel", () => {
 
     it("shows the full duration of a construction that has not started", () => {
         const waiting = islandInfo({ yard: [construct(BuildingType.WEAVER, { counter: { start: -1, end: 59 } })] });
-        renderPanel({ islandInfo: waiting });
+        renderYard({ islandInfo: waiting });
         expect(screen.getByText("0h 5m 0s").closest(".construct")).toHaveClass("waiting");
     });
 
@@ -240,10 +259,10 @@ describe("IslandInfoPanel", () => {
                 construct(ShipType.APICOPTER, { counter: { start: -1, end: 11 } }),
             ],
         });
-        const { unmount } = renderPanel({ islandInfo: yard });
+        const { unmount } = renderYard({ islandInfo: yard });
         expect(screen.queryByText(/Total time/)).not.toBeInTheDocument();
         unmount();
-        renderPanel({ islandInfo: yard }, gameInfo(), { ...DEFAULT_SETTINGS, yardTotalTime: true });
+        renderYard({ islandInfo: yard }, gameInfo(), { ...DEFAULT_SETTINGS, yardTotalTime: true });
         expect(screen.getByText("Total time: 0h 6m 0s")).toBeInTheDocument();
     });
 
@@ -262,7 +281,7 @@ describe("IslandInfoPanel", () => {
 
     it("says when a construction is paused", () => {
         const paused = islandInfo({ yard: [construct(BuildingType.WEAVER, { started: true, paused: true })] });
-        renderPanel({ islandInfo: paused });
+        renderYard({ islandInfo: paused });
         expect(screen.getByText("Paused").closest(".construct")).toHaveClass("paused");
     });
 
@@ -274,7 +293,7 @@ describe("IslandInfoPanel", () => {
                 }),
             ],
         });
-        renderPanel({ islandInfo: blocked });
+        renderYard({ islandInfo: blocked });
         expect(screen.getByText("Waiting").closest(".construct")).toHaveClass("blocked");
         await userEvent.hover(screen.getByRole("img", { name: "weaver" }));
         expect(screen.getByRole("tooltip")).toHaveTextContent("Missing 20 material");
@@ -289,7 +308,7 @@ describe("IslandInfoPanel", () => {
                 construct(ShipType.BALLOON, { id: 13 }),
             ],
         });
-        const { onCancel } = renderPanel({ islandInfo: yard });
+        const { onCancel } = renderYard({ islandInfo: yard });
         expect(screen.getByText("×2")).toBeInTheDocument();
 
         const cancels = screen.getAllByRole("button", { name: "Cancel Apicopter" });
@@ -322,7 +341,7 @@ describe("IslandInfoPanel", () => {
             );
 
         it("moves an item before the line whose first half it is dropped on", () => {
-            const { onSwap } = renderPanel({ islandInfo: islandInfo({ yard: YARD }) });
+            const { onSwap } = renderYard({ islandInfo: islandInfo({ yard: YARD }) });
             drag(2);
             expect(dataTransfer.setData).toHaveBeenCalledWith("text/plain", "23");
             dragAt("dragover", 10);
@@ -332,7 +351,7 @@ describe("IslandInfoPanel", () => {
         });
 
         it("moves an item past a whole stack of ships, or before it", () => {
-            const { onSwap } = renderPanel({ islandInfo: islandInfo({ yard: YARD }) });
+            const { onSwap } = renderYard({ islandInfo: islandInfo({ yard: YARD }) });
             drag(0);
             dragAt("drop", 55 + 40);
             expect(onSwap).toHaveBeenLastCalledWith(20, 22);
@@ -342,7 +361,7 @@ describe("IslandInfoPanel", () => {
         });
 
         it("moves an item last when dropped under the last line", () => {
-            const { onSwap } = renderPanel({ islandInfo: islandInfo({ yard: YARD }) });
+            const { onSwap } = renderYard({ islandInfo: islandInfo({ yard: YARD }) });
             drag(1);
             dragAt("dragover", 300);
             expect(bar()!.style.top).toBe("168px");
@@ -351,7 +370,7 @@ describe("IslandInfoPanel", () => {
         });
 
         it("shows a bar where the item goes, and moves the lines after it down", () => {
-            renderPanel({ islandInfo: islandInfo({ yard: YARD }) }, gameInfo(), {
+            renderYard({ islandInfo: islandInfo({ yard: YARD }) }, gameInfo(), {
                 ...DEFAULT_SETTINGS,
                 yardTotalTime: true,
             });
@@ -371,7 +390,7 @@ describe("IslandInfoPanel", () => {
         });
 
         it("accepts the drop as soon as the item enters a line", () => {
-            renderPanel({ islandInfo: islandInfo({ yard: YARD }) });
+            renderYard({ islandInfo: islandInfo({ yard: YARD }) });
             // fireEvent gives false once the default is prevented
             expect(dragAt("dragenter", 10)).toBe(true);
             drag(2);
@@ -380,7 +399,7 @@ describe("IslandInfoPanel", () => {
         });
 
         it("shows no bar and sends no order where the drop changes nothing", () => {
-            const { onSwap } = renderPanel({ islandInfo: islandInfo({ yard: YARD }) });
+            const { onSwap } = renderYard({ islandInfo: islandInfo({ yard: YARD }) });
             for (const y of [40, 55 + 10, 55 + 40, 110 + 10]) {
                 drag(1);
                 dragAt("dragover", y);
@@ -403,6 +422,7 @@ describe("IslandInfoPanel", () => {
                 />
             );
             const { setUi } = renderWithGame(panel(YARD));
+            openYard();
             drag(0);
             dragAt("dragover", 300);
             expect(bar()).not.toBeNull();

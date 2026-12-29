@@ -92,6 +92,7 @@ test("the town", async ({ page }) => {
 test("island", async ({ page }) => {
     await page.goto("/play/?screen=isle&island=0");
     await expect(page.locator("#isle-screen canvas")).toBeVisible();
+    await page.getByRole("img", { name: "Yard" }).click();
     // Something in the yard
     for (const [type, count] of [
         ["mire", 3],
