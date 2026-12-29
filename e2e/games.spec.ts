@@ -37,22 +37,26 @@ async function settle(page: Page, gameId: string) {
     if (!box) throw new Error("the map canvas has no layout box");
     const game = await gameOf(page, gameId);
     const scroll = initialMapScroll(game, box);
-    const onScreen = (i: IslandInfo) => {
-        const x = i.attributes.x + MAP_MARGIN - scroll.x;
-        const y = i.attributes.y + MAP_MARGIN - scroll.y;
-        return x > 20 && x < box.width - 20 && y > 20 && y < box.height - 20;
-    };
-    const island = game.attributes.islands.find(
-        (i) => i.attributes.owner === null && i.attributes.fleets.length === 0 && onScreen(i),
+    // The island's position is the top corner of its centre tile, whose middle is 2 px lower
+    const free = game.attributes.islands
+        .filter((i) => i.attributes.owner === null && i.attributes.fleets.length === 0)
+        .map((island) => ({
+            island,
+            x: box.x + island.attributes.x + MAP_MARGIN - scroll.x,
+            y: box.y + island.attributes.y + MAP_MARGIN - scroll.y + 2,
+        }));
+    // The bars and the frame cover the edges of the canvas, and each game has a map of its own: take an island
+    // where a click reaches the canvas
+    const inSight = await canvas.evaluate(
+        (el, points) => points.findIndex((p) => document.elementFromPoint(p.x, p.y) === el),
+        free.map(({ x, y }) => ({ x, y })),
     );
-    if (!island) throw new Error("no free island in sight");
-    // The island's position is the top corner of its centre tile, whose middle is 2 px lower. Pixi handles
-    // pointer events only once it has initialised: retry the click.
+    const target = free[inSight];
+    if (!target) throw new Error("no free island in sight");
+    const { island } = target;
+    // Pixi handles pointer events only once it has initialised: retry the click
     await expect(async () => {
-        await page.mouse.click(
-            box.x + island.attributes.x + MAP_MARGIN - scroll.x,
-            box.y + island.attributes.y + MAP_MARGIN - scroll.y + 2,
-        );
+        await page.mouse.click(target.x, target.y);
         await expect(page.locator("#isle-screen")).toBeVisible({ timeout: 1000 });
     }).toPass();
     await expect(page.locator(".settle-hint")).toHaveText("Click where your townhall will stand.");
@@ -73,6 +77,8 @@ async function openSettings(page: Page) {
 test("three players meet in the game browser and play, and one who gives up creates another game", async ({
     browser,
 }) => {
+    // Three browsers that draw the game at once: near the 30 s limit on a CI machine, which has no GPU
+    test.slow();
     const nova = await player(browser, "Nova");
     const gameId = await createGame(nova, 3);
     await settle(nova, gameId);
