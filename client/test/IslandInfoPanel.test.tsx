@@ -2,7 +2,7 @@ import { act, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BuildingType, IslandNewsKind, ShipType, Technology, Tile, type ConstructionOrder } from "@skywar/common";
-import { IslandInfoPanel, stackYard } from "../src/components/IslandInfoPanel.tsx";
+import { IslandInfoPanel, stackYard, yardGapAt } from "../src/components/IslandInfoPanel.tsx";
 import { remote } from "../src/remote.ts";
 import { DEFAULT_SETTINGS, type Settings } from "../src/settings.ts";
 import { construct, gameInfo, islandInfo } from "./fixtures.ts";
@@ -303,27 +303,114 @@ describe("IslandInfoPanel", () => {
         expect(onCancel).toHaveBeenLastCalledWith(11, true);
     });
 
-    it("moves an item where it is dropped", () => {
-        const yard = islandInfo({
-            yard: [
-                construct(BuildingType.WEAVER, { id: 20, started: true }),
-                construct(ShipType.APICOPTER, { id: 21 }),
-            ],
-        });
-        const { onSwap } = renderPanel({ islandInfo: yard });
-        const [first, second] = document.querySelectorAll(".construct");
+    describe("reordering the yard", () => {
+        const YARD = [
+            construct(BuildingType.WEAVER, { id: 20, started: true }),
+            construct(ShipType.APICOPTER, { id: 21 }),
+            construct(ShipType.APICOPTER, { id: 22 }),
+            construct(BuildingType.FARM, { id: 23 }),
+        ];
+        const lines = () => [...document.querySelectorAll<HTMLElement>(".construct")];
+        const bar = () => document.querySelector<HTMLElement>(".yard-insert");
         const dataTransfer = { setData: vi.fn(), effectAllowed: "" };
+        const drag = (line: number) => fireEvent.dragStart(lines()[line]!, { dataTransfer });
+        /** Fire a drag event on the yard at a height; its rectangle is at 0, 0 and not scaled */
+        const dragAt = (type: "dragenter" | "dragover" | "drop", y: number) =>
+            fireEvent(
+                document.querySelector(".yard")!,
+                new MouseEvent(type, { bubbles: true, cancelable: true, clientY: y }),
+            );
 
-        fireEvent.dragStart(second!, { dataTransfer });
-        fireEvent.dragOver(first!, { dataTransfer });
-        fireEvent.drop(first!, { dataTransfer });
-        expect(onSwap).toHaveBeenCalledWith(21, 20);
-        expect(dataTransfer.setData).toHaveBeenCalledWith("text/plain", "21");
+        it("moves an item before the line whose first half it is dropped on", () => {
+            const { onSwap } = renderPanel({ islandInfo: islandInfo({ yard: YARD }) });
+            drag(2);
+            expect(dataTransfer.setData).toHaveBeenCalledWith("text/plain", "23");
+            dragAt("dragover", 10);
+            dragAt("drop", 10);
+            expect(onSwap).toHaveBeenCalledExactlyOnceWith(23, 20);
+            expect(bar()).toBeNull();
+        });
 
-        // dropping an item on itself does nothing
-        fireEvent.dragStart(first!, { dataTransfer });
-        fireEvent.drop(first!, { dataTransfer });
-        expect(onSwap).toHaveBeenCalledTimes(1);
+        it("moves an item past a whole stack of ships, or before it", () => {
+            const { onSwap } = renderPanel({ islandInfo: islandInfo({ yard: YARD }) });
+            drag(0);
+            dragAt("drop", 55 + 40);
+            expect(onSwap).toHaveBeenLastCalledWith(20, 22);
+            drag(2);
+            dragAt("drop", 55 + 10);
+            expect(onSwap).toHaveBeenLastCalledWith(23, 21);
+        });
+
+        it("moves an item last when dropped under the last line", () => {
+            const { onSwap } = renderPanel({ islandInfo: islandInfo({ yard: YARD }) });
+            drag(1);
+            dragAt("dragover", 300);
+            expect(bar()!.style.top).toBe("168px");
+            dragAt("drop", 300);
+            expect(onSwap).toHaveBeenCalledExactlyOnceWith(21, 23);
+        });
+
+        it("shows a bar where the item goes, and moves the lines after it down", () => {
+            renderPanel({ islandInfo: islandInfo({ yard: YARD }) }, gameInfo(), {
+                ...DEFAULT_SETTINGS,
+                yardTotalTime: true,
+            });
+            drag(2);
+            expect(bar()).toBeNull();
+            dragAt("dragover", 40);
+            expect(bar()!.style.top).toBe("58px");
+            expect(lines().map((line) => line.style.top)).toEqual(["0px", "10px", "10px"]);
+            expect(document.querySelector<HTMLElement>(".yard-total")!.style.top).toBe("10px");
+
+            fireEvent.dragLeave(document.querySelector(".yard")!);
+            expect(bar()).toBeNull();
+            dragAt("dragover", 40);
+            fireEvent.dragEnd(lines()[2]!);
+            expect(bar()).toBeNull();
+            expect(lines().map((line) => line.style.top)).toEqual(["0px", "0px", "0px"]);
+        });
+
+        it("accepts the drop as soon as the item enters a line", () => {
+            renderPanel({ islandInfo: islandInfo({ yard: YARD }) });
+            // fireEvent gives false once the default is prevented
+            expect(dragAt("dragenter", 10)).toBe(true);
+            drag(2);
+            expect(dragAt("dragenter", 10)).toBe(false);
+            expect(bar()).not.toBeNull();
+        });
+
+        it("shows no bar and sends no order where the drop changes nothing", () => {
+            const { onSwap } = renderPanel({ islandInfo: islandInfo({ yard: YARD }) });
+            for (const y of [40, 55 + 10, 55 + 40, 110 + 10]) {
+                drag(1);
+                dragAt("dragover", y);
+                expect(bar()).toBeNull();
+                dragAt("drop", y);
+            }
+            expect(onSwap).not.toHaveBeenCalled();
+        });
+
+        it("lets go of the item dragged once it is finished", () => {
+            const onSwap = vi.fn();
+            const panel = (yard: typeof YARD) => (
+                <IslandInfoPanel
+                    islandInfo={islandInfo({ yard })}
+                    showBuildingSelector={false}
+                    onBuildingSelected={vi.fn()}
+                    onShipSelected={vi.fn()}
+                    onCancel={vi.fn()}
+                    onSwap={onSwap}
+                />
+            );
+            const { setUi } = renderWithGame(panel(YARD));
+            drag(0);
+            dragAt("dragover", 300);
+            expect(bar()).not.toBeNull();
+            setUi(panel(YARD.slice(1)));
+            expect(bar()).toBeNull();
+            dragAt("drop", 300);
+            expect(onSwap).not.toHaveBeenCalled();
+        });
     });
 
     it("lists the island news, newest first", async () => {
@@ -403,6 +490,18 @@ describe("IslandInfoPanel", () => {
         renderPanel();
         await userEvent.click(screen.getByRole("img", { name: "Activity" }));
         expect(screen.getByText("Nothing happened yet")).toBeInTheDocument();
+    });
+});
+
+describe("yardGapAt", () => {
+    it("goes before or after a line, by the half of it", () => {
+        expect(yardGapAt(55 + 10, 3)).toBe(1);
+        expect(yardGapAt(55 + 40, 3)).toBe(2);
+    });
+
+    it("stays in the list", () => {
+        expect(yardGapAt(-60, 3)).toBe(0);
+        expect(yardGapAt(900, 3)).toBe(3);
     });
 });
 

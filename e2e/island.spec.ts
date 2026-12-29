@@ -122,7 +122,7 @@ test("waits in the yard for a required building, and goes on once it is there", 
 
     // The Workshop is only in the yard when the Factory is ordered, then it is cancelled
     const workshop = await orderAnywhere(WORKSHOP);
-    const factory = await orderAnywhere(FACTORY);
+    await orderAnywhere(FACTORY);
     expect((await cancel(workshop)).ok()).toBe(true);
 
     await page.goto("/play/?screen=isle&island=0");
@@ -131,9 +131,23 @@ test("waits in the yard for a required building, and goes on once it is there", 
     await waiting.locator(".icon").hover();
     await expect(page.getByRole("tooltip")).toContainText("Needs a Workshop");
 
-    // Another Workshop, moved before it
-    const again = await orderAnywhere(WORKSHOP);
-    await page.request.post("/api/game/0/yard/swap", { data: { islandId: 0, id: again, destId: factory } });
+    // Another Workshop, dragged before it
+    await orderAnywhere(WORKSHOP);
+    const items = page.locator(".yard .construct");
+    await expect(items).toHaveCount(2);
+    await items.nth(1).locator(".name").hover();
+    await page.mouse.down();
+    await items.first().hover({ position: { x: 100, y: 12 } });
+    await items.first().hover({ position: { x: 100, y: 8 } });
+    // the bar shows where it goes, and the item after it moves down
+    const bar = page.locator(".yard-insert");
+    await expect(bar).toBeVisible();
+    await expect(items.first()).toHaveCSS("top", "10px");
+    const barBox = (await bar.boundingBox())!;
+    expect(barBox.width).toBeGreaterThan(barBox.height);
+    expect(barBox.y + barBox.height).toBeLessThan((await items.first().boundingBox())!.y);
+    await page.mouse.up();
+    await expect(bar).toHaveCount(0);
     await expect.poll(async () => (await yard()).length, { timeout: 15_000 }).toBe(0);
 });
 

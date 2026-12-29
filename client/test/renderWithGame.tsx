@@ -47,9 +47,9 @@ export function renderWithGame(ui: ReactElement, overrides: Partial<GameContextT
         pollIntervalMs: 5000,
         ...overrides,
     };
-    const tree = (value: GameContextType) => (
+    const tree = (value: GameContextType, content = ui) => (
         <WithProfiles ctx={value}>
-            <HintLayer>{ui}</HintLayer>
+            <HintLayer>{content}</HintLayer>
         </WithProfiles>
     );
     const result = render(tree(ctx));
@@ -59,6 +59,10 @@ export function renderWithGame(ui: ReactElement, overrides: Partial<GameContextT
         /** Render again with the game as it is later */
         setGameInfo: (info: GameContextType["gameInfo"]) => {
             result.rerender(tree({ ...ctx, gameInfo: info }));
+        },
+        /** Render another element in the same game, such as the same component with other props */
+        setUi: (content: ReactElement) => {
+            result.rerender(tree(ctx, content));
         },
     };
 }

@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from "react";
+import { useState, type DragEvent, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import {
     constructionName,
@@ -119,13 +119,24 @@ export function stackYard(yard: DataConstruct[], stack = true): YardEntry[] {
     return entries;
 }
 
+/** The height of a line of the yard, as in main.css */
+const YARD_PITCH = 55;
+/** How far the lines after the insertion bar move down to make room for it */
+const YARD_PART = 10;
+const YARD_BAR_HEIGHT = 4;
+
+/** @returns before which of the `count` lines of the yard a drop at `y` px goes; `count` is after the last */
+export function yardGapAt(y: number, count: number): number {
+    return Math.min(count, Math.max(0, Math.round(y / YARD_PITCH)));
+}
+
 /** "Total time", under the yard (`PAR_DISPLAY_YARD_TOTAL_TIME`, Lang.hx END_CONSTRUCT) */
-function YardTotalTime({ yard }: { yard: DataConstruct[] }) {
+function YardTotalTime({ yard, offset }: { yard: DataConstruct[]; offset: number }) {
     const { gameInfo } = useGame();
     const now = useClock();
     const { t } = useTranslation("client");
     return (
-        <p className="yard-total">
+        <p className="yard-total" style={{ top: offset }}>
             {t("island.totalTime", { time: formatDuration(yardTotalTime(gameInfo, yard, now)) })}
         </p>
     );
@@ -134,19 +145,22 @@ function YardTotalTime({ yard }: { yard: DataConstruct[] }) {
 function YardItem({
     entry,
     head,
+    offset,
     context,
     onCancel,
     onDragStart,
-    onDrop,
+    onDragEnd,
 }: {
     entry: YardEntry;
     /** The first item of the yard: the only one that progresses */
     head: boolean;
+    /** How far it moves down to make room for the insertion bar */
+    offset: number;
     /** The island and player, for what a building brings */
     context: EffectContext;
     onCancel: (group: boolean) => void;
     onDragStart: () => void;
-    onDrop: () => void;
+    onDragEnd: () => void;
 }) {
     const { gameInfo } = useGame();
     const now = useClock();
@@ -194,6 +208,7 @@ function YardItem({
     return (
         <div
             className={classNames.join(" ")}
+            style={{ top: offset }}
             draggable
             onDragStart={(e) => {
                 e.dataTransfer.effectAllowed = "move";
@@ -201,13 +216,7 @@ function YardItem({
                 e.dataTransfer.setData("text/plain", entry.construct.id.toString());
                 onDragStart();
             }}
-            onDragOver={(e) => {
-                e.preventDefault();
-            }}
-            onDrop={(e) => {
-                e.preventDefault();
-                onDrop();
-            }}
+            onDragEnd={onDragEnd}
         >
             <img className="bg" alt="" src={asset("ui/race0/panel/cadre_chantier.png")} />
             <ConstructionPic className="icon" type={construct.type} {...iconHint} />
@@ -231,7 +240,7 @@ function YardItem({
     );
 }
 
-/** The yard: drag an item onto another to move it there */
+/** The yard: drag an item between two others to move it there; a bar shows where it goes */
 function YardList({
     yard,
     context,
@@ -247,13 +256,72 @@ function YardList({
 }) {
     const { settings } = useGame();
     const [dragged, setDragged] = useState<number | null>(null);
+    /** The line before which the item dragged goes */
+    const [target, setTarget] = useState<number | null>(null);
+    const entries = stackYard(yard, settings.stackShips);
+    /** The place in the yard of the item dragged; -1 without one, or once it is finished */
+    const from = dragged === null ? -1 : yard.findIndex((construct) => construct.id === dragged);
+
+    /** The place in the yard of the first item after a gap between the lines: a line may be a stack of ships */
+    const placeOf = (gap: number) => entries.slice(0, gap).reduce((sum, entry) => sum + entry.count, 0);
+
+    /**
+     * The gap where the item dragged goes if dropped now; null where the drop changes nothing. It is read from the
+     * place in the list and not from the lines, which move away from the bar.
+     */
+    const dropGap = (event: DragEvent<HTMLElement>): number | null => {
+        const list = event.currentTarget;
+        const rect = list.getBoundingClientRect();
+        // the frame is scaled to the window
+        const scale = rect.height / list.offsetHeight || 1;
+        const gap = yardGapAt((event.clientY - rect.top) / scale, entries.length);
+        const besideItself = [gap - 1, gap].some((line) => {
+            const start = placeOf(line);
+            return line >= 0 && from >= start && from < start + (entries[line]?.count ?? 0);
+        });
+        return besideItself ? null : gap;
+    };
+
+    /** For dragenter too: Chrome refuses a drop that comes between it and the next dragover, as a line moves away */
+    const dragOver = (event: DragEvent<HTMLElement>) => {
+        if (from < 0) return;
+        event.preventDefault();
+        setTarget(dropGap(event));
+    };
+
+    const endDrag = () => {
+        setDragged(null);
+        setTarget(null);
+    };
+
+    const bar = from >= 0 ? target : null;
+    const offset = (line: number) => (bar !== null && line >= bar ? YARD_PART : 0);
     return (
-        <div className="yard">
-            {stackYard(yard, settings.stackShips).map((entry, index) => (
+        <div
+            className="yard"
+            onDragEnter={dragOver}
+            onDragOver={dragOver}
+            onDragLeave={(event) => {
+                if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
+                setTarget(null);
+            }}
+            onDrop={(event) => {
+                event.preventDefault();
+                const gap = from < 0 ? null : dropGap(event);
+                if (dragged !== null && gap !== null) {
+                    const place = placeOf(gap);
+                    const dest = yard[place > from ? place - 1 : place];
+                    if (dest) onSwap(dragged, dest.id);
+                }
+                endDrag();
+            }}
+        >
+            {entries.map((entry, index) => (
                 <YardItem
                     key={entry.construct.id}
                     entry={entry}
                     head={index === 0}
+                    offset={offset(index)}
                     context={context}
                     onCancel={(group) => {
                         onCancel(entry.construct.id, group);
@@ -261,13 +329,18 @@ function YardList({
                     onDragStart={() => {
                         setDragged(entry.construct.id);
                     }}
-                    onDrop={() => {
-                        if (dragged !== null && dragged !== entry.construct.id) onSwap(dragged, entry.construct.id);
-                        setDragged(null);
-                    }}
+                    onDragEnd={endDrag}
                 />
             ))}
-            {settings.yardTotalTime && yard.length > 0 && <YardTotalTime yard={yard} />}
+            {settings.yardTotalTime && yard.length > 0 && <YardTotalTime yard={yard} offset={offset(entries.length)} />}
+            {/* after the lines: the first one is styled as the first child */}
+            {bar !== null && (
+                <div
+                    className="yard-insert"
+                    aria-hidden="true"
+                    style={{ top: bar * YARD_PITCH + (YARD_PART - YARD_BAR_HEIGHT) / 2, height: YARD_BAR_HEIGHT }}
+                />
+            )}
         </div>
     );
 }

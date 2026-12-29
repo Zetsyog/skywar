@@ -588,8 +588,16 @@ body {
  * bar at (67, 26) over the same bitmap at 30 % (bar2), the cross button centred on (207, 12), the time at
  * (95, 27), centred on x 140 for the item being built
  */
+.infoPanel .yard {
+    position: relative;
+    /* an item can be dropped under the last one */
+    min-height: 100%;
+}
+
 .infoPanel .yard .construct {
     position: relative;
+    /* the items after the insertion bar move down */
+    transition: top 0.1s;
     display: block;
     width: 218px;
     height: 55px;
@@ -1549,14 +1557,23 @@ body {
     opacity: 0.4;
 }
 
-/* Where the technology dragged goes when dropped */
-#research-screen .research-insert {
+/* Where the technology, or the item of the yard, dragged goes when dropped */
+#research-screen .research-insert,
+.infoPanel .yard-insert {
     position: absolute;
-    height: var(--slot);
     border-radius: 2px;
     background: #fff;
     box-shadow: 0 0 4px #000;
     pointer-events: none;
+}
+
+#research-screen .research-insert {
+    height: var(--slot);
+}
+
+.infoPanel .yard-insert {
+    left: 12px;
+    width: 208px;
 }
 
 /* slot.time at (0, 60): mcField, Verdana 10 white, with a black glow (Filt.glow(slot.time, 2, 4, 0)) */
@@ -1940,6 +1957,8 @@ body {
 }
 
 .infoPanel .yard-total {
+    position: relative;
+    transition: top 0.1s;
     margin: 4px 8px;
     font-family: var(--font-ui);
     font-size: 10px;
