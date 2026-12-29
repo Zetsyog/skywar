@@ -11,6 +11,7 @@ const order: ConstructionOrder = {
     timeCost: 200,
     inQueue: 0,
     lacks: [],
+    waits: [],
 };
 
 describe("ConstructionOrderBtn", () => {
@@ -43,14 +44,37 @@ describe("ConstructionOrderBtn", () => {
     });
 });
 
+describe("ConstructionOrderBtn when it would wait in the yard", () => {
+    it("can be ordered, and says what it waits for in its hint", async () => {
+        const waiting: ConstructionOrder = {
+            ...order,
+            waits: [{ kind: "resources", missing: { material: 20, ether: 5, population: 0 } }],
+        };
+        const onSelect = vi.fn();
+        const { container } = render(
+            <HintLayer>
+                <ConstructionOrderBtn order={waiting} onSelect={onSelect} />
+            </HintLayer>,
+        );
+        const button = container.querySelector(".construction-order")!;
+        expect(button).toHaveAttribute("aria-disabled", "false");
+        await userEvent.hover(button);
+        const hint = screen.getByRole("tooltip");
+        expect(hint.querySelector(".hint-waits li")).toHaveTextContent("- Missing 20 material and 5 ether");
+        expect(hint.querySelector(".hint-lacks")).toBeNull();
+        await userEvent.click(button);
+        expect(onSelect).toHaveBeenCalledWith(waiting);
+    });
+});
+
 describe("ConstructionOrderBtn when it cannot be ordered", () => {
     const locked: ConstructionOrder = {
         ...order,
         lacks: [
             { kind: "building", building: BuildingType.SCHOOL },
             { kind: "technology", technology: Technology.CANON_POWDER },
-            { kind: "resources", missing: { material: 20, ether: 5, population: 0 } },
         ],
+        waits: [{ kind: "resources", missing: { material: 20, ether: 5, population: 0 } }],
     };
 
     it("is drawn as the others, and says why in its hint", async () => {
@@ -64,11 +88,7 @@ describe("ConstructionOrderBtn when it cannot be ordered", () => {
         expect(button).not.toHaveClass("unavailable");
         await userEvent.hover(button);
         const lacks = [...screen.getByRole("tooltip").querySelectorAll(".hint-lacks li")].map((li) => li.textContent);
-        expect(lacks).toEqual([
-            "- Needs a School",
-            "- Needs the Gunpowder technology",
-            "- Missing 20 material and 5 ether",
-        ]);
+        expect(lacks).toEqual(["- Needs a School", "- Needs the Gunpowder technology"]);
     });
 
     it("does nothing when clicked", async () => {

@@ -6,7 +6,7 @@ import { ConstructionHint } from "./ConstructionHint.tsx";
 import { ConstructionPic } from "./ConstructionPic.tsx";
 
 /**
- * A construction in a build menu, with what it does in its hint. When it cannot be ordered it does nothing
+ * A construction in a build menu, with what it does in its hint, and what it would wait for in the yard. When it cannot be ordered it does nothing
  * when clicked, and its hint says why; it is drawn as the others, as the original never greys a slot out, unless
  * `greyed`: one listed although a building is missing, which the original leaves out.
  */
@@ -29,7 +29,13 @@ export function ConstructionOrderBtn({
     const reasons = order.lacks.map(lackText);
     const available = reasons.length === 0;
     const hint = useHint(
-        <ConstructionHint type={type} technologies={technologies} lacks={reasons} context={context} />,
+        <ConstructionHint
+            type={type}
+            technologies={technologies}
+            lacks={reasons}
+            waits={order.waits.map(lackText)}
+            context={context}
+        />,
         {
             force: true,
         },

@@ -108,6 +108,7 @@ export function construct(type: DataConstruct["type"], attributes: Partial<DataC
         counter: started ? { start: 0, end: 30 } : { start: -1, end: 29 },
         started,
         paused: false,
+        waits: [],
         progress: 0,
         ...attributes,
     };

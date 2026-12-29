@@ -4,6 +4,8 @@ import { failOnPageErrors, getIsland, openBuildingPanel, openBuildMenu } from ".
 // Playwright loads @skywar/common without the "source" condition: import only types from it, not enums
 const WEAVER = "weaver";
 const FIELD = "field";
+const WORKSHOP = "workshop";
+const FACTORY = "factory";
 /** Tile.DIRT */
 const DIRT = 1;
 
@@ -95,6 +97,44 @@ test("cancels a queued construction from the yard", async ({ page }) => {
             );
         })
         .toBe(false);
+});
+
+test("waits in the yard for a required building, and goes on once it is there", async ({ page }) => {
+    const yard = async () => (await getIsland(page, 0)).attributes.yard;
+    const cancel = (id: number) => page.request.post("/api/game/0/yard/cancel", { data: { islandId: 0, id } });
+    /** Order a building on the first tile that takes it, and give its yard item */
+    const orderAnywhere = async (type: string) => {
+        const { grid } = (await getIsland(page, 0)).attributes;
+        for (const [x, column] of grid.entries()) {
+            for (const [y, tile] of column.entries()) {
+                if ((tile as number) !== DIRT) continue;
+                const res = await page.request.post("/api/game/0/build", {
+                    data: { kind: "building", islandId: 0, type, x, y },
+                });
+                if (!res.ok()) continue;
+                const item = (await yard()).find((c) => c.x === x && c.y === y);
+                if (item) return item.id;
+            }
+        }
+        throw new Error(`no tile left for a ${type}`);
+    };
+    for (const { id } of (await yard()).reverse()) await cancel(id);
+
+    // The Workshop is only in the yard when the Factory is ordered, then it is cancelled
+    const workshop = await orderAnywhere(WORKSHOP);
+    const factory = await orderAnywhere(FACTORY);
+    expect((await cancel(workshop)).ok()).toBe(true);
+
+    await page.goto("/play/?screen=isle&island=0");
+    const waiting = page.locator(".construct.blocked");
+    await expect(waiting.locator(".time-left")).toHaveText("Waiting");
+    await waiting.locator(".icon").hover();
+    await expect(page.getByRole("tooltip")).toContainText("Needs a Workshop");
+
+    // Another Workshop, moved before it
+    const again = await orderAnywhere(WORKSHOP);
+    await page.request.post("/api/game/0/yard/swap", { data: { islandId: 0, id: again, destId: factory } });
+    await expect.poll(async () => (await yard()).length, { timeout: 15_000 }).toBe(0);
 });
 
 test("follows a quick link to an island nearby, once the setting is on", async ({ page }) => {

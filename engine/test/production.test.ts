@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { BuildingType, IslandNewsKind, ShipType, Technology, getBuildingDef, getShipDef } from "@skywar/common";
+import {
+    BuildingType,
+    IslandNewsKind,
+    MAX_YARD,
+    ShipType,
+    Technology,
+    getBuildingDef,
+    getShipDef,
+} from "@skywar/common";
 import { hasBuilding } from "../src/island.ts";
 import {
     GameRuleError,
@@ -11,6 +19,7 @@ import {
     constructionOrders,
     enqueueBuildingOrder,
     enqueueShipOrder,
+    headWaits,
     isPaused,
     maxUnits,
     playerUnits,
@@ -54,7 +63,7 @@ describe("production queue", () => {
         const shipsBefore = island.fleets[0]?.units.length ?? 0;
 
         const apicopter = getShipDef(ShipType.APICOPTER)!;
-        // Two affordable orders are accepted...
+        // Both could be paid for when they are ordered...
         player.material = apicopter.cost.material * 2;
         player.ether = apicopter.cost.ether * 2;
         enqueueShipOrder(game, 0, 0, ShipType.APICOPTER);
@@ -72,11 +81,75 @@ describe("production queue", () => {
         expect(island.yard[0]!.started).toBe(false);
     });
 
-    it("rejects an order the player cannot afford", () => {
-        const { game } = setupGame(0, 0);
+    it("takes an order the player cannot afford, and charges it once when the resources are there", () => {
+        const { game, player, island } = setupGame(0, 0);
+        const cost = getBuildingDef(BuildingType.WEAVER)!.cost;
+        player.material = cost.material - 1;
+        player.ether = cost.ether;
+        enqueueBuildingOrder(game, 0, 0, BuildingType.WEAVER, 12, 12);
+        for (let i = 0; i < 20; i++) tick(game);
+        expect(island.yard[0]).toMatchObject({ started: false, progress: 0 });
+        expect(island.placedBuildings).toHaveLength(0);
+        expect(player.material).toBe(cost.material - 1);
+
+        player.material = cost.material;
+        tick(game);
+        expect(island.yard[0]!.started).toBe(true);
+        expect(player.material).toBe(0);
+        while (island.yard.length > 0) tick(game);
+        expect(player.material).toBe(0);
+        expect(hasBuilding(island, BuildingType.WEAVER)).toBe(true);
+    });
+
+    it("holds the items behind a head that cannot be paid for", () => {
+        const { game, player, island } = setupGame(0, 0);
+        player.material = getBuildingDef(BuildingType.FIELD)!.cost.material;
+        enqueueBuildingOrder(game, 0, 0, BuildingType.TOWNHALL, 12, 12);
+        enqueueBuildingOrder(game, 0, 0, BuildingType.FIELD, 20, 20);
+        for (let i = 0; i < 20; i++) tick(game);
+        expect(island.yard.map((p) => p.started)).toEqual([false, false]);
+
+        // the player may move what they can afford before it
+        swapProduction(game, 0, 0, yardId(game, 1), yardId(game, 0));
+        expect(island.yard.map((p) => [p.type, p.started])).toEqual([
+            [BuildingType.FIELD, true],
+            [BuildingType.TOWNHALL, false],
+        ]);
+    });
+
+    it("counts a required building that is in the yard, and waits if it is cancelled", () => {
+        const { game, island } = shipyard();
+        island.placedBuildings = island.placedBuildings.filter((b) => b.type !== BuildingType.WORKSHOP);
         expect(() => {
-            enqueueBuildingOrder(game, 0, 0, BuildingType.TOWNHALL, 12, 12);
-        }).toThrow(GameRuleError);
+            enqueueShipOrder(game, 0, 0, ShipType.APICOPTER);
+        }).toThrow("Missing required buildings");
+        enqueueBuildingOrder(game, 0, 0, BuildingType.FIELD, 14, 14);
+        enqueueBuildingOrder(game, 0, 0, BuildingType.WORKSHOP, 10, 10);
+        enqueueShipOrder(game, 0, 0, ShipType.APICOPTER);
+        expect(island.yard).toHaveLength(3);
+
+        cancelProduction(game, 0, 0, yardId(game, 1));
+        for (let i = 0; i < 200; i++) tick(game);
+        expect(island.yard).toHaveLength(1);
+        expect(island.yard[0]!.started).toBe(false);
+        expect(headWaits(game, island)).toEqual([{ kind: "building", building: BuildingType.WORKSHOP }]);
+    });
+
+    it(`holds at most ${MAX_YARD} items, and refuses whole an order that would go over`, () => {
+        const { game, player, island } = shipyard();
+        enqueueShipOrder(game, 0, 0, ShipType.APICOPTER, MAX_YARD - 2);
+        expect(() => {
+            enqueueShipOrder(game, 0, 0, ShipType.APICOPTER, 3);
+        }).toThrow("The yard is full: at most 100 constructions");
+        expect(island.yard).toHaveLength(MAX_YARD - 2);
+        enqueueShipOrder(game, 0, 0, ShipType.APICOPTER);
+        enqueueBuildingOrder(game, 0, 0, BuildingType.FIELD, 10, 10);
+        expect(island.yard).toHaveLength(MAX_YARD);
+        expect(() => {
+            enqueueBuildingOrder(game, 0, 0, BuildingType.FIELD, 14, 14);
+        }).toThrow("The yard is full");
+        const field = constructionOrders(game, player, island).find((o) => o.type === BuildingType.FIELD);
+        expect(field?.lacks).toEqual([{ kind: "yardFull" }]);
     });
 
     it("reserves the tiles of queued buildings", () => {
@@ -226,11 +299,11 @@ describe("population costs", () => {
     it("needs more people than a building's population cost to start it", () => {
         const { game, island } = setupGame();
         island.population = 0;
-        expect(() => {
-            enqueueBuildingOrder(game, 0, 0, BuildingType.WEAVER, 10, 10);
-        }).toThrow("Not enough population");
-        island.population = 1;
         enqueueBuildingOrder(game, 0, 0, BuildingType.WEAVER, 10, 10);
+        expect(island.yard[0]!.started).toBe(false);
+        expect(headWaits(game, island)).toEqual([{ kind: "population" }]);
+        island.population = 1;
+        tick(game);
         expect(island.yard[0]!.started).toBe(true);
     });
 
@@ -362,15 +435,17 @@ describe("unit limit", () => {
         expect(maxUnits(game, player)).toBe(40);
     });
 
-    it("refuses a ship that would go over the limit", () => {
+    it("keeps a ship that would go over the limit waiting for room", () => {
         const { game, island } = shipyard();
+        game.config.TIME_FACTOR = 1; // long enough to stay in progress
         island.fleets = [];
         for (let i = 0; i < 16; i++) addShipToIsland(game, island, ShipType.APICOPTER);
-        expect(() => {
-            enqueueShipOrder(game, 0, 0, ShipType.BALLOON);
-        }).toThrow("You have reached the maximum number of units");
-        enqueueShipOrder(game, 0, 0, ShipType.APICOPTER);
-        expect(island.yard).toHaveLength(1);
+        enqueueShipOrder(game, 0, 0, ShipType.BALLOON);
+        expect(island.yard[0]!.started).toBe(false);
+        expect(headWaits(game, island)).toEqual([{ kind: "unitLimit" }]);
+        island.fleets = [];
+        tick(game);
+        expect(island.yard[0]!.started).toBe(true);
     });
 
     it("does not start a queued ship until there is room for it", () => {

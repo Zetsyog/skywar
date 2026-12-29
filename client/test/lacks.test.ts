@@ -12,6 +12,7 @@ describe("lack texts", () => {
             "Missing 3 ether",
         );
         expect(lackText({ kind: "unique" })).toBe("Already built");
+        expect(lackText({ kind: "yardFull" })).toBe("The yard is full");
         expect(lackText({ kind: "unitLimit" })).toBe("Unit limit reached");
         expect(lackText({ kind: "population" })).toBe("Not enough population");
     });

@@ -110,6 +110,9 @@ geysers with the economy and yard, the Archimortar with combat, the rest with te
   moment they start, against the limit of the player's buildings plus COMMUNICATION, capped at `MAX_UNITS`.
 - **Yard actions**: several ships in one order (`count`), cancel one item or a stack of queued ships (refunded once
   started), reorder with at most 3 items started, and pause while a required building or technology is missing.
+- **Ordering ahead** (a change from the original, which refuses what cannot start now): an order costs nothing until it
+  starts. It may lack resources, people or unit room, or need a building still in the yard: the queue then
+  waits at it. A yard holds at most 100 items.
 - **Demolish** (`POST /:gid/destroy`): not the townhall; RECYCLE refunds the cost; no ruin is left.
 - **Ruins**: `island.ruins`, drawn on the island, cleared by a new building; `addRuin` is used by combat.
 - **Island news** `NEW_BUILDING` and `NEW_SHIP`, and **player power** (`costToPower`), sent as `PlayerInfo.power`.

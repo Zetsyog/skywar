@@ -53,6 +53,11 @@ Look for an island with room to build, and with **geysers**: ether only comes fr
 5. A **School**, to research faster.
 
 Click a free tile to see what you can build. Hover a building to see what it does, and why it is not available yet.
+
+You can order up to 100 things ahead on each island, even without the resources: each is paid for when its construction
+starts. If something is missing then, the yard waits for it, with everything behind; drag another item to the front, or
+cancel, to go on. You can also order what needs a building that is still in the yard.
+
 Cancelling something in the yard gives its price back; demolishing a finished building does not.
 
 ## Research

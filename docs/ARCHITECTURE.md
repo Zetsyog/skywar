@@ -211,13 +211,14 @@ keeps the config it was created with (its tick duration among them). The server 
 
 Each island has a queue (`island.yard`) of `BuildingProduction` and `ShipProduction` items.
 
-- **When an order is queued** (`enqueueBuildingOrder`, `enqueueShipOrder`), all rules are checked: placement (land under every
-  tile, no overlap with built _or queued_ buildings, uniqueness), required buildings and technologies, and resources.
-  A building also needs more people than its population cost. A refusal throws a `GameRuleError`, which the API
-  returns as a 400 with the reason.
-- **When the order reaches the head of the queue**, the start conditions are checked again, because resources may
-  have been spent in the meantime. If they pass, the cost is paid and `started` is set. If they fail, the item waits
-  and is retried next tick. It is never skipped.
+- **When an order is queued** (`enqueueBuildingOrder`, `enqueueShipOrder`), what waiting cannot fix is checked: placement
+  (land under every tile, no overlap with built _or queued_ buildings, uniqueness), technologies, required buildings
+  (one under construction or queued on the island counts) and the size of the yard (`MAX_YARD`, 100 items per
+  island). A refusal throws a `GameRuleError`, which the API returns as a 400 with the reason. Nothing is paid.
+- **When the order reaches the head of the queue**, the start conditions are checked (`startLacks`): required buildings
+  finished, technologies, resources, more people than a building's population cost, room under the unit limit for a
+  ship. If nothing is missing, the cost is paid and `started` is set. Otherwise the item waits and is retried every
+  tick, and the items behind it wait too. It is never skipped: the player may reorder or cancel.
 - **Every tick**, the head item gains `1 / productionDuration` of `progress`. The duration is computed again each
   time from the island's build time (Architect, Factories) and the population build bonus, so it follows the
   population. Nothing progresses while the island has nobody, or while the head lacks a required building or
@@ -229,7 +230,8 @@ Each island has a queue (`island.yard`) of `BuildingProduction` and `ShipProduct
   finished ship takes its population cost and joins the island's fleet. Without enough people, it waits at the head
   of the queue.
 - The view sends each item a counter (`start`, `end` in ticks), worked out from the current duration: `start` is
-  -1 while the item is queued. It also sends `started`, `paused` and `progress`.
+  -1 while the item is queued. It also sends `started`, `paused`, `progress` and, for the
+  head, what it `waits` for.
 
 ### Visibility
 

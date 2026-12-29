@@ -14,6 +14,7 @@ const order = (type: ConstructionOrder["type"], material: number): ConstructionO
     timeCost: 100,
     inQueue: 0,
     lacks: [],
+    waits: [],
 });
 
 const island = islandInfo({
@@ -263,6 +264,20 @@ describe("IslandInfoPanel", () => {
         const paused = islandInfo({ yard: [construct(BuildingType.WEAVER, { started: true, paused: true })] });
         renderPanel({ islandInfo: paused });
         expect(screen.getByText("Paused").closest(".construct")).toHaveClass("paused");
+    });
+
+    it("says that the head of the yard waits, and for what in its hint", async () => {
+        const blocked = islandInfo({
+            yard: [
+                construct(BuildingType.WEAVER, {
+                    waits: [{ kind: "resources", missing: { material: 20, ether: 0, population: 0 } }],
+                }),
+            ],
+        });
+        renderPanel({ islandInfo: blocked });
+        expect(screen.getByText("Waiting").closest(".construct")).toHaveClass("blocked");
+        await userEvent.hover(screen.getByRole("img", { name: "weaver" }));
+        expect(screen.getByRole("tooltip")).toHaveTextContent("Missing 20 material");
     });
 
     it("stacks queued ships of the same type, and cancels one or, with shift, the whole stack", async () => {

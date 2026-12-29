@@ -20,7 +20,7 @@ import { useGame } from "../gameContext.ts";
 import { islandHelp, tabHelp, yardCancelHelp, type TitledHelp } from "../help.ts";
 import { useHint } from "../hint.ts";
 import { useClock } from "../hooks/useClock.ts";
-import { geyserLacks } from "../lacks.ts";
+import { geyserLacks, lackText } from "../lacks.ts";
 import type { Settings } from "../settings.ts";
 import { constructionProgress, constructionTimeLeft, formatDuration, growthTimeLeft, yardTotalTime } from "../time.ts";
 import { ConstructionHint } from "./ConstructionHint.tsx";
@@ -163,6 +163,7 @@ function YardItem({
         <ConstructionHint
             type={construct.type}
             technologies={gameInfo.attributes.playerResources.technologies}
+            waits={construct.waits.map(lackText)}
             context={context}
         />,
         { force: true },
@@ -184,6 +185,11 @@ function YardItem({
     const classNames = ["construct"];
     if (waiting) classNames.push("waiting");
     if (construct.paused) classNames.push("paused");
+    const blocked = construct.waits.length > 0;
+    if (blocked) classNames.push("blocked");
+    let timeLeft = formatDuration(ms);
+    if (construct.paused) timeLeft = t("island.paused");
+    else if (blocked) timeLeft = t("island.waiting");
 
     return (
         <div
@@ -209,7 +215,7 @@ function YardItem({
                 {name}
                 {count > 1 && <span className="count"> ×{count}</span>}
             </span>
-            <span className="time-left">{construct.paused ? t("island.paused") : formatDuration(ms)}</span>
+            <span className="time-left">{timeLeft}</span>
             <div className="progress-bar" role="progressbar" aria-valuenow={Math.round(progress * 100)}>
                 <div className="progress" style={{ width: `${(progress * 100).toString()}%` }} />
             </div>

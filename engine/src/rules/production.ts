@@ -4,6 +4,7 @@ import {
     isBuildingType,
     isShipType,
     IslandNewsKind,
+    MAX_YARD,
     Race,
     SHIPS,
     BUILDINGS,
@@ -19,7 +20,7 @@ import {
     Technology,
 } from "@skywar/common";
 import { getIsland, getPlayer, newBuildingId, newProductionId, newUnitId, ownerOf } from "../game.ts";
-import { addNews, addUnits, hasBuilding } from "../island.ts";
+import { addNews, addUnits, hasBuilding, hasOrPlansBuilding } from "../island.ts";
 import { getLogger } from "../log.ts";
 import { addPower, canAfford, pay, refund } from "../player.ts";
 import type { Game, GameConfig, Island, Player, Production, Unit } from "../state.ts";
@@ -57,23 +58,53 @@ export function technologiesMet(player: Player, def: BuildingDef | ShipDef): boo
 }
 
 /**
- * Conditions to start building, checked at enqueue and again when the
- * order reaches the head of the queue (resources may have been spent).
- * @returns null when allowed, otherwise the reason it is refused
+ * What a construction lacks to start on the island now (archive/com/BuildingLogic.hx and ShipLogic.hx canBuild).
+ * The head of the yard waits until this is empty. The population of a ship is only checked when it is finished.
  */
-export function checkBuildingStart(player: Player, island: Island, type: BuildingType): string | null {
-    const def = getBuildingDef(type);
-    if (!def) return `Unknown building type ${type}`;
-    if (!requirementsMet(island, def)) return "Missing required buildings";
-    if (!technologiesMet(player, def)) return "Missing required technologies";
-    if (!canAfford(player, def.cost)) return "Not enough resources";
-    // strict, as in BuildingLogic.canBuild: the island needs at least one inhabitant
-    if (island.population <= def.cost.population) return "Not enough population";
+export function startLacks(game: Game, player: Player, island: Island, def: BuildingDef | ShipDef): Lack[] {
+    return [
+        ...def.buildingRequirements
+            .filter((req) => !hasBuilding(island, req))
+            .map((building): Lack => ({ kind: "building", building })),
+        ...def.technologyRequirements
+            .filter((tech) => !player.technologies.includes(tech))
+            .map((technology): Lack => ({ kind: "technology", technology })),
+        ...missingResources(player, def.cost),
+        ...(isShipType(def.type)
+            ? lackIf(!hasRoomForShip(game, player, def.type), { kind: "unitLimit" })
+            : // strict, as in BuildingLogic.canBuild: the island needs at least one inhabitant
+              lackIf(island.population <= def.cost.population, { kind: "population" })),
+    ];
+}
+
+/**
+ * @returns whether a lack refuses the order. The others only make it wait in the yard: a required building may be
+ * under construction or queued on the island, and resources, people and room for a ship come with time.
+ */
+function refusesOrder(island: Island, lack: Lack): boolean {
+    return lack.kind === "technology" || (lack.kind === "building" && !hasOrPlansBuilding(island, lack.building));
+}
+
+/**
+ * @returns the reason `count` of these constructions cannot be added to the yard, or null when they can
+ */
+function checkOrder(
+    game: Game,
+    player: Player,
+    island: Island,
+    def: BuildingDef | ShipDef,
+    count: number,
+): string | null {
+    const refusal = startLacks(game, player, island, def).find((lack) => refusesOrder(island, lack));
+    if (refusal) {
+        return refusal.kind === "building" ? "Missing required buildings" : "Missing required technologies";
+    }
+    if (island.yard.length + count > MAX_YARD) return `The yard is full: at most ${MAX_YARD} constructions`;
     return null;
 }
 
 /**
- * Check every rule for ordering a building: placement and start conditions.
+ * Check every rule for ordering a building: its placement, and what it requires.
  * @returns null when allowed, otherwise the reason it is refused
  */
 export function checkBuilding(
@@ -84,22 +115,24 @@ export function checkBuilding(
     x: number,
     y: number,
 ): string | null {
-    return checkBuildingPlacement(game, player, island, type, x, y) ?? checkBuildingStart(player, island, type);
+    const def = getBuildingDef(type);
+    if (!def) return `Unknown building type ${type}`;
+    return checkBuildingPlacement(game, player, island, type, x, y) ?? checkOrder(game, player, island, def, 1);
+}
+
+/** @returns the definition of what the yard item builds */
+function productionDef(production: Production): BuildingDef | ShipDef | undefined {
+    return production.kind === "building" ? getBuildingDef(production.type) : getShipDef(production.type);
 }
 
 /**
- * Conditions to start a ship (archive/com/ShipLogic.hx canBuild). Its population is only checked when it is finished.
- * @returns null when allowed, otherwise the reason it is refused
+ * @returns what the head of the yard waits for, empty when it is started or can start
  */
-export function checkShip(game: Game, player: Player, island: Island, type: ShipType): string | null {
-    const def = getShipDef(type);
-    if (!def) return `Unknown ship type ${type}`;
-    if (!requirementsMet(island, def)) return "Missing required buildings";
-    if (!technologiesMet(player, def)) return "Missing required technologies";
-    if (!canAfford(player, def.cost)) return "Not enough resources";
-    // Lang.hx POP_LIMIT
-    if (!hasRoomForShip(game, player, type)) return "You have reached the maximum number of units";
-    return null;
+export function headWaits(game: Game, island: Island): Lack[] {
+    const player = ownerOf(game, island);
+    const head = island.yard[0];
+    const def = head && productionDef(head);
+    return !player || !def || head.started ? [] : startLacks(game, player, island, def);
 }
 
 /**
@@ -107,7 +140,7 @@ export function checkShip(game: Game, player: Player, island: Island, type: Ship
  * technology it requires is missing (archive/web/src/Yard.hx canStillBuildCurrentProduction)
  */
 export function canStillBuild(player: Player, island: Island, production: Production): boolean {
-    const def = production.kind === "building" ? getBuildingDef(production.type) : getShipDef(production.type);
+    const def = productionDef(production);
     return def !== undefined && requirementsMet(island, def) && technologiesMet(player, def);
 }
 
@@ -198,61 +231,34 @@ function missingResources(player: Player, cost: Cost): Lack[] {
         ether: Math.max(0, cost.ether - player.ether),
         population: 0,
     };
-    return lackIf(missing.material > 0 || missing.ether > 0, { kind: "resources", missing });
+    return lackIf(!canAfford(player, cost), { kind: "resources", missing });
 }
 
 /**
- * @returns why a building cannot be ordered on the island now, whatever the tile (`BuildingLogic.requirementsMet`)
- */
-export function buildingLacks(game: Game, player: Player, island: Island, def: BuildingDef): Lack[] {
-    return [
-        ...def.buildingRequirements
-            .filter((req) => !hasBuilding(island, req))
-            .map((building): Lack => ({ kind: "building", building })),
-        ...def.technologyRequirements
-            .filter((tech) => !player.technologies.includes(tech))
-            .map((technology): Lack => ({ kind: "technology", technology })),
-        ...lackIf(brokenUniqueness(game, player, island, def) !== null, { kind: "unique" }),
-        ...missingResources(player, def.cost),
-        ...lackIf(island.population <= def.cost.population, { kind: "population" }),
-    ];
-}
-
-/**
- * @returns why a ship cannot be ordered on the island now
- */
-export function shipLacks(game: Game, player: Player, island: Island, def: ShipDef): Lack[] {
-    return [
-        ...def.buildingRequirements
-            .filter((req) => !hasBuilding(island, req))
-            .map((building): Lack => ({ kind: "building", building })),
-        ...def.technologyRequirements
-            .filter((tech) => !player.technologies.includes(tech))
-            .map((technology): Lack => ({ kind: "technology", technology })),
-        ...missingResources(player, def.cost),
-        ...lackIf(!hasRoomForShip(game, player, def.type), { kind: "unitLimit" }),
-    ];
-}
-
-/**
- * Every building and ship of the player's race, each with what it lacks to be
- * ordered on the island now, for the build menus
+ * Every building and ship of the player's race, each with why it cannot be ordered on the island now, whatever the
+ * tile, and what it would wait for in the yard, for the build menus
  */
 export function constructionOrders(game: Game, player: Player, island: Island): ConstructionOrder[] {
-    const order = (def: BuildingDef | ShipDef, lacks: Lack[]): ConstructionOrder => ({
-        type: def.type,
-        cost: { ...def.cost },
-        timeCost: def.baseBuildTime,
-        inQueue: island.yard.filter((p) => p.type === def.type).length,
-        lacks,
-    });
+    const order = (def: BuildingDef | ShipDef, unique: boolean): ConstructionOrder => {
+        const missing = startLacks(game, player, island, def);
+        return {
+            type: def.type,
+            cost: { ...def.cost },
+            timeCost: def.baseBuildTime,
+            inQueue: island.yard.filter((p) => p.type === def.type).length,
+            lacks: [
+                ...missing.filter((lack) => refusesOrder(island, lack)),
+                ...lackIf(unique, { kind: "unique" }),
+                ...lackIf(island.yard.length >= MAX_YARD, { kind: "yardFull" }),
+            ],
+            waits: missing.filter((lack) => !refusesOrder(island, lack)),
+        };
+    };
     return [
         ...BUILDINGS.filter((def) => def.race === player.race).map((def) =>
-            order(def, buildingLacks(game, player, island, def)),
+            order(def, brokenUniqueness(game, player, island, def) !== null),
         ),
-        ...SHIPS.filter((def) => def.race === player.race).map((def) =>
-            order(def, shipLacks(game, player, island, def)),
-        ),
+        ...SHIPS.filter((def) => def.race === player.race).map((def) => order(def, false)),
     ];
 }
 
@@ -266,7 +272,7 @@ function getOwnedIsland(game: Game, playerId: number, islandId: number): { playe
 }
 
 /**
- * Add a building construction order to the queue.
+ * Add a building construction order to the queue. It costs nothing until it starts.
  * @throws GameRuleError if the order is refused
  */
 export function enqueueBuildingOrder(
@@ -300,7 +306,7 @@ export function enqueueBuildingOrder(
 
 /**
  * Add `count` ships to the queue in one order (`BuildShip(n)`). The order is
- * checked once; each ship is checked again when it starts.
+ * checked once; each ship is checked again, and paid for, when it starts.
  * @throws GameRuleError if the order is refused
  */
 export function enqueueShipOrder(game: Game, playerId: number, islandId: number, type: ShipType, count = 1) {
@@ -310,7 +316,7 @@ export function enqueueShipOrder(game: Game, playerId: number, islandId: number,
 
     const def = getShipDef(type);
     if (!def) throw new GameRuleError(`Unknown ship type ${type}`);
-    const reason = checkShip(game, player, island, type);
+    const reason = checkOrder(game, player, island, def, count);
     if (reason) throw new GameRuleError(reason);
 
     for (let i = 0; i < count; i++) {
@@ -328,8 +334,8 @@ export function enqueueShipOrder(game: Game, playerId: number, islandId: number,
 
 /**
  * Try to start the production at the head of the queue.
- * Resources are paid when production starts. If the head item cannot be
- * built yet (not enough resources, requirements lost) it stays queued and
+ * Resources are paid when production starts. While the head item cannot be
+ * built (`startLacks`) it stays queued, the items behind it wait too, and it
  * is retried on the next tick. A head that was started before (and moved
  * back) is not paid for again.
  * @returns whether the head production is started
@@ -340,12 +346,10 @@ export function startNextProduction(game: Game, island: Island): boolean {
     if (!player || !production) return false;
     if (production.started) return true;
 
-    const reason =
-        production.kind === "building"
-            ? checkBuildingStart(player, island, production.type)
-            : checkShip(game, player, island, production.type);
-    if (reason !== null) {
-        logger.debug("island %d: cannot start %s yet: %s", island.id, production.type, reason);
+    const waits = headWaits(game, island);
+    if (waits.length > 0) {
+        const reasons = waits.map((lack) => lack.kind).join(", ");
+        logger.debug("island %d: cannot start %s yet: %s", island.id, production.type, reasons);
         return false;
     }
 

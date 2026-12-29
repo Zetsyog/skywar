@@ -597,7 +597,8 @@ body {
     cursor: grab;
 }
 
-.infoPanel .yard .construct.paused .time-left {
+.infoPanel .yard .construct.paused .time-left,
+.infoPanel .yard .construct.blocked .time-left {
     color: #ffb347;
 }
 
@@ -2078,6 +2079,11 @@ body {
 
 #hint .hint-lacks {
     color: #cc0000;
+}
+
+/* What a construction waits for in the yard: it can be ordered, so not in red */
+#hint .hint-waits {
+    color: #7a3b00;
 }
 
 /* What a building brings where it is: a source not there yet is greyed (docs/ROADMAP.md, Dynamic descriptions) */

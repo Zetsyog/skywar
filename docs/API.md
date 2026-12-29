@@ -118,11 +118,14 @@ yard changes as the items before it finish. It has a `counter` in ticks. `counte
 item is expected to end at tick `counter.end`. The end is an estimate at the current duration, which changes with the
 population: it moves when the population changes, and is very far away while the island has nobody. Each entry also
 has `started`, `paused` (started, but the island has nobody or lost a required building or technology) and
-`progress` (0 to 1). Building entries also carry `x` and `y`.
+`progress` (0 to 1). `waits` says what the first entry lacks to start, as lacks (below); it is empty once that entry
+is started, and for the entries behind it. Building entries also carry `x` and `y`.
 
 Each `availableConstructions` entry has `lacks`, the reasons it cannot be ordered now; it can be ordered when the
-list is empty. A lack is one of `{ kind: "building", building }`, `{ kind: "technology", technology }`,
-`{ kind: "resources", missing }` (a `Cost`), `{ kind: "unique" }`, `{ kind: "unitLimit" }` and
+list is empty. `waits` lists what it lacks to start now: it can be ordered all the same, and waits in the yard. A
+required building that is under construction or queued on the island is in `waits`, not in `lacks`; so are resources,
+population and the unit limit. A lack is one of `{ kind: "building", building }`, `{ kind: "technology", technology }`,
+`{ kind: "resources", missing }` (a `Cost`), `{ kind: "unique" }`, `{ kind: "yardFull" }`, `{ kind: "unitLimit" }` and
 `{ kind: "population" }`. Conditions that depend on the tile (void, taken, geyser) are not listed.
 
 `events` entries are `{ tick, kind }`, with `kind` one of `starvation`, `new_building` (with `building`),
@@ -254,8 +257,11 @@ Queue a building or a ship on one of your islands. The body is a `BuildRequest`:
 - `count` (ships only, 1 to 99, default 1) queues several ships in one order. The order is checked once; each ship
   is checked and charged when it starts.
 
-On success the response is `{"data": []}`. The order is charged when it starts, which happens right away if the
-queue was empty.
+The yard of an island holds at most 100 items, each ship counted; an order that would go over is refused whole.
+
+On success the response is `{"data": []}`. The order costs nothing until it starts. It starts right away if the queue
+was empty and nothing is missing. Otherwise it waits for its turn, then for the resources, people, unit room and
+required buildings it lacks; everything behind it waits too.
 
 ### `POST /game/:gid/yard/cancel`
 
@@ -703,8 +709,7 @@ Reasons given with `Order refused`:
 - `There is already a building here` / `A building is already planned here`
 - `Missing required buildings` / `Missing required technologies`
 - `This building is unique and you already have one` / `This building is unique per island and this island already has one`
-- `Not enough resources` / `Not enough population`
-- `You have reached the maximum number of units`
+- `The yard is full: at most 100 constructions`
 - `This construction is no longer in the yard`
 - `At most 3 constructions can be in progress at once`
 - `There is no building here` / `You cannot demolish your townhall: you would lose the game` /

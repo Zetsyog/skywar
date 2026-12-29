@@ -126,6 +126,7 @@ export const client = {
         ether: "{{count}} ether",
         and: "{{first}} and {{second}}",
         unique: "Already built",
+        yardFull: "The yard is full",
         unitLimit: "Unit limit reached",
         population: "Not enough population",
         needsGeyser: "Must stand on an ether geyser",
@@ -157,12 +158,15 @@ export const client = {
     construction: {
         /** archive/com/Lang.hx SHIP_CAR */
         stat: { structure: "Structure", attack: "Attack", armour: "Armour", speed: "Speed", range: "Range" },
+        /** Before what it lacks to start: it can be ordered all the same */
+        waits: "Waits in the yard until it can start:",
     },
 
     /** The island screen and its panel */
     island: {
         nextInhabitant: "Next inhabitant:",
         paused: "Paused",
+        waiting: "Waiting",
         cancelConstruction: "Cancel {{name}}",
         shipsPerOrder: "Ships per order",
         totalTime: "Total time: {{time}}",

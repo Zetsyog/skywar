@@ -28,6 +28,7 @@ export function ConstructionHint({
     technologies,
     unit,
     lacks = [],
+    waits = [],
     context,
 }: {
     type: BuildingType | ShipType;
@@ -35,6 +36,8 @@ export function ConstructionHint({
     /** The unit, once built: its own stats and statuses */
     unit?: UnitInfo;
     lacks?: readonly string[];
+    /** What it waits for in the yard before it starts */
+    waits?: readonly string[];
     /** The island and player a building is for: its hint then gives the amounts it brings there */
     context?: EffectContext;
 }) {
@@ -88,6 +91,16 @@ export function ConstructionHint({
                         <li key={lack}>- {lack}</li>
                     ))}
                 </ul>
+            )}
+            {waits.length > 0 && (
+                <div className="hint-waits">
+                    {t("construction.waits")}
+                    <ul>
+                        {waits.map((wait) => (
+                            <li key={wait}>- {wait}</li>
+                        ))}
+                    </ul>
+                </div>
             )}
         </>
     );

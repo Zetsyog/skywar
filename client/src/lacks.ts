@@ -2,7 +2,7 @@ import { constructionName, getBuildingDef, technologyName, Tile, type BuildingTy
 import { t } from "./i18n.ts";
 
 /**
- * @returns the sentence shown to the player for a reason a construction cannot be ordered
+ * @returns the sentence shown to the player for a reason a construction cannot be ordered, or cannot start yet
  */
 export function lackText(lack: Lack): string {
     switch (lack.kind) {
@@ -19,6 +19,8 @@ export function lackText(lack: Lack): string {
         }
         case "unique":
             return t("lack.unique");
+        case "yardFull":
+            return t("lack.yardFull");
         case "unitLimit":
             return t("lack.unitLimit");
         case "population":

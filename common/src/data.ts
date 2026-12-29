@@ -217,10 +217,12 @@ export interface ConstructionOrder {
     inQueue: number;
     /** Why it cannot be ordered now; empty when it can */
     lacks: Lack[];
+    /** What it lacks to start now: it can be ordered, and waits in the yard until it has it */
+    waits: Lack[];
 }
 
 /**
- * A reason why a construction cannot be ordered, from `_Lack` in archive/com/Datas.hx.
+ * A reason why a construction cannot be ordered, or cannot start yet, from `_Lack` in archive/com/Datas.hx.
  * Conditions on the tile (void, taken, geyser) depend on where it is placed and are not listed.
  */
 export type Lack =
@@ -230,6 +232,8 @@ export type Lack =
     | { kind: "resources"; missing: Cost }
     /** Unique (per player or per island) and already built or planned */
     | { kind: "unique" }
+    /** The yard holds MAX_YARD items */
+    | { kind: "yardFull" }
     | { kind: "unitLimit" }
     | { kind: "population" };
 
@@ -246,6 +250,8 @@ export interface DataConstruct {
     started: boolean;
     /** Started but stopped: the island has nobody, or a required building or technology was lost */
     paused: boolean;
+    /** What the head of the yard waits for to start; empty once it is started, and for the items behind it */
+    waits: Lack[];
     /** From 0 to 1 */
     progress: number;
     x?: number;

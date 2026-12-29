@@ -27,6 +27,7 @@ import { fleetOf } from "./island.ts";
 import {
     channelBit,
     constructionOrders,
+    headWaits,
     cycleTicks,
     isPaused,
     islandCombatStats,
@@ -127,7 +128,7 @@ function seesTravel(game: Game, travel: Travel, viewer: Player, sight: Sight): b
  * the duration.
  */
 function yardView(game: Game, island: Island): DataConstruct[] {
-    return island.yard.map((p) => {
+    return island.yard.map((p, index) => {
         const duration = productionDuration(game, island, p);
         let counter = { start: -1, end: -1 + duration };
         if (p.started) {
@@ -140,6 +141,7 @@ function yardView(game: Game, island: Island): DataConstruct[] {
             counter,
             started: p.started,
             paused: isPaused(game, island, p),
+            waits: index === 0 ? headWaits(game, island) : [],
             progress: p.progress,
         };
         if (p.kind === "building") {

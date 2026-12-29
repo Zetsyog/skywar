@@ -7,6 +7,9 @@ export const MAX_UNITS = 99;
 /** Most ships one order may queue */
 export const MAX_SHIP_ORDER = MAX_UNITS;
 
+/** Most items the yard of an island may hold, each ship counted, with the one being built */
+export const MAX_YARD = 100;
+
 const coordinate = z
     .number()
     .int()

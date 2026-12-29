@@ -72,7 +72,9 @@ describe("island view", () => {
         expect(byType.get(BuildingType.FIELD)?.lacks).toEqual([]);
         // already built, and unique
         expect(byType.get(BuildingType.TOWNHALL)?.lacks).toEqual([{ kind: "unique" }]);
-        expect(byType.get(BuildingType.WINDMILL)?.lacks).toEqual([{ kind: "building", building: BuildingType.WEAVER }]);
+        // its Weaver is in the yard: it can be ordered, and waits for it
+        expect(byType.get(BuildingType.WINDMILL)?.lacks).toEqual([]);
+        expect(byType.get(BuildingType.WINDMILL)?.waits).toEqual([{ kind: "building", building: BuildingType.WEAVER }]);
         expect(byType.get(BuildingType.CANON)?.lacks).toEqual([
             { kind: "technology", technology: Technology.CANON_POWDER },
         ]);
@@ -80,20 +82,33 @@ describe("island view", () => {
         expect(orders.some((o) => o.type === BuildingType.TEMPLE)).toBe(false);
     });
 
-    it("lists missing resources, population and the unit limit", () => {
+    it("lists what a construction would wait for: resources, population and the unit limit", () => {
         const { game, owner, island } = setup();
         placeFinished(island, BuildingType.WORKSHOP, 30, 30);
         owner.material = 10;
         owner.ether = 0;
         island.population = 0;
         let orders = islandView(game, island, owner).attributes.availableConstructions;
-        expect(orders.find((o) => o.type === BuildingType.FIELD)?.lacks).toEqual([
+        expect(orders.find((o) => o.type === BuildingType.FIELD)?.lacks).toEqual([]);
+        expect(orders.find((o) => o.type === BuildingType.FIELD)?.waits).toEqual([
             { kind: "resources", missing: { material: 5, ether: 0, population: 0 } },
             { kind: "population" },
         ]);
         island.placedBuildings = island.placedBuildings.filter((b) => b.type !== BuildingType.TOWNHALL);
         orders = islandView(game, island, owner).attributes.availableConstructions;
-        expect(orders.find((o) => o.type === ShipType.APICOPTER)?.lacks).toContainEqual({ kind: "unitLimit" });
+        expect(orders.find((o) => o.type === ShipType.APICOPTER)?.waits).toContainEqual({ kind: "unitLimit" });
+    });
+
+    it("says what the head of the yard waits for, and nothing for the items behind it", () => {
+        const { game, owner, island } = setup();
+        const waits = () => islandView(game, island, owner).attributes.yard.map((c) => c.waits);
+        owner.material = 0;
+        owner.ether = 1000;
+        enqueueBuildingOrder(game, 0, 0, BuildingType.FIELD, 24, 24);
+        enqueueBuildingOrder(game, 0, 0, BuildingType.FIELD, 28, 28);
+        expect(waits()).toEqual([[], [], []]); // the weaver is started
+        island.yard.shift();
+        expect(waits()).toEqual([[{ kind: "resources", missing: { material: 15, ether: 0, population: 0 } }], []]);
     });
 
     it("tells which yard items are started, paused and how far they are", () => {
