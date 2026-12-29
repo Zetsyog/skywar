@@ -25,15 +25,31 @@ const SHIP_SPACING = 28;
 /** Size of a ship's picture in the replay, in pixels */
 const SHIP_PX = 20;
 
-// Durations in frames, at 60 frames a second, from the counters of Fight.update
+/** Frame rate of the original client's SWF */
+export const FRAMES_PER_SECOND = 40;
+// Durations in frames, from the counters of Fight.update
 const INTRO_FRAMES = 20;
 const ARRIVE_STAGGER = 3;
 const ARRIVE_FRAMES = 30;
 /** Most frames a shot waits before it leaves (Projectile.wait) */
 const SHOT_DELAY_FRAMES = 24;
 const SHOT_FLIGHT_FRAMES = 20;
-/** Shake and life bars settle after the last hit (updateShake) */
-const SETTLE_FRAMES = 15;
+/** A target shakes less and less after a hit (updateShake) */
+const SHAKE_FRAMES = 15;
+/** The most a life bar takes to reach its new value, at LIFE_EASE a frame: the volley ends then (updateShake) */
+const SETTLE_FRAMES = 21;
+/** Part of the gap to its value that a life bar keeps each frame */
+const LIFE_EASE = 0.8;
+/** Frames of mcExplosion before it removes itself */
+export const EXPLOSION_FRAMES = 19;
+/** Frames of fxSpell before it removes itself, and the scale it grows to */
+const SPELL_FRAMES = 20;
+const SPELL_SCALE = 1.66;
+/** The trail fades by a step of this alpha every few frames (initPlasma, update) */
+const TRAIL_FADE = 36 / 255;
+const TRAIL_FADE_FRAMES = 3;
+/** Alpha of the wide band of mcQueue, around its opaque core */
+const TRAIL_HALO = 0.3;
 const DESTROY_FRAMES = 50;
 /** Between two events ("SALVE WAIT") */
 const GAP_FRAMES = 10;
@@ -230,18 +246,24 @@ export function shotScale(damage: number): number {
     return 30;
 }
 
-/**
- * @returns how long shot `index` of a volley waits before it leaves. The original drew it at random;
- * this spreads the shots the same way, but the same each time the replay is seeked.
- */
-export function shotDelay(index: number): number {
-    return (index * 7 + Math.floor(index / 3) * 5) % SHOT_DELAY_FRAMES;
+/** A number from 0 to 1 that depends only on its inputs, in place of the original's Math.random */
+function noise(a: number, b: number): number {
+    const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453;
+    return v - Math.floor(v);
 }
 
-/** @returns how many frames an event lasts */
-function eventFrames(event: FightEvent): number {
+/**
+ * @returns how long shot `index` of event `event` waits before it leaves. The original drew it at random;
+ * this spreads the shots the same way, but the same each time the replay is seeked.
+ */
+export function shotDelay(event: number, index: number): number {
+    return Math.floor(noise(event + 1, index + 1) * SHOT_DELAY_FRAMES);
+}
+
+/** @returns how many frames event `index` of the history lasts, without the gap after it */
+function eventFrames(event: FightEvent, index: number): number {
     if (event.kind === "destroy") return DESTROY_FRAMES;
-    const lastDelay = Math.max(0, ...event.assaults.map((_, i) => shotDelay(i)));
+    const lastDelay = Math.max(0, ...event.assaults.map((_, i) => shotDelay(index, i)));
     return lastDelay + SHOT_FLIGHT_FRAMES + SETTLE_FRAMES;
 }
 
@@ -258,7 +280,9 @@ export interface Segment {
 /** @returns the parts of the replay one after the other, in frames (Fight.update's steps) */
 export function replayTimeline(fight: FightInfo, layout: ReplayLayout): Segment[] {
     const attackers = layout.actors.filter((a) => a.isAttacker).length;
-    const moveFrames = Math.ceil((attackers + ARRIVE_FRAMES) / ARRIVE_STAGGER);
+    const units = layout.actors.filter((a) => a.kind === "unit").length;
+    // Every ship counts in the arrival's delays, only the attackers in the departure's (updateFightMove)
+    const moveFrames = (last: number) => Math.ceil((last + ARRIVE_FRAMES) / ARRIVE_STAGGER);
     const segments: Segment[] = [];
     let t = 0;
     const push = (kind: SegmentKind, frames: number, index = -1) => {
@@ -266,12 +290,12 @@ export function replayTimeline(fight: FightInfo, layout: ReplayLayout): Segment[
         t += frames;
     };
     push("intro", INTRO_FRAMES);
-    push("arrive", moveFrames);
+    push("arrive", moveFrames(units));
     fight.attributes.history.forEach((event, i) => {
-        push("event", eventFrames(event) + GAP_FRAMES, i);
+        push("event", eventFrames(event, i) + GAP_FRAMES, i);
     });
     push("linger", LINGER_FRAMES);
-    push("leave", moveFrames);
+    push("leave", moveFrames(attackers));
     push("outro", OUTRO_FRAMES);
     return segments;
 }
@@ -283,6 +307,77 @@ export function segmentAt(timeline: readonly Segment[], t: number): Segment {
     return segment;
 }
 
+/** An explosion on an actor (fxBoom): it plays on it in full, and follows it */
+export interface Explosion {
+    /** Frame of the replay where it starts */
+    start: number;
+    /** From the actor's centre */
+    dx: number;
+    dy: number;
+}
+
+/**
+ * @returns every explosion of the replay, by actor. One follows a hit for a while, longer and denser with the
+ * damage, and may run into the next event (hitEnt, updateBooms); more cover what is destroyed as it falls
+ * (updateDestroy).
+ */
+export function replayExplosions(
+    fight: FightInfo,
+    layout: ReplayLayout,
+    timeline: readonly Segment[],
+): Map<string, Explosion[]> {
+    const hits = new Map<string, Map<number, number>>();
+    const falls = new Map<string, number>();
+    for (const segment of timeline) {
+        const event = segment.kind === "event" ? fight.attributes.history[segment.index] : undefined;
+        if (!event) continue;
+        if (event.kind === "destroy") {
+            for (const actor of event.actors) falls.set(actorKey(actor), segment.start);
+        } else if (event.kind !== "flower") {
+            event.assaults.forEach((assault, i) => {
+                const key = actorKey(assault.target);
+                const frames = hits.get(key) ?? new Map<number, number>();
+                frames.set(segment.start + shotDelay(segment.index, i) + SHOT_FLIGHT_FRAMES, assault.damage);
+                hits.set(key, frames);
+            });
+        }
+    }
+
+    const explosions = new Map<string, Explosion[]>();
+    layout.actors.forEach((actor, seed) => {
+        // The population is an empty clip, and not among the entities that explode
+        if (actor.kind !== "unit" && actor.kind !== "building") return;
+        const ray = actor.kind === "unit" ? 6 : actor.size / 2;
+        const list: Explosion[] = [];
+        /** One chance in four of an explosion (fxBoom) */
+        const boomAt = (frame: number, salt: number) => {
+            const n = seed * 10 + salt;
+            if (noise(frame, n) >= 0.25) return;
+            list.push({
+                start: frame,
+                dx: (noise(frame, n + 1) * 2 - 1) * ray,
+                dy: (noise(frame, n + 2) * 2 - 1) * ray,
+            });
+        };
+        const fall = falls.get(actor.key);
+        const gone = fall === undefined ? Infinity : fall + DESTROY_FRAMES;
+        const actorHits = [...(hits.get(actor.key) ?? [])].sort(([a], [b]) => a - b);
+        actorHits.forEach(([start, damage], i) => {
+            // A new hit takes over from the previous one
+            const end = Math.min(gone, actorHits[i + 1]?.[0] ?? Infinity);
+            let boom = damage / 15;
+            for (let frame = start; frame < end && boom > 0; frame++) {
+                if (noise(frame, seed * 10) < boom) boomAt(frame, 1);
+                boom *= 0.92;
+                if (boom < 0.1) break;
+            }
+        });
+        if (fall !== undefined) for (let frame = fall; frame < gone; frame++) boomAt(frame, 5);
+        if (list.length > 0) explosions.set(actor.key, list);
+    });
+    return explosions;
+}
+
 /** How an actor is drawn at a frame */
 export interface ActorView {
     actor: ReplayActor;
@@ -290,30 +385,39 @@ export interface ActorView {
     y: number;
     alpha: number;
     rotation: number;
+    /** 1 as its picture is, facing left; -1 mirrored */
+    facing: 1 | -1;
     life: number;
-    /** Hit or shooting: drawn brighter */
-    flash: boolean;
+    /** What its life bar shows: it slides to `life` */
+    shownLife: number;
     showLife: boolean;
+    /** How white it is, from 0 to 1, as it shoots */
+    flash: number;
+    /** Red inside its edges: it is one of the volley's shooters */
+    glow: boolean;
+    /** From its centre; `frame` counts from 0 to EXPLOSION_FRAMES - 1 */
+    explosions: { dx: number; dy: number; frame: number }[];
+    /** The clouds of Parasite on it (fxSpell) */
+    spells: { rotation: number; scale: number; alpha: number }[];
 }
 
-/** A shot in flight */
+/** A shot in flight; `scale` is that of its clip, a disc 4 px wide */
 export interface ShotView {
     x: number;
     y: number;
-    /** Where it was a few frames ago, for its trail */
-    trailX: number;
-    trailY: number;
-    radius: number;
-    color: number;
+    scale: number;
 }
 
-/** A burst where a shot lands or a building falls */
-export interface BurstView {
-    x: number;
-    y: number;
-    radius: number;
+/** A piece of a shot's trail (mcQueue drawn in the plasma), `scale` being its thickness */
+export interface TrailView {
+    x1: number;
+    y1: number;
+    x2: number;
+    y2: number;
+    scale: number;
+    /** Of its thin core and of the wider band around it */
     alpha: number;
-    color: number;
+    haloAlpha: number;
 }
 
 export interface ReplayScene {
@@ -321,32 +425,21 @@ export interface ReplayScene {
     alpha: number;
     actors: ActorView[];
     shots: ShotView[];
-    bursts: BurstView[];
+    trails: TrailView[];
     /** Events over, for the "step n / N" counter */
     step: number;
 }
 
 const ease = (c: number) => 0.5 - Math.cos(Math.min(1, Math.max(0, c)) * Math.PI) / 2;
 
-/** A small number from 0 to 1 that depends only on its inputs, in place of the original's Math.random */
-function noise(a: number, b: number): number {
-    const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453;
-    return v - Math.floor(v);
-}
-
-function shotColor(kind: FightEvent["kind"]): number {
-    if (kind === "flower") return 0x00ff00;
-    if (kind === "stakes") return 0xffcc00;
-    return 0xff6600;
-}
-
 /**
- * @returns everything to draw at frame t
+ * @returns everything to draw at frame t; `explosions` is what `replayExplosions` returns
  */
 export function replayScene(
     fight: FightInfo,
     layout: ReplayLayout,
     timeline: readonly Segment[],
+    explosions: ReadonlyMap<string, readonly Explosion[]>,
     t: number,
 ): ReplayScene {
     const segment = segmentAt(timeline, t);
@@ -364,68 +457,106 @@ export function replayScene(
 
     // Shots of the current volley, and the hits they made so far
     const shots: ShotView[] = [];
-    const bursts: BurstView[] = [];
-    const lastHit = new Map<string, number>();
-    const shooting = new Set<string>();
+    const trails: TrailView[] = [];
+    const landed: { key: string; since: number; damage: number }[] = [];
+    const spells = new Map<string, ActorView["spells"]>();
+    const shooters = new Set<string>();
     if (event && event.kind !== "destroy") {
         event.assaults.forEach((assault, i) => {
             const source = byKey.get(actorKey(assault.source));
             const target = byKey.get(actorKey(assault.target));
             if (!source || !target) return;
-            const flight = (local - shotDelay(i)) / SHOT_FLIGHT_FRAMES;
-            if (local < 6) shooting.add(source.key);
-            const at = (c: number) => ({
-                x: source.x + (target.x - source.x) * c,
-                y: source.y + (target.y - source.y) * c - Math.sin(c * Math.PI) * SHOT_ARC,
-            });
-            if (flight > 0 && flight < 1) {
-                const now = at(flight);
-                const trail = at(Math.max(0, flight - 0.15));
-                shots.push({
-                    x: now.x,
-                    y: now.y,
-                    trailX: trail.x,
-                    trailY: trail.y,
-                    radius: 1.5 + Math.sqrt(shotScale(assault.damage) / 30) * 1.5,
-                    color: shotColor(event.kind),
+            shooters.add(source.key);
+            // Frames since it left
+            const age = local - shotDelay(segment.index, i);
+            if (age <= 0) return;
+            const scale = (event.kind === "flower" ? 30 : shotScale(assault.damage)) / 100;
+            const at = (frame: number) => {
+                const c = Math.min(1, frame / SHOT_FLIGHT_FRAMES);
+                return {
+                    x: source.x + (target.x - source.x) * c,
+                    y: source.y + (target.y - source.y) * c - Math.sin(c * Math.PI) * SHOT_ARC,
+                };
+            };
+            // One piece of trail for each frame of flight but the first, fading since that frame
+            for (let frame = 1; frame < Math.min(age, SHOT_FLIGHT_FRAMES); frame++) {
+                const drawn = t - age + frame + 1;
+                const fades = Math.max(0, Math.floor(t / TRAIL_FADE_FRAMES) - Math.floor(drawn / TRAIL_FADE_FRAMES));
+                const alpha = 1 - fades * TRAIL_FADE;
+                if (alpha <= 0) continue;
+                const from = at(frame);
+                const to = at(Math.min(age, frame + 1));
+                trails.push({
+                    x1: from.x,
+                    y1: from.y,
+                    x2: to.x,
+                    y2: to.y,
+                    scale: scale * 0.8,
+                    alpha,
+                    haloAlpha: Math.max(0, TRAIL_HALO - fades * TRAIL_FADE),
                 });
-            } else if (flight >= 1) {
-                // Landed: take the damage now (hitEnt) and show a burst for a few frames
-                const since = local - shotDelay(i) - SHOT_FLIGHT_FRAMES;
-                const key = target.key;
-                if (event.kind !== "flower")
-                    state.life.set(key, Math.max(0, (state.life.get(key) ?? 0) - assault.damage));
-                lastHit.set(key, Math.min(lastHit.get(key) ?? Infinity, since));
-                if (since < 12) {
-                    bursts.push({
-                        x: target.x,
-                        y: target.y,
-                        radius: 4 + since * (event.kind === "flower" ? 0.8 : 1.2),
-                        alpha: 1 - since / 12,
-                        color: shotColor(event.kind),
-                    });
-                }
+            }
+            if (age < SHOT_FLIGHT_FRAMES) {
+                shots.push({ ...at(age), scale });
+                return;
+            }
+            const since = age - SHOT_FLIGHT_FRAMES;
+            landed.push({ key: target.key, since, damage: event.kind === "flower" ? 0 : assault.damage });
+            if (event.kind === "flower" && since < SPELL_FRAMES) {
+                const c = since / SPELL_FRAMES;
+                const onTarget = spells.get(target.key) ?? [];
+                onTarget.push({
+                    rotation: noise(segment.index + 1, i + 1) * 2 * Math.PI,
+                    scale: 1 + (SPELL_SCALE - 1) * c,
+                    alpha: 1 - c,
+                });
+                spells.set(target.key, onTarget);
             }
         });
     }
 
-    // Destroyed actors fall, turn and fade (updateDestroy), with explosions (fxBoom)
+    // The damage is taken as each shot lands (hitEnt), and the life bar slides after it (updateShake)
+    const lastHit = new Map<string, number>();
+    const shownLife = new Map<string, number>();
+    landed.sort((a, b) => b.since - a.since);
+    for (const { key, since, damage } of landed) {
+        const life = state.life.get(key) ?? 0;
+        const previous = lastHit.get(key);
+        // Where the bar was when this shot landed
+        const shown =
+            previous === undefined
+                ? life
+                : life + ((shownLife.get(key) ?? life) - life) * LIFE_EASE ** (previous - since);
+        shownLife.set(key, shown);
+        state.life.set(key, Math.max(0, life - damage));
+        lastHit.set(key, since);
+    }
+    for (const [key, since] of lastHit) {
+        const life = state.life.get(key) ?? 0;
+        const gap = ((shownLife.get(key) ?? life) - life) * LIFE_EASE ** since;
+        const snap = (byKey.get(key)?.maxLife ?? 0) / 100;
+        shownLife.set(key, gap > snap ? life + gap : life);
+    }
+
+    // Destroyed actors fall, turn and fade (updateDestroy)
     const falling = new Set(event?.kind === "destroy" ? event.actors.map(actorKey) : []);
     const fall = event?.kind === "destroy" ? Math.min(1, local / DESTROY_FRAMES) : 0;
 
     // Attackers fly in and out one after the other (updateFightMove)
     const attackers = layout.actors.filter((a) => a.isAttacker);
+    const units = layout.actors.filter((a) => a.kind === "unit").length;
     const moveProgress = (actor: ReplayActor): number => {
         if (!actor.isAttacker) return 1;
         const k = attackers.indexOf(actor);
         if (segment.kind === "intro") return 0;
-        if (segment.kind === "arrive")
-            return ease((local * ARRIVE_STAGGER - (attackers.length - 1 - k)) / ARRIVE_FRAMES);
-        if (segment.kind === "leave") return 1 - ease((local * ARRIVE_STAGGER - k) / ARRIVE_FRAMES);
+        if (segment.kind === "arrive") return ease((local * ARRIVE_STAGGER - (units - 1 - k)) / ARRIVE_FRAMES);
+        if (segment.kind === "leave") return 1 - ease((local * ARRIVE_STAGGER - (k + 1)) / ARRIVE_FRAMES);
         if (segment.kind === "outro") return 0;
         return 1;
     };
+    const leaving = segment.kind === "leave" || segment.kind === "outro";
     const fighting = segment.kind === "event" || segment.kind === "linger";
+    const firing = event !== undefined && local < segment.end - segment.start - GAP_FRAMES;
 
     const actors: ActorView[] = [];
     for (const actor of layout.actors) {
@@ -437,10 +568,10 @@ export function replayScene(
         let alpha = 1;
         let rotation = 0;
         const sinceHit = lastHit.get(actor.key);
-        if (sinceHit !== undefined && sinceHit < SETTLE_FRAMES) {
+        if (sinceHit !== undefined && sinceHit < SHAKE_FRAMES) {
             const shake = Math.pow(0.85, sinceHit);
             const scale = actor.kind === "unit" ? 1 : 1 / 3;
-            x += (noise(t, actor.x) * 2 - 1) * shake * SHAKE_PX * scale;
+            x += (noise(Math.floor(t), actor.x + actor.y) * 2 - 1) * shake * SHAKE_PX * scale;
         }
         if (falling.has(actor.key)) {
             if (actor.kind === "unit") {
@@ -448,26 +579,26 @@ export function replayScene(
                 rotation = ((noise(actor.y, actor.x) * 2 - 1) * Math.PI * fall) / 4;
             }
             alpha = Math.min(1, 3 - 3 * fall);
-            if (noise(t, actor.y) < 0.25) {
-                const spread = actor.size / 2;
-                bursts.push({
-                    x: actor.x + (noise(t, 1) * 2 - 1) * spread,
-                    y: y + (noise(t, 2) * 2 - 1) * spread,
-                    radius: 6 + noise(t, 3) * 6,
-                    alpha: 0.9,
-                    color: 0xffaa33,
-                });
-            }
         }
+        const life = state.life.get(actor.key) ?? actor.life;
         actors.push({
             actor,
             x,
             y,
             alpha,
             rotation,
-            life: state.life.get(actor.key) ?? actor.life,
-            flash: shooting.has(actor.key) || (sinceHit !== undefined && sinceHit < 4),
-            showLife: fighting && actor.maxLife > 0 && !falling.has(actor.key),
+            // The attackers turn round as they start to leave
+            facing: actor.isAttacker && !(leaving && progress < 1) ? 1 : -1,
+            life,
+            shownLife: shownLife.get(actor.key) ?? life,
+            // No bar shows during a destruction (initDestroy)
+            showLife: fighting && event?.kind !== "destroy" && actor.maxLife > 0,
+            flash: shooters.has(actor.key) ? Math.max(0, 1 - local / 2) : 0,
+            glow: firing && shooters.has(actor.key),
+            explosions: (explosions.get(actor.key) ?? [])
+                .filter((e) => e.start <= t && t < e.start + EXPLOSION_FRAMES)
+                .map(({ dx, dy, start }) => ({ dx, dy, frame: Math.floor(t - start) })),
+            spells: spells.get(actor.key) ?? [],
         });
     }
 
@@ -475,7 +606,7 @@ export function replayScene(
     if (segment.kind === "intro") alpha = local / INTRO_FRAMES;
     if (segment.kind === "outro") alpha = 1 - local / OUTRO_FRAMES;
 
-    return { alpha, actors, shots, bursts, step: Math.min(history.length, step + (event ? 1 : 0)) };
+    return { alpha, actors, shots, trails, step: Math.min(history.length, step + (event ? 1 : 0)) };
 }
 
 /** @returns the frame where event `index` starts, or the end of the events */

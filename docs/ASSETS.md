@@ -17,7 +17,7 @@ from nixpkgs, as for [the original client](ORIGINAL_CLIENT.md).
 | `compare` | Prints, for each file of `client/public/assets`, whether the client refers to it and its original   |
 | `styles`  | Prints the fonts of both SWFs and the text fields of every exported symbol: font, size, colour, box |
 | `fonts`   | Converts the embedded fonts to WOFF2 in `client/public/assets/font/original`                        |
-| `fight`   | Copies the fight replay's island icons (`mcIconesBatiments`) to `client/public/assets/fight`        |
+| `fight`   | Copies the fight replay's icons, explosion and spell to `client/public/assets/fight`                |
 | `clean`   | Deletes the cache                                                                                   |
 
 `compare` matches by md5 first, then by pixels against the PNG exports of the same size. A file put together
@@ -27,7 +27,8 @@ a symbol (positions, scales, colour transforms, masks), which is where the layou
 
 ## Where the files come from
 
-All 406 files trace to an original; all are byte for byte the same, except `island/ground/grass_0.png`, which
+All 408 files trace to an original; all are byte for byte the same, except the files put together from
+several frames and `island/ground/grass_0.png`, which
 has the same pixels as `base.swf` image 65.
 
 | Folder                 | Files | Origin                                                                                                 |
@@ -35,7 +36,7 @@ has the same pixels as `base.swf` image 65.
 | `0_play_bg.jpg`        |     1 | `archive/web/www/gfx`                                                                                  |
 | `background/`          |     3 | `gfx.swf` bitmaps: the map (`map.png`), the island sky, the race 1 map (`map_race1.png`, not used yet) |
 | `building/`            |    88 | `archive`: the building pictures of the website                                                        |
-| `fight/`               |    47 | `gfx.swf` `mcIconesBatiments`: one icon per building, the construction site, the bare land             |
+| `fight/`               |    49 | `gfx.swf` `mcIconesBatiments` (buildings, construction, land), `mcExplosion`; `base.swf` `fxSpell`     |
 | `font/original/`       |    10 | the fonts embedded in the SWFs, converted by `fonts.py` (below)                                        |
 | `island/border/`       |    20 | `gfx.swf`: the island's edges                                                                          |
 | `island/buildings/`    |    48 | `gfx.swf`: the buildings drawn on the island                                                           |
@@ -190,7 +191,7 @@ The output of `npm run original-assets -- compare` when this page was written. S
 refers to the file, by its path (`yes`) or through a path it builds (`template`).
 
 <details>
-<summary>406 files</summary>
+<summary>408 files</summary>
 
 ```
 0_play_bg.jpg                                    yes       archive/web/www/gfx/0_play_bg.jpg (same bytes)
@@ -331,7 +332,9 @@ fight/building/workshop.png                      template  gfx/images/587.png (s
 fight/building/yeller.png                        template  gfx/images/611.png (same bytes)
 fight/construction.png                           yes       gfx/shapes/574.png (same bytes)
 fight/construction_big.png                       yes       gfx/shapes/576.png (same bytes)
+fight/explosion.png                              yes       gfx/sprites/DefineSprite_103 (mcExplosion), frames 1 to 19 side by side
 fight/land.png                                   yes       gfx/images/573.png (same bytes)
+fight/spell.png                                  yes       base/sprites/DefineSprite_79_fxSpell/1.png (same bytes)
 font/original/arcade-classic.woff2               yes       a font of the SWFs, converted by fonts.py
 font/original/arial-black.woff2                  yes       a font of the SWFs, converted by fonts.py
 font/original/chopin-script.woff2                yes       a font of the SWFs, converted by fonts.py

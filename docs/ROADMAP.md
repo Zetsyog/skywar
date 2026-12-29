@@ -302,8 +302,9 @@ The client screens then added the rest:
   [`Fight2.hx`](../archive/client/jeu/src/inter/Fight2.hx)), from the report, over
   the race's background (`background/map.png`, as the original's snapshot of the screen): the island's
   `mcIconesBatiments` tiles and buildings, defenders on the left, attackers flying in from the right, every volley, Flowers and destruction of the history, then the attackers fly back. It
-  is a pure function of time, so it can be paused, stepped, skipped and sped up; the original's random delays and
-  shakes are replaced by values that stay the same when seeking. The plasma trail effect is a plain trail.
+  is a pure function of time, so it can be paused, stepped, skipped and sped up; the original's random delays,
+  shakes and explosions are replaced by values that stay the same when seeking. It runs at the original's 40 frames a
+  second, with its explosions (`mcExplosion`), Parasite cloud (`fxSpell`) and fading trails.
 - **Settings** (`_ParamFlag`, [`Param.hx`](../archive/client/jeu/src/Param.hx)), opened by a button or Esc and kept
   in the browser, with the original's defaults: in-game help (hints on the navigation, island counters and tabs),
   quick links (all islands or own only), yard total time, island names and unit life on the map. The technology

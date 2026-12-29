@@ -7,7 +7,7 @@
 #   compare  print where each file of client/public/assets comes from (needs a previous export)
 #   styles   print the text fields of every exported symbol: font, size, colour, bounds
 #   fonts    convert the embedded fonts to WOFF2 in client/public/assets/font/original (needs an export)
-#   fight    copy the fight replay's island icons (mcIconesBatiments) to client/public/assets/fight (needs an export)
+#   fight    copy the fight replay's icons, explosion and spell to client/public/assets/fight (needs an export)
 #   clean    delete the cache
 set -euo pipefail
 

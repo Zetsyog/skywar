@@ -103,10 +103,10 @@ The modern client follows the original's behaviour. A client-only change gets a 
 original" section of the settings panel (`client/src/settings.ts`), with the original's behaviour as the default
 unless the change is a fix. A change that cannot have a setting is listed here, with the reason.
 
-| Change                                                                                                   | Why there is no setting                                                                     |
-| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| The fight replay's random delays and shakes are values that depend only on the time (`fight/replay.ts`). | The replay is a function of time so it can be paused, stepped and sought; random would not. |
-| The fight replay's plasma effect is a plain trail.                                                       | Only the look; the original's effect is not rebuilt yet.                                    |
-| No avatars or chat portraits.                                                                            | They need the avatar movie (`archive/client/lecteur avatar`), which is not ported.          |
-| No "Bonus" settings: the menu's slide (`PAR_MENU_ANIM`) and the island's wobble (`PAR_BLOB`).            | Both are off in the original by default, so the default looks the same; not ported yet.     |
-| The diplomacy screen has a report button on another player's message, on hover (not in the dev game).    | Reporting is how the admins learn of abuse: a setting would let a player hide it.           |
+| Change                                                                                                               | Why there is no setting                                                                     |
+| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| The fight replay's random delays, shakes and explosions are values that depend only on the time (`fight/replay.ts`). | The replay is a function of time so it can be paused, stepped and sought; random would not. |
+| The fight replay shows the damage of the Stakes, as shots from the island.                                           | The original skipped them, so ships lost life with nothing to show why.                     |
+| No avatars or chat portraits.                                                                                        | They need the avatar movie (`archive/client/lecteur avatar`), which is not ported.          |
+| No "Bonus" settings: the menu's slide (`PAR_MENU_ANIM`) and the island's wobble (`PAR_BLOB`).                        | Both are off in the original by default, so the default looks the same; not ported yet.     |
+| The diplomacy screen has a report button on another player's message, on hover (not in the dev game).                | Reporting is how the admins learn of abuse: a setting would let a player hide it.           |

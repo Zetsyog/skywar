@@ -1,8 +1,8 @@
-// A minimal PNG decoder (8-bit grey, RGB, palette, grey+alpha, RGBA; palette also 1, 2 and 4-bit; no
+// A minimal PNG encoder (RGBA) and decoder (8-bit grey, RGB, palette, grey+alpha, RGBA; palette also 1, 2 and 4-bit; no
 // interlacing), enough to compare the client's assets with the ones exported from the original SWFs.
 import { Buffer } from "node:buffer";
 import { readFileSync } from "node:fs";
-import { inflateSync } from "node:zlib";
+import { crc32, deflateSync, inflateSync } from "node:zlib";
 
 const CHANNELS: Record<number, number | undefined> = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
 
@@ -95,6 +95,48 @@ export function decodePng(path: string): Image {
                 data.writeUInt8(alpha, o + 3);
             }
         }
+    }
+    return { width, height, data };
+}
+
+/** @returns the image as an RGBA PNG file */
+export function encodePng({ width, height, data }: Image): Buffer {
+    const chunk = (type: string, body: Buffer) => {
+        const named = Buffer.concat([Buffer.from(type, "latin1"), body]);
+        const length = Buffer.alloc(4);
+        length.writeUInt32BE(body.length);
+        const crc = Buffer.alloc(4);
+        crc.writeUInt32BE(crc32(named));
+        return Buffer.concat([length, named, crc]);
+    };
+    const header = Buffer.alloc(13);
+    header.writeUInt32BE(width, 0);
+    header.writeUInt32BE(height, 4);
+    header.writeUInt8(8, 8);
+    header.writeUInt8(6, 9);
+    const stride = width * 4;
+    // Every line starts with its filter: 0, none
+    const raw = Buffer.alloc((stride + 1) * height);
+    for (let y = 0; y < height; y++) data.copy(raw, y * (stride + 1) + 1, y * stride, (y + 1) * stride);
+    return Buffer.concat([
+        Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+        chunk("IHDR", header),
+        chunk("IDAT", deflateSync(raw, { level: 9 })),
+        chunk("IEND", Buffer.alloc(0)),
+    ]);
+}
+
+/** @returns images of the same height side by side */
+export function sideBySide(images: readonly Image[]): Image {
+    const height = images[0]?.height ?? 0;
+    if (images.some((i) => i.height !== height)) throw new Error("images of different heights");
+    const width = images.reduce((sum, i) => sum + i.width, 0);
+    const data = Buffer.alloc(width * height * 4);
+    let left = 0;
+    for (const image of images) {
+        for (let y = 0; y < height; y++)
+            image.data.copy(data, (y * width + left) * 4, y * image.width * 4, (y + 1) * image.width * 4);
+        left += image.width;
     }
     return { width, height, data };
 }

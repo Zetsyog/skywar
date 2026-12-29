@@ -1,10 +1,11 @@
-// Copies the fight replay's island icons out of an export: the frames of mcIconesBatiments, as Fight.buildIsle
-// and Isle.displayBld draw them, into client/public/assets/fight.
+// Copies the fight replay's pictures out of an export into client/public/assets/fight: the island's icons (the
+// frames of mcIconesBatiments, as Fight.buildIsle and Isle.displayBld draw them), the explosion and the spell.
 // Usage: node fight.ts [cache directory of extract.sh]
-import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { decodePng, encodePng, sideBySide } from "./png.ts";
 import { parseSwf, type Swf } from "./swf.ts";
 
 const repo = fileURLToPath(new URL("../..", import.meta.url));
@@ -55,4 +56,11 @@ types.forEach((type, i) => {
 copyShape(shapeOn(swf, construction, 1), "construction.png");
 copyShape(shapeOn(swf, construction, 2), "construction_big.png");
 copyShape(shapeOn(swf, construction, 3), "land.png");
-console.log(`${types.length.toString()} buildings, construction and land icons in ${out}`);
+// mcExplosion's frames side by side; on the 20th, blank, the clip removes itself
+const explosion = Array.from({ length: 19 }, (_, i) =>
+    decodePng(join(cache, `png/gfx/sprites/DefineSprite_103_mcExplosion/${(i + 1).toString()}.png`)),
+);
+writeFileSync(join(out, "explosion.png"), encodePng(sideBySide(explosion)));
+// fxSpell's first frame: the others only scale and fade it
+copyFileSync(join(cache, "png/base/sprites/DefineSprite_79_fxSpell/1.png"), join(out, "spell.png"));
+console.log(`${types.length.toString()} buildings, construction, land, explosion and spell in ${out}`);
