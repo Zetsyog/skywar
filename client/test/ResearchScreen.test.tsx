@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Technology, type GameInfo } from "@skywar/common";
 import { ApiError } from "@skywar/common";
-import { phoneColumns, ResearchScreen, slotCell } from "../src/components/ResearchScreen.tsx";
+import { insertionAt, phoneColumns, ResearchScreen, slotCell } from "../src/components/ResearchScreen.tsx";
 import { fitFrame } from "../src/frameFit.ts";
 import { remote } from "../src/remote.ts";
 import { gameInfo } from "./fixtures.ts";
@@ -32,6 +32,42 @@ const QUEUE: Partial<Resources> = {
 function slots() {
     return [...document.querySelectorAll<HTMLElement>(".research-slot")];
 }
+
+/** Fire a drag event on the grid at a point; its rectangle is at 0, 0 and not scaled */
+function dragAt(type: "dragover" | "drop", x: number, y = 38) {
+    fireEvent(
+        document.querySelector(".research-grid")!,
+        new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y }),
+    );
+}
+
+function bar() {
+    return document.querySelector<HTMLElement>(".research-insert");
+}
+
+describe("insertionAt", () => {
+    it("goes before or after a slot, by the half of it", () => {
+        expect(insertionAt(84 + 10, 38, 0, 20)).toEqual({ slot: 1, after: false });
+        expect(insertionAt(84 + 38, 38, 0, 20)).toEqual({ slot: 1, after: false });
+        expect(insertionAt(84 + 60, 38, 0, 20)).toEqual({ slot: 1, after: true });
+    });
+
+    it("is mirrored on the rows that go right to left", () => {
+        expect(insertionAt(84 + 10, 84 + 38, 0, 20)).toEqual({ slot: 14, after: true });
+        expect(insertionAt(84 + 60, 84 + 38, 0, 20)).toEqual({ slot: 14, after: false });
+    });
+
+    it("stays on the row of the pointer at its end", () => {
+        expect(insertionAt(7 * 84 + 70, 38, 0, 20)).toEqual({ slot: 7, after: true });
+        expect(insertionAt(7 * 84 + 70, 84 + 38, 0, 20)).toEqual({ slot: 8, after: false });
+    });
+
+    it("stays in the queue, over a known technology or past the last one", () => {
+        expect(insertionAt(10, 38, 3, 20)).toEqual({ slot: 3, after: false });
+        expect(insertionAt(7 * 84, 2 * 84 + 38, 3, 20)).toEqual({ slot: 19, after: true });
+        expect(insertionAt(-50, 1000, 3, 20)).toEqual({ slot: 16, after: false });
+    });
+});
 
 describe("slotCell", () => {
     it("lays rows out left to right, then right to left", () => {
@@ -80,30 +116,103 @@ describe("ResearchScreen", () => {
     it("reorders the queue by dragging", () => {
         const order = vi.spyOn(remote, "setResearchOrder").mockResolvedValue();
         renderWithGame(<ResearchScreen />, { gameInfo: withResources(QUEUE) });
-        const [, shields, vrille] = slots();
-        fireEvent.dragStart(vrille!);
-        fireEvent.dragOver(shields!);
-        fireEvent.drop(shields!);
+        fireEvent.dragStart(slots()[2]!);
+        dragAt("dragover", 84 + 10);
+        dragAt("drop", 84 + 10);
         expect(order).toHaveBeenCalledWith([Technology.VRILLE, Technology.SHIELDS]);
+        expect(bar()).toBeNull();
+    });
+
+    it("moves a technology later, after the slot whose second half it is dropped on", () => {
+        const order = vi.spyOn(remote, "setResearchOrder").mockResolvedValue();
+        renderWithGame(<ResearchScreen />, { gameInfo: withResources(QUEUE) });
+        fireEvent.dragStart(slots()[1]!);
+        dragAt("drop", 2 * 84 + 60);
+        expect(order).toHaveBeenCalledWith([Technology.VRILLE, Technology.SHIELDS]);
+    });
+
+    it("shows a bar between the slots where the technology goes, and parts them", () => {
+        renderWithGame(<ResearchScreen />, { gameInfo: withResources(QUEUE) });
+        fireEvent.dragStart(slots()[2]!);
+        expect(bar()).toBeNull();
+        dragAt("dragover", 84 + 10);
+        // centred in the gap between the slots 0 and 1, at 80 px
+        expect(bar()!.style.left).toBe("78px");
+        expect(slots().map((slot) => slot.style.left)).toEqual(["-6px", "6px", "6px"]);
+        expect(document.querySelector(".target")).toBeNull();
+        fireEvent.dragLeave(document.querySelector(".research-grid")!);
+        expect(bar()).toBeNull();
+        dragAt("dragover", 84 + 10);
+        fireEvent.dragEnd(slots()[2]!);
+        expect(bar()).toBeNull();
+    });
+
+    it("shows no bar and sends no order where the drop changes nothing", () => {
+        const order = vi.spyOn(remote, "setResearchOrder").mockResolvedValue();
+        renderWithGame(<ResearchScreen />, { gameInfo: withResources(QUEUE) });
+        fireEvent.dragStart(slots()[2]!);
+        for (const x of [84 + 60, 2 * 84 + 10, 2 * 84 + 60]) {
+            dragAt("dragover", x);
+            expect(bar()).toBeNull();
+        }
+        dragAt("drop", 84 + 60);
+        expect(order).not.toHaveBeenCalled();
+    });
+
+    it("keeps hold of the technology dragged when the head of the queue is researched", () => {
+        const order = vi.spyOn(remote, "setResearchOrder").mockResolvedValue();
+        const escort = { technology: Technology.ESCORT, progress: 0, counter: { start: -1, end: 359 } };
+        const { setGameInfo } = renderWithGame(<ResearchScreen />, {
+            gameInfo: withResources({ ...QUEUE, research: [...QUEUE.research!, escort] }),
+        });
+        fireEvent.dragStart(slots()[3]!);
+        setGameInfo(
+            withResources({
+                technologies: [Technology.PARACHUTE, Technology.SHIELDS],
+                research: [QUEUE.research![1]!, escort],
+            }),
+        );
+        expect(slots().map((slot) => slot.classList.contains("dragged"))).toEqual([false, false, false, true]);
+        dragAt("dragover", 2 * 84 + 10);
+        expect(bar()).not.toBeNull();
+        dragAt("drop", 2 * 84 + 10);
+        expect(order).toHaveBeenCalledWith([Technology.ESCORT, Technology.VRILLE]);
+    });
+
+    it("lets go of the technology dragged once it is researched itself", () => {
+        const order = vi.spyOn(remote, "setResearchOrder").mockResolvedValue();
+        const { setGameInfo } = renderWithGame(<ResearchScreen />, { gameInfo: withResources(QUEUE) });
+        fireEvent.dragStart(slots()[1]!);
+        dragAt("dragover", 2 * 84 + 60);
+        expect(bar()).not.toBeNull();
+        setGameInfo(
+            withResources({
+                technologies: [Technology.PARACHUTE, Technology.SHIELDS],
+                research: [QUEUE.research![1]!],
+            }),
+        );
+        expect(bar()).toBeNull();
+        expect(document.querySelector(".dragged")).toBeNull();
+        dragAt("drop", 2 * 84 + 60);
+        expect(order).not.toHaveBeenCalled();
     });
 
     it("moves a technology dropped on a known one to the head of the queue", () => {
         const order = vi.spyOn(remote, "setResearchOrder").mockResolvedValue();
         renderWithGame(<ResearchScreen />, { gameInfo: withResources(QUEUE) });
-        const [parachute, , vrille] = slots();
-        fireEvent.dragStart(vrille!);
-        fireEvent.dragOver(parachute!);
-        fireEvent.drop(parachute!);
+        fireEvent.dragStart(slots()[2]!);
+        dragAt("dragover", 60);
+        dragAt("drop", 60);
         expect(order).toHaveBeenCalledWith([Technology.VRILLE, Technology.SHIELDS]);
     });
 
     it("does not let known technologies be dragged", () => {
         const order = vi.spyOn(remote, "setResearchOrder").mockResolvedValue();
         renderWithGame(<ResearchScreen />, { gameInfo: withResources(QUEUE) });
-        const [parachute, shields] = slots();
+        const [parachute] = slots();
         expect(parachute!.getAttribute("draggable")).toBeNull();
         fireEvent.dragStart(parachute!);
-        fireEvent.drop(shields!);
+        dragAt("drop", 2 * 84 + 60);
         expect(order).not.toHaveBeenCalled();
     });
 
@@ -159,10 +268,8 @@ describe("ResearchScreen", () => {
     it("reports a refused order", async () => {
         vi.spyOn(remote, "setResearchOrder").mockRejectedValue(new ApiError(400, "Order refused", "No"));
         const { ctx } = renderWithGame(<ResearchScreen />, { gameInfo: withResources(QUEUE) });
-        const [, shields, vrille] = slots();
-        fireEvent.dragStart(vrille!);
-        fireEvent.dragOver(shields!);
-        fireEvent.drop(shields!);
+        fireEvent.dragStart(slots()[2]!);
+        dragAt("drop", 84 + 10);
         await vi.waitFor(() => {
             expect(ctx.notify).toHaveBeenCalledWith("No");
         });

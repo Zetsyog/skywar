@@ -1514,6 +1514,8 @@ body {
     padding: 0;
     border: none;
     overflow: hidden;
+    /* they part around the insertion bar with `left`: a transform would isolate the overlay blend of the queued icons */
+    transition: left 0.1s;
 }
 
 #research-screen .research-slot img {
@@ -1547,8 +1549,14 @@ body {
     opacity: 0.4;
 }
 
-#research-screen .research-slot.target {
-    box-shadow: 0 0 0 3px #fff;
+/* Where the technology dragged goes when dropped */
+#research-screen .research-insert {
+    position: absolute;
+    height: var(--slot);
+    border-radius: 2px;
+    background: #fff;
+    box-shadow: 0 0 4px #000;
+    pointer-events: none;
 }
 
 /* slot.time at (0, 60): mcField, Verdana 10 white, with a black glow (Filt.glow(slot.time, 2, 4, 0)) */

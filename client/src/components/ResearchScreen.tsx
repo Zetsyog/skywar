@@ -47,6 +47,57 @@ export function slotCell(index: number, columns = COLUMNS): { row: number; colum
     return { row, column: row % 2 === 0 ? offset : columns - 1 - offset };
 }
 
+/** Where a dragged technology goes: before the slot, or after it, in the order of research */
+interface Insertion {
+    slot: number;
+    after: boolean;
+}
+
+/**
+ * @returns where a technology dropped at a point of the grid goes, in the grid's own pixels: the half of the slot
+ * nearer the start of the order is before it. It is never before the queue, which starts after the `known` slots.
+ */
+export function insertionAt(x: number, y: number, known: number, count: number, columns = COLUMNS): Insertion {
+    const pitch = SLOT + GAP;
+    const cell = (position: number, cells: number) =>
+        Math.min(cells - 1, Math.max(0, Math.floor((position + GAP / 2) / pitch)));
+    const row = cell(y, Math.ceil(count / columns));
+    const column = cell(x, columns);
+    const forward = row % 2 === 0;
+    const slot = row * columns + (forward ? column : columns - 1 - column);
+    if (slot < known) return { slot: known, after: false };
+    if (slot >= count) return { slot: count - 1, after: true };
+    const middle = column * pitch + SLOT / 2;
+    return { slot, after: forward ? x > middle : x < middle };
+}
+
+/** How far the slots of a row move away from the insertion bar, on each side of it */
+const PART = 6;
+const BAR_WIDTH = 4;
+
+/** @returns how far a slot moves sideways to make room for the insertion bar: only those of its row do */
+function partOffset(slot: number, insertion: Insertion | null, columns: number): number {
+    if (insertion === null) return 0;
+    const { row } = slotCell(slot, columns);
+    if (row !== slotCell(insertion.slot, columns).row) return 0;
+    const later = insertion.after ? slot > insertion.slot : slot >= insertion.slot;
+    return later === (row % 2 === 0) ? PART : -PART;
+}
+
+/** The bar in the gap where the dragged technology goes */
+function InsertionBar({ insertion, columns }: { insertion: Insertion; columns: number }) {
+    const { row, column } = slotCell(insertion.slot, columns);
+    const rightSide = insertion.after === (row % 2 === 0);
+    const x = column * (SLOT + GAP) + (rightSide ? SLOT + GAP / 2 : -GAP / 2);
+    return (
+        <div
+            className="research-insert"
+            aria-hidden="true"
+            style={{ left: x - BAR_WIDTH / 2, top: row * (SLOT + GAP), width: BAR_WIDTH }}
+        />
+    );
+}
+
 /** On a phone, the columns that fit the window (with 8 px on each side), down to 3 */
 export function phoneColumns(width: number): number {
     return Math.min(COLUMNS, Math.max(3, Math.floor((width - 16 + GAP) / (SLOT + GAP))));
@@ -419,8 +470,9 @@ export function ResearchScreen() {
     const { t } = useTranslation("client");
     const order = useOrder();
     const researchTime = useResearchTime();
-    const [dragged, setDragged] = useState<number | null>(null);
-    const [target, setTarget] = useState<number | null>(null);
+    // The technology and not its place, which changes when a research finishes during the drag
+    const [dragged, setDragged] = useState<Technology | null>(null);
+    const [target, setTarget] = useState<Insertion | null>(null);
     // On a phone: the technology whose card is open
     const [picked, setPicked] = useState<Technology | null>(null);
     const stage = useStageSize();
@@ -430,38 +482,64 @@ export function ResearchScreen() {
     const race = players.find((p) => p.id === playerId)?.race;
     const queue = research.map((r) => r.technology);
     const known = technologies.length;
+    /** The place in the queue of the technology dragged; -1 without one, or once it is researched */
+    const from = dragged === null ? -1 : queue.indexOf(dragged);
 
-    /** Move the queued technology at `from` to the place of the slot at `slot`: a known one means first */
-    const moveTo = (from: number, slot: number) => {
-        const to = Math.max(0, slot - known);
-        if (from === to) return;
+    /** Move the queued technology at `index` to the place `to` of the queue */
+    const moveTo = (index: number, to: number) => {
+        if (index === to) return;
         const reordered = [...queue];
-        const [moved] = reordered.splice(from, 1);
+        const [moved] = reordered.splice(index, 1);
         if (moved === undefined) return;
         reordered.splice(to, 0, moved);
         order(() => remote.setResearchOrder(reordered));
     };
 
-    const dropProps = (slot: number) => ({
-        onDragOver: (event: DragEvent) => {
-            if (dragged === null) return;
+    /**
+     * Where the technology dragged goes if dropped now. It is read from the cells and not from the slots, which move
+     * away from the bar.
+     */
+    const dropPlace = (event: DragEvent<HTMLElement>) => {
+        const grid = event.currentTarget;
+        const rect = grid.getBoundingClientRect();
+        // the frame is scaled to the window
+        const scale = rect.width / grid.offsetWidth || 1;
+        const insertion = insertionAt(
+            (event.clientX - rect.left) / scale,
+            (event.clientY - rect.top) / scale,
+            known,
+            known + queue.length,
+            columns,
+        );
+        const gap = insertion.slot - known + (insertion.after ? 1 : 0);
+        return { insertion, to: gap > from ? gap - 1 : gap };
+    };
+
+    const dropProps = {
+        onDragOver: (event: DragEvent<HTMLElement>) => {
+            if (from < 0) return;
             event.preventDefault();
-            setTarget(slot);
+            const { insertion, to } = dropPlace(event);
+            // no bar where the drop changes nothing
+            const next = to === from ? null : insertion;
+            setTarget((current) => (current?.slot === next?.slot && current?.after === next?.after ? current : next));
         },
-        onDragLeave: () => {
-            setTarget((current) => (current === slot ? null : current));
+        onDragLeave: (event: DragEvent<HTMLElement>) => {
+            if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
+            setTarget(null);
         },
-        onDrop: (event: DragEvent) => {
+        onDrop: (event: DragEvent<HTMLElement>) => {
             event.preventDefault();
-            if (dragged !== null) moveTo(dragged, slot);
+            if (from >= 0) moveTo(from, dropPlace(event).to);
             setDragged(null);
             setTarget(null);
         },
-    });
+    };
 
+    const bar = from >= 0 ? target : null;
     const place = (slot: number): CSSProperties => {
         const { row, column } = slotCell(slot, columns);
-        return { gridRow: row + 1, gridColumn: column + 1 };
+        return { gridRow: row + 1, gridColumn: column + 1, left: partOffset(slot, bar, columns) };
     };
 
     /** The card of the technology tapped, on a phone */
@@ -488,7 +566,7 @@ export function ResearchScreen() {
                     order(() => remote.enableTechnology(picked, disabled));
                 }}
                 onMove={(step) => {
-                    moveTo(queueIndex, known + queueIndex + step);
+                    moveTo(queueIndex, queueIndex + step);
                 }}
                 onClose={() => {
                     setPicked(null);
@@ -510,8 +588,10 @@ export function ResearchScreen() {
                         "--columns": columns,
                     } as CSSProperties
                 }
+                {...dropProps}
             >
                 <SlotLine count={known + research.length} columns={columns} />
+                {bar && <InsertionBar insertion={bar} columns={columns} />}
                 {technologies.map((technology, slot) => {
                     const name = technologyName(technology);
                     const disabled = disabledTechnologies.includes(technology);
@@ -520,12 +600,7 @@ export function ResearchScreen() {
                         <Slot
                             key={technology}
                             technology={technology}
-                            className={className(
-                                "research-slot",
-                                "known",
-                                target === slot && "target",
-                                picked === technology && "picked",
-                            )}
+                            className={className("research-slot", "known", picked === technology && "picked")}
                             style={place(slot)}
                             aria-label={
                                 switchable ? t(disabled ? "research.switchOn" : "research.switchOff", { name }) : name
@@ -541,7 +616,6 @@ export function ResearchScreen() {
                                         }
                                       : undefined
                             }
-                            {...dropProps(slot)}
                         >
                             <img src={icon(technology)} alt="" />
                             {disabled && (
@@ -572,19 +646,17 @@ export function ResearchScreen() {
                                 "research-slot",
                                 "queued",
                                 first && "current",
-                                dragged === index && "dragged",
+                                dragged === item.technology && "dragged",
                                 picked === item.technology && "picked",
-                                target === slot && "target",
                             )}
                             style={place(slot)}
                             onDragStart={() => {
-                                setDragged(index);
+                                setDragged(item.technology);
                             }}
                             onDragEnd={() => {
                                 setDragged(null);
                                 setTarget(null);
                             }}
-                            {...dropProps(slot)}
                         >
                             <img src={icon(item.technology)} alt="" />
                             {first && <CurrentResearch item={item} />}
